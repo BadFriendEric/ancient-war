@@ -37,7 +37,7 @@ They cannot catch everything. Array sorts with inconsistent comparators, and sta
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-The world is 1280x720 game pixels, scaled to fit the screen. Landscape is an assumption; `DESIGN.md` still lists orientation as an open question.
+The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
 ## Tradeoffs
 
