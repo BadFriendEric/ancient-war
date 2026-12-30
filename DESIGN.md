@@ -77,7 +77,7 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 - All player actions are commands, to prepare for PvP and replays.
 - Unit and building stats live in data files.
 - The simulation runs headless for automated balance testing.
-- Tech stack: to be decided.
+- Tech stack: TypeScript, Phaser 4 and Vite. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Risks to test
 
