@@ -1,0 +1,74 @@
+import type { GameObjects, Scene } from 'phaser';
+import { DEFAULT_RULES, LANE_LENGTH, type PlayerView } from '../sim';
+import { formatClock } from './format';
+import type { Currency } from './placeOptions';
+import { COLORS, PLAYER_COLORS, textStyle } from './style';
+import { addCurrencyIcon, addUnitShape } from './unitShapes';
+
+const Y = 35;
+const FRONT = { x: 440, width: 650, height: 16 };
+
+/** Your resources, the clock, and the whole battle as one straight bar. */
+export class StatusBar {
+  readonly #amounts: Record<Currency, GameObjects.Text>;
+  readonly #clock: GameObjects.Text;
+  readonly #territories: readonly [GameObjects.Rectangle, GameObjects.Rectangle];
+  readonly #champions: readonly [GameObjects.Shape, GameObjects.Shape];
+
+  constructor(scene: Scene) {
+    // Above the shade of the ability choice, so that the battle can still be read there.
+    const layer = scene.add.container(0, 0).setDepth(1.1);
+    const pill = (x: number, width: number) =>
+      layer.add(
+        scene.add.rectangle(x, Y, width, 54, COLORS.shade, 0.8).setOrigin(0, 0.5).setRounded(27),
+      );
+    const add = <T extends GameObjects.GameObject>(object: T): T => {
+      layer.add(object);
+      return object;
+    };
+
+    pill(12, 374);
+    const amount = (x: number, currency: Currency) => {
+      add(addCurrencyIcon(scene, currency).setPosition(x, Y));
+      return add(scene.add.text(x + 20, Y, '', textStyle(32)).setOrigin(0, 0.5));
+    };
+    this.#amounts = {
+      food: amount(42, 'food'),
+      iron: amount(168, 'iron'),
+      favor: amount(288, 'favor'),
+    };
+
+    pill(FRONT.x - 28, FRONT.width + 56);
+    const { x, width, height } = FRONT;
+    add(scene.add.rectangle(x, Y, width, height, 0x86704f).setOrigin(0, 0.5));
+    this.#territories = [
+      add(scene.add.rectangle(x, Y, width, height, PLAYER_COLORS[0]).setOrigin(0, 0.5)),
+      add(scene.add.rectangle(x + width, Y, width, height, PLAYER_COLORS[1]).setOrigin(1, 0.5)),
+    ];
+    add(scene.add.rectangle(x + width / 2, Y, 4, 32, 0xf3eee2));
+    this.#champions = [
+      add(addUnitShape(scene, 'champion', PLAYER_COLORS[0]).setScale(0.7)),
+      add(addUnitShape(scene, 'champion', PLAYER_COLORS[1]).setScale(0.7)),
+    ];
+
+    pill(1148, 120);
+    this.#clock = add(scene.add.text(1208, Y, '', textStyle(32)).setOrigin(0.5));
+  }
+
+  update({ clock, own, enemy }: PlayerView): void {
+    this.#amounts.food.setText(String(own.resources.food));
+    this.#amounts.iron.setText(String(own.resources.iron));
+    this.#amounts.favor.setText(String(own.favor));
+    this.#clock.setText(formatClock(DEFAULT_RULES.matchTicks - clock));
+
+    for (const [player, { units }] of ([own, enemy] as const).entries()) {
+      const front = Math.max(0, ...units.map(({ progress }) => progress));
+      this.#territories[player]?.setScale(front / LANE_LENGTH, 1);
+      const champion = units.find(({ type }) => type === 'champion');
+      const share = (champion?.progress ?? 0) / LANE_LENGTH;
+      this.#champions[player]
+        ?.setVisible(champion !== undefined)
+        .setPosition(FRONT.x + FRONT.width * (player === 0 ? share : 1 - share), Y);
+    }
+  }
+}

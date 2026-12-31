@@ -20,6 +20,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
 - Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
+- Use `buildingStats` for a building's cost and timer. A `BuildingType` can be a shrine, which is not a unit.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
 - A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
@@ -37,6 +38,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Never read the full `SimState` for display. If the player should see something new, add it to `src/sim/view.ts`.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `placeOptions.ts` and `stacks.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 

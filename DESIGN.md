@@ -48,18 +48,25 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 ## Economy
 
-- Two resources: Food and Iron. Melee and ranged buildings cost only Food. Armored and anti-armor also need Iron.
+- Harvesters collect two resources: Food and Iron. Melee and ranged buildings cost only Food. Armored and anti-armor also need Iron.
 - Harvesters bring in resources steadily. The player assigns them to Food or Iron and can move them at any time for free.
 - More harvesters can be bought with Food. Each one costs more than the last.
-- You pay for production buildings only. Their units are then free. This may change after v1.
-- Each player has six building slots in v1.
+- You pay for buildings only. Units are then free. This may change after v1.
+- Each player has six plots in v1 and chooses which one to build on. Plots don't differ yet.
 - Buildings can be sold for half their cost. Units already on the lane stay.
+
+### Favor
+
+- Favor is the champion's own resource. It pays for champion upgrades and nothing else, so powering up the champion competes with building an army.
+- Everyone earns a slow trickle of 1 every 4 seconds. Harvesters can't collect it.
+- A **Shrine** adds 1 more every 3 seconds. It costs Food, Iron and one of the six plots, so it takes the place of a production building. Players can build several.
+- The enemy's Favor and Shrines are hidden, like their other buildings.
 
 ## Champion
 
 - Each player has one champion, a strong unit that marches and fights on its own. It has no counter.
 - It joins 20 seconds into the match. When it dies, it returns to its base after 20 seconds and keeps its upgrades.
-- Two upgrade paths with three levels each. Players can mix them freely, and each level costs more.
+- Two upgrade paths with three levels each. Players can mix them freely. Levels cost 20, 40 and 60 Favor.
   - **Fighter:** the champion gets much more health and attack.
   - **Commander:** units near the champion do more damage and survive longer.
 - You see the enemy champion's levels while it is on the lane, but not when it will return.
@@ -75,6 +82,14 @@ Timed events that both players share give a match its shape. They are a tool we 
 - Abilities are free. Each has its own 30-second cooldown and can only be used when it would do something.
 - You know which abilities the enemy has, but not their cooldowns or when they use War Chest.
 
+## Screen
+
+- The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
+- You build on plots beside the road, around the battle. One plot is across the river.
+- Tapping a place on your land opens its options next to it.
+- Buildings the enemy has passed are only scenery for now. Nothing happens to them.
+- A bar at the top shows how far each side has pushed, even while an ability is chosen.
+
 ## Information
 
 - Visibility of the opponent is limited at the start.
@@ -85,8 +100,8 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 ## Player actions
 
 - Build or reassign harvesters
-- Build or sell production buildings
-- Upgrade the champion
+- Build or sell production buildings and Shrines, on a plot of your choice
+- Upgrade the champion with Favor
 - Build a defense
 - Invest in visibility
 - Choose a champion ability when the match stops for it
@@ -96,10 +111,10 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 
 - One map, one lane, two bases
 - One AI opponent
-- Two resources
+- Two resources for buildings, and Favor for the champion
 - One champion per player with two upgrade paths
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
-- One production building per unit, one defense, one scouting upgrade
+- One production building per unit, the Shrine, one defense, one scouting upgrade
 - Three champion abilities, chosen at two moments in the match
 - One 5-minute format
 - Placeholder art (shapes)
@@ -122,13 +137,17 @@ Offer a random few from a larger set, so that matches differ more.
 
 Let units damage and destroy buildings other than the base, such as production buildings and defenses.
 
+### Overrun buildings
+
+Buildings that the enemy has passed could stop working until the enemy is pushed back. This makes the choice of plot matter, but also helps whoever is already winning. To balance it, plots near the front could have an advantage, such as units that arrive sooner.
+
 ### One powerful fighter
 
 Instead of deploying many units, the player buys upgrades for a single, very powerful fighter who is always in battle with the opponent's. This would replace the unit and counter system, not add to it. The economy could stay. The v1 champion tests part of this idea.
 
 ### A screen about your own land
 
-The screen should feel like looking at your own land, base and resources. You see threats approaching, and the enemy base only after enough scouting. Everything else about the enemy stays hidden unless you invest in scouting.
+The valley screen is the first step: it shows your land and the whole road. Later, you could see threats only as they approach, and the enemy base only after enough scouting.
 
 ### Luck as a stat
 
@@ -158,6 +177,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 ## Risks to test
 
 - **Stalemate:** steady streams in one lane may grind in the middle.
+- **Unspent resources:** once all six plots are full, Food and Iron have little use.
 - **Snowballing:** an early economy lead may decide the match too soon.
 - **Boredom:** there may be too little to decide between purchases.
 - **Overload:** there may be too much to read on a phone screen.

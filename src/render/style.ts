@@ -11,10 +11,18 @@ export const COLORS = {
   ready: 0x7a5a1a,
   highlight: 0xf0c04a,
   highlightText: '#f0c04a',
+  food: 0xe2b04a,
+  iron: 0x9fb0c4,
+  favor: 0xb78cf0,
 } as const;
 
 /** By player: blue on the left, red on the right. */
 export const PLAYER_COLORS = [0x4f93e6, 0xe0604c] as const;
+
+/** For text on top of the land. */
+export function outlinedTextStyle(size?: number, color?: string): Types.GameObjects.Text.TextStyle {
+  return { ...textStyle(size, color), stroke: '#14161c', strokeThickness: 5, align: 'center' };
+}
 
 /** Phones show the game at about half size, so nothing should be smaller than 24. */
 export function textStyle(size = 26, color = '#e8e3d8'): Types.GameObjects.Text.TextStyle {
