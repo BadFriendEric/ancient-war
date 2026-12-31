@@ -234,6 +234,10 @@ Open <http://localhost:5173/ancient-war/mockups/clash.html>. The code is `mockup
 
 ## Changes to the plan
 
+From the owner, on 31 December 2026:
+
+- **The champion always looks like a living beast** (`beastHead` in `drawFigure.ts`). Each player's champion has a sheet of its own now, because their light and paint differ. Both together need about as much memory as the old one did, because the frame is tighter.
+
 From the owner, on 30 December 2026:
 
 - Players start with one gatherer and can have five at most, so each can be more distinctive.

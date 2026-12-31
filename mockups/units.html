@@ -72,7 +72,10 @@
         return button;
       });
 
+      // Each champion has the light of its tribe. This shows the other one now and then.
+      let tribe = 0;
       function draw(now) {
+        tribe = Math.floor(now / 3000) % 2;
         const time = now / 1000;
         g.fillStyle = '#8fb468';
         g.fillRect(0, 0, 1280, 460);
@@ -89,7 +92,7 @@
             g.save();
             g.translate(x + dx, y);
             g.scale(scale, scale);
-            drawFigure(g, type, pose);
+            drawFigure(g, type, pose, undefined, tribe);
             g.restore();
           };
           put(0, 400, 1.05);
