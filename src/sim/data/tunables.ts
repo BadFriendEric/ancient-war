@@ -166,6 +166,7 @@ export const TUNABLES: readonly Tunable[] = [
     mendPercent: { label: 'Mend: base health (%)', min: 0, max: 100, step: 5 },
   }),
   ...group('Ascensions', 'ascensions.', {
+    clashTicks: { label: 'Time to clash', min: 0, max: 200, step: 5, unit: 'ticks' },
     choiceTicks: { label: 'Time to choose', min: 20, max: 600, step: 5, unit: 'ticks' },
     revealTicks: { label: 'Time to show choices', min: 5, max: 100, step: 5, unit: 'ticks' },
     'times.0': { label: 'First', min: 20, max: 1_200, ...ASCENSION_TIME },

@@ -20,8 +20,8 @@ export interface CinematicMoment {
 
 /** Above the battle and its pop-up, below the choices, the status bar and the calm switch. */
 const DEPTH = 0.9;
-/** Where the champions stand, above the choices. */
-const FEET = 385;
+/** The middle of the champions, so that all of them is above the choices. */
+const MIDDLE = 265;
 const SCALE = 2;
 /** How far each champion is from the middle. */
 const APART = { start: 520, locked: 95, thrown: 300 };
@@ -64,7 +64,7 @@ export class AscensionCinematic {
     if (phase === 'reveal') apart = locked + (thrown - locked) * progress;
     const push = phase === 'choosing' && !calm ? Math.sin(progress * 60) * 6 : 0;
     const [own, enemy] = this.#champions;
-    own.setPosition(640 - apart + push, FEET);
-    enemy.setPosition(640 + apart + push, FEET);
+    own.setPosition(640 - apart + push, MIDDLE);
+    enemy.setPosition(640 + apart + push, MIDDLE);
   }
 }

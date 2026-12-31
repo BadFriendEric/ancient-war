@@ -172,10 +172,10 @@ describe('gatherers', () => {
     const state = rich();
     while (state.clock < 399) step(state, []);
     send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
-    expect(state.choice?.phase).toBe('choosing');
+    expect(state.choice?.phase).toBe('clash');
     const before = structuredClone(state.players[0].gatherers);
     expect(walkersTo(before, 'water')).toHaveLength(1);
-    while (state.choice?.phase === 'choosing') step(state, []);
+    while (state.choice?.phase !== 'reveal') step(state, []);
     expect(state.players[0].gatherers).toEqual(before);
   });
 

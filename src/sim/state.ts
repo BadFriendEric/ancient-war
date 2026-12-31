@@ -113,12 +113,16 @@ export interface MatchResult {
   reason: 'base' | 'time';
 }
 
-/** An Ascension: the match is stopped while both players choose a power. */
+/**
+ * An Ascension: the match is stopped for a clash that only the screen shows, while both players
+ * choose a power, and while both choices are shown.
+ */
 export interface Choice {
   /** Which one, counted from 0. */
   ascension: number;
-  phase: 'choosing' | 'reveal';
+  phase: 'clash' | 'choosing' | 'reveal';
   ticksLeft: number;
+  /** Can change until choosing ends. */
   picks: [Power | null, Power | null];
 }
 

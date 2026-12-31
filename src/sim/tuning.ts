@@ -1,3 +1,4 @@
+import { phaseTicks } from './ascension';
 import { buildingStats, isFortified } from './buildings';
 import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
@@ -109,8 +110,7 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
     }
   }
   if (state.choice !== null) {
-    const { choiceTicks, revealTicks } = after.ascensions;
-    const length = state.choice.phase === 'choosing' ? choiceTicks : revealTicks;
-    state.choice.ticksLeft = Math.min(state.choice.ticksLeft, length);
+    const { phase, ticksLeft } = state.choice;
+    state.choice.ticksLeft = Math.min(ticksLeft, phaseTicks(phase, after));
   }
 }

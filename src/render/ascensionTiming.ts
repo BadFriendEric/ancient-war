@@ -1,5 +1,8 @@
-import { type DeepReadonly, phaseTicks, type PlayerView, type Rules } from '../sim';
+import { type DeepReadonly, phaseTicks, type PlayerView, type Rules, TICK_RATE } from '../sim';
 import type { CinematicMoment } from './effects/AscensionCinematic';
+
+/** At the end of the clash, the choices take this long to rise. Shorter if the clash is. */
+const RISE_TICKS = 0.8 * TICK_RATE;
 
 /**
  * How far through its phase an Ascension is, from 0 to 1. `alpha` is how far real time is
@@ -13,6 +16,18 @@ export function phaseProgress(
   const length = phaseTicks(phase, rules);
   if (length <= 0) return 1;
   return Math.min(1, Math.max(0, (length - ticksLeft + alpha) / length));
+}
+
+/** How much of the choices has risen from below, from 0 (hidden) to 1. */
+export function choicesRisen(
+  { phase, ticksLeft }: NonNullable<PlayerView['choice']>,
+  rules: DeepReadonly<Rules>,
+  alpha: number,
+): number {
+  if (phase !== 'clash') return 1;
+  const ticks = Math.min(RISE_TICKS, phaseTicks(phase, rules));
+  if (ticks <= 0) return 1;
+  return Math.min(1, Math.max(0, 1 - (ticksLeft - alpha) / ticks));
 }
 
 /** What the full-screen scene shows now, or `null` outside an Ascension. */

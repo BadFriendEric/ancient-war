@@ -127,7 +127,7 @@ export class MatchScene extends Scene {
     this.abilities.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
-    this.choice.update(view, rules);
+    this.choice.update(view, rules, alpha);
   }
 
   /** What testing mode shows about this match. */
