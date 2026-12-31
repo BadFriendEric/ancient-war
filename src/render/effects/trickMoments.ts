@@ -10,7 +10,7 @@ import {
 import type { Moment, Snapshot } from './moments';
 
 /** Only a champion's strength would matter. */
-const NOBODY = { growth: 0, passives: [] };
+const NOBODY = { growth: 0, powers: [] };
 
 /** A trick of a unit at work. Units are named by their id. */
 export type TrickMoment =
@@ -40,12 +40,12 @@ export function withTricks(
     if (moment.kind === 'use') return [moment];
     const { kind, player, id } = moment;
     const other = player === 0 ? 1 : 0;
-    const { units } = before[player];
+    const { units, strength } = before[player];
     const unit = units.find((one) => one.id === id);
     if (unit === undefined) return [moment];
 
     if (kind === 'death') {
-      if (!hasTrick(unit, 'lastBlaze', rules)) return [moment];
+      if (!hasTrick(unit, strength, 'lastBlaze', rules)) return [moment];
       const reached = before[other].units
         .filter(
           ({ progress }) => Math.abs(LANE_LENGTH - progress - unit.progress) <= rules.tricks.nearby,
@@ -62,20 +62,24 @@ export function withTricks(
     // Tricks only work against units, not against the castle.
     if (targets.length === 0 || type === 'champion') return [moment];
     const struck = before[other].units.filter((one) => targets.includes(one.id));
-    const shielded = struck.filter((one) => hasTrick(one, 'stoneSkin', rules));
+    const shielded = struck.filter((one) =>
+      hasTrick(one, before[other].strength, 'stoneSkin', rules),
+    );
     // Without the gift, an attack hits this many.
     const usual = combatStats({ ...unit, infusion: null }, NOBODY, rules).targets;
-    const added = hasTrick(unit, 'twinBlades', rules) ? targets.slice(usual) : [];
+    const added = hasTrick(unit, strength, 'twinBlades', rules) ? targets.slice(usual) : [];
     const attacks = after[player].units.find((one) => one.id === id)?.attacks ?? 0;
     const whirls =
-      hasTrick(unit, 'whirlwind', rules) && attacks % rules.tricks.whirlwindEvery === 0;
+      hasTrick(unit, strength, 'whirlwind', rules) && attacks % rules.tricks.whirlwindEvery === 0;
     const attack = { player, id, targets };
     return [
       whirls ? { kind: 'whirlwind' as const, ...attack } : moment,
       ...(added.length > 0
         ? [{ kind: 'twinBlades' as const, player, id, targets: [...added] }]
         : []),
-      ...(hasTrick(unit, 'riptide', rules) ? [{ kind: 'riptide' as const, ...attack }] : []),
+      ...(hasTrick(unit, strength, 'riptide', rules)
+        ? [{ kind: 'riptide' as const, ...attack }]
+        : []),
       ...shielded.map(
         (one) => ({ kind: 'stoneSkin' as const, player: other, id: one.id }) as const,
       ),

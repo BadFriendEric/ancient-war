@@ -34,6 +34,10 @@ const PER_ROW = 5;
 const PER_ROW_IN_LODGE = COMBINATIONS.length;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
+/** The least that fits its name and four amounts. */
+const BANNER_WIDTH = 700;
+/** For a symbol and its number. */
+const AMOUNT_WIDTH = 84;
 const PADDING = 8;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
@@ -70,18 +74,18 @@ export class PlacePopup {
       selection?.kind === 'gatherer'
         ? view.own.gatherers.find(({ id }) => id === selection.id)
         : undefined;
-    const infusing = selection?.kind === 'place' && selection.infusing === true;
+    const menu = (selection?.kind === 'place' ? selection.menu : null) ?? null;
     const options =
       gatherer !== undefined
         ? gathererOptions(gatherer, view, rules)
         : place !== null
-          ? placeOptions(place, view, rules, infusing)
+          ? placeOptions(place, view, rules, menu)
           : [];
     const title =
       gatherer !== undefined
         ? gathererTitle(gatherer, view)
         : place !== null
-          ? popupTitle(place, view, rules, infusing)
+          ? popupTitle(place, view, rules, menu)
           : null;
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) return;
@@ -111,7 +115,8 @@ export class PlacePopup {
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
     const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
     const top = bannerTop + (banner === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
-    const cards = Math.max(0, columns * (cardWidth + GAP) - GAP);
+    const row = Math.max(0, columns * (cardWidth + GAP) - GAP);
+    const cards = Math.max(row, banner === undefined ? 0 : BANNER_WIDTH);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
     heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
@@ -141,7 +146,7 @@ export class PlacePopup {
           : [this.#createCard(banner, cards, SMALL_CARD_HEIGHT).setPosition(PADDING, bannerTop)]),
         ...usual.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight).setPosition(
-            (width - cards) / 2 + (index % perRow) * (cardWidth + GAP),
+            (width - row) / 2 + (index % perRow) * (cardWidth + GAP),
             top + Math.floor(index / perRow) * (cardHeight + GAP),
           ),
         ),
@@ -151,7 +156,7 @@ export class PlacePopup {
 
   #createCard(option: PlaceOption, width: number, height: number): GameObjects.Container {
     const scene = this.#scene;
-    const { name, lines, building, amounts, command, possible, closes, opens } = option;
+    const { name, lines, building, amounts, command, possible, closes, opens, experience } = option;
     const middle = width / 2;
     const text = (y: number, content: string, color?: string) =>
       scene.add.text(middle, y, content, textStyle(24, color)).setOrigin(0.5);
@@ -175,12 +180,17 @@ export class PlacePopup {
       parts.push(
         scene.add.text(24, 28, name, textStyle(28, COLORS.highlightText)).setOrigin(0, 0.5),
         scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
-        ...this.#amountsInRow(amounts, width * 0.65, height / 2),
+        ...this.#amountsInRow(
+          amounts,
+          width - (amounts.length / 2) * AMOUNT_WIDTH - 16,
+          experience.length === 0 ? height / 2 : 32,
+        ),
+        ...this.#sharesInRow(experience, width - 16, 62),
       );
     } else if (option.small) {
       parts.push(
         text(18, name, option.evolved ? COLORS.highlightText : undefined),
-        ...this.#experience(option.experience, middle),
+        ...this.#experience(experience, middle),
       );
       lines.forEach((line, i) => parts.push(text(44 + i * 26, line, '#b8bfcc')));
       parts.push(...this.#amountsInRow(amounts, middle, 71));
@@ -228,6 +238,22 @@ export class PlacePopup {
     });
   }
 
+  /** A bar below each amount of a banner, which ends at `right`. */
+  #sharesInRow(
+    shares: PlaceOption['experience'],
+    right: number,
+    y: number,
+  ): GameObjects.GameObject[] {
+    return shares.flatMap(({ element, share }, i) => {
+      const x = right - (shares.length - i) * AMOUNT_WIDTH + 8;
+      const width = AMOUNT_WIDTH - 14;
+      return [
+        this.#scene.add.rectangle(x, y, width, 12, COLORS.shade).setOrigin(0, 0.5),
+        this.#scene.add.rectangle(x, y, width * share, 12, COLORS[element]).setOrigin(0, 0.5),
+      ];
+    });
+  }
+
   /** Which element beats which, in one line. */
   #wheel(): GameObjects.Container {
     const scene = this.#scene;
@@ -263,9 +289,8 @@ export class PlacePopup {
       const first = middle - ((amounts.length - 1) * 30 + word) / 2;
       return amounts.flatMap((amount, i) => this.#amount(amount, first + i * 30, y));
     }
-    const width = 84;
     return amounts.flatMap((amount, i) =>
-      this.#amount(amount, middle + (i - amounts.length / 2) * width + 22, y),
+      this.#amount(amount, middle + (i - amounts.length / 2) * AMOUNT_WIDTH + 22, y),
     );
   }
 

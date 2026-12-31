@@ -26,7 +26,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 
 1. Queue against an opponent (AI first, humans later).
 2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
-3. Both players start equal and choose what to collect.
+3. Both players start equal. A countdown of 5 seconds opens the match, in which each sends their first gatherer to an element.
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
 5. A base falls, or time runs out after 10 minutes. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
@@ -34,7 +34,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 
 Timed events that both players share give a match its shape. They are a tool we can use more.
 
-1. **Opening:** the first 20 seconds, before champions. Economy and first buildings.
+1. **Opening:** the first 20 seconds, before champions. Economy and the first lodge.
 2. **First [Ascension](#ascensions):** at 20 seconds, both champions march out.
 3. **Second Ascension:** at 3 minutes, both champions grow stronger.
 4. **Third Ascension:** at 6 minutes, they grow once more.
@@ -44,26 +44,33 @@ Timed events that both players share give a match its shape. They are a tool we 
 - One lane, fully automated. Units move along a single line, and only their distance along it matters.
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
 - Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
-- Each unit type counters one other, doing double damage to it: ranged beats melee, melee beats anti-armor, anti-armor beats armored, armored beats ranged.
+- Each element beats one other, and does double damage to its units. See [the wheel](#the-wheel).
 - Luck: in v1, each hit's damage varies by up to 10% either way.
 - In v1, only units and bases can be damaged or destroyed. Other buildings cannot.
 - **(proposed)** Late-game escalation so that every match ends.
+
+### The wheel
+
+**Water beats Fire, Fire beats Air, Air beats Earth, and Earth beats Water.**
+
+- Every unit has one element, which never changes. Champions and bases have none.
+- There is no extra protection the other way round, only double damage for the one who beats the other. **(proposed)**
 
 ### Units
 
 Each unit has its own character. These are the numbers at level 1. **(proposed)**
 
-| Unit        | One every | Health | Damage | Attacks every | Reach | Crosses the road in | Character                        |
-| ----------- | --------- | ------ | ------ | ------------- | ----- | ------------------- | -------------------------------- |
-| Melee       | 18 s      | 85     | 10     | 1 s           | 3%    | 19 s                | Fast, cheap and weak             |
-| Ranged      | 24 s      | 55     | 7      | 1.1 s         | 16%   | 29 s                | Fragile, but hits from far away  |
-| Armored     | 36 s      | 350    | 10     | 1.5 s         | 3%    | 50 s                | Slow and very hard to kill       |
-| Anti-armor  | 24 s      | 100    | 38     | 3 s           | 5%    | 33 s                | One heavy hit, then a long pause |
-| Stormcaller | 32 s      | 200    | 80     | 2 s           | 10%   | 31 s                | Hits three enemies at once       |
+| Unit         | Element | Lodge sends one every | Health | Damage | Attacks every | Reach | Crosses the road in | Character                        |
+| ------------ | ------- | --------------------- | ------ | ------ | ------------- | ----- | ------------------- | -------------------------------- |
+| Ember Dancer | Fire    | 11 s                  | 60     | 10     | 1 s           | 3%    | 19 s                | Fast, frequent and weak          |
+| Wind Slinger | Air     | 32 s                  | 55     | 11     | 1.1 s         | 16%   | 29 s                | Fragile, but hits from far away  |
+| Stone Bearer | Earth   | 24 s                  | 240    | 12     | 1.5 s         | 3%    | 50 s                | Slow and very hard to kill       |
+| Tide Spear   | Water   | 24 s                  | 100    | 38     | 3 s           | 5%    | 33 s                | One heavy hit, then a long pause |
+| Stormcaller  | Air     | 32 s                  | 200    | 80     | 2 s           | 10%   | 31 s                | Hits three enemies at once       |
 
 ## Economy
 
-There are four elements. They stand for what a thing is like, not what it is made of, so a recipe can be guessed before it is learned.
+There are four elements. They pay for everything, and they decide which units beat which.
 
 | Element | Character             | Where it is gathered |
 | ------- | --------------------- | -------------------- |
@@ -72,40 +79,39 @@ There are four elements. They stand for what a thing is like, not what it is mad
 | Earth   | Toughness, protection | Standing stones      |
 | Air     | Range, speed          | A windy ridge        |
 
-- Every building has a recipe of two or more elements:
-
-| Building   | Recipe              | Total |
-| ---------- | ------------------- | ----- |
-| Melee      | 40 Fire, 20 Earth   | 60    |
-| Ranged     | 80 Air, 40 Fire     | 120   |
-| Armored    | 90 Earth, 50 Water  | 140   |
-| Anti-armor | 60 Water, 40 Air    | 100   |
-| Stormcaller | 240 Air, 180 Fire  | 420   |
-
-- Each building sends out units at its own pace, and units that take longer are stronger. The Stormcaller's has to be [unlocked](#evolving).
+- All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
+- A lodge costs 100 of its own element, the same for all four. **(proposed)** So where your gatherers work decides which army you can afford.
+- The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
-- Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
 
 ### Levels
 
-- Every building except the Stormcaller's has three levels. You start with cheap units early, and raise their buildings during the match.
-- Level 2 costs the recipe again, and level 3 twice the recipe. **(proposed)**
+- Every lodge except the Stormcaller's has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
-- Each level also teaches the units a **trick**. A unit at level 3 has both. **(proposed)**
+- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit. Their own element doesn't change. **(proposed)**
 
-| Unit       | Level 2                                                           | Level 3                                                                          |
-| ---------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Melee      | **Kindle:** hits burn for half their damage again over 3 s        | **Last Blaze:** explodes when it falls, for 3 times its damage to enemies nearby |
-| Ranged     | **Twin Blades:** hits the two closest enemies                     | **Whirlwind:** every fourth throw pushes its targets back by 2% of the road      |
-| Armored    | **Stone Skin:** takes half damage from units that count as ranged | **Living Wall:** your other units nearby take 25% less damage                    |
-| Anti-armor | **Undertow:** each hit adds 4% of the target's full health        | **Riptide:** hits the three closest enemies                                      |
+| Infused with | Gift                                                             |
+| ------------ | ---------------------------------------------------------------- |
+| Fire         | **Kindle:** hits burn for half their damage again over 3 s       |
+| Water        | **Wellspring:** heals 3% of its full health each second          |
+| Earth        | **Stone Skin:** takes 25% less damage from everything            |
+| Air          | **Twin Blades:** each attack hits one more enemy                 |
+
+- **Level 3 teaches the units their own great trick,** and costs 100 of both elements. **(proposed)**
+
+| Unit         | Great trick                                                                        |
+| ------------ | ---------------------------------------------------------------------------------- |
+| Ember Dancer | **Last Blaze:** explodes when it falls, for 1.5 times its damage to enemies nearby |
+| Wind Slinger | **Whirlwind:** every fourth throw pushes its targets back by 2% of the road        |
+| Stone Bearer | **Living Wall:** your other units nearby take 25% less damage                      |
+| Tide Spear   | **Riptide:** hits the three closest enemies                                        |
 
 - "Nearby" is 5% of the road in both directions.
 - Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
-- Last Blaze ignores counters, hurts champions but not bases, and can set off other explosions.
-- Undertow also works on champions, but not on bases, and counters don't double its share. Whirlwind doesn't move champions.
+- Last Blaze ignores the wheel, hurts champions but not bases, and can set off other explosions.
+- Whirlwind doesn't move champions. Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
 - Each trick has its own effect. Last Blaze and Living Wall show exactly how far they reach.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
 - Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
@@ -114,9 +120,10 @@ There are four elements. They stand for what a thing is like, not what it is mad
 ### Gatherers
 
 - You start with one gatherer and can have five at most.
-- You also start with 60 of each element. The first gatherer starts at Fire. **(proposed)**
+- You also start with 60 of each element. **(proposed)** You choose where the first gatherer starts, during the countdown or later.
 - Each gatherer brings in 2 per second. **(proposed)**
-- A new gatherer costs the element it will gather: 100, then 150, 200 and 250. **(proposed)** It starts work at once.
+- **You call a new gatherer with an offering** at the great lodge: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
+- They wait beside the lodge, bringing in nothing, until you send them. Their first walk takes no time.
 - Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 5 seconds again.
 - **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
 - With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
@@ -153,33 +160,72 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- It attacks every 2 seconds from as far as a ranged unit, and each attack hits the three closest enemies in range. It has 200 health and does 80 damage to each. **(proposed)**
-- It counts as ranged: strong against melee, and weak against armored.
+- It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 200 health and does 80 damage to each. **(proposed)**
+- It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
 ## Champion
 
-- Each player has one champion, a strong unit that marches and fights on its own. It has no counter.
+- Each player has one champion, a strong unit that marches and fights on its own. It has no element.
 - It arrives at the first Ascension. When it dies, it returns to its base after 20 seconds, as strong as before.
 - It has nothing to buy. It only gets stronger through Ascensions.
 
 ### Ascensions
 
-- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely. Players have 5 seconds to choose one of three powers. If one doesn't choose, a random power is picked for them.
-- Once both have chosen, both choices are shown for a moment and the match continues.
-- Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
-- There is always an ability to use with a button, a passive that always works, and a **wild card** that works once, immediately. The wild cards are simple bonuses for now, until we have better ideas.
+- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 7 to choose one of three powers, and 1.5 in which both choices are shown.
+- You can change your choice until time runs out. If you don't choose, chance does.
+- Nobody wins the clash. Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
+- There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
+- Devotions and Commands build on **your element**, so specialising is rewarded. Nobody can have a luckier draw than their opponent.
 
-**(proposed)**
+[POWERS.md](POWERS.md) explains why, and plans the next step.
 
-| Time | Ability                                                            | Passive                                                                                 | Wild card                                                            |
-| ---- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 0:20 | **Heavy Strike:** twice the champion's damage to every enemy nearby | **Warleader:** units nearby do 30% more damage and can take 50% more                    | **Harvest:** 30 of each element                                      |
-| 3:00 | **Rally:** heals your units nearby by 60%, but not the champion    | **Might:** the champion gets 600 more health and 20 more damage                         | **Great Harvest:** 75 of each element                                |
-| 6:00 | **Stampede:** the champion's damage to every enemy nearby, and pushes them back by a tenth of the road | **Unbroken:** once each life, the champion gets back up with half its health | **Mend:** your base heals by 25% of its full health, never above full |
+#### Your element
 
-- Each ability has its own 30-second cooldown and can only be used when it would do something. "Nearby" is 15% of the road in both directions.
-- Damage from abilities grows with the champion.
-- You know which powers the enemy chose, but not their cooldowns or when their champion returns.
+- It is the element your gatherers have brought in most since the start of the match. What comes in by itself doesn't count.
+- It is decided when the clash begins. If two are equal, chance decides between them.
+- An altar beside your champion's house always shows it. Tapping the house shows how much you have gathered of each.
+- The enemy learns your element only from what you choose.
+
+#### Devotions
+
+A lasting gift to all your units of that element: on the road, still to come, and from lodges you haven't built yet. It stays with that element, even if you gather something else later. Each form is offered once per match, in a random order that is the same for both players. **(proposed)**
+
+| Form            | Effect **(proposed)**                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| **Twin Birth**  | Every second time, lodges of this element send out two units                                      |
+| **Unbowed**     | They no longer take double damage from the element that beats them, and have 25% more health       |
+| **True Nature** | They also get the gift of their own element, on top of the one from an infusion                   |
+
+#### Commands
+
+| Element | Command            | At each spot **(proposed)**                                                                                  |
+| ------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Fire    | **Eruption**       | The champion's damage to every enemy                                                                         |
+| Water   | **Sacred Springs** | A spring for 10 seconds that heals your units by 8% of their full health each second, but not the champion    |
+| Earth   | **Stampede**       | 60% of the champion's damage to every enemy, and pushes them back by 5% of the road                          |
+| Air     | **Sky's Wrath**    | 130% of the champion's damage to the three closest enemies                                                   |
+
+- After pressing the button, you have 10 seconds to tap three spots on the road, while the battle goes on. A spot reaches 5% of the road in both directions. **(proposed)**
+- Spots you don't place land by themselves, side by side, starting at the foremost enemy. Springs start at your own foremost unit. So fast tapping gains nothing.
+- Afterwards you wait 60 seconds before using it again. **(proposed)** That starts when the 10 seconds are over, however fast you were. Commands also work while the champion is away.
+- A spot lands half a second after the tap. The enemy sees it only from that tap on, and never sees how many you have left.
+- Damage grows with the champion. The wheel doesn't change it, and bases aren't hurt. Several spots in one place add up, but springs don't.
+- If you already have the Command of your element, you are offered that of your next most gathered one.
+
+#### Wild cards
+
+| Time | Wild card **(proposed)**                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------- |
+| 0:20 | **Early Wisdom:** your gatherers learn twice as fast                                                          |
+| 3:00 | **Sixth Soul:** you can have six gatherers, and the next one is free                                          |
+| 6:00 | **Reforge:** turn up to three of your lodges into another type, whenever you like, from the lodge's own panel |
+
+- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Stormcallers can't be reforged, and nothing can become one.
+
+#### Planned next **(proposed)**
+
+- **Stronger Commands:** choosing the Command of your element again gives five spots, and then seven.
+- **A second wild card for each Ascension,** with chance picking one of the two for both players: Generous Land, Shared Blood and Beyond the Limit.
 
 ## Screen
 
@@ -192,12 +238,14 @@ Numbers in this section are first guesses. **(proposed)**
 - Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
 - After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want. Where only someone evolved works, tap them twice.
+- You call a new gatherer by tapping the great lodge. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
+- During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture and one short sentence.
+- While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 
 ## Information
@@ -209,15 +257,16 @@ In v1, before scouting exists, a player sees the enemy's units on the lane, base
 
 ## Player actions
 
-- Add gatherers, or move them between sites
+- Call gatherers, or move them between sites
 - Send a gatherer who is ready to evolve
 - Send an evolved gatherer to help in a building
 - Build or sell production buildings, on a plot of your choice
-- Raise the level of a building
+- Raise the level of a building, and choose its infusion
 - Build a defense
 - Invest in visibility
 - Choose a power at each Ascension
-- Use an ability (cooldown)
+- Use a Command and place its spots (cooldown)
+- Reforge a building, after choosing that wild card
 
 ## v1 scope **(proposed)**
 
@@ -225,9 +274,9 @@ In v1, before scouting exists, a player sees the enemy's units on the lane, base
 - One AI opponent
 - Four elements for buildings
 - One champion per player, who grows at three Ascensions
-- Four units with clear counter relationships: melee, ranged, armored, anti-armor
+- Four units, one for each element, that beat each other in a circle
 - One production building per unit, one defense, one scouting upgrade
-- Three powers to choose from at each Ascension: an ability, a passive and a wild card
+- Three powers to choose from at each Ascension: a Devotion, a Command and a wild card
 - One 10-minute format
 - Simple art. Shapes stand in where there is none yet
 
@@ -237,13 +286,9 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 
 ## Future ideas
 
-### Ascensions as a cinematic
-
-Use the pause while powers are chosen and revealed for a cinematic moment, such as both champions stepping forward.
-
 ### More powers
 
-Offer a random few from a larger set, so that matches differ more.
+One reroll per match for the wild card, more forms of Devotion, and Commands for pairs of elements. Unbroken, which let a champion get back up once each life, had an effect worth bringing back.
 
 ### Damage to other buildings
 

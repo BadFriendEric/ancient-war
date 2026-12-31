@@ -1,6 +1,6 @@
 # Experiment: the clash
 
-A version of the game to test on the branch `feature/ascension-cinematic`. If it is fun, it replaces the pause described under "Ascensions" in [DESIGN.md](DESIGN.md).
+Built and kept. [DESIGN.md](DESIGN.md) describes the rules as they are now, and this document explains the reasons.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Times are first guesses to change in testing mode.
 

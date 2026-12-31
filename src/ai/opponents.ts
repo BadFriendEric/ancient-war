@@ -1,6 +1,4 @@
 import {
-  type Ability,
-  ASCENSIONS,
   BEATS,
   buildingStats,
   canAfford,
@@ -15,23 +13,31 @@ import {
   fortifierOf,
   type Gatherer,
   gathererCost,
+  hasWildCard,
   infusionsFor,
+  isFlowing,
+  isHealing,
   isTaken,
   isUnlocked,
+  LANE_LENGTH,
   levelCost,
   losesTo,
+  mostGatherers,
   nextInt,
   offeredUpgrades,
   type PlayerView,
   POWER_KINDS,
   type PowerKind,
-  rallyHealing,
   type Rules,
-  strikeTargets,
+  spotDamage,
+  spotTargets,
   TICK_RATE,
+  UNIT_TYPES,
+  unitStats,
   type UnitType,
   UPGRADES,
   waiting,
+  WILD_CARDS,
   walkTicks,
   workersAt,
 } from '../sim';
@@ -59,6 +65,8 @@ export type EvolvingPlan = (typeof EVOLVING_PLANS)[number];
 export interface Preferences {
   /** What to choose at every Ascension, instead of something random each time. */
   power?: PowerKind | undefined;
+  /** Whether to choose where Commands land, instead of leaving it to the game. */
+  aims?: boolean | undefined;
   evolving?: EvolvingPlan | undefined;
   /** Whether evolved gatherers help in buildings once every slot is full. */
   fortifies?: boolean | undefined;
@@ -143,9 +151,12 @@ const WAIT_PENALTY = 0.2;
 /** Only sell a building with a matchup below this. Selling costs half the building. */
 const WORST_KEPT_MATCHUP = -3;
 
-/** Below this, an ability is saved for a better moment. */
-const MIN_STRIKE_TARGETS = 3;
-const MIN_RALLY_HEALING = 100;
+/** A Command waits until its first spot would do this much, as a multiple of the champion's attack. */
+const WORTHWHILE_SPOT = 5;
+/** Someone needs this long to look at the road before placing the first spot. */
+const AIMING_TICKS = 1.5 * TICK_RATE;
+/** Only change the type of a lodge if its matchup gets this much better. */
+const WORTHWHILE_REFORGE = 2;
 
 /** What the storm plan trains its first gatherer for. */
 const STORM = 'stormcaller';
@@ -179,10 +190,11 @@ export function createOpponent(
   const { opening } = preferences;
   const lodgesFirst = preferences.lodgesFirst ?? LODGES_FIRST;
   const fortifies = preferences.fortifies ?? true;
+  const aims = preferences.aims ?? true;
   // Takes one to three seconds to choose, like a player would.
   const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
-  const kinds = ASCENSIONS.map(
-    () => preferences.power ?? POWER_KINDS[nextInt(rng, POWER_KINDS.length)] ?? 'active',
+  const kinds = WILD_CARDS.map(
+    () => preferences.power ?? POWER_KINDS[nextInt(rng, POWER_KINDS.length)] ?? 'devotion',
   );
   /** One choice for each slot, kept so that it can gather for it. */
   const picks: number[] = [];
@@ -213,12 +225,12 @@ export function createOpponent(
 
   return (view, rules) => {
     if (view.choice !== null) {
-      const { ascension, phase, ticksLeft, offered } = view.choice;
+      const { ascension, phase, ticksLeft } = view.choice;
       // A command counts on the next tick, so with little time, the last chance is 1 tick before.
       const latest = Math.max(1, rules.ascensions.choiceTicks - thinkingTicks);
       if (phase !== 'choosing' || ticksLeft > latest) return null;
-      const power = offered[kinds[ascension] ?? 'active'];
-      return ifPossible(view, { type: 'choosePower', power }, rules);
+      const kind = kinds[ascension] ?? 'devotion';
+      return ifPossible(view, { type: 'choosePower', kind }, rules);
     }
     if (view.clock % DECISION_TICKS !== 0) return null;
     const enemies = recentEnemies(view, rules, sightings);
@@ -235,8 +247,18 @@ export function createOpponent(
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
 
-    const ability = usefulAbility(view, rules);
-    if (ability !== undefined) return { type: 'useAbility', ability };
+    const order = own.placing === null ? nextOrder(view, rules) : null;
+    if (order !== null) return order;
+    const aimed = own.placing && rules.orders.placeTicks - own.placing.ticksLeft >= AIMING_TICKS;
+    if (aims && aimed === true) {
+      const spot = nextSpot(view, rules);
+      if (spot !== null) return spot;
+    }
+    if (own.freeGatherers > 0 && canApply(view, { type: 'buyGatherer' }, rules)) {
+      return { type: 'buyGatherer' };
+    }
+    const reforged = nextReforge(view, enemies, rules);
+    if (reforged !== null) return reforged;
 
     if (response !== null && view.clock - lastSale >= TICKS_BETWEEN_SALES) {
       const sale = sellWeakest(view, response, enemies, rules);
@@ -276,14 +298,16 @@ export function createOpponent(
     }
 
     const planned = purchases[built + own.gatherersBought] ?? (noSlots ? 'gatherer' : 'building');
-    const full = own.gatherers.length >= rules.gatherers.most;
+    const full = own.gatherers.length >= mostGatherers(own, rules);
     const purchase = full && !noSlots ? 'building' : planned;
 
     if (purchase === 'gatherer') {
-      if (full || own.gatherersBought >= plan.maxGatherersBought) return null;
+      const more = hasWildCard(own.champion, 'sixthSoul') ? rules.wildCards.sixthSoulGatherers : 0;
+      const mostBought = plan.maxGatherersBought + more;
+      if (full || own.gatherersBought >= mostBought) return null;
       return (
         ifPossible(view, { type: 'buyGatherer' }, rules) ??
-        saveFor(view, gathererCost(own.gatherersBought, rules), rules)
+        saveFor(view, gathererCost(own, rules), rules)
       );
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
@@ -312,29 +336,83 @@ function mostNeeded(own: PlayerView['own']): ElementType {
   );
 }
 
-/** An ability that is ready and would do enough right now. */
-function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | undefined {
-  const { own, enemy } = view;
-  const worthwhile = (ability: Ability): boolean => {
-    switch (ability) {
-      case 'heavyStrike':
-      case 'stampede': {
-        const targets = strikeTargets(own, enemy.units, rules);
-        return (
-          targets.length >= MIN_STRIKE_TARGETS || targets.some(({ type }) => type === 'champion')
-        );
-      }
-      case 'rally': {
-        const healing = own.units.reduce((sum, unit) => sum + rallyHealing(own, unit, rules), 0);
-        return healing >= MIN_RALLY_HEALING;
-      }
-    }
-  };
-  return own.champion.abilities
-    .map(({ type }) => type)
-    .find(
-      (ability) => canApply(view, { type: 'useAbility', ability }, rules) && worthwhile(ability),
-    );
+/** How much a spot would do now: damage, or health given back while the spring flows. */
+function spotWorth(
+  { own, enemy, clock }: PlayerView,
+  element: ElementType,
+  at: number,
+  rules: DeepReadonly<Rules>,
+): number {
+  const targets = spotTargets({ element, at }, own.units, enemy.units, rules);
+  if (!isHealing(element)) {
+    const damage = spotDamage(element, own.champion, rules);
+    return targets.reduce((sum, { health }) => sum + Math.min(health, damage), 0);
+  }
+  const { reach, springPercent, springTicks } = rules.orders;
+  const springs = own.spots.filter(
+    (spot) => isHealing(spot.element) && isFlowing(spot, clock, rules),
+  );
+  return targets.reduce((sum, unit) => {
+    if (springs.some((spring) => Math.abs(spring.at - unit.progress) <= reach)) return sum;
+    const { health: full } = unitStats(unit, own, rules);
+    // Also worth something for those who are not hurt yet.
+    const most = (full * springPercent * springTicks) / (100 * TICK_RATE);
+    return sum + Math.min(most, full - unit.health + full / 10);
+  }, 0);
+}
+
+/** Where a spot would do most now. */
+function bestSpot(
+  view: PlayerView,
+  element: ElementType,
+  rules: DeepReadonly<Rules>,
+): { at: number; worth: number } {
+  const places = isHealing(element)
+    ? view.own.units.map(({ progress }) => progress)
+    : view.enemy.units.map(({ progress }) => LANE_LENGTH - progress);
+  return places
+    .map((at) => ({ at, worth: spotWorth(view, element, at, rules) }))
+    .reduce((best, one) => (one.worth > best.worth ? one : best), { at: 0, worth: 0 });
+}
+
+/** A Command that is ready and would do enough right now. */
+function nextOrder(view: PlayerView, rules: DeepReadonly<Rules>): Command | null {
+  const enough = WORTHWHILE_SPOT * rules.champion.stats.attack;
+  for (const { element } of view.own.orders) {
+    const command = { type: 'giveOrder', element } as const;
+    if (!canApply(view, command, rules)) continue;
+    if (bestSpot(view, element, rules).worth >= enough) return command;
+  }
+  return null;
+}
+
+/** The next spot, where it does most. If it would do nothing, better wait. */
+function nextSpot(view: PlayerView, rules: DeepReadonly<Rules>): Command | null {
+  const { placing } = view.own;
+  if (placing === null) return null;
+  const { at, worth } = bestSpot(view, placing.element, rules);
+  return worth === 0 ? null : ifPossible(view, { type: 'placeSpot', at }, rules);
+}
+
+/** The lodge that gains most from another type, if that is enough. */
+function nextReforge(
+  view: PlayerView,
+  enemies: Elements,
+  rules: DeepReadonly<Rules>,
+): Command | null {
+  if (!hasWildCard(view.own.champion, 'reforge')) return null;
+  const changes = view.own.buildings.flatMap((building, slot) =>
+    building === null
+      ? []
+      : UNIT_TYPES.map((to) => ({
+          command: { type: 'reforge', slot, to } as const,
+          gain: matchup(to, enemies, rules) - matchup(building.type, enemies, rules),
+        })),
+  );
+  const [best] = changes
+    .filter(({ command, gain }) => gain >= WORTHWHILE_REFORGE && canApply(view, command, rules))
+    .sort((one, other) => other.gain - one.gain);
+  return best?.command ?? null;
 }
 
 /** The best lodge to raise: soon affordable, and good against these enemies. */

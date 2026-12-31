@@ -1,4 +1,4 @@
-import { ABILITY_BUTTONS, CASTLES, type Point, ROAD } from './map';
+import { ORDER_BUTTONS, CASTLES, type Point, ROAD } from './map';
 
 interface Size {
   width: number;
@@ -14,7 +14,7 @@ const SWITCH = { left: 1144, bottom: 164 };
 
 /**
  * The top left corner for a pop-up next to a place, wherever it hides the least that matters:
- * first the units, then the ability buttons, then the road.
+ * first the units, then the buttons of Commands, then the road.
  */
 export function popupPosition(place: Point, size: Size, units: readonly Point[]): Point {
   const { width, height } = size;
@@ -36,7 +36,7 @@ export function popupPosition(place: Point, size: Size, units: readonly Point[])
       point.y < corner.y + height + margin;
     const count = (points: readonly Point[], margin: number): number =>
       points.filter((point) => hides(point, margin)).length;
-    const buttons = ABILITY_BUTTONS.filter(
+    const buttons = ORDER_BUTTONS.filter(
       (button) =>
         button.x < corner.x + width &&
         button.x + button.width > corner.x &&

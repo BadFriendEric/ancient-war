@@ -11,8 +11,8 @@ it('shows only what everyone may know about the enemy', () => {
     baseHealth: 123,
     units: state.players[1].units,
     evolutions: [],
-    champion: { growth: 0, passives: [], risenAt: null },
-    abilities: [],
+    champion: { growth: 0, powers: [] },
+    spots: [],
   });
   expect(view.own.resources).toEqual(state.players[0].resources);
   // Knowing your own future luck would be cheating too.
@@ -21,15 +21,20 @@ it('shows only what everyone may know about the enemy', () => {
   expect(Object.keys(view).sort()).toEqual(keys);
 });
 
-it('shows the powers of the enemy champion, but not when it returns', () => {
+it('shows the powers of the enemy champion, but not when it returns or what they are up to', () => {
   const state = createSim(1);
-  const { champion } = state.players[1];
-  Object.assign(champion, { growth: 1, passives: ['might'] });
-  champion.abilities.push({ type: 'rally', ticksUntilReady: 50, lastUsed: 3 });
+  const [, player] = state.players;
+  const powers = [{ kind: 'order' as const, element: 'fire' as const }];
+  Object.assign(player.champion, { growth: 1, powers });
+  player.orders.push({ element: 'fire', ticksUntilReady: 50 });
+  player.placing = { element: 'fire', spotsLeft: 2, ticksLeft: 90, nextLanding: 0 };
+  player.spots.push({ element: 'fire', at: 5, landsAt: 9 });
   const { enemy } = viewFor(state, 0);
-  expect(enemy.champion).toEqual({ growth: 1, passives: ['might'], risenAt: null });
-  // The cooldown can be worked out from this, but the button is not theirs.
-  expect(enemy.abilities).toEqual([{ type: 'rally', lastUsed: 3 }]);
+  expect(enemy.champion).toEqual({ growth: 1, powers });
+  expect(enemy.spots).toEqual(player.spots);
+  expect(enemy).not.toHaveProperty('orders');
+  expect(enemy).not.toHaveProperty('placing');
+  expect(enemy).not.toHaveProperty('gathered');
 });
 
 it('shows each player their own side', () => {

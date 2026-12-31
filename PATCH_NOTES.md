@@ -4,10 +4,33 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
+**New: powers worth clashing for**
+
+- **Every Ascension offers three new kinds of card:** a Devotion that always works, a Command you use again and again, and a wild card that bends a rule.
+- **The cards build on your element.** It is the one your gatherers have brought in most. A new altar beside your champion's house always shows it, and tapping the house shows how much you have gathered of each.
+- **Devotions** strengthen all your units of your element for the rest of the match. With Twin Birth, their lodges send out two units every second time. Unbowed units no longer take double damage from the element that beats them, and have more health. True Nature gives them the gift of their own element, such as burning hits for Ember Dancers.
+- **Commands** let you strike where you want. Press the button, then tap three spots on the road within 10 seconds, or hold and slide to aim. Spots you don't use land by themselves, so there is no need to hurry. You can use a Command again after a minute.
+  - **Eruption** (Fire) bursts out of the ground.
+  - **Sacred Springs** (Water) heal your units for 10 seconds.
+  - **Stampede** (Earth) tramples enemies and drives them back.
+  - **Sky's Wrath** (Air) strikes three enemies with lightning.
+- **Wild cards:** Early Wisdom makes your gatherers learn twice as fast. Sixth Soul gives you room for a sixth gatherer, and the next one is free. Reforge lets you turn up to three lodges into another type whenever you like, and they keep their level.
+- **A new look for all of it.** The cards are carved relics, each with its own picture. When you use a Command, the land grows dark and the spirit of your champion rises to hurl its element at every spot.
+
+**New: a livelier land**
+
 - **The gathering sites are now sleeping giants:** a mountain that burns, a beast of stone that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns.
 - **Units step to a new place in their group** instead of jumping there, and so do the symbols and numbers above them. When someone in front falls, one unit from behind steps up and the others stay.
 - **Gatherers move much more smoothly.** They dig faster and fling what they find into their basket, run when they have far to go, and walk all the way to the spot where they work.
 - **Units breathe and rock a little** between their pictures, so that standing and walking look less choppy.
+
+**Changed**
+
+- Heavy Strike, Rally, Warleader, Might, Unbroken, Harvest, Great Harvest and Mend are gone. Stampede is now the Command of Earth.
+
+**Known issues**
+
+- Not all cards are equally strong yet. Commands and Sixth Soul win more often than the rest, and Early Wisdom and Sacred Springs less often.
 
 ## 0.5: Ascension (31 December 2026)
 

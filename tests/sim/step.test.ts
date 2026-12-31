@@ -21,6 +21,7 @@ function mirrored({
   clock,
   countdown,
   choice,
+  draw,
   players: [a, b],
   tuning,
   result,
@@ -30,7 +31,12 @@ function mirrored({
     tick,
     clock,
     countdown,
-    choice: choice && { ...choice, picks: [choice.picks[1], choice.picks[0]] },
+    choice: choice && {
+      ...choice,
+      picks: [choice.picks[1], choice.picks[0]],
+      offered: [choice.offered[1], choice.offered[0]],
+    },
+    draw,
     players: [b, a],
     tuning,
     result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
@@ -60,7 +66,7 @@ describe('determinism', () => {
       );
     }
     expect(state.tick).toBeGreaterThan(1000);
-    expect(new Set(commands.map(({ command }) => command.type))).toContain('useAbility');
+    expect(new Set(commands.map(({ command }) => command.type))).toContain('giveOrder');
     expect(new Set(commands.map(({ command }) => command.type))).toContain('moveGatherer');
     expect(new Set(commands.map(({ command }) => command.type))).toContain('choosePower');
     expect(replay).toEqual(state);

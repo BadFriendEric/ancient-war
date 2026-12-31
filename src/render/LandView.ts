@@ -9,6 +9,7 @@ import {
   type ElementType,
   fortifierOf,
   isFortified,
+  leadingElements,
   learningShare,
   lodgeGuest,
   type PlayerView,
@@ -17,6 +18,7 @@ import {
   walkersTo,
   workersAt,
 } from '../sim';
+import { Altar } from './altar';
 import { CastlePennants } from './CastlePennants';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { UpgradeShows } from './effects/UpgradeShows';
@@ -58,6 +60,9 @@ const BAR_WIDTH = 64;
 /** From the middle of a plot to the symbol of its building. */
 const MARK: Point = { x: -44, y: -34 };
 
+/** From the middle of the place of your champion to the altar beside its house. */
+const ALTAR = 59;
+
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
   built: Built | null | undefined;
@@ -94,6 +99,8 @@ export class LandView {
   readonly #gatherers: GathererView;
   readonly #signs: VillageSigns;
   readonly #championStatus: GameObjects.Text;
+  /** Where your element burns. */
+  readonly #altar: Altar;
 
   constructor(scene: Scene, flashes: FlashLimiter, onTap: (id: PlaceId, at: Point) => void) {
     this.#scene = scene;
@@ -119,6 +126,8 @@ export class LandView {
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
     this.#championStatus = label(champion.x, champion.y + 48);
+
+    this.#altar = new Altar(scene, { x: champion.x + ALTAR, y: champion.y + DOORSTEP });
 
     const { lodge } = PLACES;
     this.#lodge = new GreatLodge(scene);
@@ -234,6 +243,8 @@ export class LandView {
       plot.destination.setVisible(canGo(command));
     });
     this.#updateChampion(own, clock, rules);
+    const leaders = leadingElements(own.gathered);
+    this.#altar.update(leaders.filter((element) => own.gathered[element] > 0));
     this.#updateLodge(own, rules);
   }
 

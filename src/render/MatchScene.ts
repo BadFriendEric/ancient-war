@@ -12,7 +12,6 @@ import {
   viewFor,
   waiting,
 } from '../sim';
-import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
 import { cinematicMoment } from './ascensionTiming';
 import { bakeWaiting } from './bake';
@@ -25,8 +24,10 @@ import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
+import { OrderPanel } from './OrderPanel';
 import { PlacePopup } from './PlacePopup';
 import { RoadView } from './RoadView';
+import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
 import { COLORS, textStyle } from './style';
 import { addTerrain } from './Terrain';
@@ -58,12 +59,12 @@ export class MatchScene extends Scene {
   private road!: RoadView;
   private popup!: PlacePopup;
   private status!: StatusBar;
-  private abilities!: AbilityPanel;
+  private orders!: OrderPanel;
+  private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
   private selected!: Selection;
   private lastTap!: Point | null;
-  /** Those who waited at the start of the match, once you have sent them somewhere. */
   /** Those who were selected once because they wait to be sent. After that, you tap them. */
   private introduced!: Set<number>;
   private counting = false;
@@ -104,7 +105,14 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
-    this.abilities = new AbilityPanel(this, send);
+    this.orders = new OrderPanel(this, (command) => {
+      this.send(command);
+      // Nothing may hide the road now.
+      this.selected = null;
+    });
+    this.placer = new SpotPlacer(this, (at) => {
+      this.send({ type: 'placeSpot', at });
+    });
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
     });
@@ -137,7 +145,8 @@ export class MatchScene extends Scene {
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
     this.land.update(view, rules, place, gatherer, elapsed, between);
     this.popup.update(view, rules, this.selected, units);
-    this.abilities.update(view, rules, this.phase === 'playing');
+    this.orders.update(view, rules, this.phase === 'playing');
+    this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
@@ -233,9 +242,9 @@ export class MatchScene extends Scene {
         return;
       }
     }
-    // While you choose an infusion, tapping the lodge goes one step back.
+    // While you choose an infusion or another type, tapping the lodge goes one step back.
     const again =
-      selected?.kind === 'place' && selected.place === place && selected.infusing !== true;
+      selected?.kind === 'place' && selected.place === place && selected.menu === undefined;
     this.selected = place === null || again ? null : { kind: 'place', place };
   }
 
@@ -269,6 +278,7 @@ export class MatchScene extends Scene {
       '',
       'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
       'Your champion arrives, then grows, and you choose one of three powers each time.',
+      'Two of them belong to the element that your gatherers have brought in most.',
       '',
       'Tap to start',
     ]);

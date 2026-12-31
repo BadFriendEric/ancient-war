@@ -1,6 +1,6 @@
 # Experiment: elements that beat each other
 
-A version of the game to test on the branch `feature/element-wheel`. If it is fun, it replaces the unit counters and the recipes in [DESIGN.md](DESIGN.md). If not, we drop the branch.
+Built and kept. [DESIGN.md](DESIGN.md) describes the rules as they are now, and this document explains the reasons.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 

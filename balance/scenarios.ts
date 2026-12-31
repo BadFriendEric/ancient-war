@@ -96,8 +96,9 @@ export function playMatch(
     });
 
     if (state.choice?.phase === 'reveal') {
-      const [a, b] = state.choice.picks;
-      if (a !== null && b !== null) match.picks[state.choice.ascension] = [a, b];
+      const { ascension, offered, picks } = state.choice;
+      const [a, b] = picks;
+      if (a !== null && b !== null) match.picks[ascension] = [offered[0][a], offered[1][b]];
     }
 
     const [left, right] = state.players;
@@ -108,13 +109,14 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      const { buildings, gatherers, upgrades, resources, gatherersBought } = state.players[player];
+      const own = state.players[player];
+      const { buildings, gatherers, upgrades, resources, gatherersBought } = own;
       if (gatherersBought > match.calledAt[player].length) {
         match.calledAt[player].push(state.clock);
         match.heldUpBy[player].push(heldUp[player]);
         heldUp[player] = 0;
       }
-      const cost = gathererCost(gatherersBought, rules);
+      const cost = gathererCost(own, rules);
       const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
       if (missing.length === 1 && state.choice === null && state.countdown === 0) {
         heldUp[player] += 1;

@@ -32,7 +32,7 @@ Each tick runs these phases in order, treating both players the same:
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
 2. Bring gatherers who have finished walking to their site, and finish evolving. Then collect income and experience, once per second.
 3. Run buildings whose timer is up: each sends out a unit. Bring back champions.
-4. Heal units if their owner has that upgrade. Then resolve abilities used this tick: heals, then strikes, then pushes.
+4. Heal units, by upgrades, tricks and springs. Then resolve the spots of Commands that land on this tick: first all damage, then pushes, then deaths.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
 7. Check whether the match is over. After that, `step` does nothing.
@@ -40,9 +40,9 @@ Each tick runs these phases in order, treating both players the same:
 
 During an Ascension, a tick only applies choices and counts down (`ascension.ts`). It has three phases: `clash`, when only the screen has something to do, `choosing`, and `reveal`. None of them ends early, so the pause doesn't tell whether the enemy has chosen. When time runs out, each player without a choice gets one from their own random sequence. After the reveal, both champions ascend.
 
-`data/ascensions.ts` lists what is offered at each Ascension: an ability, a passive and a wild card. Passives are names in `champion.passives`, and the rules check for them where they matter. **To swap a wild card**, change its name and number there, its effect in `useWildCard`, its limits in `tunables.ts`, and its texts in `powerInfo.ts`. The compiler points at each place.
+`data/ascensions.ts` holds the powers: Devotions, Commands and wild cards. **In the code, a Command is an "order"**, because a `Command` is any action of a player. A `Power` is a small object with its kind and element, and `powerId` gives its name for tables. `startAscension` builds an offer for each player from the element their gatherers brought in most (`gathered`). What chance decides comes from `state.draw`, which has a sequence of its own and always rolls once for both players together. Chosen powers are in `champion.powers`, and `isDevoted` and `hasWildCard` check for them where they matter. To add one, extend its type and follow the compiler.
 
-Most commands only change their own player. Heavy Strike and Stampede also change the enemy, so using an ability only marks it as used, and `resolveAbilities` then handles both players together. **Any new command that affects the enemy must work this way.** Otherwise the player whose command comes first gets an advantage.
+Most commands only change their own player. Orders also change the enemy, so `placeSpot` only notes where and when a spot lands (`landsAt`), and `resolveOrders` in `orders.ts` then handles both players together. It also places the spots that nobody used. The cooldown starts with the order and includes the full time for placing, so being quick gains nothing. **Any new command that affects the enemy must work this way.** Otherwise the player whose command comes first gets an advantage.
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
@@ -97,17 +97,17 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 ## Player views and opponents
 
-`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
+`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known, and with them their element. An enemy's spot is visible from the moment they place it, but not the order itself. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
 An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks which kind of upgrade it goes for, or whether it trains a gatherer for the Stormcaller. The others exist for the balance report.
 
-All opponents choose at random at each Ascension, so the report can compare the powers. A preference makes one always choose the same kind.
+All opponents choose at random at each Ascension, so the report can compare the cards. A preference makes one always choose the same kind. With a Command, they look at the road for a moment, then place a spot each second where it does most.
 
 Views control what is drawn, not what a browser knows. In a match against the AI, the full state is still in memory. PvP will need a server that sends each player only their own view.
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, CALLING shows when gatherers are called and whether to do that before the first lodge, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of card wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The CARDS section shows how often each card is on the winning side, also by element, and CARD PLANS compares always choosing the same kind. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, CALLING shows when gatherers are called and whether to do that before the first lodge, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -121,36 +121,42 @@ The rules only say where a unit is and when it can attack next. `unitMotion.ts` 
 
 Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. `effects/trickMoments.ts` then adds the units' tricks, some of which replace an ordinary attack or death. The next frame plays them at the places where the units were drawn. What lasts, such as burning and Living Walls, is read from the view in every frame. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow. `MatchScene` creates one `FlashLimiter` for everything on screen.
 
+Commands are the exception: `effects/Landings.ts` draws each spot from match time alone, from the moment it is placed until nothing is left of it. `effects/Beasts.ts` shows the spirit that throws them. The enemy's appears only while one of their spots is visible, because the view hides how many they have left.
+
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                    | Role                                                               |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `map.ts`                                | Where everything is, and the curve of the road                     |
-| `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`, `steps.ts`  | The battle, with units grouped into crowds                         |
-| `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
-| `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
-| `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
-| `lodgeChanges.ts`                       | When a building reaches its next level                             |
-| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
-| `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
-| `GathererView.ts`                       | Gatherers at work and walking                                      |
-| `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
-| `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |
-| `evolutions.ts`                         | Which combinations of elements have upgrades                       |
-| `gathererTaps.ts`                       | Which gatherer a tap is meant for                                  |
-| `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
-| `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
-| `StatusBar.ts`                          | Elements, the front line and the clock                             |
-| `AbilityPanel.ts`, `AscensionChoice.ts` | Using abilities, and choosing powers during an Ascension           |
-| `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices             |
-| `powerInfo.ts`                          | Names, texts and simple icons of all powers                        |
+| File                                   | Role                                                               |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `map.ts`                               | Where everything is, and the curve of the road                     |
+| `Terrain.ts`, `landArt.ts`             | The land, and pictures of buildings, sites and icons               |
+| `RoadView.ts`, `stacks.ts`, `steps.ts` | The battle, with units grouped into crowds                         |
+| `unitArt.ts`, `unitMotion.ts`          | Pictures of the units, and which movement to show                  |
+| `effects/`                             | Battle effects, their speed and flash limits, and the calm version |
+| `LandView.ts`                          | Castles, plots, gathering sites and the champion's house           |
+| `lodgeChanges.ts`                      | When a building reaches its next level                             |
+| `ElementMark.ts`                       | The symbols of a unit's or lodge's element and infusion            |
+| `Countdown.ts`, `VillageSigns.ts`      | The countdown before a match, and signs for gatherers who wait     |
+| `GathererView.ts`                      | Gatherers at work and walking                                      |
+| `gathererMarks.ts`, `greatLodge.ts`    | Seeds, signs and the selected gatherer, and the great lodge        |
+| `CastlePennants.ts`, `totems.ts`       | The hint on both castles, and who helps in a building              |
+| `evolutions.ts`                        | Which combinations of elements have upgrades                       |
+| `gathererTaps.ts`                      | Which gatherer a tap is meant for                                  |
+| `PlacePopup.ts`, `placeOptions.ts`     | What you can do with the selected place or gatherer                |
+| `popupPosition.ts`                     | Puts the pop-up where it hides the least of the fighting           |
+| `StatusBar.ts`                         | Elements, the front line and the clock                             |
+| `OrderPanel.ts`, `AscensionChoice.ts`  | The buttons of Commands, and choosing cards during an Ascension    |
+| `SpotPlacer.ts`, `spotAim.ts`          | Aiming the spots of a Command at the road                          |
+| `sacredGround.ts`, `altar.ts`          | What a Devotion and your element look like on the land             |
+| `ascensionTiming.ts`                   | How far an Ascension is, for its scene and its choices             |
+| `powerInfo.ts`                         | Names and texts of all powers                                      |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
 The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. If the drawings are missing or fail, the picture stays dark and the choices still work.
+
+The cards are drawn by `drawings/relics.ts` into one canvas each, again and again while they move, at most one card per frame. They hold still in the calm version, and on devices that need too long to draw them.
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 

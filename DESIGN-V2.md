@@ -73,10 +73,7 @@ These show the variety to aim for. If only one is ever worth playing, the system
 
 ## Ascensions
 
-Built, and described in [DESIGN.md](DESIGN.md#ascensions). They replaced Favor, Shrines and champion upgrades. Still to come:
-
-- A cinematic behind the choices.
-- Better ideas for the wild cards, which are simple bonuses for now.
+Built, and described in [DESIGN.md](DESIGN.md#ascensions). They replaced Favor, Shrines and champion upgrades. The champions now clash behind the choices, and the powers build on the element you gather most. Still to come, as planned in [POWERS.md](POWERS.md): stronger Commands and a second wild card for each Ascension.
 
 ## Gatherers who evolve
 
@@ -263,7 +260,7 @@ Agreed, but not part of the next steps:
 Liked, but not agreed or designed yet:
 
 - **Recovering from mistakes.** Moving evolved gatherers freely is a first step.
-- **An Ascension choice that depends on how you played.** It comes from the element you gathered most since the last Ascension, or the next most if you already have its ability. The screen shows beforehand which one is coming.
+- **More powers that depend on how you played.** The first ones are built. These ideas are left:
   - _Wildfire_ (Fire, passive): the champion's attacks also hit enemies near the target.
   - _Tidewave_ (Water, active): pushes nearby enemies back.
   - _Stoneskin_ (Earth, active): nearby units take half damage for 5 seconds.

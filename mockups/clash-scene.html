@@ -40,19 +40,32 @@
     </nav>
     <script type="module">
       // Throwaway. Runs the real scene of the game on its own, at any moment. The address can hold
-      // the same settings: ?t=2.4&own=mend&enemy=might&calm=1
+      // the same settings: ?t=2.4&own=sacredSprings&enemy=unbowed-water&calm=1
       import { Game } from 'phaser';
       import { AscensionCinematic } from '/src/render/effects/AscensionCinematic';
       import { FlashLimiter } from '/src/render/effects/FlashLimiter';
       import { createGameConfig } from '/src/render/config';
       import { MatchScene } from '/src/render/MatchScene';
-      import { POWER_INFO } from '/src/render/powerInfo';
+
+      import { ELEMENTS, FORMS, ORDERS, WILD_CARDS } from '/src/sim';
+
+      const CHOICES = [
+        ...FORMS.flatMap((form) => ELEMENTS.map((element) => `${form}-${element}`)),
+        ...Object.values(ORDERS),
+        ...WILD_CARDS,
+      ];
+      const powerOf = (choice) => {
+        const [form, element] = choice.split('-');
+        if (element) return { kind: 'devotion', form, element };
+        const ordered = ELEMENTS.find((one) => ORDERS[one] === choice);
+        return ordered ? { kind: 'order', element: ordered } : { kind: 'wildCard', card: choice };
+      };
 
       const $ = (id) => document.querySelector(`#${id}`);
       const asked = new URLSearchParams(location.search);
       for (const id of ['own', 'enemy']) {
-        for (const power of Object.keys(POWER_INFO)) $(id).append(new Option(power));
-        $(id).value = asked.get(id) ?? (id === 'own' ? 'heavyStrike' : 'harvest');
+        for (const power of CHOICES) $(id).append(new Option(power));
+        $(id).value = asked.get(id) ?? (id === 'own' ? 'eruption' : 'earlyWisdom');
       }
       $('calm').checked = asked.has('calm');
       let now = Number(asked.get('t') ?? 0);
@@ -82,8 +95,9 @@
           phase,
           progress: (now - from) / (to - from),
           ascension: 0,
-          own: $('own').value,
-          enemy: phase === 'reveal' ? $('enemy').value : null,
+          own: powerOf($('own').value),
+          enemy: phase === 'reveal' ? powerOf($('enemy').value) : null,
+          champions: [null, null],
           calm: $('calm').checked,
         };
         const start = performance.now();

@@ -10,6 +10,7 @@ import {
   type ElementType,
   fortifierOf,
   gathererCost,
+  hasWildCard,
   GIFTS,
   infusionsFor,
   isFortified,
@@ -19,9 +20,12 @@ import {
   levelCost,
   learningShare,
   lodgeGuest,
+  leadingElements,
   losesTo,
+  mostGatherers,
   offeredUpgrades,
   type PlayerView,
+  powerId,
   refund,
   type Rules,
   TICK_RATE,
@@ -35,19 +39,21 @@ import {
 import { COMBINATIONS, learnedKey } from './evolutions';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
-import { POWER_INFO, powerLines } from './powerInfo';
+import { POWER_NAMES, powerElement, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
 type OwnGatherer = PlayerView['own']['gatherers'][number];
+
+export type LodgeMenu = 'infuse' | 'reforge';
 
 /** What is selected on your land: a place, a gatherer by its ID, or nothing. */
 export type Selection =
   | {
       kind: 'place';
       place: PlaceId;
-      /** Whether you are choosing the second element of this lodge. */
-      infusing?: boolean;
+      /** What you are choosing for this lodge: its second element, or another type. */
+      menu?: LodgeMenu;
     }
   | { kind: 'gatherer'; id: number }
   | null;
@@ -103,14 +109,14 @@ export function popupTitle(
   id: PlaceId,
   { own }: PlayerView,
   rules: DeepReadonly<Rules>,
-  infusing = false,
+  menu: LodgeMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
   if (id === 'lodge') return 'The great lodge';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
   const { type, level } = building;
-  if (infusing && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
+  if (menu === 'infuse' && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
   const top = topLevel(type, rules);
   return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
 }
@@ -135,7 +141,7 @@ export function placeOptions(
   id: PlaceId,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
-  infusing = false,
+  menu: LodgeMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
     case 'lodge':
@@ -150,9 +156,13 @@ export function placeOptions(
     default: {
       const building = view.own.buildings[id] ?? null;
       if (building === null) return buildOptions(id, view, rules);
-      return infusing && building.level === 1
-        ? infusionOptions(id, building, view, rules)
-        : buildingOptions(id, building, view, rules);
+      if (menu === 'infuse' && building.level === 1) {
+        return infusionOptions(id, building, view, rules);
+      }
+      if (menu === 'reforge' && canReforge(building.type, view, rules)) {
+        return reforgeOptions(id, building.type, view, rules);
+      }
+      return buildingOptions(id, building, view, rules);
     }
   }
 }
@@ -210,28 +220,48 @@ function option(
   return { ...EMPTY, ...details, command, possible: canApply(view, command, rules) };
 }
 
-/** How strong your champion is, and the powers it keeps. */
+/** What your gatherers brought in, how strong your champion is, and everything you chose. */
 function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { champion } = own;
+  const { champion, gathered, reforged } = own;
   const { health, attack } = championStats(champion, rules);
-  const powers = [...champion.abilities.map(({ type }) => type), ...champion.passives];
+  const leaders = leadingElements(gathered);
+  const most = Math.max(1, ...ELEMENTS.map((element) => gathered[element]));
+  const [leader] = leaders;
+  const names = leaders.map((element) => ELEMENT_NAMES[element]).join(' or ');
   return [
-    { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
-    ...powers.map((power) => ({
+    {
       ...EMPTY,
-      name: POWER_INFO[power].name,
-      lines: powerLines(power, champion, rules),
-    })),
+      name:
+        leaders.length > 2 || leader === undefined ? 'No element yet' : `Your element: ${names}`,
+      lines: ['Gathered so far'],
+      amounts: ELEMENTS.map((element) => ({
+        element,
+        text: String(Math.floor(gathered[element] / 100)),
+      })),
+      experience: ELEMENTS.map((element) => ({ element, share: gathered[element] / most })),
+      banner: true,
+    },
+    { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
+    ...champion.powers.map((power) => {
+      const element = powerElement(power);
+      return {
+        ...EMPTY,
+        name: POWER_NAMES[powerId(power)],
+        lines: powerLines(power, champion, reforged, rules),
+        amounts: element === null ? [] : [{ element, text: ELEMENT_NAMES[element] }],
+      };
+    }),
   ];
 }
 
 /** Calls a new gatherer with an offering, as long as the village has room. */
 function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { gatherers, gatherersBought, resources } = view.own;
-  if (gatherers.length >= rules.gatherers.most) return [];
-  const cost = gathererCost(gatherersBought, rules);
+  const { gatherers, resources } = view.own;
+  if (gatherers.length >= mostGatherers(view.own, rules)) return [];
+  const cost = gathererCost(view.own, rules);
   const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
   // More names than two would not fit, and the prices show them too.
+  const free = view.own.freeGatherers > 0;
   const almost = missing.length === 1 || missing.length === 2;
   const status = `needs ${missing.map((element) => ELEMENT_NAMES[element]).join(' and ')}`;
   return [
@@ -241,12 +271,14 @@ function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[
       { type: 'buyGatherer' },
       {
         name: `Call ${gathererName(gatherers.length)}`,
-        lines: [almost ? status : 'a new gatherer'],
-        amounts: ELEMENTS.map((element) => ({
-          element,
-          text: String(cost[element]),
-          missing: missing.includes(element),
-        })),
+        lines: [free ? 'for free' : almost ? status : 'a new gatherer'],
+        amounts: free
+          ? []
+          : ELEMENTS.map((element) => ({
+              element,
+              text: String(cost[element]),
+              missing: missing.includes(element),
+            })),
         closes: true,
         small: true,
         banner: true,
@@ -353,6 +385,7 @@ function buildingOptions(
     },
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
+    ...(canReforge(type, view, rules) ? [reforgeCard(slot, view, rules)] : []),
     option(
       view,
       rules,
@@ -365,6 +398,44 @@ function buildingOptions(
       },
     ),
   ];
+}
+
+/** Whether a lodge can turn into another type now, with the wild card Reforge. */
+function canReforge(type: UnitType, view: PlayerView, rules: DeepReadonly<Rules>): boolean {
+  const { champion, reforged } = view.own;
+  return (
+    hasWildCard(champion, 'reforge') &&
+    reforged < rules.wildCards.reforges &&
+    rules.units[type].needs === null
+  );
+}
+
+function reforgeCard(slot: number, { own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption {
+  const left = rules.wildCards.reforges - own.reforged;
+  const opens: Selection = { kind: 'place', place: slot, menu: 'reforge' };
+  return { ...EMPTY, name: 'Reforge', lines: ['Another type', `${left} left, free`], opens };
+}
+
+/** The types that a lodge can turn into. */
+function reforgeOptions(
+  slot: number,
+  type: UnitType,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  return UNIT_TYPES.filter((to) => to !== type && rules.units[to].needs === null).map((to) => {
+    const { element } = rules.units[to];
+    return option(
+      view,
+      rules,
+      { type: 'reforge', slot, to },
+      {
+        name: BUILDING_NAMES[to],
+        building: { type: to, element, beats: BEATS[element], weakTo: losesTo(element) },
+        closes: true,
+      },
+    );
+  });
 }
 
 /** What the units of a lodge learn at a level: first the gift of its infusion, then a great trick. */
@@ -411,7 +482,7 @@ function levelOptions(
   const stronger = `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`;
   if (building.level === 1) {
     if (infusionsFor(building.type, rules).length === 0) return [];
-    const opens: Selection = { kind: 'place', place: slot, infusing: true };
+    const opens: Selection = { kind: 'place', place: slot, menu: 'infuse' };
     return [{ ...EMPTY, name: 'Infuse', lines: [stronger, 'and a gift'], opens }];
   }
   const cost = levelCost(building, null, view.own, rules);

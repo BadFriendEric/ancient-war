@@ -1,5 +1,6 @@
 import type { PlayerId } from './commands';
-import type { Ability, Passive, Power } from './data/ascensions';
+import { drawForms } from './ascension';
+import type { Form, Offer, Power, PowerKind } from './data/ascensions';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
@@ -19,6 +20,8 @@ export interface Building {
   paid: Elements;
   /** Until its next unit. */
   ticksUntilDone: number;
+  /** How many times it has sent out units since a Twin Birth. */
+  sent: number;
 }
 
 export interface Unit {
@@ -38,28 +41,40 @@ export interface Unit {
   burning: { damage: number; ticksLeft: number } | null;
 }
 
-export interface ChampionAbility {
-  type: Ability;
+/** A power that can be used again and again. */
+export interface Order {
+  element: ElementType;
   ticksUntilReady: number;
-  /** Match time of the last use. */
-  lastUsed: number | null;
+}
+
+export interface Placing {
+  element: ElementType;
+  spotsLeft: number;
+  ticksLeft: number;
+  /** Match time from which the next spot may land. */
+  nextLanding: number;
+}
+
+/** Where an order strikes the road, or where a spring flows. */
+export interface Spot {
+  element: ElementType;
+  /** Distance from the castle of the player who gave the order. */
+  at: number;
+  /** Match time. Until then, it can be seen coming. */
+  landsAt: number;
 }
 
 /** What decides how strong a champion is. Everyone may know this. */
 export interface ChampionStrength {
   /** How many times it has grown. */
   growth: number;
-  /** In the order they were chosen. */
-  passives: Passive[];
+  /** Everything chosen at an Ascension, in order. */
+  powers: Power[];
 }
 
 export interface Champion extends ChampionStrength {
   /** `null` while it is on the lane, where it is one of the player's units. */
   ticksUntilReturn: number | null;
-  /** In the order they were chosen. */
-  abilities: ChampionAbility[];
-  /** Match time at which it got back up in this life, with Unbroken. */
-  risenAt: number | null;
 }
 
 export interface Gatherer {
@@ -90,6 +105,10 @@ export interface Economy {
   /** Those who left or arrived last are at the end. */
   gatherers: Gatherer[];
   gatherersBought: number;
+  /** How many of the next ones cost nothing. */
+  freeGatherers: number;
+  /** What gatherers brought in since the start, in hundredths. Decides which element is yours. */
+  gathered: Elements;
   /** Brought by evolved gatherers, in that order. They last for the whole match. */
   upgrades: UpgradeId[];
   /**
@@ -99,6 +118,12 @@ export interface Economy {
   evolutions: ElementType[][];
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
+  /** How many of them were turned into another type. */
+  reforged: number;
+  /** In the order they were chosen. */
+  orders: Order[];
+  /** The order that waits for its spots now. */
+  placing: Placing | null;
   champion: Champion;
 }
 
@@ -109,6 +134,8 @@ export interface PlayerState extends Economy {
   /** In spawn order. */
   units: Unit[];
   nextUnitId: number;
+  /** Those on their way, those that landed on the last tick, and springs that still flow. */
+  spots: Spot[];
   /** This player's luck. Separate, so one player's hits never change the other's rolls. */
   rng: RngState;
 }
@@ -128,8 +155,9 @@ export interface Choice {
   ascension: number;
   phase: 'clash' | 'choosing' | 'reveal';
   ticksLeft: number;
+  offered: [Offer, Offer];
   /** Can change until choosing ends. */
-  picks: [Power | null, Power | null];
+  picks: [PowerKind | null, PowerKind | null];
 }
 
 /** The whole match. Must stay plain JSON data: no classes, functions, Maps or undefined. */
@@ -142,6 +170,8 @@ export interface SimState {
   countdown: number;
   /** `null` unless the match is stopped for a choice. */
   choice: Choice | null;
+  /** What chance decides for both players alike, with its own sequence. */
+  draw: { rng: RngState; forms: Form[] };
   players: [PlayerState, PlayerState];
   /** Rules changed during the match, by path. Empty unless testing mode changed something. */
   tuning: Tuning;
@@ -153,6 +183,9 @@ export type DeepReadonly<T> = T extends object
   ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
   : T;
 
+/** Any number, so that the draw is unlike every player's luck. */
+const DRAW_SEED = 0x6f4a91c3;
+
 export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RULES): SimState {
   const seeds = createRng(seed);
   const createPlayer = (): PlayerState => ({
@@ -161,25 +194,31 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     fractions: eachElement(() => 0),
     gatherers: Array.from({ length: rules.startingGatherers }, (_, id) => createGatherer(id, null)),
     gatherersBought: 0,
+    freeGatherers: 0,
+    gathered: eachElement(() => 0),
     upgrades: [],
     evolutions: [],
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
+    reforged: 0,
+    orders: [],
+    placing: null,
     champion: {
       growth: 0,
-      passives: [],
+      powers: [],
       ticksUntilReturn: rules.ascensions.times[0] ?? rules.champion.returnTicks,
-      abilities: [],
-      risenAt: null,
     },
     units: [],
     nextUnitId: 0,
+    spots: [],
     rng: createRng(nextUint32(seeds)),
   });
+  const drawRng = createRng(seed ^ DRAW_SEED);
   return {
     tick: 0,
     clock: 0,
     countdown: rules.countdownTicks,
     choice: null,
+    draw: { forms: drawForms(drawRng, rules), rng: drawRng },
     players: [createPlayer(), createPlayer()],
     tuning: {},
     result: null,

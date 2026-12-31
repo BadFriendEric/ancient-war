@@ -1,3 +1,4 @@
+import { powerId } from '../../../sim';
 import { clamp, lerp, type Point } from '../../drawings/draw';
 import type { CinematicMoment } from '../AscensionCinematic';
 import {
@@ -285,7 +286,7 @@ function reveal(t: number, { own, enemy, calm }: CinematicMoment): Stage {
   const gain = showing(t, calm);
   const poseOf = (power: typeof own): Pose => {
     const thrown = blend(CROSSED, THROWN, calm ? apart : part(t, 0, 0.12));
-    return power === null ? thrown : blend(thrown, CHOSEN[power], gain);
+    return power === null ? thrown : blend(thrown, CHOSEN[powerId(power)], gain);
   };
   const poses = [poseOf(own), poseOf(enemy)] as const;
   return {

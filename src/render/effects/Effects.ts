@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { CombatantType, ElementType } from '../../sim';
-import { BEAST_FRAMES, BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
+import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
 import type { AbilityShow } from './abilityShows';
 import { isCalm } from './calm';
@@ -25,14 +25,6 @@ const FLIGHT_MS = 150;
 /** The cloud of a Stormcaller's attack, in pixels and milliseconds. */
 const CLOUD = { above: 92, ms: 620, spread: 62, between: 45 };
 
-/** How fast an ability spreads from the champion to the end of its reach. */
-const SPREAD_MS = 260;
-
-/** The herd of a stampede. `runUp` is how far behind the champion it appears, in pixels. */
-const HERD = { count: 9, calm: 3, runUp: 150, beyond: 60, ms: 760, spread: 420 };
-/** From the middle of a beast's picture down to its hooves. */
-const HOOVES = 55;
-
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
 export interface Strike {
@@ -43,11 +35,6 @@ export interface Strike {
   to: Point;
   /** Further enemies hit by the same attack. */
   others: readonly Point[];
-}
-
-/** Somewhere an ability comes out of the ground. `share` is how far along its reach that is. */
-export interface Place extends Point {
-  share: number;
 }
 
 /**
@@ -204,30 +191,17 @@ export class Effects {
 
   // ---------- Big moments ----------
 
-  /** `places` lie along its reach, and `reached` are the feet of everyone it touches. */
-  ability(
-    show: AbilityShow,
-    champion: Point,
-    forward: number,
-    places: readonly Place[],
-    reached: readonly Point[],
-  ): void {
+  /** A power of the champion itself. */
+  ability(show: AbilityShow, champion: Point, forward: number): void {
     if (!isCalm()) this.#mood = { ...show.mood, age: 0 };
-    if (show.wave === 'return') this.#gather(champion, show.after);
-    const start = () => {
-      this.#release(show, champion, forward, places, reached);
+    this.#gather(champion, show.after);
+    const run = () => {
+      this.#release(show, champion, forward);
     };
-    if (show.after === 0) start();
-    else this.#later.push({ left: show.after, run: start });
+    this.#later.push({ left: show.after, run });
   }
 
-  #release(
-    show: AbilityShow,
-    champion: Point,
-    forward: number,
-    places: readonly Place[],
-    reached: readonly Point[],
-  ): void {
+  #release(show: AbilityShow, champion: Point, forward: number): void {
     if (show.spirit !== null) this.#spirit(show.spirit, champion, forward);
     show.rings.forEach((element, i) => {
       this.#ring(champion, element, 3.4 - i * 0.45, 0.34, i * 130, 700);
@@ -238,84 +212,11 @@ export class Effects {
       this.#burst(chest, EVERYTHING, 48, 2.1);
       this.#cloud(champion, 'dust', 8);
     }
-    if (show.wave === 'elements') this.#eruption(places);
-    else if (show.wave === 'leaves') this.#leaves(places);
-    else if (show.wave === 'herd') this.#herd(champion, forward, places, reached);
-    else {
-      // All four elements stand around the champion.
-      EVERYTHING.forEach(({ element }, i) => {
-        const x = champion.x + (i - 1.5) * 44;
-        this.bloom(element, { x, y: champion.y + (i % 2 === 0 ? 8 : -8) }, 1.4, i * 40, true);
-      });
-    }
-    if (show.lights === null) return;
-    for (const feet of reached) this.#light(champion, feet, show.lights);
-  }
-
-  /** All four elements break out of the road, one after another. */
-  #eruption(places: readonly Place[]): void {
-    places.forEach(({ x, y, share }, i) => {
-      const delay = share * SPREAD_MS;
-      const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
-      // The furthest burst the highest, like a wave that breaks.
-      this.bloom(element, { x, y: y + 8 }, 1.35 + share * 0.75, delay, true);
-      this.bloom('earth', { x: x + 16, y: y - 6 }, 0.7 + share * 0.3, delay + 50, true);
+    // All four elements stand around the champion.
+    EVERYTHING.forEach(({ element }, i) => {
+      const x = champion.x + (i - 1.5) * 44;
+      this.bloom(element, { x, y: champion.y + (i % 2 === 0 ? 8 : -8) }, 1.4, i * 40, true);
     });
-  }
-
-  /** Spirit beasts run along the road, on both sides of the units, and drive everyone before them. */
-  #herd(
-    champion: Point,
-    forward: number,
-    places: readonly Place[],
-    reached: readonly Point[],
-  ): void {
-    const calm = isCalm();
-    const end = places.reduce<Point>(
-      (best, place) => ((place.x - best.x) * forward > 0 ? place : best),
-      champion,
-    );
-    const from = { x: champion.x - forward * HERD.runUp, y: champion.y };
-    const long = (end.x - from.x) * forward + HERD.beyond;
-    const count = calm ? HERD.calm : HERD.count;
-    for (let i = 0; i < count; i++) {
-      // Half of them run behind the units, and those are not always the same elements.
-      const behind = (i + Math.floor(i / 4)) % 2 === 0;
-      const across = behind ? random(-34, -16) : random(8, 26);
-      const size = behind ? random(0.78, 0.92) : random(0.92, 1.12);
-      const life = HERD.ms * random(0.92, 1.1);
-      const delay = (i / count) * HERD.spread;
-      const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
-      const y = from.y + across;
-      this.pieces.add({
-        picture: `${element}-beast`,
-        frames: BEAST_FRAMES,
-        repeats: 3,
-        x: from.x - forward * random(0, 30),
-        y: y - HOOVES * size,
-        vx: (forward * long * 1000) / life,
-        vy: ((end.y - from.y) * 1000) / life,
-        life,
-        delay,
-        from: size * 0.7,
-        to: size,
-        alpha: calm ? 0.6 : 0.95,
-        fadesAfter: 0.8,
-        flip: forward < 0,
-        ground: behind,
-        vital: true,
-      });
-      // The ground breaks and dust rises under its hooves.
-      for (const share of [0.25, 0.5, 0.75]) {
-        const at = { x: from.x + forward * long * share, y: y + (end.y - from.y) * share };
-        this.#cloud(at, 'dust', calm ? 1 : 3, delay + life * share);
-      }
-    }
-    for (const { x, y, share } of places) {
-      if ((x - champion.x) * forward <= 0) continue;
-      this.bloom('earth', { x, y: y + 16 }, 0.5 + share * 0.3, share * HERD.ms * 0.7, true);
-    }
-    for (const feet of reached) this.#cloud(feet, 'dust', 3);
   }
 
   /** What burst out of the champion flies back into it, and arrives after `ms`. */
@@ -355,72 +256,6 @@ export class Effects {
         fadesAfter: 0.9,
         ground: true,
         vital: true,
-      });
-    });
-  }
-
-  /** New leaves fly up and drift down. */
-  #leaves(places: readonly Place[]): void {
-    for (const { x, y, share } of places) {
-      for (let i = 0; i < (isCalm() ? 1 : 4); i++) {
-        this.pieces.add({
-          picture: 'leaf',
-          x: x + random(-22, 22),
-          y: y - random(0, 16),
-          vx: random(-30, 30),
-          vy: random(-170, -90),
-          gravity: 110,
-          life: random(900, 1400),
-          delay: share * SPREAD_MS * 1.4 + random(0, 80),
-          from: random(0.9, 1.4),
-          to: 0.7,
-          angle: random(0, 360),
-          spin: random(-260, 260),
-          vital: true,
-        });
-      }
-    }
-  }
-
-  /** A light flies from the champion into a unit, and rises up around it. */
-  #light(champion: Point, feet: Point, mix: Mix): void {
-    const main = mix[0]?.element ?? 'fire';
-    const from = { x: champion.x, y: champion.y - 120 };
-    const to = { x: feet.x, y: feet.y - CHEST };
-    const seconds = 0.34;
-    // Those close by are reached first.
-    const delay = 60 + Math.abs(to.x - from.x) * 1.1 + random(0, 70);
-    const gravity = 900;
-    this.pieces.add({
-      picture: `${main}-streak`,
-      x: from.x,
-      y: from.y,
-      vx: (to.x - from.x) / seconds,
-      vy: (to.y - from.y) / seconds - (gravity * seconds) / 2,
-      gravity,
-      life: seconds * 1000,
-      delay,
-      from: 1.1,
-      to: 1.5,
-      aims: true,
-      fadesAfter: 1,
-      vital: true,
-    });
-    this.#ring(feet, main, 0.75, 0.36, delay + seconds * 1000, 520);
-    divide(mix, isCalm() ? 3 : 8).forEach((element, i) => {
-      const turning = i % 2 === 0;
-      this.pieces.add({
-        // Life itself, when it is Earth.
-        picture: turning ? (main === 'earth' ? 'leaf' : `${main}-shard`) : `${element}-streak`,
-        x: feet.x + random(-24, 24),
-        y: feet.y - random(0, 24),
-        vy: random(-130, -70),
-        life: random(600, 950),
-        delay: delay + seconds * 1000 + i * 45,
-        from: 0.9,
-        to: 0.4,
-        angle: -90,
-        spin: turning ? 160 : 0,
       });
     });
   }

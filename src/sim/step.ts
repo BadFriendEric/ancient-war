@@ -1,4 +1,3 @@
-import { resolveAbilities } from './abilities';
 import { advanceChoice, startAscension } from './ascension';
 import { burnUnits, fight, march, type UnitKind, unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
@@ -6,6 +5,8 @@ import { buildingStats, isFortified } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
+import { healAtSprings, resolveOrders } from './orders';
+import { isDevoted } from './powers';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 import { applyTuning, currentRules } from './tuning';
 
@@ -55,12 +56,15 @@ export function step(
     runBuildings(player, rules);
     returnChampion(player, rules);
   }
-  for (const player of state.players) healUnits(player, state.clock + 1, rules);
-  resolveAbilities(state, rules);
+  for (const player of state.players) {
+    healUnits(player, state.clock + 1, rules);
+    healAtSprings(player, state.clock + 1, rules);
+  }
+  resolveOrders(state, rules);
   burnUnits(state, rules);
   fight(state, rules);
   march(state.players, rules);
-  state.players.forEach(coolDownAbilities);
+  state.players.forEach(coolDownOrders);
   state.clock += 1;
   state.result = findResult(state, rules);
   if (state.result === null) startAscension(state, rules);
@@ -72,6 +76,10 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
       spawnUnit(player, building, rules);
+      if (isDevoted(player.champion, 'twinBirth', rules.units[building.type].element)) {
+        building.sent += 1;
+        if (building.sent % rules.devotions.twinEvery === 0) spawnUnit(player, building, rules);
+      }
       const fortified = isFortified(player, slot);
       building.ticksUntilDone = buildingStats(building.type, player, rules, fortified).interval;
     }
@@ -108,13 +116,12 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
     return;
   }
   champion.ticksUntilReturn = null;
-  champion.risenAt = null;
   spawnUnit(player, { type: 'champion', level: 1, infusion: null }, rules);
 }
 
-function coolDownAbilities({ champion }: PlayerState): void {
-  for (const ability of champion.abilities) {
-    if (ability.ticksUntilReady > 0) ability.ticksUntilReady -= 1;
+function coolDownOrders({ orders }: PlayerState): void {
+  for (const order of orders) {
+    if (order.ticksUntilReady > 0) order.ticksUntilReady -= 1;
   }
 }
 

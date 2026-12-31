@@ -3,12 +3,13 @@ import type { Types } from 'phaser';
 export const COLORS = {
   panel: 0x272d3a,
   button: 0x37415a,
-  selected: 0x8a3b32,
   /** The ground under the units. Light, because their outlines are dark. */
   road: 0xd8c39a,
   track: 0x3a4256,
   shade: 0x14161c,
   neutral: 0xb8bfcc,
+  /** The Command whose spots you place now. */
+  placing: 0x51431f,
   /** A button worth noticing. */
   ready: 0x7a5a1a,
   highlight: 0xf0c04a,

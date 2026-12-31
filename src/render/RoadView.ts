@@ -4,21 +4,20 @@ import {
   type CombatantType,
   combatStats,
   type DeepReadonly,
-  LANE_LENGTH,
   type PlayerId,
   type PlayerView,
-  type Power,
   type Rules,
 } from '../sim';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
+import { Beasts } from './effects/Beasts';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
-import { POWER_INFO } from './powerInfo';
+import { devotionsTo, SacredGround } from './sacredGround';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { assign, type Centre, glide, type Places, shareOf, stepTo } from './steps';
-import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { COLORS, PLAYER_COLORS } from './style';
 import {
   addUnitArt,
   IDLE_SECONDS,
@@ -42,16 +41,14 @@ const ABOVE_CHAMPION = -116;
 const BELOW = 62;
 /** Units grow with their level, so the number above them moves up by this much each time. */
 const TALLER = 18;
-/** The name of an ability. Lower for the enemy, because both can use one at the same time. */
-const NAME = 96;
 /** Up to this many units are easy to count without a number. */
 const EASY_TO_COUNT = 6;
-const FLASH_MS = 900;
 /** Half the width and height of the ring at a unit's feet. */
 const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
 const WIDE = 1.5;
 const SPIKES = 9;
+const RING_DEPTH = 0.0003;
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
 
@@ -74,12 +71,6 @@ interface Side {
   marks: ElementMark[];
   frontHealth: HealthBar;
   championHealth: HealthBar;
-  /** Where the champion was last seen, as progress from its own castle. */
-  championProgress: number;
-  /** Shows an ability being used: the area it reaches, and its name. */
-  flash: GameObjects.Graphics;
-  flashName: GameObjects.Text;
-  lastUses: Map<Power, number>;
   /** What each unit did on the last two ticks, for smooth movement. */
   motions: Map<number, Motion>;
   /** Where each unit is drawn in its group, so that it can step to a new place. */
@@ -95,6 +86,10 @@ export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
   readonly #sides: readonly [Side, Side];
+  readonly #beasts: Beasts;
+  readonly #sacred: SacredGround;
+  /** Whose unit it is. Above what shines on the ground. */
+  readonly #rings: GameObjects.Graphics;
   readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
 
@@ -103,6 +98,9 @@ export class RoadView {
     // Below the castles, which stand on the ends of the road.
     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
+    this.#beasts = new Beasts(scene);
+    this.#sacred = new SacredGround(scene);
+    this.#rings = scene.add.graphics({ lineJoin: 'round' }).setDepth(RING_DEPTH);
     this.effects = new BattleEffects(scene, flashes);
   }
 
@@ -124,7 +122,13 @@ export class RoadView {
     this.#rules = rules;
     const spots = [this.#sides[0].spots, this.#sides[1].spots] as const;
     this.effects.play(spots, GATES, rules, elapsed);
+    // Match time stands still during an Ascension, but the time between ticks does not.
+    const time = view.clock - 1 + (view.choice === null ? alpha : 1);
+    this.effects.showSpots(rules, time);
+    this.#beasts.draw(view, rules, time, elapsed);
     this.#ground.clear();
+    this.#rings.clear();
+    this.#sacred.start();
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, level, infusion, progress }) => {
@@ -143,15 +147,12 @@ export class RoadView {
 
       const front = Math.max(0, ...moving.map(({ progress }) => progress));
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
-      this.#drawStacks(side, stacks, alpha, shareOf(elapsed));
+      this.#drawStacks(side, stacks, champion, alpha, shareOf(elapsed));
       this.#drawFrontHealth(side, units, stacks, champion);
       this.#drawChampion(side, units, stacks, champion);
-      this.#flashNewUses(side, [
-        ...(isOwn ? view.own.champion.abilities : view.enemy.abilities),
-        { type: 'unbroken', lastUsed: champion.risenAt },
-      ]);
       return stacks.map(({ progress }) => roadPosition(side.player, progress));
     });
+    this.#sacred.finish();
     this.effects.showLasting(view, progress, spots, rules);
     return points;
   }
@@ -172,18 +173,12 @@ export class RoadView {
         .setOrigin(0, 0.5)
         .setDepth(0.2),
     });
-    const label = (size: number) =>
-      scene.add.text(0, 0, '', outlinedTextStyle(size)).setOrigin(0.5).setDepth(0.2);
     return {
       player,
       pictures: [],
       marks: [],
       frontHealth: createHealth(36),
       championHealth: createHealth(60),
-      championProgress: 0,
-      flash: scene.add.graphics({ lineJoin: 'round' }).setAlpha(0).setDepth(0.00008),
-      flashName: label(32).setAlpha(0).setDepth(0.4),
-      lastUses: new Map(),
       motions: new Map(),
       places: new Map(),
       centres: [],
@@ -200,6 +195,7 @@ export class RoadView {
   #drawStacks(
     side: Side,
     stacks: readonly Stack<MovingUnit>[],
+    strength: Strength,
     alpha: number,
     share: number,
   ): void {
@@ -212,6 +208,9 @@ export class RoadView {
     for (const stack of stacks) {
       const { type, level, infusion, count, progress, units } = stack;
       const drawn: Point[] = [];
+      const element = type === 'champion' ? null : this.#rules.units[type].element;
+      const devotions = element === null ? 0 : devotionsTo(element, strength);
+      const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
       prepareUnitArt(this.#scene, type, level);
       const standing = assign(units, formation(count), side.places);
@@ -236,7 +235,7 @@ export class RoadView {
         const { tint } = reaction;
         const spot = { x, y: y + FEET };
         drawn.push(spot);
-        side.spots.set(unit.id, { ...spot, shown: true, wide: type === 'armored' });
+        side.spots.set(unit.id, { ...spot, shown: true, wide: heavy });
         const sway = this.#animate(picture, side, unit, alpha);
         picture
           .setPosition(x + reaction.x, y + FEET + reaction.y)
@@ -245,26 +244,26 @@ export class RoadView {
           .setTint(tint ?? 0xffffff)
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
+        if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
         this.#drawRing(player, spot, type);
       }
       // The rest of a large group shares the spots of those who are drawn.
       units.slice(drawn.length).forEach(({ id }, i) => {
         const spot = drawn[i % drawn.length];
-        if (spot !== undefined)
-          side.spots.set(id, { ...spot, shown: false, wide: type === 'armored' });
+        if (spot !== undefined) side.spots.set(id, { ...spot, shown: false, wide: heavy });
       });
       const at = progress - (depth(stack) * ROW) / 2;
       const centre: Centre = { type, level, infusion, at };
       centre.at = glide(side.centres, centre, 2 * ROW, share);
       centres.push(centre);
       const { x, y: onRoad } = roadPosition(player, centre.at);
-      if (type === 'champion') continue;
+      if (element === null) continue;
       const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
       marked += 1;
       // Above the road for you and below it for the enemy, so that they never overlap.
       const y = onRoad + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
       const number = count > EASY_TO_COUNT ? String(count) : '';
-      mark.show({ x, y }, this.#rules.units[type].element, infusion, number);
+      mark.show({ x, y }, element, infusion, number);
     }
     // Whoever is gone, or no longer drawn, has no place any more.
     side.places = places;
@@ -298,7 +297,7 @@ export class RoadView {
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
     const wide = type === 'champion' || type === 'armored' ? WIDE : 1;
     const [width, height] = [RING.width * wide, RING.height * wide];
-    const ground = this.#ground.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
+    const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
     if (player === 0) {
       ground.fillEllipse(x, y, width * 2, height * 2).strokeEllipse(x, y, width * 2, height * 2);
       return;
@@ -349,11 +348,6 @@ export class RoadView {
     const progress = Math.max(0, this.#shownAt(side, stack) ?? 0);
     const position = roadPosition(side.player, progress);
     this.#drawHealth(side.championHealth, champion, position, ABOVE_CHAMPION, strength);
-    if (champion !== undefined) side.championProgress = progress;
-
-    if (champion === undefined || !strength.passives.includes('warleader')) return;
-    const { from, to } = reach(progress, this.#rules.champion.warleaderRange);
-    this.#paintRoad(side.player, from, to, COLORS.highlight, 0.18);
   }
 
   #drawHealth(
@@ -370,43 +364,11 @@ export class RoadView {
     // Hidden upgrades can give units more health than anyone may know.
     fill.setScale(Math.min(1, unit.health / health), 1);
   }
-
-  /** Shows the name of each power that was just used, and how far abilities reach. */
-  #flashNewUses(side: Side, powers: readonly { type: Power; lastUsed: number | null }[]): void {
-    for (const { type, lastUsed } of powers) {
-      if (lastUsed === null || side.lastUses.get(type) === lastUsed) continue;
-      side.lastUses.set(type, lastUsed);
-
-      const { flash, flashName, player, championProgress } = side;
-      const { name, color } = POWER_INFO[type];
-      const { from, to } = reach(championProgress, this.#rules.abilities.range);
-      flash.clear().setAlpha(0.55);
-      // Unbroken only concerns the champion.
-      if (type !== 'unbroken') {
-        strokeLine(flash, roadSection(player, from, to), ROAD_WIDTH, color);
-      }
-      const { x, y } = roadPosition(player, championProgress);
-      flashName
-        .setText(name)
-        .setPosition(Math.min(1170, Math.max(110, x)), y + (player === 0 ? NAME : NAME + 34))
-        .setAlpha(1);
-      this.#scene.tweens.killTweensOf([flash, flashName]);
-      this.#scene.tweens.add({ targets: [flash, flashName], alpha: 0, duration: FLASH_MS });
-    }
-  }
 }
 
 function gate(player: PlayerId): Point {
   const { x, y } = roadPosition(player, 0);
   return { x, y: y + FEET };
-}
-
-/** The part of the lane within this distance. */
-function reach(progress: number, distance: number): { from: number; to: number } {
-  return {
-    from: Math.max(0, progress - distance),
-    to: Math.min(LANE_LENGTH, progress + distance),
-  };
 }
 
 /** Draws a line through points. */

@@ -75,6 +75,25 @@ export function buildingStats(
   return { cost, interval };
 }
 
+/**
+ * Turns a lodge into another type. It keeps its level and its progress. If it was infused with its
+ * new element, the two swap places.
+ */
+export function reforge(
+  building: Building,
+  to: UnitType,
+  owner: Owner,
+  fortified: boolean,
+  rules: DeepReadonly<Rules>,
+): void {
+  const interval = () => buildingStats(building.type, owner, rules, fortified).interval;
+  const before = interval();
+  const { element } = rules.units[building.type];
+  building.type = to;
+  if (building.infusion === rules.units[to].element) building.infusion = element;
+  building.ticksUntilDone = Math.ceil((building.ticksUntilDone * interval()) / before);
+}
+
 /** The elements a lodge can be infused with at level 2: all but its own, if it has levels. */
 export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): ElementType[] {
   if (topLevel(type, rules) === 1) return [];

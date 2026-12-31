@@ -1,25 +1,21 @@
-import type { Power } from '../../../sim';
+import {
+  type DeepReadonly,
+  type ElementType,
+  losesTo,
+  type Power,
+  powerId,
+  type PowerId,
+} from '../../../sim';
 import type { Point } from '../../drawings/draw';
-import { BONE, FOUR, PALETTES } from '../../drawings/drawFigure';
+import { FOUR, PALETTES } from '../../drawings/drawFigure';
+import { boltPoints } from '../../drawings/evolving';
+import { AIR_BOLT, WILD } from '../../drawings/pieces';
 import { scatter } from '../../drawings/clash';
 import type { Brush } from './Brush';
 import type { Stamps } from './Stamps';
 import { ease, GROUND, part } from './story';
 
 const TAU = Math.PI * 2;
-/** Hot, warm and deep, close to the colour of its card. */
-const LIGHT: Record<Power, readonly [string, string, string]> = {
-  heavyStrike: ['#fff0b0', '#ffb02c', '#ff5410'],
-  warleader: ['#fff8d6', '#f6cf5a', '#c98a1c'],
-  harvest: ['#f4ffc8', '#b4e84e', '#5f9c2c'],
-  rally: ['#effff0', '#7fe08c', '#2f9c50'],
-  might: ['#ffe9d8', '#ff7a55', '#d02f2a'],
-  greatHarvest: ['#f4ffc8', '#b4e84e', '#5f9c2c'],
-  stampede: ['#fff0d8', '#e8ac74', '#9c5a30'],
-  unbroken: ['#fffdf2', '#e9d6ab', '#a07f52'],
-  mend: ['#e8feff', '#62d4ff', '#1f7ff0'],
-};
-
 interface Show {
   brush: Brush;
   /** The middle of the champion. */
@@ -29,39 +25,152 @@ interface Show {
   /** From 0 to 1, how much of it has appeared. */
   k: number;
   time: number;
+  /** Hot, warm and deep: the colours of its element, or violet for a wild card. */
   light: readonly [string, string, string];
+  element: ElementType;
 }
 
-/** A crown of blades: one great blow. */
-function blades({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
-  for (const [size, color] of [
+/** The gold of every Devotion. */
+const GOLDEN = ['#fffbe6', '#f6cf5a', '#a06a1c'] as const;
+/** The three layers of anything that glows, from its edge to its core. */
+const layers = ([hot, warm, deep]: readonly [string, string, string]) =>
+  [
     [1, deep],
-    [0.74, warm],
-    [0.42, hot],
-  ] as const) {
-    for (let i = 0; i < 11; i++) {
-      const a = -Math.PI / 2 + (i - 5) * 0.34;
-      const long = (235 + (i % 2) * 80 + Math.sin(time * 9 + i) * 10) * size * ease(k);
-      const [dx, dy, w] = [Math.cos(a), Math.sin(a), 19 * size];
+    [0.62, warm],
+    [0.28, hot],
+  ] as const;
+
+/** The ground bursts in three places, one after another, again and again. */
+function eruptions({ brush, x, k, time, light }: Show): void {
+  [-190, 190, 0].forEach((off, i) => {
+    const n = (time * 0.75 + 1 - i * 0.28) % 1;
+    const high = Math.min(1, n * 5) * (1 - n * n) * k;
+    for (const [size, color] of layers(light)) {
+      for (const side of [-1, 0, 1]) {
+        const tall = (side === 0 ? 350 : 220) * (0.5 + size * 0.5) * high;
+        const px = x + off + side * 34 * size;
+        const sway = Math.sin(time * 9 + i + side) * 10;
+        brush.ribbon(
+          [
+            [px, GROUND + 4],
+            [px + side * 12, GROUND - tall * 0.45],
+            [px + side * 30 + sway, GROUND - tall],
+          ],
+          [58 * size, 62 * size, 1],
+          color,
+        );
+      }
+    }
+    // Stones are thrown out, and fall.
+    for (let stone = 0; stone < 7; stone++) {
+      const dx = (scatter(stone + i * 9) - 0.5) * 360;
+      const y = GROUND - (380 + scatter(stone * 3) * 180) * n + 420 * n * n;
+      const r = (6 + scatter(stone * 5) * 7) * k * (1 - n);
       brush.shape(
         [
-          [x - dy * w, 235 + dx * w],
-          [x + dx * long, 235 + dy * long],
-          [x + dy * w, 235 - dx * w],
+          [x + off + dx * n - r, y],
+          [x + off + dx * n, y - r],
+          [x + off + dx * n + r, y + r * 0.4],
+          [x + off + dx * n - r * 0.2, y + r],
         ],
-        color,
+        stone % 2 ? light[2] : '#4a2a26',
       );
+    }
+  });
+}
+
+/**
+ * Lightning falls around it, blue and white. Slow, so that even both champions together have fewer
+ * than three new bolts in a second.
+ */
+function lightnings({ brush, x, k, time, light }: Show): void {
+  // The cloud it comes from.
+  for (let i = 0; i < 9; i++) {
+    const r = 46 + scatter(i * 3) * 26;
+    const y = 74 + (i % 2) * 14 + Math.sin(time * 2 + i) * 4;
+    brush.disc(x + (i - 4) * 58, y, r * k, r * 0.62 * k, i % 2 ? '#2a3a4e' : '#3a4e62', 0.95 * k);
+  }
+  [-210, -120, 128, 214].forEach((off, i) => {
+    const beat = time * 0.35 + i * 0.25;
+    const n = beat % 1;
+    const alpha = k * (n < 0.62 ? 1 : 1 - (n - 0.62) / 0.38);
+    const points = boltPoints([x + off * 0.7, 96], [x + off, GROUND], i * 5 + Math.floor(beat));
+    for (const [size, color] of layers(AIR_BOLT)) brush.band(points, [24 * size], color, alpha);
+    brush.disc(x + off, GROUND, 54 * k, 11 * k, light[1], alpha * 0.7);
+  });
+}
+
+/** The wind of its own nature whirls around it. */
+function whirl({ brush, x, k, time, light }: Show): void {
+  for (let i = 0; i < 6; i++) {
+    const y = GROUND - 14 - i * 56 * k;
+    const r = (110 + i * 34) * k;
+    const turn = time * 4 + i * 0.9;
+    for (const [size, color] of layers(light)) {
+      for (const half of [0, Math.PI]) {
+        brush.arc(x, y, [r, r * 0.24], [turn + half, turn + half + 2.2], 20 * size, color);
+      }
     }
   }
 }
 
-/** An army behind it raises its spears and banners. */
+/** Great stones grow out of the ground on both sides of it, and small ones float. */
+function stones({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 ? 1 : -1;
+    const row = Math.floor(i / 2);
+    const px = x + side * (82 + row * 46);
+    const tall = (290 - row * 52 + scatter(i) * 30) * ease(k * 1.3 - row * 0.1);
+    const w = 25 - row * 2;
+    const top: Point = [px + side * 18, GROUND - tall];
+    brush.shape(
+      [
+        [px - w, GROUND + 4],
+        [px - w * 0.8, GROUND - tall * 0.8],
+        top,
+        [px + w, GROUND - tall * 0.7],
+        [px + w, GROUND + 4],
+      ],
+      '#4a4f42',
+    );
+    brush.shape(
+      [[px - w * 0.8, GROUND - tall * 0.8], top, [px + w * 0.1, GROUND - tall * 0.62]],
+      '#8d8c78',
+    );
+    // Light in its cracks.
+    const crack: Point[] = [
+      [px - w * 0.3, GROUND - tall * 0.62],
+      [px + w * 0.25, GROUND - tall * 0.44],
+      [px - w * 0.2, GROUND - tall * 0.3],
+      [px + w * 0.1, GROUND - tall * 0.08],
+    ];
+    brush.band(crack, [9, 8, 7, 2], deep);
+    brush.band(crack, [4, 3, 3, 1], hot);
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + time * 0.7;
+    const [cx, cy, r] = [x + Math.cos(a) * 235, 205 + Math.sin(a) * 80, 13 * k];
+    brush.shape(
+      [
+        [cx - r, cy],
+        [cx - r * 0.3, cy - r],
+        [cx + r, cy - r * 0.4],
+        [cx + r * 0.5, cy + r],
+      ],
+      i % 2 ? warm : deep,
+    );
+  }
+}
+
+/** An army behind it raises its spears, two at a time out of one light. */
 function army({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
   for (let i = 0; i < 12; i++) {
-    const px = x + (i - 5.5) * 38;
-    const tip = px + (i - 5.5) * 2;
-    const up = 182 + (i % 3) * 30 + Math.sin(time * 5 + i) * 5;
-    const top = GROUND - up * ease(k * 1.4 - (i % 4) * 0.09);
+    const pair = Math.floor(i / 2) - 2.5;
+    const apart = (i % 2 ? 1 : -1) * 17 * ease(k * 2 - 0.6);
+    const px = x + pair * 78 + apart * 0.5;
+    const tip = x + pair * 82 + apart;
+    const up = 182 + (Math.floor(i / 2) % 3) * 30 + Math.sin(time * 5 + i) * 5;
+    const top = GROUND - up * ease(k * 1.4 - (Math.floor(i / 2) % 4) * 0.09);
     brush.band(
       [
         [px, GROUND],
@@ -213,28 +322,37 @@ function herd({ brush, x, side, k, time, light: [hot, warm, deep] }: Show): void
   }
 }
 
-/** Plates of bone close around it. */
-function shell({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
-  const far = 1.7 - 0.7 * ease(k);
-  brush.arc(x, 245, [212 * far, 212 * far], [-Math.PI * 1.1, Math.PI * 0.1], 10, hot, 0.9);
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI / 2 + (i - 4) * 0.4;
-    const [dx, dy] = [Math.cos(a), Math.sin(a)];
-    const r = (212 + Math.sin(time * 4 + i) * 5) * far;
-    const at = (out: number, across: number): Point => [
-      x + dx * (r + out) - dy * across,
-      245 + dy * (r + out) + dx * across,
-    ];
-    const plate = (size: number): Point[] => [
-      at(-44 * size, -24 * size),
-      at(20 * size, -40 * size),
-      at(62 * size, 0),
-      at(20 * size, 40 * size),
-      at(-44 * size, 24 * size),
-    ];
-    brush.shape(plate(1), deep);
-    brush.shape(plate(0.84), i % 2 ? warm : BONE);
-    brush.band([at(-24, 0), at(38, 0)], [9, 2], deep);
+/** A golden ring closes around it, and what used to beat it breaks against that. */
+function shield({ brush, x, k, time, element }: Show): void {
+  const foe = layers(PALETTES[losesTo(element)].glow);
+  const r = 212 * (1.5 - 0.5 * ease(k));
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const lift = (i - 2.5) * 0.3;
+      const n = (time * 1.3 + i * 0.37) % 1;
+      const at = (out: number, turn: number): Point => [
+        x + side * Math.cos(lift + turn) * out,
+        240 + Math.sin(lift + turn) * out,
+      ];
+      const bend = (lift >= 0 ? 1 : -1) * 0.2;
+      for (const [size, color] of foe) {
+        const path = [
+          at(r + 170 - n * 40, 0),
+          at(r + 70, 0),
+          at(r + 14, bend * 0.4),
+          at(r + 44, bend),
+        ];
+        brush.ribbon(path, [2, 26 * size, 20 * size, 1], color, k);
+      }
+    }
+  }
+  for (const [size, color] of layers(GOLDEN)) {
+    brush.arc(x, 240, [r, r], [-Math.PI * 1.2, Math.PI * 0.2], 24 * size, color, k);
+  }
+  // Light runs along it.
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI * 1.15 + ((time * 0.35 + i / 5) % 1) * Math.PI * 1.3;
+    brush.disc(x + Math.cos(a) * r, 240 + Math.sin(a) * r, 9 * k, 9 * k, GOLDEN[0]);
   }
 }
 
@@ -265,34 +383,46 @@ function spring({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
   }
 }
 
-const SHOWS: Record<Power, (show: Show) => void> = {
-  heavyStrike: blades,
-  warleader: army,
-  harvest: (show) => {
+/** True Nature: its element, as large as it can be. */
+const NATURES: Record<ElementType, (show: Show) => void> = {
+  fire: pyre,
+  water: spring,
+  earth: stones,
+  air: whirl,
+};
+
+const SHOWS: Record<PowerId, (show: Show) => void> = {
+  twinBirth: army,
+  unbowed: shield,
+  trueNature: (show) => {
+    NATURES[show.element](show);
+  },
+  eruption: eruptions,
+  sacredSprings: spring,
+  stampede: herd,
+  skysWrath: lightnings,
+  earlyWisdom: (show) => {
     harvest(show, 2);
   },
-  rally: call,
-  might: pyre,
-  greatHarvest: (show) => {
+  sixthSoul: call,
+  reforge: (show) => {
     harvest(show, 3);
   },
-  stampede: herd,
-  unbroken: shell,
-  mend: spring,
 };
 
 /** What a choice looks like, behind the champion who made it. Every power has its own shape. */
 export function drawPower(
   brush: Brush,
   glows: Stamps,
-  power: Power,
+  power: DeepReadonly<Power>,
   x: number,
   side: 1 | -1,
   k: number,
   time: number,
 ): void {
   if (k <= 0) return;
-  const light = LIGHT[power];
+  const element = power.kind === 'wildCard' ? null : power.element;
+  const light = element === null ? WILD : PALETTES[element].glow;
   glows.glow(x, 230, 280, 280, light[1], 0.75 * part(k, 0, 0.6));
-  SHOWS[power]({ brush, x, side, k, time, light });
+  SHOWS[powerId(power)]({ brush, x, side, k, time, light, element: element ?? 'fire' });
 }

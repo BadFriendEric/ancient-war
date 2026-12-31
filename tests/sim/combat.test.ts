@@ -13,6 +13,8 @@ import { createSim, beatenBy, duel, makeUnit, withUnits } from './helpers';
 const seeds = Array.from({ length: 50 }, (_, seed) => seed);
 const middle = LANE_LENGTH / 2;
 
+const NO_POWERS = { growth: 0, powers: [] };
+
 describe('the wheel', () => {
   it.each(UNIT_TYPES)('%s beats the unit of the element it beats, alone and in groups', (type) => {
     const other = beatenBy(type);
@@ -43,7 +45,7 @@ describe('damage', () => {
   it('varies by up to 10% and reaches both ends', () => {
     const rng = createRng(1);
     const rolls = Array.from({ length: 1000 }, () =>
-      rollDamage(rng, 1000, [100, 100, 100], DEFAULT_RULES),
+      rollDamage(rng, 1000, [100, 100], DEFAULT_RULES),
     );
     expect(Math.min(...rolls)).toBe(900);
     expect(Math.max(...rolls)).toBe(1100);
@@ -52,7 +54,7 @@ describe('damage', () => {
   it('is doubled against a unit of the element it beats', () => {
     const rules = { ...DEFAULT_RULES, damageVariancePercent: 0 };
     const damage = (target: 'antiArmor' | 'ranged' | 'champion' | null) =>
-      rollDamage(createRng(1), 10, [counterPercent('melee', target, rules), 100, 100], rules);
+      rollDamage(createRng(1), 10, [counterPercent('melee', target, NO_POWERS, rules), 100], rules);
     expect(damage('ranged')).toBe(20);
     expect([damage('antiArmor'), damage('champion'), damage(null)]).toEqual([10, 10, 10]);
   });
@@ -124,8 +126,8 @@ describe('the Stormcaller', () => {
   });
 
   it('counts like any other Air unit', () => {
-    expect(counterPercent('stormcaller', 'armored', DEFAULT_RULES)).toBe(200);
-    expect(counterPercent('melee', 'stormcaller', DEFAULT_RULES)).toBe(200);
-    expect(counterPercent('armored', 'stormcaller', DEFAULT_RULES)).toBe(100);
+    expect(counterPercent('stormcaller', 'armored', NO_POWERS, DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('melee', 'stormcaller', NO_POWERS, DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('armored', 'stormcaller', NO_POWERS, DEFAULT_RULES)).toBe(100);
   });
 });
