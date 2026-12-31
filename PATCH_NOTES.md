@@ -11,14 +11,13 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Changed**
 
-- You can have eight gatherers at most.
+- **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - A gatherer who is still walking can be sent somewhere else.
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
 - Buildings cost twice as much and send out units half as often, so each one matters more.
 
 **Known issues**
 
-- You can't afford any building for the first half minute.
 - Building counters to the enemy's units helps less than it should.
 
 ## 0.4: Elements and beasts (30 December 2026)

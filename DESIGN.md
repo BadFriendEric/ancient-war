@@ -77,10 +77,11 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 ### Gatherers
 
-- You start with 60 of each element and four gatherers, one at each site. Each gatherer brings in 1 per second.
-- A new gatherer costs the element it will gather: 40 at first, then 5 more each time. It starts work at once.
+- You start with one gatherer and can have five at most.
+- You also start with 60 of each element. The first gatherer starts at Fire. **(proposed)**
+- Each gatherer brings in 2 per second. **(proposed)**
+- A new gatherer costs the element it will gather: 100, then 150, 200 and 250. **(proposed)** It starts work at once.
 - Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 5 seconds again.
-- You can have eight gatherers at most.
 - **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
 - With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
 

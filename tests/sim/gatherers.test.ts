@@ -69,8 +69,9 @@ describe('experience', () => {
     const state = createSim(1);
     const before = state.players[0].resources.fire;
     runTo(state, (skilledAt + 10) * experienceInterval);
-    // The last of the first ${skilledAt} seconds still pays the old amount.
-    expect(state.players[0].resources.fire - before).toBe(skilledAt + 11);
+    const perSecond = experienceInterval / DEFAULT_RULES.gatherInterval;
+    // 60 seconds, of which the last 10 bring in 10% more.
+    expect(state.players[0].resources.fire - before).toBe((skilledAt + 11) * perSecond);
   });
 
   it('remembers the order in which elements were learned', () => {

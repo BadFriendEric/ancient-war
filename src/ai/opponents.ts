@@ -17,6 +17,7 @@ import {
   nextInt,
   type PlayerView,
   rallyHealing,
+  recipe,
   type RngState,
   type Rules,
   TICK_RATE,
@@ -69,26 +70,35 @@ interface Plan {
 const BALANCED: Omit<Plan, 'adapts'> = {
   champion: 'mixed',
   shrines: 1,
-  opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'gatherer'],
+  opening: [
+    'building',
+    'gatherer',
+    'gatherer',
+    'building',
+    'building',
+    'gatherer',
+    'building',
+    'gatherer',
+  ],
   units: ['melee', 'antiArmor', 'ranged', 'armored'],
-  maxGatherersBought: 6,
+  maxGatherersBought: 4,
 };
 
 const PLANS: Record<OpponentName, Plan> = {
   rusher: {
-    opening: ['building', 'building', 'building', 'building'],
+    opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'building'],
     units: ['melee', 'ranged'],
-    maxGatherersBought: 3,
+    maxGatherersBought: 2,
     adapts: false,
     champion: 'fighter',
     shrines: 0,
   },
   economist: {
-    opening: ['gatherer', 'gatherer', 'gatherer', 'gatherer'],
+    opening: ['building', 'gatherer', 'gatherer', 'gatherer', 'gatherer'],
     units: ['armored', 'antiArmor', 'ranged', 'melee'],
-    maxGatherersBought: 8,
+    maxGatherersBought: 4,
     adapts: false,
-    champion: 'commander',
+    champion: 'mixed',
     shrines: 2,
   },
   steady: { ...BALANCED, adapts: false },
@@ -191,24 +201,23 @@ export function createOpponent(
 
     if (purchase === 'gatherer') {
       if (full || own.gatherersBought >= plan.maxGatherersBought) return null;
-      const demand = eachElement((element) =>
-        plan.units.reduce((sum, unit) => sum + rules.units[unit].buildingCost[element], 0),
-      );
-      const element = mostNeeded(own, demand);
       const price = gathererPrice(own.gatherersBought, rules);
+      const priceIn = (element: ElementType) => recipe({ [element]: price });
+      // Moving is free, so the soonest gatherer is the best one, wherever it starts.
+      const element = least(ELEMENTS, (candidate) => workSeconds(own, priceIn(candidate), rules));
       return (
         ifPossible(view, { type: 'buyGatherer', element }, rules) ??
-        saveFor(
-          view,
-          eachElement((other) => (other === element ? price : 0)),
-          rules,
-        )
+        saveFor(view, priceIn(element), rules)
       );
     }
     const shrines = own.buildings.filter((building) => building?.type === 'shrine').length;
     const empty = own.buildings.length - built;
     const shrineDue = built - shrines >= 2 * (shrines + 1) || empty <= plannedShrines - shrines;
-    const nextUnit = plan.units[(firstUnit + built - shrines) % plan.units.length] ?? 'melee';
+    // The first units decide the start, so they come from whatever is ready soonest.
+    const nextUnit =
+      built === 0
+        ? least(plan.units, (unit) => workSeconds(own, rules.units[unit].buildingCost, rules))
+        : (plan.units[(firstUnit + built - shrines) % plan.units.length] ?? 'melee');
     const building: BuildingType =
       shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
     return (
@@ -295,11 +304,26 @@ function assigned({ gatherers }: PlayerView['own']): Elements {
   return eachElement((element) => gatherers.filter(({ at }) => at === element).length);
 }
 
-/** The element where one more gatherer helps the most, given what the plan will cost. */
-function mostNeeded(own: PlayerView['own'], demand: Elements): ElementType {
+function least<T>(items: readonly T[], value: (item: T) => number): T {
+  return items.reduce((best, item) => (value(item) < value(best) ? item : best));
+}
+
+/**
+ * About how long all gatherers together need for this cost, if they go wherever they are needed.
+ * Unlike `secondsUntil`, this can compare recipes that nobody gathers for yet.
+ */
+function workSeconds(
+  own: PlayerView['own'],
+  cost: DeepReadonly<Elements>,
+  rules: DeepReadonly<Rules>,
+): number {
   const working = assigned(own);
-  const need = (element: ElementType) => demand[element] / (working[element] + 1);
-  return ELEMENTS.reduce((best, element) => (need(element) > need(best) ? element : best));
+  const perSecond = (TICK_RATE / rules.gatherInterval) * Math.max(1, own.gatherers.length);
+  return ELEMENTS.reduce((sum, element) => {
+    const missing = Math.max(0, cost[element] - own.resources[element]);
+    const walk = missing > 0 && working[element] === 0 ? rules.gathererWalkTicks / TICK_RATE : 0;
+    return sum + missing / perSecond + walk;
+  }, 0);
 }
 
 /**
@@ -384,7 +408,7 @@ function bestResponse(
   if (UNIT_TYPES.every((type) => enemies[type] === 0)) return null;
   const score = (unit: UnitType): number => {
     const built = own.buildings.filter((building) => building?.type === unit).length;
-    const wait = secondsUntil(own, rules.units[unit].buildingCost, rules);
+    const wait = workSeconds(own, rules.units[unit].buildingCost, rules);
     return matchup(unit, enemies, rules) - built * REPEAT_PENALTY - wait * WAIT_PENALTY;
   };
   return units.reduce((best, unit) => (score(unit) > score(best) ? unit : best));

@@ -72,7 +72,7 @@ export const TUNABLES: readonly Tunable[] = [
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
     gathererWalkTicks: { label: 'Walk to another site', min: 0, max: 400, step: 5, unit: 'ticks' },
     gathererPrice: { label: 'First new gatherer', min: 0, max: 300, step: 5 },
-    gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 50, step: 1 },
+    gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 200, step: 5 },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
   }),
   ...group('Experience', 'gatherers.', {

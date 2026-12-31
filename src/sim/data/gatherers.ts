@@ -12,7 +12,7 @@ export interface GathererRules {
 }
 
 export const GATHERERS: GathererRules = {
-  most: 8,
+  most: 5,
   experienceInterval: 20,
   skilledAt: 50,
   skilledPercent: 10,

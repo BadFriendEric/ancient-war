@@ -1,6 +1,6 @@
 import { ABILITY_RULES, type AbilityRules } from './abilities';
 import { CHAMPION, type ChampionRules } from './champion';
-import { eachElement, type Elements } from './elements';
+import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { FAVOR, type FavorRules } from './shrine';
 import { UNITS, type UnitStats, type UnitType } from './units';
@@ -47,11 +47,11 @@ export const DEFAULT_RULES: Rules = {
   baseHealth: 10_000,
   matchTicks: 12_000,
   startingResources: eachElement(() => 60),
-  startingGatherers: eachElement(() => 1),
-  gatherInterval: 20,
+  startingGatherers: recipe({ fire: 1 }),
+  gatherInterval: 10,
   gathererWalkTicks: 100,
-  gathererPrice: 40,
-  gathererPriceIncrease: 5,
+  gathererPrice: 100,
+  gathererPriceIncrease: 50,
   refundPercent: 50,
   buildingSlots: 8,
 };
