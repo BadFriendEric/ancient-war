@@ -266,6 +266,17 @@ The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and m
 - Both tribes wear the same things. Yours has round shells, dots and smooth lines in blue, and the enemy's has spikes, triangles and zigzags in red.
 - Everything follows from the time it is given, so it can start anywhere.
 
+## The new powers
+
+Options for the look of the powers in `POWERS.md`, waiting for the owner's choice. Nothing is in the game yet. Open `mockups/powers.html`. It has four pages, each with a calm version and a phone size:
+
+- **Cards:** A Relics, B Windows, C Medals. Below or above the champions, or all 13 at once. Recommended: A, below. Each kind has its own outline: a standing stone, a horned war drum, a torn hide. Above the champions, the cards cover the switch for calm effects and the tips of the champions' crowns.
+- **Commands:** A Hunting circles, B Falling totems, C The beast answers. What lands is the same in all three. "I tap the road" lets you try it. Recommended: C, with the banner of A for the first Command of a match.
+- **Units with a Devotion:** A Sacred ground, B Crown of light, C War banner. Recommended: A. It is the only one that stays clear of the head, the level and the symbol of the infusion.
+- **Your element:** A Altar, B Hide banner, C Burning eyes. Recommended: A.
+
+The lightning of Sky's Wrath is blue-white. The Stormcaller's is orange because it is made of Fire as well, and would look like a power of Fire here.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
@@ -286,6 +297,11 @@ Open:
   - Let the panel sink during the last 0.45 seconds of the reveal. The road already comes back above it, but the lower half then appears at once.
   - At the reveal, put each card below its champion: 300 to the left and right of the middle.
   - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end, for now to where a champion usually arrives (`ARRIVAL` in `FirstClash.ts`).
+- **The new powers.** What the mockups need from the rules and the view:
+  - Let spots of one Command land at least 0.35 seconds apart, also those that land by themselves. Otherwise fast taps make more than three flashes in a second.
+  - Leave about half a second between a tap and its landing, so that something can fall, fly or gather there.
+  - Sky's Wrath should strike all its enemies in the same tick, for the same reason.
+  - The view needs, for both players: each spot with its place, element, and when it lands or landed; the time and spots left; which elements have Devotions and how many; and how much of each element was gathered, at least your own.
 - `AscensionCinematic` now gets the `FlashLimiter` as well: one changed line in `MatchScene.ts`.
 
 What changed in your files:
