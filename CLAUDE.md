@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style.
+A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style. `DESIGN-V2.md` plans the next version, which is not built yet. Move each part into `DESIGN.md` when it is.
 
 ## Commands
 
@@ -55,6 +55,7 @@ Use named imports: `import { Scene } from 'phaser'`.
 
 ## Other conventions
 
+- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version.
 - Unit stats and match rules live in `src/sim/data`, not in logic.
 - Dependencies are pinned to exact versions. Explain any new one before adding it.
 - TypeScript stays on 6.0 until `typescript-eslint` supports 7.

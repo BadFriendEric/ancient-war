@@ -1,5 +1,7 @@
 # Ancient War (working title)
 
+This describes the game as it is today. [DESIGN-V2.md](DESIGN-V2.md) is the plan for the next version, and [PATCH_NOTES.md](PATCH_NOTES.md) lists what has changed.
+
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
 ## Pitch
