@@ -3,6 +3,7 @@ import {
   BUILDING_TYPES,
   buildingStats,
   type Command,
+  createGatherers,
   createSim,
   DEFAULT_RULES,
   eachElement,
@@ -17,6 +18,7 @@ import {
 } from '../../src/sim';
 
 const { startingResources, startingGatherers, gatherInterval, gathererWalkTicks } = DEFAULT_RULES;
+const ONE_EACH = eachElement(() => 1);
 const melee = DEFAULT_RULES.units.melee.buildingCost;
 
 function send(state: SimState, commands: Command[], player: PlayerId = 0): void {
@@ -26,8 +28,10 @@ function send(state: SimState, commands: Command[], player: PlayerId = 0): void 
   );
 }
 
+/** Plenty of everything, and one gatherer at each site: 0 at Fire, 1 at Water, and so on. */
 function rich(resources: Partial<Elements> = {}): SimState {
   const state = createSim(1);
+  state.players[0].gatherers = createGatherers(ONE_EACH);
   state.players[0].resources = { ...eachElement(() => 1000), ...resources };
   return state;
 }
@@ -63,7 +67,7 @@ describe('income', () => {
 
 describe('buildings', () => {
   it.each(BUILDING_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
-    const { cost } = buildingStats(building, DEFAULT_RULES);
+    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     const state = rich(cost);
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));
@@ -140,6 +144,7 @@ describe('Favor', () => {
 describe('gatherers', () => {
   it('are paid for with their own element, and cost more each time', () => {
     const state = rich();
+    state.players[0].gatherers = createGatherers(startingGatherers);
     send(state, [
       { type: 'buyGatherer', element: 'fire' },
       { type: 'buyGatherer', element: 'air' },
@@ -165,7 +170,7 @@ describe('gatherers', () => {
       { type: 'moveGatherer', gatherer: 0, to: 'air' },
     ]);
     expect(player.gatherers.map(({ id }) => id).sort()).toEqual([0, 1, 2, 3, 4]);
-    expect(player.gatherers.find(({ id }) => id === 0)).toEqual({
+    expect(player.gatherers.find(({ id }) => id === 0)).toMatchObject({
       id: 0,
       at: 'air',
       walking: { from: 'fire', ticksLeft: gathererWalkTicks - 1 },
@@ -181,20 +186,34 @@ describe('gatherers', () => {
     const [player] = state.players;
     send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
     expect(player.resources).toEqual(eachElement(() => 1000));
-    expect(working(state)).toEqual({ ...startingGatherers, fire: startingGatherers.fire - 1 });
+    expect(working(state)).toEqual({ ...ONE_EACH, fire: 0 });
 
     while (state.clock < gathererWalkTicks) {
       expect(walkersTo(player.gatherers, 'water')).toHaveLength(1);
       step(state, []);
     }
-    expect(working(state).water).toBe(startingGatherers.water);
+    expect(working(state).water).toBe(1);
     step(state, []);
     expect(walkersTo(player.gatherers, 'water')).toEqual([]);
-    expect(working(state).water).toBe(startingGatherers.water + 1);
+    expect(working(state).water).toBe(2);
     // Exactly the income of the walking time is lost.
     const incomes = Math.floor(state.clock / gatherInterval);
     const total = ELEMENTS.reduce((sum, element) => sum + player.resources[element] - 1000, 0);
     expect(total).toBe(4 * incomes - gathererWalkTicks / gatherInterval);
+  });
+
+  it('can turn around, which takes the full time again', () => {
+    const state = rich();
+    const [player] = state.players;
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
+    for (let i = 0; i < 50; i++) step(state, []);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'fire' }]);
+    expect(player.gatherers.at(-1)).toMatchObject({
+      id: 0,
+      at: 'fire',
+      walking: { from: 'fire', ticksLeft: gathererWalkTicks - 1 },
+    });
+    expect(walkersTo(player.gatherers, 'water')).toEqual([]);
   });
 
   it('stop walking while players choose an ability', () => {
@@ -221,7 +240,7 @@ describe('impossible commands', () => {
     [
       'a gatherer without enough of its element',
       { type: 'buyGatherer', element: 'fire' },
-      () => rich({ fire: 39 }),
+      () => rich({ fire: DEFAULT_RULES.gathererPrice - 1 }),
     ],
     ['an upgrade without enough Favor', { type: 'upgradeChampion', path: 'fighter' }, () => rich()],
     [
@@ -237,13 +256,11 @@ describe('impossible commands', () => {
       () => rich(),
     ],
     [
-      'moving a gatherer that is already walking',
-      { type: 'moveGatherer', gatherer: 0, to: 'air' },
+      'more gatherers than a village has room for',
+      { type: 'buyGatherer', element: 'fire' },
       () => {
         const state = rich();
-        const [gatherer] = state.players[0].gatherers;
-        // Longer than the test, so that it does not arrive meanwhile.
-        if (gatherer) gatherer.walking = { from: 'water', ticksLeft: Infinity };
+        state.players[0].gatherers = createGatherers({ ...ONE_EACH, fire: 2 });
         return state;
       },
     ],
@@ -260,7 +277,7 @@ describe('impossible commands', () => {
   });
 
   it.each(BUILDING_TYPES)('ignores a %s building if any one element is short', (building) => {
-    const { cost } = buildingStats(building, DEFAULT_RULES);
+    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     for (const element of ELEMENTS.filter((used) => cost[used] > 0)) {
       const state = rich({ [element]: cost[element] - 1 });
       const before = economy(state);

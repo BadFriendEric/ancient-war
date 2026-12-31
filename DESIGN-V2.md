@@ -10,18 +10,18 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Progress
 
-**Built:** four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+**Built:** matches of about 10 minutes, gatherers who gain experience and evolve in a great lodge, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
 
 **Still planned:**
 
-| Today                                    | v2                                                         |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| Medieval castles and soldiers            | Elemental tribes in a fantasy world                        |
-| Four basic elements                      | Rare elements to unlock as well                            |
-| Gatherers are individuals, but all alike | Each gatherer gains experience and can evolve              |
-| Buildings only produce units or Favor    | Some buildings affect the fighting on the road beside them |
+| Today                                 | v2                                                          |
+| ------------------------------------- | ----------------------------------------------------------- |
+| Medieval castles and soldiers         | Elemental tribes in a fantasy world                         |
+| Four basic elements                   | Rare elements to unlock as well                             |
+| Eight upgrades, one element each      | Mixed upgrades, and evolved gatherers who fortify buildings |
+| Buildings only produce units or Favor | Some buildings affect the fighting on the road beside them  |
 
-**What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, two shared ability choices, and hidden enemy plans.
+**What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, shared moments where the match stops for a choice, and hidden enemy plans.
 
 ## Elements
 
@@ -73,7 +73,35 @@ These show the variety to aim for. If only one is ever worth playing, the system
 
 ### Favor
 
-Favor stays separate and still pays only for the champion, because its purpose hasn't changed: powering up the champion competes with building an army. Shrines and the trickle stay. It could be renamed **Spirit** to fit the theme. **(proposed)**
+**Agreed: Favor and Shrines go away** with the [Ascensions](#ascensions). Champions then have no upgrades to buy, so nothing needs Favor.
+
+## Ascensions
+
+This step comes right after the great lodge and its eight single-element upgrades. It replaces today's two ability choices and the champion's upgrades.
+
+**Agreed**
+
+- Three times per match, the game stops for 5 seconds. Both champions grow stronger by the same amount, and each player makes one choice.
+- There are three things to choose from each time: an active ability, a passive ability, or a **wild card**.
+- The wild card is a generic bonus for now, such as an economy boost or healing the base. We will replace it when we have better ideas, so it must be easy to swap.
+- Champions no longer have upgrades to buy. Favor and Shrines are removed.
+- A cinematic will play behind the choices later. It isn't part of this step.
+
+**Proposed**
+
+- **Times (proposed):** 0:20, 3:00 and 6:00. The champion arrives at the first one, and grows by about one old Fighter level at each of the other two.
+- **Choices (proposed):**
+
+| Time | Active                                             | Passive                                                                      | Wild card                                                            |
+| ---- | -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 0:20 | **Heavy Strike**                                   | **Warleader:** the old Commander bonus                                       | **Harvest:** 30 of each element                                      |
+| 3:00 | **Rally**                                          | **Might:** the old Fighter bonus                                             | **Great Harvest:** 75 of each element                                |
+| 6:00 | **Stampede:** damages enemies and pushes them back | **Unbroken:** the champion gets back up once each life, with half its health | **Mend:** the base heals by 25% of its full health, never above full |
+
+- **A wild card works once, immediately. (proposed)** It has no button or cooldown, and takes the place of an ability. So a player ends the match with three abilities at most.
+- The numbers of the wild cards are in testing mode. **(proposed)**
+- The balance report shows how often each of the three choices is on the winning side, at each Ascension. **(proposed)**
+- War Chest is removed. **(proposed)**
 
 ## Gatherers who evolve
 
@@ -81,7 +109,7 @@ Favor stays separate and still pays only for the champion, because its purpose h
 
 ### What is agreed
 
-- Gatherers are few, and each one matters. Each has its own experience with each element, and gets better at what it gathers.
+- Gatherers are few, and each one matters. You start with one and can have five at most. Each has its own experience with each element, and gets better at what it gathers.
 - A gatherer shows when it is ready to evolve. You then send it to one special lodge, which stands in your village from the start and evolves one gatherer at a time.
 - The lodge offers two upgrades for now: one for the economy and one for the army. Both depend on what the gatherer collected.
 - An upgrade stays in effect whatever the gatherer does next. It can then fortify a building or go back to gathering.
@@ -94,43 +122,25 @@ Favor stays separate and still pays only for the champion, because its purpose h
 
 The smallest version that can tell us whether raising gatherers is fun. All numbers are starting points to change in testing mode.
 
-**Training**
+**Training** is built, and described in [DESIGN.md](DESIGN.md#gatherers). With 100 experience in an element, a gatherer is ready. It can also keep working, or train in a second element first. Fortifying will give no experience.
 
-- You start with four gatherers, one at each site, and can have eight at most. Prices stay as they are.
-- A gatherer gains 1 experience in an element for each second it gathers it. Walking and fortifying give none.
-- With 50 experience it gathers that element 10% faster, and with 100 it gathers 20% faster. Experience stops at 100.
-- At 100 it is ready, and glows. It can also keep working, or train in a second element first.
+**Evolving** is built for single elements, and described in [DESIGN.md](DESIGN.md#evolving). Still to come are the mixed upgrades of Fire and Air:
 
-**Evolving**
+| Experience           | Economy upgrade                                  | Army upgrade            |
+| -------------------- | ------------------------------------------------ | ----------------------- |
+| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once | Unlocks the Stormcaller |
 
-1. You tap a gatherer who is ready and see its two upgrades. You choose one, and it walks to the great lodge for 5 seconds.
-2. It evolves for 20 seconds and gathers nothing. The lodge is busy from the moment you choose, and this can't be cancelled.
-3. The upgrade takes effect. The gatherer walks back to the site it left, unless you send it elsewhere.
-
-- Each gatherer evolves once.
-- Each player can take each upgrade once per match, so upgrades never stack. A taken one is shown but can't be chosen. A gatherer with nothing left to choose doesn't glow.
-
-| Experience           | Economy upgrade                                  | Army upgrade                                  |
-| -------------------- | ------------------------------------------------ | --------------------------------------------- |
-| 100 Fire             | This gatherer collects Fire twice as fast        | Your units do 10% more damage                 |
-| 100 Water            | Your other gatherers gain experience 50% faster  | Your units heal 1% of their health per second |
-| 100 Earth            | Buildings cost 15% less                          | Your units have 10% more health               |
-| 100 Air              | Your gatherers walk between places at once       | Your units march 15% faster                   |
-| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once | Unlocks the Stormcaller                       |
-
-- A gatherer with 100 in both Fire and Air is offered the mixed upgrades. With any other two, it is offered those of the site where it works.
-- "Your units" doesn't include the champion, who has Favor for that.
-- Selling returns half of what was actually paid, so cheaper buildings can't be sold for a profit.
+- A gatherer with 100 in both Fire and Air is offered the mixed upgrades. Until they exist, it is offered those of the site where it works, like any other pair.
 
 **Fortifying**
 
 - An evolved gatherer can be sent to one of your buildings instead of a site, with the usual 5-second walk. It gathers nothing there.
-- The building works 25% faster. This includes Shrines. Each building has room for one gatherer.
+- The building works 50% faster, because one gatherer is a fifth of the income. **(proposed)** Each building has room for one gatherer.
 - You can move it away again at any time. If the building is sold, it walks back to its last site.
 
 **Stormcaller**
 
-- Its building costs 200 Air and 150 Fire, and sends out one every 12 seconds. There is no rare element yet.
+- Its building costs 400 Air and 300 Fire, and sends out one every 24 seconds. There is no rare element yet.
 - It attacks slowly from Ranged distance, and each attack hits up to three enemies.
 - It counts as Ranged for counters: strong against Melee, weak against Armored.
 
@@ -138,13 +148,6 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 
 - When a gatherer finishes evolving, your castle flares in the elements it learned, and a small mark stays there. The enemy isn't told which upgrade you chose.
 - They don't see experience, who is in the lodge, or which buildings are fortified.
-
-**Match length**
-
-- The test needs matches of about 10 minutes. The first simple evolution finishes at about 2:05 and the first mixed one at about 3:50, when half of today's automated matches are already over.
-- Set the clock to 10 minutes. Raise base health to about 10,000 and roughly double building costs and production times, until half of the automated matches last longer than 7 minutes. Base health alone can't do it: even at 30,000, the median was only 4:54.
-- The Stormcaller's cost and production time double too: 400 Air and 300 Fire, and one every 24 seconds.
-- Leave the ability choices at 0:20 and 2:00 for now.
 
 **Left out for now:** the wild site, rare elements, other mixed upgrades, scouting and heroes. See [Later](#later).
 
@@ -161,7 +164,7 @@ For the balance report, the scripted opponents need at least three plans: evolve
 
 ## Screen
 
-The zoomed-out screen is built. Still to come is the great lodge, in the gathering grounds.
+The zoomed-out screen and the great lodge are built.
 
 - **Zooming out has a limit.** On a phone the game is about half size, so text stays at 24 game pixels or more and tap areas at 88 or more. Pictures can shrink, but their tap areas can't.
 - **The view stays fixed. (proposed)** If this gets too crowded, the next option is a land wider than the screen that you drag. That brings back the problem of missing the battle while looking elsewhere.
@@ -241,8 +244,8 @@ The rules are simple, so spectacle carries much of the fun. **Effects are the mo
 ## Main risks
 
 - **Evolutions may come too late.** The first Stormcaller building can't open before about 3:50, so this depends on [longer matches](#later).
-- **Too much to manage.** Up to eight gatherers, each with its own experience, could become busywork. If so, have fewer of them.
-- **Too much to read.** Four elements, Favor and a rare one make six numbers on a phone, up from three. The rare one stays hidden until it is unlocked.
+- **Too much to manage.** Up to five gatherers, each with its own experience, could still become busywork.
+- **Too much to read.** Four elements and a rare one make five numbers on a phone, once Favor is gone. The rare one stays hidden until it is unlocked.
 - **Snowballing.** Gatherers who work faster also pay for more gatherers. That is why the speed bonus is small and upgrades don't stack, but the balance report must track it. Comebacks are already down to about 10% of automated matches.
 - **One best recipe.** More choices also mean more chances that one is clearly best, or that one order of evolutions always is.
 - **Balance testing.** The scripted opponents can only judge strategies they know, so each new recipe or evolution needs an opponent that plays it.
@@ -257,8 +260,9 @@ Each step is playable and gets its own patch notes.
 2. **Style mockups:** units, a lodge and a gathering site. No game code. The art session is working on these.
 3. **Animated gatherers.**
 4. **New art and effects:** units, champion, village, lodges, land and attacks. A separate session works on this at the same time, starting from the effects lab.
-5. **Evolving gatherers:** the [test version](#test-version-proposed), with matches of about 10 minutes. This is next for the gameplay session and doesn't need to wait for the art.
-6. **More to discover:** rare elements, Growth, more evolutions, and structures that affect the road.
+5. **Evolving gatherers:** the [test version](#test-version-proposed), with matches of about 10 minutes. The gameplay session is working on this and doesn't need to wait for the art.
+6. **[Ascensions](#ascensions).** Built in the middle of step 5: after the great lodge and its eight upgrades, and before the enemy's hint and fortifying.
+7. **More to discover:** rare elements, Growth, more evolutions, and structures that affect the road.
 
 Step 5 tests the main idea, that unusual plans are fun and can win. We should learn that from one mixed evolution before designing six.
 
@@ -277,6 +281,11 @@ Agreed, but not part of the next steps:
 Liked, but not agreed or designed yet:
 
 - **Recovering from mistakes.** Moving evolved gatherers freely is a first step.
+- **An Ascension choice that depends on how you played.** It comes from the element you gathered most since the last Ascension, or the next most if you already have its ability. The screen shows beforehand which one is coming.
+  - _Wildfire_ (Fire, passive): the champion's attacks also hit enemies near the target.
+  - _Tidewave_ (Water, active): pushes nearby enemies back.
+  - _Stoneskin_ (Earth, active): nearby units take half damage for 5 seconds.
+  - _Tailwind_ (Air, passive): the champion marches and attacks faster.
 - **A wild site** by the river, where gatherers learn faster but can be attacked. Home stays safe.
 - **More roles for evolved gatherers:** march as a hero, teach others, become an elder who helps the whole village, or scout the enemy's buildings.
 - **Other ways to unlock things:** fusing two buildings, giving up an element for the whole match, protecting a slow ritual, or a deed in battle.
@@ -301,4 +310,4 @@ Ideas for **comebacks and tension**, set aside for later:
 
 ## Questions for you
 
-1. **First longer format:** once the test version works, should 10 minutes replace the 5-minute match or be added beside it?
+1. **First longer format:** the test version uses 10 minutes for every match. Once it works, should a 5-minute match come back beside it?

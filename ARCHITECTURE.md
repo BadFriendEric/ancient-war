@@ -30,9 +30,9 @@ The state has two clocks. `tick` counts every step and is what commands and repl
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Bring gatherers who have finished walking to their site. Then collect income, once per second, and the Favor everyone earns.
+2. Bring gatherers who have finished walking to their site, and finish evolving. Then collect income and experience, once per second, and the Favor everyone earns.
 3. Run buildings whose timer is up: each sends out a unit or, for a shrine, adds 1 Favor. Bring back champions.
-4. Resolve abilities used this tick: heals, then strikes.
+4. Heal units if their owner has that upgrade. Then resolve abilities used this tick: heals, then strikes.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
 7. Check whether the match is over. After that, `step` does nothing.
@@ -44,13 +44,17 @@ Most commands only change their own player. Heavy Strike also changes the enemy,
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
-A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `combatStats`, which includes upgrades.
+A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes champion levels and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
 
-`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost and timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Elements`, because gatherers cannot collect it.
+`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost for its owner and its timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Elements`, because gatherers cannot collect it.
 
 `data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
 
 Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an ability choice. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
+
+Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what a player's gatherers brought in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
+
+**Evolving:** `data/upgrades.ts` lists the upgrades, with the element and kind of each and one percentage. While a gatherer walks to the great lodge and stays there, `evolving` holds its timers, and `at` is where it will go afterwards. When it finishes, the upgrade joins `upgrades` of its player. The rules ask `bonus(player, upgrade, rules)`, which is 0 without the upgrade, so nothing else needs to know who has what. `offeredUpgrades`, `isTaken` and `isReady` decide what a gatherer can choose. A new upgrade needs an entry in the list, a number, a name in `upgradeInfo.ts`, and one place that uses its bonus.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report and testing mode use for experiments. A replay needs the same rules as the original match.
 

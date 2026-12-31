@@ -13,10 +13,13 @@ export type Mix = readonly { element: ElementType; share: number }[];
 /** All four in equal parts, like the champion. */
 export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
-/** Read from the building's cost, so effects follow when a recipe changes. */
+/**
+ * Read from the building's cost, so effects follow when a recipe changes. Upgrades are left out:
+ * they only make it cheaper, and the enemy's are hidden.
+ */
 export function mixOf(type: CombatantType, rules: DeepReadonly<Rules>): Mix {
   if (type === 'champion') return EVERYTHING;
-  const { cost } = buildingStats(type, rules);
+  const { cost } = buildingStats(type, { upgrades: [] }, rules);
   const total = ELEMENTS.reduce((sum, element) => sum + cost[element], 0);
   if (total === 0) return EVERYTHING;
   return ELEMENTS.filter((element) => cost[element] > 0)

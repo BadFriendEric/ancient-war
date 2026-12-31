@@ -28,7 +28,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
 3. Both players start equal and choose what to collect.
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
-5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
+5. A base falls, or time runs out after 10 minutes. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
 ## Match phases
 
@@ -63,22 +63,48 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 | Building   | Recipe              | Total |
 | ---------- | ------------------- | ----- |
-| Melee      | 45 Fire, 20 Earth   | 65    |
-| Ranged     | 100 Air, 50 Fire    | 150   |
-| Armored    | 100 Earth, 60 Water | 160   |
-| Anti-armor | 70 Water, 50 Air    | 120   |
-| Shrine     | 30 of each          | 120   |
+| Melee      | 90 Fire, 40 Earth   | 130   |
+| Ranged     | 200 Air, 100 Fire   | 300   |
+| Armored    | 200 Earth, 120 Water | 320   |
+| Anti-armor | 140 Water, 100 Air  | 240   |
+| Shrine     | 60 of each          | 240   |
 
+- Each building sends out a unit every 16 seconds.
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
-- Buildings can be sold for half their cost. Units already on the lane stay.
+- Buildings can be sold for half of what was paid for them. Units already on the lane stay.
 
 ### Gatherers
 
-- You start with 60 of each element and four gatherers, one at each site. Each gatherer brings in 1 per second.
-- A new gatherer costs the element it will gather: 40 at first, then 5 more each time. It starts work at once.
-- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it.
+- You start with one gatherer and can have five at most.
+- You also start with 60 of each element. The first gatherer starts at Fire. **(proposed)**
+- Each gatherer brings in 2 per second. **(proposed)**
+- A new gatherer costs the element it will gather: 100, then 150, 200 and 250. **(proposed)** It starts work at once.
+- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 5 seconds again.
+- **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
+- With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
+
+### Evolving
+
+Numbers in this section are first guesses. **(proposed)**
+
+- A gatherer with 100 experience in an element is **ready**. It can go to the **great lodge** in your village and evolve, or keep working and learn a second element first.
+- You choose one of two upgrades: one for the economy and one for the army.
+
+| Experience | Economy upgrade                                 | Army upgrade                                  |
+| ---------- | ----------------------------------------------- | --------------------------------------------- |
+| 100 Fire   | This gatherer collects Fire twice as fast       | Your units do 10% more damage                 |
+| 100 Water  | Your other gatherers gain experience 50% faster | Your units heal 1% of their health per second |
+| 100 Earth  | Buildings cost 15% less                         | Your units have 10% more health               |
+| 100 Air    | Your gatherers walk between places at once      | Your units march 15% faster                   |
+
+- The gatherer walks to the lodge for 5 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
+- Then the upgrade takes effect for the rest of the match, also for units already on the road. The gatherer walks back to its site. While it evolves, you can already choose another site for afterwards.
+- Each gatherer evolves once, and you can take each upgrade once.
+- With two elements learned, a gatherer is offered the upgrades of the site where it works. If it works at a third site, it is offered those of the element it learned last.
+- "Your units" doesn't include the champion. Bonuses multiply each other.
+- The enemy can't see any of this yet.
 
 ### Favor
 
@@ -111,7 +137,10 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the champion's house.
-- Each site shows its gatherers, how many there are, and how many are on their way.
+- Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
+- A gatherer who is ready to evolve glows, with a star above its head. One who has evolved wears the colours of what it learned.
+- The great lodge stands between your castle and the gathering grounds, and shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
+- Tapping a site shows everyone there, with a name and a bar for each element they know something about. Tapping one of them lets you move that one, or choose its upgrade. The names are only for show.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - A bar at the top shows how far each side has pushed, even while an ability is chosen.
@@ -126,6 +155,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 ## Player actions
 
 - Add gatherers, or move them between sites
+- Send a gatherer who is ready to evolve
 - Build or sell production buildings and Shrines, on a plot of your choice
 - Upgrade the champion with Favor
 - Build a defense
@@ -142,7 +172,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
 - One production building per unit, the Shrine, one defense, one scouting upgrade
 - Three champion abilities, chosen at two moments in the match
-- One 5-minute format
+- One 10-minute format
 - Simple art. Shapes stand in where there is none yet
 
 ## Not in v1

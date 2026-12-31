@@ -3,6 +3,7 @@ import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   createSim,
   DEFAULT_RULES,
+  eachElement,
   ELEMENTS,
   LANE_LENGTH,
   type SimState,
@@ -103,13 +104,14 @@ describe('step', () => {
   it('spawns the first unit one full interval after building', () => {
     const { spawnInterval } = DEFAULT_RULES.units.melee;
     const state = createSim(1);
-    const units = () => state.players[0].units.length;
+    state.players[0].resources = eachElement(() => 1000);
+    const units = () => state.players[0].units.filter(({ type }) => type === 'melee').length;
     step(state, [{ tick: 0, player: 0, command: { type: 'build', building: 'melee', slot: 0 } }]);
-    while (state.tick < spawnInterval) step(state, []);
+    while (state.clock < spawnInterval) step(state, []);
     expect(units()).toBe(0);
     step(state, []);
     expect(units()).toBe(1);
-    while (state.tick < 2 * spawnInterval) step(state, []);
+    while (state.clock < 2 * spawnInterval) step(state, []);
     expect(units()).toBe(1);
     step(state, []);
     expect(units()).toBe(2);

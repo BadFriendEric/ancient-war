@@ -6,13 +6,17 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  learningShare,
+  lodgeGuest,
   type PlayerView,
   type Rules,
   walkersTo,
   workersAt,
 } from '../sim';
 import { formatSeconds } from './format';
+import { SiteBar } from './gathererMarks';
 import { GathererView } from './GathererView';
+import { addGreatLodge } from './greatLodge';
 import { addIcon, addLandArt } from './landArt';
 import { CASTLES, PLACE_AREA, type PlaceId, placePosition, PLACES, PLOTS, SITES } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
@@ -37,6 +41,8 @@ export class LandView {
   readonly #selection: GameObjects.Rectangle;
   readonly #plots: PlotView[];
   readonly #sites: Record<ElementType, GameObjects.Text>;
+  readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
+  readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
   readonly #champion: { levels: GameObjects.Text; status: GameObjects.Text };
 
@@ -66,6 +72,15 @@ export class LandView {
       status: label(champion.x, champion.y + 48),
     };
 
+    const { lodge } = PLACES;
+    addGreatLodge(scene);
+    this.#lodgeBar = {
+      back: scene.add.rectangle(lodge.x, lodge.y + 44, BAR_WIDTH + 4, 12, COLORS.shade),
+      fill: scene.add
+        .rectangle(lodge.x - BAR_WIDTH / 2, lodge.y + 44, BAR_WIDTH, 8, COLORS.highlight)
+        .setOrigin(0, 0.5),
+    };
+
     const createSite = (element: ElementType): GameObjects.Text => {
       const { x, y } = SITES[element];
       addLandArt(scene, element).setPosition(x, y + 4);
@@ -77,6 +92,14 @@ export class LandView {
       water: createSite('water'),
       earth: createSite('earth'),
       air: createSite('air'),
+    };
+    const createBar = (element: ElementType) =>
+      new SiteBar(scene, SITES[element].x, SITES[element].y + 70, element);
+    this.#siteBars = {
+      fire: createBar('fire'),
+      water: createBar('water'),
+      earth: createBar('earth'),
+      air: createBar('air'),
     };
     this.#gatherers = new GathererView(scene);
 
@@ -90,7 +113,7 @@ export class LandView {
         .setOrigin(0, 0.5),
     }));
 
-    const places: PlaceId[] = ['champion', ...ELEMENTS, ...PLOTS.keys()];
+    const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
       const { x, y } = placePosition(id);
       scene.add
@@ -118,12 +141,23 @@ export class LandView {
       this.#selection.setPosition(x, y);
     }
 
-    for (const element of ELEMENTS) this.#updateSite(element, own);
+    for (const element of ELEMENTS) this.#updateSite(element, own, rules);
     this.#gatherers.update(own, rules);
     this.#plots.forEach((plot, slot) => {
-      this.#updatePlot(plot, slot, own.buildings[slot] ?? null, rules);
+      this.#updatePlot(plot, slot, own, rules);
     });
     this.#updateChampion(own, clock, rules);
+    this.#updateLodge(own, rules);
+  }
+
+  #updateLodge(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
+    const evolving = lodgeGuest(own)?.evolving ?? null;
+    const { back, fill } = this.#lodgeBar;
+    back.setVisible(evolving !== null);
+    fill.setVisible(evolving !== null);
+    if (evolving === null) return;
+    const { lodgeTicks } = rules.evolving;
+    fill.setScale(1 - Math.min(1, evolving.ticksLeft / Math.max(1, lodgeTicks)), 1);
   }
 
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {
@@ -140,8 +174,18 @@ export class LandView {
     }
   }
 
-  #updateSite(element: ElementType, { gatherers }: PlayerView['own']): void {
-    const working = workersAt(gatherers, element).length;
+  #updateSite(
+    element: ElementType,
+    { gatherers }: PlayerView['own'],
+    rules: DeepReadonly<Rules>,
+  ): void {
+    const workers = workersAt(gatherers, element);
+    const working = workers.length;
+    const learning = workers
+      .filter(({ evolved }) => evolved === null)
+      .map((gatherer) => learningShare(gatherer, element, rules))
+      .filter((share) => share < 1);
+    this.#siteBars[element].update(learning.length === 0 ? null : Math.max(...learning));
     const onTheWay = walkersTo(gatherers, element).length;
     this.#sites[element].setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
   }
@@ -149,13 +193,14 @@ export class LandView {
   #updatePlot(
     plot: PlotView,
     slot: number,
-    building: PlayerView['own']['buildings'][number],
+    own: PlayerView['own'],
     rules: DeepReadonly<Rules>,
   ): void {
+    const building = own.buildings[slot] ?? null;
     const type = building?.type ?? null;
     if (plot.shown !== type) this.#redrawPlot(plot, slot, type);
     if (building === null) return;
-    const { interval } = buildingStats(building.type, rules);
+    const { interval } = buildingStats(building.type, own, rules);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }
 
