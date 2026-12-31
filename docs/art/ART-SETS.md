@@ -11,6 +11,8 @@ An art set replaces what the game draws with picture files, such as renders from
 
 Or put the name into the address: <http://localhost:5173/ancient-war/?art=blender-trial>. On the live page, add `dev` as well: `?dev&art=blender-trial`.
 
+**`moonlit-ink`** fills every folder below. [REVIEW.md](REVIEW.md) shows it, and [art/README.md](../../art/README.md) explains the scripts that made it.
+
 **Beast Cloaks,** today's style, is always there. Below the choice, testing mode lists what comes from files, and any mistakes it found. Everything else keeps its look from today, so **a set with a single unit already works.**
 
 ## How the two kinds of art differ

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-120 -80 240 240" width="2048" height="2048">
+  <!-- The face of the Ember Dancer. Numbers are millimetres on the head; y goes down. -->
+  <defs>
+    <path id="white" d="M-21 6.500 C-16 -5 -5 -12.500 7 -12.500 C16 -12.300 22 -8 23.500 -3 C21.500 6.500 13 13 2 13 C-8 13 -16 11 -21 6.500Z" />
+    <clipPath id="inside"><use xlink:href="#white" /></clipPath>
+    <linearGradient id="ball" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9a3b4" /><stop offset=".42" stop-color="#f6eef0" /><stop offset="1" stop-color="#fffdfb" />
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a0f1e" /><stop offset=".34" stop-color="#a32a1c" /><stop offset=".62" stop-color="#ee7a1e" /><stop offset=".86" stop-color="#ffc54a" /><stop offset="1" stop-color="#fff0a0" />
+    </linearGradient>
+    <linearGradient id="lash" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b2326" /><stop offset=".3" stop-color="#2a1018" /><stop offset=".85" stop-color="#2a1018" /><stop offset="1" stop-color="#8a2c22" />
+    </linearGradient>
+    <radialGradient id="blush"><stop offset="0" stop-color="#ef7a62" stop-opacity=".42" /><stop offset="1" stop-color="#ef7a62" stop-opacity="0" /></radialGradient>
+    <radialGradient id="lid"><stop offset="0" stop-color="#c4513f" stop-opacity=".45" /><stop offset="1" stop-color="#c4513f" stop-opacity="0" /></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.100" /></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="1.800" /></filter>
+
+    <g id="shape">
+      <ellipse cx="13" cy="-12" rx="20" ry="13" fill="url(#lid)" />
+      <use xlink:href="#white" fill="url(#ball)" />
+    </g>
+    <g id="look">
+      <ellipse rx="12.800" ry="16.200" fill="#3a0c18" />
+      <ellipse rx="11.600" ry="15" fill="url(#iris)" />
+      <g stroke="#ffd56a" stroke-width=".55" opacity=".55" fill="none">
+        <path d="M-9 7 L-4 4 M-7 10.500 L-3 5.500 M-3.500 13.500 L-1.500 6.500 M0 14.500 V7 M3.500 13.500 L1.500 6.500 M7 10.500 L3 5.500 M9 7 L4 4" />
+      </g>
+      <ellipse cy="10" rx="8" ry="4.500" fill="#fff3a8" opacity=".75" filter="url(#glow)" />
+      <ellipse cy="-1" rx="5.200" ry="7.400" fill="#2c0a16" />
+      <!-- A small flame in the pupil. -->
+      <path d="M0 4.200 C-3 2.400 -2.400 -.6 -.6 -2.200 C-.5 -.7 .6 -.6 .5 -3.800 C3 -1.500 3 2.600 0 4.200Z" fill="#ff9a2e" />
+      <path d="M-13.500 -18 H13.500 V-6.500 C7 -2.500 -7 -2.500 -13.500 -6.500Z" fill="#2a0814" opacity=".50" filter="url(#soft)" />
+      <ellipse cx="-5" cy="-5" rx="3.300" ry="4" transform="rotate(18 -5 -5)" fill="#fff" />
+      <circle cx="6" cy="6.500" r="2.100" fill="#fff" opacity=".95" />
+      <circle cx="-7.200" cy="3.500" r="1" fill="#ffe9c0" />
+    </g>
+    <g id="lines">
+      <path d="M-24 9.500 C-19 -6 -6 -16.500 8 -16.300 C18 -16 25 -14 35 -18 C32 -12 29 -9.500 26.800 -7.800 C28.800 -7.700 30.500 -8 32 -8.600 C29.500 -4.500 26.500 -2.300 24 -1.600 C21.500 -8 15.500 -11.200 7 -11.500 C-5 -11.700 -15 -4.500 -24 9.500Z" fill="url(#lash)" />
+      <path d="M17 -14.500 C21 -16.500 24 -18.500 26.500 -21.500 C26.500 -17.500 25 -14.500 22.500 -12.500Z" fill="#2a1018" />
+      <path d="M23.600 -2 C21.500 7 14 13.200 4 13.600" fill="none" stroke="#6b2326" stroke-width="1.300" stroke-linecap="round" />
+      <path d="M20.800 4.500 C22.500 5.200 24 5.200 25.600 4.700 C23.600 7.200 21 8 18.500 8.300Z" fill="#6b2326" />
+      <path d="M-14 -11 C-7 -17.500 3 -21 14 -20.300" fill="none" stroke="#b4583f" stroke-width="1" stroke-linecap="round" />
+      <path d="M-22 -20.500 C-10 -27.500 6 -34 31 -31.500 C12 -30.500 -4 -25 -20.500 -16.200 C-22.500 -17 -22.800 -19 -22 -20.500Z" fill="#7d2420" />
+    </g>
+  </defs>
+
+  <ellipse cx="-50" cy="60" rx="21" ry="12" fill="url(#blush)" />
+  <ellipse cx="50" cy="60" rx="21" ry="12" fill="url(#blush)" />
+  <!-- Her marks: one flame under each eye. -->
+  <g id="mark" fill="#c92f28">
+    <path d="M55 57 C61 58 67 55 71 49 C70 58 63 63 54 61Z" />
+    <path d="M52 65 C57 66 62 64.500 66 61 C64 67.500 58 70 51 68.500Z" />
+  </g>
+  <use xlink:href="#mark" transform="scale(-1 1)" />
+
+  <g transform="translate(41 33)">
+    <use xlink:href="#shape" />
+    <g clip-path="url(#inside)"><use xlink:href="#look" x="-1.500" y="-1" /></g>
+    <use xlink:href="#lines" />
+  </g>
+  <g transform="translate(-41 33)">
+    <g transform="scale(-1 1)"><use xlink:href="#shape" /></g>
+    <g transform="scale(-1 1)" clip-path="url(#inside)"><g transform="scale(-1 1)"><use xlink:href="#look" x="-3" y="-1" /></g></g>
+    <g transform="scale(-1 1)"><use xlink:href="#lines" /></g>
+  </g>
+
+  <!-- A small nose and a small, sure smile. -->
+  <path d="M2.500 77.500 C1.200 78.800 -.6 78.800 -1.800 77.800" fill="none" stroke="#a8513c" stroke-width="1.300" stroke-linecap="round" />
+  <ellipse cx="-.5" cy="71" rx="1.600" ry="2.200" fill="#fff" opacity=".55" filter="url(#soft)" />
+  <path d="M-12 101.500 C-7 102.300 -3 101 0 101.600 C4 102.200 9.500 101.500 14.500 97.200" fill="none" stroke="#7a2a26" stroke-width="1.500" stroke-linecap="round" />
+  <path d="M-8 102.300 C-3 102 4 103 10 101 C6 107.500 -4 107.800 -8 102.300Z M-8 101.300 C-4 98 -1.500 97.800 0 98.800 C2 97.800 6 98 10 100 C4 101 -2 100.500 -8 101.300Z" fill="#e07a66" opacity=".60" />
+  <path d="M-3 110.500 C-1 111.400 2 111.400 4 110.500" fill="none" stroke="#b4583f" stroke-width="1" stroke-linecap="round" opacity=".7" />
+</svg>

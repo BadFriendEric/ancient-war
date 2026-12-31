@@ -2,7 +2,7 @@
 
 For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then [ART.md](ART.md), which describes the theme and the style of the game today.
 
-**Now:** the owner is choosing between new styles, on `feature/style-preview`. Until that is decided, don't build much new art.
+**Now:** a second set of art, Moonlit ink, is ready to compare with today's. [REVIEW.md](REVIEW.md) shows it, with its weak spots and questions for the owner. Until they are answered, don't build much new art.
 
 ## The goal
 
@@ -286,6 +286,66 @@ Decided while porting them, please look them over:
 - The cards for step 2 (Generous Land, Shared Blood and Beyond the Limit) are only in `mockups/powers/` so far.
 
 The lightning of Sky's Wrath is blue-white. The Stormcaller's is orange because it is made of Fire as well, and would look like a power of Fire here.
+
+## Other styles (an exploration)
+
+Nothing here is decided, and none of it is in the game. [mockups/styles.html](../../mockups/styles.html) plays the same strike and spell in five styles. The owner asked for awe at ancient magic, a night setting and something like anime, for desktop first. They don't want much new art before the gameplay is more polished.
+
+| Style                                                              | Reads when small                  | Effort                       | Fit with particles                                             |
+| ------------------------------------------------------------------ | --------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| A1 Moonlit: today's characters in cold moonlight                   | Good                              | Low: light and backgrounds   | Good: fire is the brightest thing                              |
+| A2 Spirit World: aurora, runes, a beast of light                   | Good, but magic can hide units    | Medium: also new spells      | Very good, but the purple light hides the colour of an element |
+| B1 Anime fighters: new inked warriors                              | Very good                         | High: every unit again       | Good: hard shapes more than glow                               |
+| B2 Anime effects: today's characters with ink, slashes and freezes | Very good                         | Medium: outlines and effects | Good, and it has the strongest hits                            |
+| C Living Carvings: black stone with glowing lines                  | Fair: units look alike when small | High: everything again       | Best: only magic shines                                        |
+
+The scripts are in `mockups/styles`. They use the game's drawings but don't change them.
+
+### Second round: anime
+
+The owner likes the effects of A2 and the art of B1, and not C for now. They want to go further into anime, compare several kinds, and see women and men in costumes up to PG-13. [mockups/anime.html](../../mockups/anime.html) shows four, with the effects of A2 in the colour of each element:
+
+| Style                                                     | Reads when small          | Effort                |
+| --------------------------------------------------------- | ------------------------- | --------------------- |
+| 1 Battle anime: bold ink, hard tones, sharp hair          | Very good                 | High                  |
+| 2 Painted fantasy: fine lines, soft shading, flowing hair | Fair: fine lines get lost | Highest               |
+| 3 Small heroes: big heads and eyes                        | Best for faces, but cute  | Medium: simple bodies |
+| 4 Dark ink: black shadows, colour only in magic           | Fair: units look alike    | High                  |
+
+All four use one skeleton and the same four warriors: a woman of Fire, a man of Earth, a woman of Air and a man of Water. A style is only a set of values and a few rules in `mockups/anime/people.js`, so mixes are easy to try.
+
+### Third round: Blender
+
+The owner likes styles 1 and 4 best and wants to see what Blender can do. [mockups/blender.html](../../mockups/blender.html) shows one 3D model of the Ember Dancer in five looks, two poses and all around, next to the version drawn by code. The scripts are in [art](../../art/README.md). None of it is in the game.
+
+What the trial taught us:
+
+- One model gives every look, pose and angle. Only materials, light and outlines change.
+- Bodies, faces and cloth look far more natural than when drawn by code.
+- At game size the drawn version still reads a little better, because its shapes are bigger and its lines bolder. A model for the game needs a bigger head, a bigger weapon and thicker lines.
+- She has no skeleton that can be animated yet. Poses are built by the script.
+
+**The owner likes look B, Dark ink, best,** because it stands out from the rest. Start future mockups from it: black shadows, little colour, burning edges in the colour of the element, glowing eyes.
+
+### Fourth round: drawn by hand
+
+The owner found a reference of a 3D model that looks like an illustration, with ink lines inside its shapes. [mockups/inked.html](../../mockups/inked.html) uses that technique for a richer Ember Dancer, in sunlight, at night and in dark ink.
+
+- Blender only supplies colour, light, depth and which part is where. `art/inked.py` draws the ink, the shadows, the pencil strokes and the paper from that.
+- The look comes just as much from the model: layered clothes, folds, stitching and many locks of hair.
+- At game size these details disappear and she becomes thin. This version suits large pictures: cards, the choice of a champion, the ascension scene. Units on the road need simpler, bolder shapes in the same style.
+- If it is ever animated, the wobble of the ink has to be held still or changed on purpose, or it will flicker.
+
+### Fifth round: closer to current anime games
+
+The owner sent three pictures of polished anime characters as the new target, and still likes dark ink. [mockups/polished.html](../../mockups/polished.html) shows the Ember Dancer that way, in full colour and in dark ink.
+
+- The face is a simple shape with a picture painted on it, `art/face.svg`. That is how 3D anime games do it, and it gives far better eyes than modelling them.
+- The hair is made of big locks that end in points, dark at the root and burning at the tips, with a broken band of shine.
+- Shadows turn towards red and violet, never grey. Lines are a darker version of the colour beside them.
+- Dark ink uses the same model with light from the side, so half of her is black.
+- Still missing: finer clothes with real folds, better hands, and a livelier pose.
+- She is still too thin at game size. Units on the road need a bigger head and weapon.
 
 ## Changes to the plan
 

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: the polished Ember Dancer</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 16px;
+        max-width: 1600px;
+        background: #0d0b14;
+        color: #ece6f4;
+        font:
+          500 16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
+        gap: 18px;
+      }
+      figure {
+        margin: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+      }
+      h2 {
+        margin: 10px 0 0;
+        color: #ffd68a;
+        font-size: 20px;
+      }
+      p {
+        margin: 0;
+        color: #c3bcd2;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A trial, not in the game. Run `npm run dev`, then open /ancient-war/mockups/polished.html -->
+    <main>
+      <figure>
+        <canvas id="darkface"></canvas>
+        <h2>Dark ink</h2>
+        <p>The new face and hair, with black shadows and burning edges.</p>
+      </figure>
+      <figure>
+        <canvas id="face"></canvas>
+        <h2>Full colour</h2>
+        <p>Closest to your references: painted eyes, glossy hair, soft light and coloured lines.</p>
+      </figure>
+      <figure>
+        <canvas id="dark"></canvas>
+        <h2>Dark ink, head to toe</h2>
+        <p>Red and gold are the only colours left.</p>
+      </figure>
+      <figure>
+        <canvas id="body"></canvas>
+        <h2>Full colour, head to toe</h2>
+        <p>The same model with other light.</p>
+      </figure>
+      <figure>
+        <canvas id="game"></canvas>
+        <h2>Size in the game</h2>
+        <p>Beside the two earlier versions.</p>
+      </figure>
+      <figure>
+        <canvas id="change"></canvas>
+        <h2>What changed</h2>
+        <p>The last version of her face, and this one.</p>
+      </figure>
+    </main>
+    <script type="module" src="./polished/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+{"height": 211.0, "feet": [244.0, 374.0], "stride": 54.5, "blow": 9, "size": [492, 422], "columns": 8, "movements": {"idle": {"from": 0, "count": 24, "seconds": 2.0}, "walk": {"from": 24, "count": 16, "seconds": 0.8}, "attack": {"from": 40, "count": 20, "seconds": 1.1}}}
