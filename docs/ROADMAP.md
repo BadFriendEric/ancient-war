@@ -25,21 +25,23 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Steps to 1.0 **(proposed)**
 
-Each step is one release with its own patch notes. The order can change, and so can the number of steps.
+Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version | Theme                   | What it needs                                                                                                                                                         |
-| ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6** | More to build           | The experiment in [BUILDINGS.md](experiments/BUILDINGS.md): buildings that defend, help the village or do something strange. It also decides what plots should become |
-| **0.7** | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                        |
-| **0.8** | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                       |
-| **0.9** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones           |
-| **1.0** | Public beta             | Fixes from people who have never seen the game                                                                                                                        |
+| Version  | Theme                   | What it needs                                                                                                                                                         |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build           | The experiment in [BUILDINGS.md](experiments/BUILDINGS.md): buildings that defend, help the village or do something strange. It also decides what plots should become |
+| **0.7**  | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                        |
+| **0.8**  | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                       |
+| **0.9**  | Playing against people  | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                  |
+| **0.10** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones           |
+| **1.0**  | Public beta             | Fixes from people who have never seen the game                                                                                                                        |
 
 **1.0 is ready when (proposed):**
 
 - Someone new understands the wheel, gatherers and lodges without help, and wants a second match.
 - No card, unit or plan wins far more often than the rest.
-- It runs smoothly on an ordinary phone.
+- Two people can play each other from start to finish without trouble.
+- It runs smoothly on an ordinary phone, and in a desktop browser.
 - Its look is finished enough that nothing is an obvious stand-in.
 
 ## Known problems
@@ -167,6 +169,4 @@ Ideas for **comebacks and tension**, set aside for later:
 
 ## Questions for you
 
-1. **Is playing against people part of 1.0?** [DESIGN.md](DESIGN.md#not-in-10) says no so far. It needs a server, so it would be the largest single step.
-2. **Should a 5-minute match come back** beside the one of 10 minutes?
-3. **Phone or desktop first for 1.0?** The rules and buttons are made for phones, but the search for a new style looks at desktop first.
+1. **Should a 5-minute match come back** beside the one of 10 minutes?

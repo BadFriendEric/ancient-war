@@ -125,7 +125,7 @@ There are four elements. They pay for everything, and they decide which units be
 - Each gatherer brings in 2 per second. **(proposed)**
 - **You call a new gatherer with an offering** at the great lodge: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
 - They wait beside the lodge, bringing in nothing, until you send them. Their first walk takes no time.
-- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 5 seconds again.
+- Moving a gatherer is free, but it walks for 2 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 2 seconds again.
 - **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
 - With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
 
@@ -144,7 +144,7 @@ Numbers in this section are first guesses. **(proposed)**
 | 100 Air    | Your gatherers walk between places at once      | Your units march 15% faster                   |
 | 100 Fire and 100 Air | This gatherer collects Fire and Air both at once, at either site | Unlocks the Stormcaller |
 
-- The gatherer walks to the lodge for 5 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
+- The gatherer walks to the lodge for 2 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
 - Then the upgrade takes effect for the rest of the match, also for units already on the road. The gatherer walks back to its site. While it evolves, you can already choose another site for afterwards.
 - Each gatherer evolves once, and you can take each upgrade once.
 - A gatherer with both Fire and Air is offered only the two mixed upgrades, until both are taken.
@@ -154,7 +154,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### Fortifying
 
-- Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 5 seconds.
+- Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
 - The building works 50% faster. **(proposed)** The unit it is working on keeps its progress.
 - Each building has room for one. They gather and learn nothing there.
 - You can call them back or send them to another building at any time. If the building is sold, they walk back to their last site.
@@ -267,7 +267,7 @@ You see the enemy's units on the road, the health of their base, their pennants 
 
 - One map, one lane, two bases
 - One format of 10 minutes
-- Scripted opponents
+- Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
 - Four elements, with a unit for each, and the Stormcaller
 - One champion per player, who grows at three Ascensions
 - Buildings that send out units, and a few that do something else
@@ -275,11 +275,15 @@ You see the enemy's units on the road, the health of their base, their pennants 
 
 ## Not in 1.0
 
-Online PvP, skill trees, multiple lanes, factions and extra time formats.
+Skill trees, multiple lanes, factions and extra time formats.
 
 ## Platform and visuals
 
-- Browser first, with a possible mobile port. Design for touch and small screens.
+- **One game for both phones and desktop browsers,** with the same layout and rules. **(proposed)**
+  - **Design for the phone:** few decisions, big buttons, readable at a small size. What works there also works on a large screen, but not the other way round.
+  - **Play and test on the desktop** from day to day, and play one match on a real phone before each release. [README.md](../README.md#on-a-phone) says how.
+  - A desktop may add comforts, such as more details when pointing at something, keyboard shortcuts and richer effects. Nobody may need them, and they must not give an advantage.
+  - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
 - Cartoon tribal art style, called Beast Cloaks. The owner is looking at other styles, and nothing is decided yet. See [ART.md](art/ART.md).

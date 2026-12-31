@@ -4,7 +4,16 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
-Nothing yet.
+**Changed**
+
+- Gatherers walk faster: 2 seconds instead of 5, wherever they go.
+- The element symbols of a lodge moved to the top of its roof, so they no longer cover the totem of the gatherer who helps there.
+- Units that had just appeared stood too low, sometimes below the road. Now their feet are where they belong, also in the building menu and on the front line bar.
+
+**Behind the scenes**
+
+- Testing mode can switch between art styles: today's, and others made of picture files.
+- The first complete one is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
 
 ## 0.5: Ascension (31 December 2026)
 

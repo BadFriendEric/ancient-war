@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: anime styles</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        padding: 12px 16px 40px;
+        background: #0d0b14;
+        color: #ece6f4;
+        font:
+          500 16px/1.45 system-ui,
+          sans-serif;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 26px;
+        padding: 8px 0;
+        background: #0d0b14;
+      }
+      nav span {
+        display: flex;
+        gap: 5px;
+      }
+      nav button {
+        min-height: 44px;
+        padding: 0 15px;
+        border: 0;
+        border-radius: 22px;
+        background: #2c2a44;
+        color: inherit;
+        font: inherit;
+      }
+      nav button[aria-pressed='true'] {
+        background: #f0b04a;
+        color: #1c1020;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 18px;
+        margin-top: 6px;
+      }
+      figure {
+        margin: 0;
+      }
+      figure.large {
+        grid-column: 1 / -1;
+        max-width: 1280px;
+        scroll-margin-top: 64px;
+      }
+      figure[hidden] {
+        display: none;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+        cursor: zoom-in;
+      }
+      .large canvas {
+        cursor: zoom-out;
+      }
+      figcaption button {
+        padding: 10px 0 2px;
+        border: 0;
+        background: none;
+        color: #ffd68a;
+        font: 700 20px system-ui;
+        cursor: pointer;
+      }
+      figcaption p {
+        margin: 0;
+        max-width: 62ch;
+        color: #c3bcd2;
+      }
+      .only {
+        padding: 0;
+      }
+      .only nav,
+      .only figcaption {
+        display: none;
+      }
+      .only main {
+        display: block;
+        margin: 0;
+      }
+      .only canvas {
+        border-radius: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- An exploration, not in the game. Run `npm run dev`, then open /ancient-war/mockups/anime.html -->
+    <nav></nav>
+    <main></main>
+    <script type="module" src="./anime/main.js"></script>
+  </body>
+</html>

@@ -15,6 +15,7 @@ It is in development at version 0.5. Version 1.0 will be the public beta.
 | [Roadmap](docs/ROADMAP.md)           | The way to 1.0, known problems and ideas |
 | [Architecture](docs/ARCHITECTURE.md) | How the code fits together and why       |
 | [Art style](docs/art/ART.md)         | How the game looks, and how to change it |
+| [Art sets](docs/art/ART-SETS.md)     | How to switch between art styles         |
 | [Visuals](docs/art/VISUALS.md)       | The plan for effects and art             |
 | [CLAUDE.md](CLAUDE.md)               | Rules for working on the code            |
 
@@ -38,3 +39,11 @@ npm run dev
 ```
 
 Then open <http://localhost:5173/ancient-war/>. `npm test` runs the tests, and `npm run balance` plays hundreds of automated matches and prints a report.
+
+### On a phone
+
+Not needed from day to day, but worth doing before each release. The phone and the computer must be on the same Wi-Fi.
+
+1. Run `npm run dev -- --host`. If Windows asks about the firewall, allow private networks.
+2. Open the "Network" address it prints on the phone, and hold it sideways.
+3. Play a whole match. Watch for text that is hard to read, buttons you miss, and stuttering in big fights.

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: a new set of art</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 16px;
+        max-width: 1700px;
+        background: #0d0b14;
+        color: #ece6f4;
+        font:
+          500 16px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 34px 0 4px;
+        color: #ffd68a;
+        font-size: 22px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 80ch;
+        color: #c3bcd2;
+      }
+      a {
+        color: #ffd68a;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 0 -16px;
+        padding: 10px 16px;
+        background: #0d0b14ee;
+      }
+      nav div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      nav span {
+        color: #a49bb8;
+        font-size: 14px;
+      }
+      button {
+        min-height: 40px;
+        padding: 6px 13px;
+        border: 1px solid #443a5c;
+        border-radius: 9px;
+        background: #1b1628;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: #ffd68a;
+        background: #ffd68a;
+        color: #1b1320;
+      }
+      .styles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+        gap: 14px;
+      }
+      .set {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+        gap: 14px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 6px;
+      }
+      figcaption b {
+        color: #ffd68a;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+      }
+      @media (max-width: 800px) {
+        nav {
+          position: static;
+        }
+      }
+      #scene {
+        aspect-ratio: 16 / 9;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Not part of the game. Run `npm run dev`, then open /ancient-war/mockups/art-set.html -->
+    <h1>A new set of art</h1>
+    <p>
+      Everything here is modelled, moved and painted by scripts in Blender, and saved as pictures.
+    </p>
+    <nav id="controls"></nav>
+    <h2>Four styles, one fighter</h2>
+    <p>
+      The same model and movements each time. Only the painter differs. The first picture is the
+      game today.
+    </p>
+    <section class="styles" id="styles"></section>
+    <h2>The land</h2>
+    <p>
+      The new set in the places of a real match. To play with it, open
+      <a href="../?dev&art=moonlit-ink">the game with this art</a>, or choose it in testing mode.
+    </p>
+    <canvas id="scene" width="1920" height="1080"></canvas>
+    <h2>The whole set</h2>
+    <p>
+      Today on the left, Moonlit ink on the right, at the same size as each other. The marks on the
+      ground move as fast as the unit walks.
+    </p>
+    <section class="set" id="set"></section>
+    <script type="module" src="./artset/main.js"></script>
+  </body>
+</html>

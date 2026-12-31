@@ -317,7 +317,8 @@ class Lodge {
   readonly light: GameObjects.Image;
 
   constructor(scene: Scene, type: LevelledUnit, level: number) {
-    this.picture = addLandArt(scene, lodgeLook(scene, type, level)).setScale(1 / LODGE_SCALE);
+    this.picture = addLandArt(scene, lodgeLook(scene, type, level));
+    this.picture.setScale(this.picture.scale / LODGE_SCALE);
     const { texture, originX, originY, scale } = this.picture;
     this.light = scene.add
       .image(0, 0, texture.key)

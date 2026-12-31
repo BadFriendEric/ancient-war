@@ -14,9 +14,10 @@ import {
   walkTicks,
   workersAt,
 } from '../sim';
-import { bake, type Frame, frameKey } from './bake';
+import { bake, type Frame, frameKey, type Movement } from './bake';
 import { chestMove, drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, poseOf } from './drawings/poses';
+import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
 import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
 import { type Spots, updateSpots } from './gathererSpots';
@@ -59,21 +60,68 @@ const WAITING: readonly Point[] = [
 ];
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
 
+interface Sheet {
+  key: string;
+  frame: Frame;
+  scale: number;
+  movements: () => readonly Movement[];
+  /** What a picture is scaled by in the game. */
+  size: number;
+  /** How far one repeat of the walk goes when nobody hurries, in pixels. */
+  stride: number;
+  pictureOf: (action: Action, phase: number) => string;
+}
+
+const sheets = new Map<ElementType, Sheet>();
+
 /** The cloak shows where it works. */
-const textureKey = (element: ElementType) => `gatherer-${element}`;
+function sheetOf(element: ElementType): Sheet {
+  let sheet = sheets.get(element);
+  if (sheet === undefined) {
+    const files = fileSheet([`${element}-gatherer`, 'gatherer']);
+    sheet =
+      files === null
+        ? drawnSheet(element)
+        : {
+            ...files,
+            pictureOf: (action, phase) =>
+              files.pictureOf(action === 'attack' ? 'work' : action, phase),
+          };
+    sheets.set(element, sheet);
+  }
+  return sheet;
+}
+
+function drawnSheet(element: ElementType): Sheet {
+  return {
+    key: `gatherer-${element}`,
+    frame: FRAME,
+    scale: GATHERER_SCALE,
+    movements: () => movementsOf(element),
+    size: 1,
+    stride: STRIDE,
+    pictureOf: (action, phase) => {
+      const { count } = [WORK, WALK, WAIT].find((one) => one.action === action) ?? WAIT;
+      return frameKey(action, Math.floor(phase * count));
+    },
+  };
+}
+
+const movementsOf = (element: ElementType): Movement[] =>
+  [WORK, WALK, WAIT].map(({ action, count }) => ({
+    name: action,
+    count,
+    paint: (g: CanvasRenderingContext2D, phase: number) => {
+      // Cloth moves for a whole number of seconds, so that it repeats without a jump.
+      const time = action === 'walk' ? phase : phase * 2;
+      drawFigure(g, 'gatherer', poseOf('gatherer', action, phase, time), element);
+    },
+  }));
 
 export function createGathererArt(scene: Scene): void {
   for (const element of ELEMENTS) {
-    const movements = [WORK, WALK, WAIT].map(({ action, count }) => ({
-      name: action,
-      count,
-      paint: (g: CanvasRenderingContext2D, phase: number) => {
-        // Cloth moves for a whole number of seconds, so that it repeats without a jump.
-        const time = action === 'walk' ? phase : phase * 2;
-        drawFigure(g, 'gatherer', poseOf('gatherer', action, phase, time), element);
-      },
-    }));
-    bake(scene, textureKey(element), FRAME, GATHERER_SCALE, movements);
+    const { key, frame, scale, movements } = sheetOf(element);
+    bake(scene, key, frame, scale, movements());
   }
   createMarkArt(scene, GATHERER_SCALE);
 }
@@ -127,7 +175,7 @@ export class GathererView {
     ) => {
       const { id } = gatherer;
       const movement = walk !== null ? WALK : waits ? WAIT : WORK;
-      const { action, count } = movement;
+      const { action } = movement;
       let doing = this.#doing.get(id);
       if (doing?.action !== action) {
         // Whoever was already here in the first frame doesn't start in step with the others.
@@ -140,21 +188,20 @@ export class GathererView {
         walk !== null
           ? (walk.gone / walk.gait.stride) % 1
           : ((age * pace) / (waits ? WAIT : WORK).seconds) % 1;
-      const texture = textureKey(element);
-      const picture = (this.#pictures[used] ??= this.#scene.add
-        .image(0, 0, texture)
-        .setOrigin(0.5, FRAME.y / FRAME.height));
+      const { key, frame, size, pictureOf } = sheetOf(element);
+      const picture = (this.#pictures[used] ??= this.#scene.add.image(0, 0, key));
       const calm = isCalm();
       const { stretch, tilt } = calm ? { stretch: 1, tilt: 0 } : swayOf(action, phase);
       const up = calm || walk === null ? 0 : leapAt(walk.gait, phase);
       picture
-        .setTexture(texture, frameKey(action, Math.floor(phase * count)))
+        .setTexture(key, pictureOf(action, phase))
         .setPosition(x, y - up)
-        .setScale(1, stretch * (calm ? 1 : settling(age * 1000)))
+        .setScale(size, size * stretch * (calm ? 1 : settling(age * 1000)))
         .setAngle(tilt)
         .setFlipX(facingLeft)
         .setDepth(y / 100_000)
         .setVisible(true);
+      standOnFeet(picture, frame);
       const mark = (this.#marks[used] ??= new GathererMark(this.#scene, GATHERER_SCALE));
       const [offered] = isReady(gatherer, own) ? offeredUpgrades(gatherer, own) : [];
       mark.update({
@@ -225,13 +272,14 @@ export class GathererView {
       const ticks = Math.max(1, walkTicks(own, rules));
       const share = 1 - Math.min(1, left / ticks);
       const distance = Math.hypot(target.x - start.x, target.y - start.y);
-      const gait = gaitOf(distance, ticks / TICK_RATE, STRIDE);
+      const cloak = cloakOf(gatherer, at);
+      const gait = gaitOf(distance, ticks / TICK_RATE, sheetOf(cloak).stride);
       const between = (from: number, until: number) => from + (until - from) * share;
       const betweenSites = isHeadingToSite(gatherer) && isSite(walking?.from);
       const bend = betweenSites ? Math.sin(share * Math.PI) * PATH : 0;
       show(
         gatherer,
-        cloakOf(gatherer, at),
+        cloak,
         { x: between(start.x, target.x), y: between(start.y, target.y) + bend },
         target.x < start.x,
         { gone: share * distance, gait },
