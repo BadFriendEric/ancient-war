@@ -4,49 +4,72 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
-**New**
+Nothing yet.
 
-- **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
-- **Units learn tricks at level 2 and 3.** Melee sets enemies on fire, and later explodes when it falls. Ranged hits two enemies, and later pushes them back. Armored shrugs off ranged attacks, and later protects everyone around it. Anti-armor hurts big units more, and later hits three enemies at once.
-- **Every level has its own look.** Level 1 is plain, level 2 has caught its element, and at level 3 only a dark shell is left with the element around it: a wheel of fire, a whirlwind, a great wave or a mountain. Units and their buildings match.
-- **Champions are living beasts.** Their skull is their real face now, with a burning eye and jaws that open for a roar. Yours glows blue with smooth war paint, and the enemy's red with jagged paint.
-- **Upgrading is a big moment.** The elements rush into the building, and the next level bursts out.
-- **Every trick has its own effect:** clinging flames, a burning skull, twin blades, a twister, slabs of stone, a wall of standing stones, a whirlpool and a breaking wave. The burning skull and the standing stones show exactly how far they reach.
-- **Each unit moves in its own way.** Melee is quick, Ranged skips and twirls, Armored stomps, and Anti-armor coils up slowly before it strikes.
+## 0.5: Ascension (31 December 2026)
+
+**New: elements decide fights**
+
+- **Each element beats another:** Water beats Fire, Fire beats Air, Air beats Earth, and Earth beats Water. Whoever beats an enemy does double damage to it. Champions and castles have no element.
+- **Every unit has one element.** Ember Dancers (Fire) used to be Melee, Wind Slingers (Air) Ranged, Stone Bearers (Earth) Armored, and Tide Spears (Water) Anti-armor. This replaces the old counters.
+- **A lodge costs one element:** 100 of its own, the same for all four. Recipes that mix elements are gone, except for the Stormcaller.
+- **All four elements come in slowly by themselves,** even where nobody gathers. You start with 60 of each.
+
+**New: lodges with levels**
+
+- **Lodges have three levels.** Each level makes new units 40% stronger, in health and damage. Units already on the road stay as they are.
+- **Infuse a lodge with a second element at level 2.** You choose it once for each lodge, and it gives the units a gift: Fire makes their hits burn, Water heals them all the time, Earth makes them take 25% less damage, and Air lets each attack hit one more enemy.
+- **Every unit learns its own great trick at level 3.** Ember Dancers explode when they fall. Wind Slingers push enemies back. Stone Bearers protect everyone around them. Tide Spears hit three enemies at once.
+- **Every level has its own look.** Level 1 is plain, level 2 has caught its element, and at level 3 only a dark shell is left with the element around it: a wheel of fire, a whirlwind, a great wave or a mountain. Units and their lodges match.
+- **Upgrading is a big moment.** The elements rush into the lodge, and the next level bursts out.
+
+**New: Ascensions and champions**
+
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **The champions clash at every Ascension.** Their eyes catch fire, they leap at each other in front of a red moon, and the blow cracks it. They stay locked while you choose. Then each shows the power it was given. The calm version has no flash, leap or shaking.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
-- **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
+- **Champions are living beasts.** Their skull is their real face now, with a burning eye and jaws that open for a roar. Yours glows blue with smooth war paint, and the enemy's red with jagged paint.
+
+**New: gatherers**
+
+- **A countdown opens the match.** You have 5 seconds to choose where your first gatherer starts, so you decide which element to open with.
+- **Call new gatherers with an offering.** Tap the great lodge and pay the same amount of all four elements: 75 of each for the first one, and 15 more each time. They wait beside the lodge until you send them, and their first walk takes no time.
 - **Direct each gatherer yourself.** Tap one to see their name and what they know, then tap the site where they should work. In a crowd, tap the same spot again to pick the next one.
+- **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
 - **Gatherers evolve.** After 100 seconds with one element, a glowing seed floats above a gatherer. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
 - **The great lodge is a sleeping beast.** Its eyes open and burn while someone evolves inside, and then it roars them out. From then on they carry a sign on their back: a sun, a wave, a standing stone or a spiral.
 - There are ten upgrades: two for each element, and two for gatherers who know both Fire and Air. Each gatherer can bring one. Tap the great lodge to see them all.
-- **Stormcaller:** a new unit that rides a thundercloud and strikes three enemies at once with lightning. Train one gatherer in both Fire and Air to unlock it. Armored units beat it.
+- **Stormcaller:** a new Air unit that rides a thundercloud and strikes three enemies at once with lightning. Train one gatherer in both Fire and Air to unlock it. Ember Dancers beat it.
 - **Fortify your buildings.** Someone who has evolved can help in a building instead of gathering, and it then sends out units 50% faster. Tap them, then the building. A totem shows where someone helps.
 - **Pennants on the castles:** whenever a gatherer evolves, their castle flares and a new pennant shows which elements they had learned. Watch the enemy's to guess their plan.
-- The opponent now follows one of three plans, so not every match is the same.
+
+**New: effects**
+
 - **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
 - **Heavy Strike, Rally and Stampede are big moments.** Heavy Strike raises the champion's beast as a giant spirit, makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals. Stampede sends a herd of spirit beasts down the road, and enemies slide back before it.
 - **Unbroken champions really get back up:** they fall, their elements fly back into them, and they rise with a roar.
+- **Tricks have their own effects,** such as clinging flames, a burning skull, twin blades, slabs of stone and a breaking wave. The burning skull and the standing stones show exactly how far they reach.
+- **Each unit moves in its own way.** Ember Dancers are quick, Wind Slingers skip and twirl, Stone Bearers stomp, and Tide Spears coil up slowly before they strike.
 - **Calm effects:** a switch below the clock shows fewer, softer effects without flashes. It starts on if your device asks for reduced motion.
 
 **Changed**
 
-- **Units differ more from each other.** Melee is fast and weak. Ranged is fragile, but reaches much further. Armored is slow and very hard to kill. Anti-armor strikes one heavy blow every 3 seconds.
+- **Units differ more from each other.** Ember Dancers are fast, weak and come often. Wind Slingers are fragile and rare, but reach much further. Stone Bearers are slow and very hard to kill. Tide Spears strike one heavy blow every 3 seconds.
+- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have 14 times as much health.
+- **Fewer units on the road:** lodges need from 11 to 32 seconds for each one, instead of 8.
+- **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast.
 - **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
-- **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - The great lodge now stands beside the gathering sites, and the champion's house below your castle.
-- Selling a building returns half of what you paid for it.
 - A gatherer who is still walking can be sent somewhere else.
 - Gatherers are a little larger, and spread out more at their site.
-- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have more than seven times as much health.
-- **Cheaper buildings that work more slowly:** you can afford the first ones right away. They send out fewer units than before, so the road is less crowded and levels matter more.
+- **The opponent varies more.** It follows one of three plans, opens with different elements, and infuses its lodges in different ways.
 
 **Known issues**
 
-- Building counters to the enemy's units helps less than it should.
-- Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
-- The icons of powers are simple stand-ins for now.
+- Powers that always work, such as Warleader and Might, win far more often than abilities. New powers are planned.
+- Whoever gets one more gatherer than the enemy usually wins.
+- At the end of an Ascension, the lower half of the road appears all at once.
+- The icons of powers and the signs at the great lodge are simple stand-ins for now.
 
 ## 0.4: Elements and beasts (30 December 2026)
 
