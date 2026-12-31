@@ -80,7 +80,7 @@ export const DEFAULT_RULES: Rules = {
   startingGatherers: 1,
   freeIncomePercent: 25,
   gatherInterval: 10,
-  gathererWalkTicks: 100,
+  gathererWalkTicks: 40,
   gathererPrice: 75,
   gathererPriceIncrease: 15,
   refundPercent: 50,
