@@ -9,9 +9,11 @@ import {
   TICK_RATE,
   viewFor,
 } from '../sim';
+import { AbilityChoice } from './AbilityChoice';
+import { AbilityPanel } from './AbilityPanel';
 import { BasePanel } from './BasePanel';
 import { ChampionPanel } from './ChampionPanel';
-import { RESOURCE_NAMES, RESOURCES } from './format';
+import { formatClock, RESOURCE_NAMES, RESOURCES } from './format';
 import { LaneView } from './LaneView';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
@@ -35,6 +37,8 @@ export class MatchScene extends Scene {
   private lane!: LaneView;
   private base!: BasePanel;
   private champion!: ChampionPanel;
+  private abilities!: AbilityPanel;
+  private choice!: AbilityChoice;
   private resources!: Record<Resource, GameObjects.Text>;
   private clock!: GameObjects.Text;
   private health!: readonly [HealthBar, HealthBar];
@@ -49,7 +53,9 @@ export class MatchScene extends Scene {
     const plans = CHAMPION_PLANS.filter((plan) => plan !== 'none');
     const championPlan = plans[seed % plans.length];
     this.runner = new SimRunner(seed);
-    this.opponent = createOpponent('adapter', seed, DEFAULT_RULES, championPlan);
+    this.opponent = createOpponent('adapter', seed, DEFAULT_RULES, {
+      champion: championPlan,
+    });
     this.phase = 'ready';
     this.skipIntro = data.skipIntro ?? false;
   }
@@ -70,6 +76,8 @@ export class MatchScene extends Scene {
     };
     this.base = new BasePanel(this, send);
     this.champion = new ChampionPanel(this, send);
+    this.abilities = new AbilityPanel(this, send);
+    this.choice = new AbilityChoice(this, send);
 
     if (this.skipIntro) this.start();
     else this.showIntro();
@@ -88,6 +96,8 @@ export class MatchScene extends Scene {
     this.lane.draw(view, view.result === null ? this.runner.alpha : 1);
     this.base.update(view, this.phase === 'playing');
     this.champion.update(view, this.phase === 'playing');
+    this.abilities.update(view, this.phase === 'playing');
+    this.choice.update(view);
     this.drawStatus(view);
   }
 
@@ -119,7 +129,7 @@ export class MatchScene extends Scene {
     };
   }
 
-  private drawStatus({ tick, own, enemy }: PlayerView): void {
+  private drawStatus({ clock, own, enemy }: PlayerView): void {
     for (const [player, { baseHealth }] of [own, enemy].entries()) {
       this.health[player]?.bar.setScale(baseHealth / DEFAULT_RULES.baseHealth, 1);
       this.health[player]?.text.setText(String(baseHealth));
@@ -130,9 +140,7 @@ export class MatchScene extends Scene {
         `${RESOURCE_NAMES[resource]} ${own.resources[resource]}\n+${own.harvesters[resource] * perSecond}/s`,
       );
     }
-    const secondsLeft = Math.ceil((DEFAULT_RULES.matchTicks - tick) / TICK_RATE);
-    const seconds = String(secondsLeft % 60).padStart(2, '0');
-    this.clock.setText(`${Math.floor(secondsLeft / 60)}:${seconds}`);
+    this.clock.setText(formatClock(DEFAULT_RULES.matchTicks - clock));
   }
 
   private showIntro(): void {
@@ -146,6 +154,7 @@ export class MatchScene extends Scene {
       'Anti-armor beats armored. Armored beats ranged.',
       '',
       'Your champion joins after 20 seconds. Upgrade it to fight harder, or to lead your army.',
+      'The battle stops twice to let you choose an ability: after 20 seconds and 2 minutes.',
       '',
       'Tap to start',
     ]);

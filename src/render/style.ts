@@ -7,6 +7,10 @@ export const COLORS = {
   track: 0x3a4256,
   shade: 0x14161c,
   neutral: 0xb8bfcc,
+  /** A button worth noticing. */
+  ready: 0x7a5a1a,
+  highlight: 0xf0c04a,
+  highlightText: '#f0c04a',
 } as const;
 
 /** By player: blue on the left, red on the right. */

@@ -23,14 +23,22 @@ Keeping the simulation separate lets it run without a browser for balance testin
 
 `SimState` is plain JSON data and includes the tick number and the RNG state, so a saved match continues exactly where it left off.
 
+The state has two clocks. `tick` counts every step and is what commands and replays refer to. `clock` is match time, which stands still while players choose an ability. Rules, and anything that shows or measures time, use `clock`.
+
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
 2. Collect income from harvesters, once per second.
 3. Spawn units from buildings whose timer is up, and bring back champions.
-4. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
-5. March: units with nothing in range move forward.
-6. Check whether the match is over. After that, `step` does nothing.
+4. Resolve abilities used this tick: heals, then strikes.
+5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
+6. March: units with nothing in range move forward.
+7. Check whether the match is over. After that, `step` does nothing.
+8. Start an ability choice if match time has reached a milestone.
+
+During a choice, a tick only applies choices and counts down (`choice.ts`). When time runs out, each player without a choice gets one from their own random sequence. The choice then stays in a separate `reveal` phase, where a cinematic could go later.
+
+Most commands only change their own player. Heavy Strike also changes the enemy, so using it only marks the ability as used, and `resolveAbilities` then handles both players together. **Any new command that affects the enemy must work this way.** Otherwise the player whose command comes first gets an advantage.
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
@@ -53,17 +61,17 @@ Luck uses a separate random sequence for each player, so one player's hits never
 
 ## Player views and opponents
 
-`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy champion's levels are included only while it is on the lane. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
+`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy champion's levels are included only while it is on the lane, and the enemy's ability choice only once both have chosen. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
 An opponent is a function from a view to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
 
-Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random.
+Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random. The plan also decides which ability it chooses first.
 
 Views control what is drawn, not what a browser knows. In a match against the AI, the full state is still in memory. PvP will need a server that sends each player only their own view.
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy and champion path wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 

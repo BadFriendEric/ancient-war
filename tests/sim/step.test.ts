@@ -7,10 +7,12 @@ const NAMES = ['adapter', 'economist'] as const;
 
 const play = (seed: number) => playMatch(createSim(seed), createPlayers(NAMES, seed));
 
-function mirrored({ tick, players: [a, b], result }: SimState): SimState {
+function mirrored({ tick, clock, choice, players: [a, b], result }: SimState): SimState {
   const winner = result?.winner;
   return {
     tick,
+    clock,
+    choice: choice && { ...choice, picks: [choice.picks[1], choice.picks[0]] },
     players: [b, a],
     result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
   };
@@ -39,6 +41,7 @@ describe('determinism', () => {
       );
     }
     expect(state.tick).toBeGreaterThan(1000);
+    expect(new Set(commands.map(({ command }) => command.type))).toContain('useAbility');
     expect(replay).toEqual(state);
   });
 
@@ -125,7 +128,7 @@ describe('match end', () => {
     const state = createSim(1);
     state.players[0].baseHealth = a;
     state.players[1].baseHealth = b;
-    state.tick = DEFAULT_RULES.matchTicks - 2;
+    state.clock = DEFAULT_RULES.matchTicks - 2;
     step(state, []);
     expect(state.result).toBeNull();
     step(state, []);

@@ -51,7 +51,8 @@ export class ChampionPanel {
     });
   }
 
-  update({ own }: PlayerView, playing: boolean): void {
+  update(view: PlayerView, playing: boolean): void {
+    const { own } = view;
     const { levels, ticksUntilReturn } = own.champion;
     if (ticksUntilReturn === null) {
       const health = own.units.find((unit) => unit.type === 'champion')?.health ?? 0;
@@ -67,7 +68,7 @@ export class ChampionPanel {
       const price = cost ? formatResources(cost) : 'Fully upgraded';
       button.update(
         `${PATH_NAMES[path]} ${levels[path]}/${upgradeCosts.length}\n${EFFECTS[path]}\n${price}`,
-        playing && canApply(own, { type: 'upgradeChampion', path }, DEFAULT_RULES),
+        playing && canApply(view, { type: 'upgradeChampion', path }, DEFAULT_RULES),
       );
     }
   }

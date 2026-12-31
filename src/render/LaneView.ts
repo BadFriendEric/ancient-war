@@ -1,5 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  type Ability,
   type ChampionLevels,
   type CombatantType,
   combatStats,
@@ -9,6 +10,8 @@ import {
   type PlayerView,
   UNIT_TYPES,
 } from '../sim';
+import { ABILITY_INFO } from './abilityInfo';
+import { formatSeconds } from './format';
 import { type Stack, stackUnits } from './stacks';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { addUnitShape } from './unitShapes';
@@ -20,6 +23,8 @@ const HEIGHT = 110;
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 /** Room for the widest ordinary unit, in lane units. */
 const SPACING = (44 / (RIGHT - LEFT)) * LANE_LENGTH;
+
+const FLASH_MS = 900;
 
 const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
 
@@ -39,6 +44,12 @@ interface Side {
   championLevels: GameObjects.Text;
   /** Shows how far a commander's bonus reaches. */
   reach: GameObjects.Rectangle;
+  /** Where the champion was last seen on screen. */
+  championX: number;
+  /** Shows an ability being used: the area it reaches, and its name. */
+  flash: GameObjects.Rectangle;
+  flashName: GameObjects.Text;
+  lastUses: Map<Ability, number>;
   /** Reused every frame, by unit type. */
   stacks: Record<CombatantType, StackView[]>;
   /** Each unit's position on the last two ticks, for smooth movement. */
@@ -49,11 +60,16 @@ interface Side {
 export class LaneView {
   readonly #scene: Scene;
   readonly #sides: readonly [Side, Side];
+  readonly #countdown: GameObjects.Text;
 
   constructor(scene: Scene) {
     this.#scene = scene;
     scene.add.rectangle((LEFT + RIGHT) / 2, Y, RIGHT - LEFT, HEIGHT, COLORS.panel);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
+    this.#countdown = scene.add.text(0, 0, '', {
+      ...textStyle(28),
+      align: 'center',
+    });
   }
 
   /** Call after every simulation tick. */
@@ -86,7 +102,62 @@ export class LaneView {
       const levels = side.player === 0 ? view.own.champion.levels : view.enemy.championLevels;
       this.#drawFrontHealth(side, units, levels);
       this.#drawChampion(side, units, stacks, levels);
+      this.#flashNewUses(
+        side,
+        side.player === 0 ? view.own.champion.abilities : view.enemy.abilities,
+      );
     }
+    this.#drawCountdown(view);
+  }
+
+  /** Both champions arrive together at the start. Later, you only know when yours returns. */
+  #drawCountdown({ clock, own }: PlayerView): void {
+    const { ticksUntilReturn } = own.champion;
+    this.#countdown.setVisible(ticksUntilReturn !== null);
+    if (ticksUntilReturn === null) return;
+    const time = formatSeconds(ticksUntilReturn);
+    if (clock <= DEFAULT_RULES.champion.returnTicks) {
+      this.#countdown
+        .setText(ticksUntilReturn > 0 ? `Champions arrive in ${time}` : 'Champions are arriving')
+        .setOrigin(0.5)
+        .setPosition((LEFT + RIGHT) / 2, Y - 74);
+    } else {
+      this.#countdown
+        .setText(`Back in\n${time}`)
+        .setOrigin(0.5)
+        .setPosition(LEFT - 50, Y);
+    }
+  }
+
+  #flashNewUses(side: Side, abilities: PlayerView['enemy']['abilities']): void {
+    for (const { type, lastUsed } of abilities) {
+      if (lastUsed === null || side.lastUses.get(type) === lastUsed) continue;
+      side.lastUses.set(type, lastUsed);
+      // It only affects your resources, which already show the change.
+      if (type === 'warChest') continue;
+
+      const { from, to } = this.#reach(side.championX, DEFAULT_RULES.abilities.range);
+      const { name, color } = ABILITY_INFO[type];
+      const { flash, flashName } = side;
+      flash
+        .setFillStyle(color)
+        .setX((from + to) / 2)
+        .setScale((to - from) / 100, 1)
+        .setAlpha(0.75);
+      const nameX = Math.min(RIGHT - 90, Math.max(LEFT + 90, side.championX));
+      flashName
+        .setText(name)
+        .setPosition(nameX, side.player === 0 ? Y - 28 : Y + 28)
+        .setAlpha(1);
+      this.#scene.tweens.killTweensOf([flash, flashName]);
+      this.#scene.tweens.add({ targets: [flash, flashName], alpha: 0, duration: FLASH_MS });
+    }
+  }
+
+  /** The part of the lane within this distance of a point, on screen. */
+  #reach(x: number, distance: number): { from: number; to: number } {
+    const width = (distance / LANE_LENGTH) * (RIGHT - LEFT);
+    return { from: Math.max(LEFT, x - width), to: Math.min(RIGHT, x + width) };
   }
 
   #withUnits({ own, enemy }: PlayerView) {
@@ -112,6 +183,14 @@ export class LaneView {
       championHealth: createHealth(),
       championLevels: this.#scene.add.text(0, 0, '', textStyle(24, '#f0c04a')).setOrigin(0.5),
       reach,
+      championX: edge,
+      flash: this.#scene.add.rectangle(0, Y, 100, HEIGHT).setAlpha(0).setDepth(0.5),
+      flashName: this.#scene.add
+        .text(0, 0, '', { ...textStyle(32), stroke: '#14161c', strokeThickness: 6 })
+        .setOrigin(0.5)
+        .setAlpha(0)
+        .setDepth(0.6),
+      lastUses: new Map(),
       stacks: { melee: [], ranged: [], armored: [], antiArmor: [], champion: [] },
       positions: new Map(),
     };
@@ -172,6 +251,7 @@ export class LaneView {
     const stack = stacks.find(({ type }) => type === 'champion');
     const x = this.#x(side.player, stack?.progress ?? 0);
     this.#drawHealth(side.championHealth, champion, x, levels);
+    if (champion !== undefined) side.championX = x;
 
     const { fighter, commander } = levels ?? NO_LEVELS;
     side.championLevels
@@ -180,9 +260,7 @@ export class LaneView {
       .setText(`F${fighter} C${commander}`);
 
     side.reach.setVisible(champion !== undefined && commander > 0);
-    const reach = (DEFAULT_RULES.champion.commanderRange / LANE_LENGTH) * (RIGHT - LEFT);
-    const from = Math.max(LEFT, x - reach);
-    const to = Math.min(RIGHT, x + reach);
+    const { from, to } = this.#reach(x, DEFAULT_RULES.champion.commanderRange);
     side.reach.setX((from + to) / 2).setScale((to - from) / 100, 1);
   }
 

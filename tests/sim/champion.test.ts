@@ -31,7 +31,9 @@ function rich(state = createSim(1)): SimState {
 describe('arrival', () => {
   it('joins after the return time', () => {
     const state = createSim(1);
-    while (state.tick < rules.returnTicks) step(state, []);
+    while (state.clock < rules.returnTicks) step(state, []);
+    // It waits until both players have chosen an ability.
+    while (state.choice !== null) step(state, []);
     expect(championOf(state)).toBeUndefined();
     step(state, []);
     expect(championOf(state)?.health).toBe(rules.stats.health);
@@ -48,7 +50,7 @@ describe('arrival', () => {
     expect(championOf(state)).toBeUndefined();
 
     state.players[1].units = [];
-    for (let i = 1; i < rules.returnTicks; i++) step(state, []);
+    while (state.clock < rules.returnTicks || state.choice !== null) step(state, []);
     expect(championOf(state)).toBeUndefined();
     step(state, []);
     const levels = { fighter: 2, commander: 1 };

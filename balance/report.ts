@@ -1,5 +1,18 @@
-import { CHAMPION_PLANS, OPPONENT_NAMES, type OpponentName } from '../src/ai/opponents';
-import { createSim, DEFAULT_RULES, type PlayerId, TICK_RATE, UNIT_TYPES } from '../src/sim';
+import {
+  type AbilityPlan,
+  CHAMPION_PLANS,
+  OPPONENT_NAMES,
+  type OpponentName,
+  type Preferences,
+} from '../src/ai/opponents';
+import {
+  ABILITIES,
+  createSim,
+  DEFAULT_RULES,
+  type PlayerId,
+  TICK_RATE,
+  UNIT_TYPES,
+} from '../src/sim';
 import {
   buildOnly,
   createPlayers,
@@ -59,25 +72,44 @@ function counters(matches: number): string[] {
   ];
 }
 
+/** Adapter against adapter, differing only in their preferences. */
+function comparePreferences<T extends string>(
+  options: readonly T[],
+  prefer: (option: T) => Preferences,
+  matches: number,
+): string[] {
+  return table(options, (row, column) => {
+    const [a, b] = [options[row], options[column]];
+    if (a === undefined || b === undefined || a === b) return '-';
+    let wins = 0;
+    let draws = 0;
+    for (let seed = 0; seed < matches; seed++) {
+      for (const side of [0, 1] as const) {
+        const [left, right] = side === 0 ? [a, b] : [b, a];
+        const preferences = [prefer(left), prefer(right)] as const;
+        const players = createPlayers(['adapter', 'adapter'], seed, DEFAULT_RULES, preferences);
+        const { result } = playMatch(createSim(seed), players).state;
+        if (result?.winner === side) wins += 1;
+        if (result?.winner === null) draws += 1;
+      }
+    }
+    return winRate(wins, draws, 2 * matches);
+  });
+}
+
 function championPlans(matches: number): string[] {
   return [
     `CHAMPIONS: adapter against adapter, win rate of the row's upgrades (${2 * matches} matches per pair)`,
-    ...table(CHAMPION_PLANS, (row, column) => {
-      const [a, b] = [CHAMPION_PLANS[row], CHAMPION_PLANS[column]];
-      if (a === undefined || b === undefined || a === b) return '-';
-      let wins = 0;
-      let draws = 0;
-      for (let seed = 0; seed < matches; seed++) {
-        for (const side of [0, 1] as const) {
-          const plans = side === 0 ? ([a, b] as const) : ([b, a] as const);
-          const players = createPlayers(['adapter', 'adapter'], seed, DEFAULT_RULES, plans);
-          const { result } = playMatch(createSim(seed), players).state;
-          if (result?.winner === side) wins += 1;
-          if (result?.winner === null) draws += 1;
-        }
-      }
-      return winRate(wins, draws, 2 * matches);
-    }),
+    ...comparePreferences(CHAMPION_PLANS, (champion) => ({ champion }), matches),
+  ];
+}
+
+function abilityPlans(matches: number): string[] {
+  const plans: AbilityPlan[] = ['unused', ...ABILITIES];
+  return [
+    `ABILITIES: adapter against adapter, win rate of the row's first choice (${2 * matches} matches per pair)`,
+    'The second choice is random. "unused" never uses abilities.',
+    ...comparePreferences(plans, (ability) => ({ ability }), matches),
   ];
 }
 
@@ -120,7 +152,7 @@ function strategies(played: readonly Played[], matches: number): string[] {
 function endings(played: readonly Played[]): string[] {
   const results = played.map(({ match }) => match);
   const decided = results.filter(({ state }) => state.result?.winner !== null);
-  const lengths = results.map(({ state }) => state.tick);
+  const lengths = results.map(({ state }) => state.clock);
   const untouched = ({ state }: Match): boolean =>
     state.players.some((player) => player.baseHealth === DEFAULT_RULES.baseHealth);
   const comeback = ({ state, hitFirst }: Match): boolean =>
@@ -172,7 +204,7 @@ function earlyLeads(matches: number): string[] {
       state.players[side].harvesters.food += harvesters;
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {
-        return (view) => (view.tick < delay ? null : player(view));
+        return (view) => (view.clock < delay ? null : player(view));
       };
       playMatch(state, side === 0 ? [left, late(right)] : [late(left), right]);
       if (state.result?.winner === side) wins += 1;
@@ -193,6 +225,7 @@ export function createReport(matches: number): string {
   return [
     counters(Math.ceil(matches / 10)),
     championPlans(perPair),
+    abilityPlans(perPair),
     strategies(played, perPair),
     endings(played),
     earlyLeads(matches),

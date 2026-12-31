@@ -11,7 +11,7 @@ describe('opponents', () => {
       (opponent: Opponent): Opponent =>
       (view) => {
         const command = opponent(view);
-        if (command) expect(canApply(view.own, command, DEFAULT_RULES)).toBe(true);
+        if (command) expect(canApply(view, command, DEFAULT_RULES)).toBe(true);
         return command;
       };
     const [first, second] = createPlayers([a, b], 3);

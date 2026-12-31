@@ -20,6 +20,8 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
 - Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
+- Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
+- A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
 - New rules need tests in `tests/sim`, run without a browser.
 

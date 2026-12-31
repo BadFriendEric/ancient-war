@@ -1,6 +1,8 @@
+export { heavyStrikeDamage, heavyStrikeTargets, rallyHealing, rallyPercent } from './abilities';
 export { combatStats } from './combat';
 export type { Command, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
+export { ABILITIES, type Ability } from './data/abilities';
 export { CHAMPION_PATHS, type ChampionLevels, type ChampionPath } from './data/champion';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {

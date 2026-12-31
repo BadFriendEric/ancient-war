@@ -28,6 +28,14 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
 5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
+## Match phases
+
+Timed events that both players share give a match its shape. They are a tool we can use more.
+
+1. **Opening:** the first 20 seconds, before champions. Economy and first buildings.
+2. **First ability:** at 20 seconds, both players choose an ability, then both champions march out.
+3. **Second ability:** at 2 minutes, both choose again from what they don't have.
+
 ## Combat and pacing
 
 - One lane, fully automated. Units move along a single line, and only their distance along it matters.
@@ -56,6 +64,17 @@ Decisions should be quick to understand and make. Fast clicking should never dec
   - **Commander:** units near the champion do more damage and survive longer.
 - You see the enemy champion's levels while it is on the lane, but not when it will return.
 
+### Abilities
+
+- The match stops completely for each choice, and only the choice can be tapped. Players have 5 seconds. If one doesn't choose, a random ability is picked for them.
+- Once both have chosen, both choices are shown for a moment and the match continues.
+- v1 has three abilities, so a full match ends with two of them:
+  - **Heavy Strike:** damages every enemy unit near the champion. Grows with Fighter levels.
+  - **Rally:** heals the player's units near the champion, but not the champion. Grows with Commander levels.
+  - **War Chest:** gives a little Food and Iron. Works without the champion.
+- Abilities are free. Each has its own 30-second cooldown and can only be used when it would do something.
+- You know which abilities the enemy has, but not their cooldowns or when they use War Chest.
+
 ## Information
 
 - Visibility of the opponent is limited at the start.
@@ -70,7 +89,8 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - Upgrade the champion
 - Build a defense
 - Invest in visibility
-- Use an active ability (cooldown)
+- Choose a champion ability when the match stops for it
+- Use an ability (cooldown)
 
 ## v1 scope **(proposed)**
 
@@ -79,7 +99,8 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - Two resources
 - One champion per player with two upgrade paths
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
-- One production building per unit, one defense, one scouting upgrade, one active ability
+- One production building per unit, one defense, one scouting upgrade
+- Three champion abilities, chosen at two moments in the match
 - One 5-minute format
 - Placeholder art (shapes)
 
@@ -88,6 +109,14 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 Online PvP, skill trees, multiple lanes, factions, extra time formats, final art and audio.
 
 ## Future ideas
+
+### Ability choice as a cinematic
+
+Use the pause while abilities are chosen and revealed for a cinematic moment, such as both champions stepping forward.
+
+### More abilities
+
+Offer a random few from a larger set, so that matches differ more.
 
 ### Damage to other buildings
 

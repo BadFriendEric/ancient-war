@@ -1,4 +1,5 @@
 import type { PlayerId } from './commands';
+import type { Ability } from './data/abilities';
 import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { CombatantType, Resources, UnitType } from './data/units';
@@ -19,10 +20,19 @@ export interface Unit {
   ticksUntilAttack: number;
 }
 
+export interface ChampionAbility {
+  type: Ability;
+  ticksUntilReady: number;
+  /** Match time of the last use. */
+  lastUsed: number | null;
+}
+
 export interface Champion {
   levels: ChampionLevels;
   /** `null` while it is on the lane, where it is one of the player's units. */
   ticksUntilReturn: number | null;
+  /** In the order they were chosen. */
+  abilities: ChampionAbility[];
 }
 
 /** What a player owns besides units. */
@@ -51,10 +61,21 @@ export interface MatchResult {
   reason: 'base' | 'time';
 }
 
+/** The match is stopped while both players choose an ability. */
+export interface Choice {
+  phase: 'choosing' | 'reveal';
+  ticksLeft: number;
+  picks: [Ability | null, Ability | null];
+}
+
 /** The whole match. Must stay plain JSON data: no classes, functions, Maps or undefined. */
 export interface SimState {
-  /** Number of completed ticks. */
+  /** Number of completed ticks, including pauses. Commands and replays use this. */
   tick: number;
+  /** Match time: ticks without pauses. Rules use this. */
+  clock: number;
+  /** `null` unless the match is stopped for a choice. */
+  choice: Choice | null;
   players: [PlayerState, PlayerState];
   /** `null` while the match is running. */
   result: MatchResult | null;
@@ -75,10 +96,17 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     champion: {
       levels: { fighter: 0, commander: 0 },
       ticksUntilReturn: rules.champion.returnTicks,
+      abilities: [],
     },
     units: [],
     nextUnitId: 0,
     rng: createRng(nextUint32(seeds)),
   });
-  return { tick: 0, players: [createPlayer(), createPlayer()], result: null };
+  return {
+    tick: 0,
+    clock: 0,
+    choice: null,
+    players: [createPlayer(), createPlayer()],
+    result: null,
+  };
 }

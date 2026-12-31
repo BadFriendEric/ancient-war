@@ -17,7 +17,7 @@ import { addUnitShape, UNIT_NAMES } from './unitShapes';
 
 const TOP = 310;
 const SLOT = { x: 440, width: 104, height: 90, gap: 10, columns: 3 };
-const BUILD = { x: 30, y: 545, width: 290, height: 150, gap: 20 };
+const BUILD = { x: 30, y: 540, width: 190, height: 165, gap: 10, labelY: 98 };
 
 interface SlotView {
   button: Button;
@@ -58,13 +58,17 @@ export class BasePanel {
         this.#selling = null;
         send({ type: 'build', unit });
       });
-      const shape = addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(x + 36, BUILD.y + 34);
+      const shape = addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(
+        x + BUILD.width / 2,
+        BUILD.y + 24,
+      );
       return { unit, button, shape };
     });
   }
 
-  update({ own }: PlayerView, playing: boolean): void {
-    const can = (command: Command) => playing && canApply(own, command, DEFAULT_RULES);
+  update(view: PlayerView, playing: boolean): void {
+    const { own } = view;
+    const can = (command: Command) => playing && canApply(view, command, DEFAULT_RULES);
     const price = harvesterPrice(own.harvestersBought, DEFAULT_RULES);
 
     for (const resource of RESOURCES) {
@@ -74,17 +78,17 @@ export class BasePanel {
       buy.update(`Buy 1\n${price} Food`, can({ type: 'buyHarvester', resource }));
     }
 
-    this.#slots.forEach((view, slot) => {
+    this.#slots.forEach((slotView, slot) => {
       const building = own.buildings[slot] ?? null;
       if (building === null && this.#selling === slot) this.#selling = null;
-      this.#updateSlot(view, building, this.#selling === slot, playing);
+      this.#updateSlot(slotView, building, this.#selling === slot, playing);
     });
 
     for (const { unit, button, shape } of this.#buildButtons) {
       const { buildingCost, strongAgainst } = DEFAULT_RULES.units[unit];
       const enabled = can({ type: 'build', unit });
       button.update(
-        `${UNIT_NAMES[unit]}\n${formatResources(buildingCost)}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
+        `${UNIT_NAMES[unit]}\n${formatResources(buildingCost, '\n')}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
         enabled,
       );
       shape.setAlpha(enabled ? 1 : 0.5);

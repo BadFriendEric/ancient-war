@@ -1,13 +1,18 @@
 import {
+  type Ability,
+  ABILITIES,
   canApply,
   type ChampionPath,
   type Command,
   createRng,
   type DeepReadonly,
+  heavyStrikeTargets,
   nextInt,
   type PlayerView,
+  rallyHealing,
   type Resource,
   type Resources,
+  type RngState,
   type Rules,
   TICK_RATE,
   UNIT_TYPES,
@@ -25,6 +30,15 @@ export const CHAMPION_PLANS = ['none', 'fighter', 'commander', 'mixed'] as const
 
 /** Which champion upgrades to buy. Mixed alternates between the two paths. */
 export type ChampionPlan = (typeof CHAMPION_PLANS)[number];
+
+/** Which ability to choose first, or `unused` to never use any. */
+export type AbilityPlan = Ability | 'unused';
+
+/** Replaces parts of an opponent's normal plan. */
+export interface Preferences {
+  champion?: ChampionPlan | undefined;
+  ability?: AbilityPlan | undefined;
+}
 
 type Purchase = 'harvester' | 'building';
 
@@ -66,11 +80,20 @@ const PLANS: Record<OpponentName, Plan> = {
 
 interface Sighting {
   type: UnitType;
-  tick: number;
+  seenAt: number;
 }
 
 /** How much each building of a type counts against building another. */
 const REPEAT_PENALTY = 2;
+
+const FAVOURITE_ABILITY: Partial<Record<ChampionPlan, Ability>> = {
+  fighter: 'heavyStrike',
+  commander: 'rally',
+};
+
+/** Below this, an ability is saved for a better moment. */
+const MIN_STRIKE_TARGETS = 3;
+const MIN_RALLY_HEALING = 100;
 
 const DECISION_TICKS = TICK_RATE;
 const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
@@ -82,34 +105,42 @@ export function createOpponent(
   name: OpponentName,
   seed: number,
   rules: DeepReadonly<Rules>,
-  championPlan: ChampionPlan = PLANS[name].champion,
+  preferences: Preferences = {},
 ): Opponent {
   const plan = PLANS[name];
+  const championPlan = preferences.champion ?? plan.champion;
   // The seed varies which building comes first, so matches differ.
-  const firstUnit = nextInt(createRng(seed), plan.units.length);
+  const rng = createRng(seed);
+  const firstUnit = nextInt(rng, plan.units.length);
+  const favourite = preferences.ability ?? FAVOURITE_ABILITY[championPlan];
+  const choose = abilityChooser(favourite, rng, rules);
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
   const sightings = new Map<number, Sighting>();
 
   const saveFor = (view: PlayerView, cost: DeepReadonly<Resources>): Command | null => {
-    if (view.tick - lastMove < TICKS_BETWEEN_MOVES) return null;
+    if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
     const move = moveTowards(view, cost);
-    if (move !== null) lastMove = view.tick;
+    if (move !== null) lastMove = view.clock;
     return move;
   };
 
   return (view) => {
-    if (view.tick % DECISION_TICKS !== 0) return null;
+    if (view.choice !== null) return choose(view.choice);
+    if (view.clock % DECISION_TICKS !== 0) return null;
     const enemies = recentEnemies(view, sightings);
     const { own } = view;
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, enemies, rules) : null;
 
-    if (response !== null && view.tick - lastSale >= TICKS_BETWEEN_SALES) {
+    const ability = favourite === 'unused' ? undefined : usefulAbility(view, rules);
+    if (ability !== undefined) return { type: 'useAbility', ability };
+
+    if (response !== null && view.clock - lastSale >= TICKS_BETWEEN_SALES) {
       const sale = sellWeakest(view, response, enemies, rules);
       if (sale !== null) {
-        lastSale = view.tick;
+        lastSale = view.clock;
         return sale;
       }
     }
@@ -140,6 +171,63 @@ export function createOpponent(
   };
 }
 
+/** Takes one to three seconds to choose, like a player would. */
+function abilityChooser(
+  favourite: AbilityPlan | undefined,
+  rng: RngState,
+  rules: DeepReadonly<Rules>,
+) {
+  const order = [...ABILITIES];
+  for (let last = order.length - 1; last > 0; last--) {
+    const other = nextInt(rng, last + 1);
+    const swapped = order[other];
+    const moved = order[last];
+    if (swapped !== undefined && moved !== undefined)
+      [order[last], order[other]] = [swapped, moved];
+  }
+  const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
+
+  return ({
+    phase,
+    ticksLeft,
+    offered,
+    own,
+  }: NonNullable<PlayerView['choice']>): Command | null => {
+    if (phase !== 'choosing' || own !== null) return null;
+    if (ticksLeft > rules.abilities.choiceTicks - thinkingTicks) return null;
+    const ability =
+      offered.find((offer) => offer === favourite) ??
+      order.find((candidate) => offered.includes(candidate));
+    return ability === undefined ? null : { type: 'chooseAbility', ability };
+  };
+}
+
+/** An ability that is ready and would do enough right now. */
+function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | undefined {
+  const { own, enemy } = view;
+  const worthwhile = (ability: Ability): boolean => {
+    switch (ability) {
+      case 'warChest':
+        return true;
+      case 'heavyStrike': {
+        const targets = heavyStrikeTargets(own, enemy.units, rules);
+        return (
+          targets.length >= MIN_STRIKE_TARGETS || targets.some(({ type }) => type === 'champion')
+        );
+      }
+      case 'rally': {
+        const healing = own.units.reduce((sum, unit) => sum + rallyHealing(own, unit, rules), 0);
+        return healing >= MIN_RALLY_HEALING;
+      }
+    }
+  };
+  return own.champion.abilities
+    .map(({ type }) => type)
+    .find(
+      (ability) => canApply(view, { type: 'useAbility', ability }, rules) && worthwhile(ability),
+    );
+}
+
 /** One upgrade for every two buildings, then the rest once every slot is full. */
 function nextUpgrade(
   { own }: PlayerView,
@@ -163,7 +251,7 @@ function ifPossible(
   command: Command,
   rules: DeepReadonly<Rules>,
 ): Command | null {
-  return canApply(view.own, command, rules) ? command : null;
+  return canApply(view, command, rules) ? command : null;
 }
 
 /** Moves a harvester if one resource is ready and the other is still missing. */
@@ -181,15 +269,15 @@ function moveTowards({ own }: PlayerView, cost: DeepReadonly<Record<Resource, nu
 
 /** How many units of each type the enemy sent recently. Shows which buildings they have. */
 function recentEnemies(
-  { tick, enemy }: PlayerView,
+  { clock, enemy }: PlayerView,
   sightings: Map<number, Sighting>,
 ): Record<UnitType, number> {
   for (const { id, type } of enemy.units) {
-    if (type !== 'champion' && !sightings.has(id)) sightings.set(id, { type, tick });
+    if (type !== 'champion' && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
   }
   const counts = { melee: 0, ranged: 0, armored: 0, antiArmor: 0 };
   for (const sighting of sightings.values()) {
-    if (tick - sighting.tick <= MEMORY_TICKS) counts[sighting.type] += 1;
+    if (clock - sighting.seenAt <= MEMORY_TICKS) counts[sighting.type] += 1;
   }
   return counts;
 }
