@@ -1,4 +1,4 @@
-// Three directions for the Ember Dancer's levels. Throwaway: nothing here is used by the game.
+// The Ember Dancer's levels: the fire takes over. Throwaway: nothing here is used by the game.
 import { blob, disc, mix, Pen, poly, reach, tube } from '../../src/render/drawings/draw.ts';
 import { BONE, BUILDS, HIDE, HOLLOW, PALETTES, ROCK, WOOD } from '../../src/render/drawings/drawFigure.ts';
 import { poseOf } from '../../src/render/drawings/poses.ts';
@@ -9,30 +9,13 @@ export const EARTH = PALETTES.earth;
 const lit = { glow: true };
 const bright = { bright: true };
 export const CHAR = '#3a1420';
-const GOLD = '#f2c14a';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /** What each level changes in the body and the way it stands. */
-const BODY = {
-  beast: [
-    { scale: 0.9 },
-    { scale: 1, shoulders: 52, lean: 0.06 },
-    { scale: 1.12, shoulders: 68, torso: 58, limb: 16, hand: 12, foot: 20, lean: 0.42, crouch: 0.86 },
-  ],
-  gear: [
-    { scale: 0.9 },
-    { scale: 1, shoulders: 50 },
-    { scale: 1.12, shoulders: 58, limb: 14, leg: 70, lean: -0.1 },
-  ],
-  flame: [
-    { scale: 0.9 },
-    { scale: 1 },
-    { scale: 1.08, shoulders: 52, lean: 0.02, float: 26 },
-  ],
-};
+const BODY = [{ scale: 0.9 }, { scale: 1 }, { scale: 1.08, shoulders: 52, lean: 0.02, float: 26 }];
 
-export function drawDancer(g, way, level, action, phase, time) {
-  const change = BODY[way][level - 1];
+export function drawDancer(g, level, action, phase, time) {
+  const change = BODY[level - 1];
   const b = { ...BUILDS.melee, ...change };
   const pose = poseOf('melee', action, phase, time);
   pose.lean += change.lean ?? 0;
@@ -54,26 +37,26 @@ export function drawDancer(g, way, level, action, phase, time) {
   const far = arm(1, pose.far, pose.far[1] < -0.5 ? -1 : 1);
   const sway = (k) => Math.sin(time * TAU + k) * 4;
   const c = { pen, b, pose, chest, near, far, sway, time, level, hip };
-  const look = LOOKS[way];
+  const look = flame;
 
   pen.at([0, 0], 0, () => {
     pen.at(hip, lean, () => look.behind(c));
-    if (action === 'attack') smear(c, way);
+    if (action === 'attack') smear(c);
     look.weapon(c, far.end, pose.farTurn, 0.4);
-    limb(c, way, far, true, true);
-    limb(c, way, leg(1, pose.feet[1], pose.lift[1]), true, false);
-    limb(c, way, leg(-1, pose.feet[0], pose.lift[0]), false, false);
+    limb(c, far, true, true);
+    limb(c, leg(1, pose.feet[1], pose.lift[1]), true, false);
+    limb(c, leg(-1, pose.feet[0], pose.lift[0]), false, false);
     pen.at(hip, lean, () => look.torso(c));
-    pen.at(local(b.shoulders * 0.05, -b.torso * 0.95), lean * 0.45 + pose.head, () => look.head(c), way === 'beast' ? [1.16, 1.3, 1.4][level - 1] : 1.26);
+    pen.at(local(b.shoulders * 0.05, -b.torso * 0.95), lean * 0.45 + pose.head, () => look.head(c), 1.26);
     look.weapon(c, near.end, pose.nearTurn, 0);
-    limb(c, way, near, false, true);
+    limb(c, near, false, true);
   }, b.scale);
 }
 
 // ---------- Shared parts ----------
 
-function limb({ pen, b, level }, way, { from, joint, end }, isFar, isArm) {
-  const burnt = way === 'flame' && level === 3;
+function limb({ pen, b, level }, { from, joint, end }, isFar, isArm) {
+  const burnt = level === 3;
   const dark = (color) => (isFar ? mix(color, '#201028', 0.28) : color);
   const w = b.limb;
   const [x, y] = end;
@@ -81,18 +64,12 @@ function limb({ pen, b, level }, way, { from, joint, end }, isFar, isArm) {
   pen.fill(tube([from, joint, end], isArm ? [w * 1.2, w * 1.05, w * 0.8] : [w * 1.35, w * 1.1, w * 0.85]), dark(burnt ? CHAR : isArm ? FIRE.deep : '#4a3a4c'));
   if (burnt) pen.stroke([from, joint, end], FIRE.glow[2], 4);
   if (isArm) {
-    if (way === 'gear' && level > 1) {
-      pen.fill(tube([at(0.15), at(0.5), at(0.85)], [w * 1.3, w * 1.45, w * 1.2]), BONE, bright);
-      pen.stroke([at(0.45), at(0.55)], EARTH.main, w * 1.2);
-    } else if (!burnt) pen.fill(tube([at(0.3), at(0.55), at(0.82)], [w * 1.15, w * 1.2, w * 1.05]), dark(FIRE.main));
+    if (!burnt) pen.fill(tube([at(0.3), at(0.55), at(0.82)], [w * 1.15, w * 1.2, w * 1.05]), dark(FIRE.main));
     pen.fill(disc(x, y, b.hand), burnt ? FIRE.glow[1] : dark(FIRE.deep), burnt ? lit : {});
-    if (way === 'beast' && level === 3) for (const k of [-1, 0, 1]) pen.fill(poly([[x + k * 7 - 4, y + 5], [x + k * 7 + 4, y + 5], [x + k * 9 + 5, y + 22]]), BONE, bright);
     return;
   }
   const f = b.foot;
   pen.fill(blob([[x - f * 0.5, y + f * 0.35], [x - f * 0.52, y - f * 0.35], [x + f * 0.1, y - f * 0.42], [x + f * 0.85, y], [x + f * 0.85, y + f * 0.35]]), dark(burnt ? CHAR : HIDE));
-  if (way === 'beast' && level > 1) for (const k of [0.25, 0.6]) pen.fill(poly([[x + f * k, y - 2], [x + f * k + 7, y + 1], [x + f * (k + 0.75), y + f * 0.4]]), BONE, bright);
-  if (way === 'gear' && level === 3) pen.fill(tube([at(0.1), at(0.5), at(0.85)], [w * 1.1, w * 1.5, w * 1.1]), BONE, bright);
   const shin = at(0.66);
   if (burnt) pen.flame([x - 4, y + 5], 26, -30, 0.3, FIRE.glow, -8);
   else pen.stroke([[shin[0] - w * 0.42, shin[1] - 3], [shin[0] + w * 0.42, shin[1] - 1]], isFar ? FIRE.main : EARTH.soft, 5);
@@ -158,7 +135,7 @@ function skull(pen, { gape = 0, long = 1, jaw = false, eyes = false, color = BON
   for (const [x, y] of [[28, -35 - gape * 0.4], [42, -35 - gape * 0.7], [57, -36 - gape]]) bone([[X(x) - 6, y], [X(x) + 6, y], [X(x) - 1, y + 17 * (jaw ? 1.2 : 1)]]);
 }
 
-function smear({ pen, pose, chest: [x, y], b, level }, way) {
+function smear({ pen, pose, chest: [x, y], b, level }) {
   const p = clamp((pose.phase - 0.38) / 0.24);
   if (p <= 0 || p >= 1) return;
   const fade = Math.sin(p * Math.PI);
@@ -177,10 +154,7 @@ function smear({ pen, pose, chest: [x, y], b, level }, way) {
   arc(r, -2.3, 0.55, 16 + level * 9, FIRE.glow[2]);
   arc(r * 0.95, -2, 0.5, 8 + level * 5, FIRE.glow[1]);
   if (level > 1) arc(r * 0.76, -1.8, 0.4, 9, EARTH.glow[1]);
-  if (level === 3) {
-    if (way === 'beast') for (const k of [0, 1, 2]) arc(r * (1.16 - k * 0.13), -1.7, 0.8, 9, FIRE.glow[k === 1 ? 0 : 1]);
-    else arc(r * 1.2, -2.7, 0.9, 12, FIRE.glow[way === 'flame' ? 0 : 1]);
-  }
+  if (level === 3) arc(r * 1.2, -2.7, 0.9, 12, FIRE.glow[0]);
 }
 
 /** A burning club. */
@@ -193,154 +167,7 @@ function club({ pen, pose, time }, [x, y], turn, k, { length = 44, width = 38, h
   pen.flame([x + Math.cos(turn) * length, y + Math.sin(turn) * length + 11], width, height, time + k, FIRE.glow, lean);
 }
 
-// ---------- A. The beast takes over ----------
-
-const beast = {
-  behind({ pen, b, sway, time, level }) {
-    const top = -b.torso;
-    if (level === 1) {
-      pen.fill(tube([[-6, top + 4], [-22 + sway(0), top * 0.45], [-32 + sway(1), 4]], [16, 18, 4]), FIRE.main);
-      return;
-    }
-    // One burning tail for each level.
-    const tails = level === 2 ? [[-88, -34], [-84, 20]] : [[-160, -84], [-172, -4], [-134, 66]];
-    tails.forEach(([x, y], i) => {
-      const [tx, ty] = [x + sway(i) * 1.4, y + sway(i + 1) * 2];
-      const fat = level === 2 ? 1 : 1.35;
-      pen.flame([tx + 6, ty + 14], 36 * fat, 60 * fat, time + i * 0.3, FIRE.glow, -16);
-      pen.fill(tube([[-6, -6], [x * 0.45, y * 0.35 + 24], [x * 0.85, y * 0.8 + 16], [tx, ty]], [15 * fat, 22 * fat, 20 * fat, 8]), i % 2 ? FIRE.deep : FIRE.main);
-      pen.fill(tube([[x * 0.62, y * 0.55 + 22], [x * 0.72, y * 0.66 + 20]], [21 * fat, 21 * fat]), EARTH.main);
-    });
-    // The hide, with fur standing up along its back.
-    const s = b.shoulders;
-    pen.fill(poly([[0, top * 1.1], [-s * 0.5, top * 1.25], [-s * 0.62, top * 0.98], [-s * 0.95, top * 0.95], [-s * 0.8, top * 0.62], [-s * 1.05, top * 0.42], [-s * 0.78, top * 0.2], [-s * 0.92, 8], [-8, 6]]), FIRE.main);
-    if (level === 3) for (const [x, y, size] of [[-0.86, 0.34, 0.8], [-0.82, 0.72, 1], [-0.52, 1.08, 1.2]]) pen.flame([s * x, top * y + 12], 44 * size, 62 * size, time + x, FIRE.glow, -26);
-  },
-  torso(c) {
-    const { pen, b, level } = c;
-    trunk(c, FIRE.deep);
-    skirt(c, { colors: [FIRE.main, EARTH.main], long: level === 3 ? 0.5 : 0.6 });
-    mantle(c, FIRE.main, level === 1 ? EARTH.main : EARTH.glow[1], [0.66, 0.8, 0.86][level - 1], [1, 0.8, 0.6][level - 1]);
-    if (level < 3) return;
-    for (const side of [-1, 1]) for (const k of [0, 1, 2]) {
-      const x = side * b.shoulders * (0.42 + k * 0.17);
-      pen.fill(poly([[x - 9, -b.torso * (1.02 - k * 0.13)], [x + 9, -b.torso * (0.95 - k * 0.13)], [x + side * 15, -b.torso * (1.36 - k * 0.2)]]), k === 1 ? FIRE.soft : FIRE.main);
-    }
-  },
-  head(c) {
-    const { pen, pose, time, level } = c;
-    const gape = pose.angry ? 7 : 0;
-    if (level > 1) pen.flame([-22, -32], [0, 0, 58, 74][level], [0, 0, 66, 104][level], time, FIRE.glow, -34);
-    if (level === 3) pen.flame([-34, -10], 50, 80, time + 0.5, FIRE.glow, -44);
-    ears(c, [0.75, 0.95, 0.9][level - 1]);
-    if (level > 1) {
-      // Horns that sweep back over the mane.
-      const h = level === 2 ? 0.72 : 0.98;
-      for (const [x, y, color] of [[-4, -58, mix(BONE, '#5a3a4a', 0.3)], [16, -62, BONE]]) {
-        const at = (dx, dy) => [x + dx * h, y + dy * h];
-        pen.fill(tube([at(0, 0), at(-20, -34), at(-52, -52), at(-88, -46)], [17 * h, 16 * h, 11 * h, 2]), color, bright);
-        pen.fill(tube([at(-15, -27), at(-21, -34)], [16 * h, 16 * h]), EARTH.main);
-      }
-    }
-    hood(c, FIRE.main, level === 3 ? 1.2 : 1, false);
-    skull(pen, { gape: level === 3 ? gape * 1.5 + 2 : gape, long: [0.72, 1, 1.18][level - 1], jaw: level === 3, eyes: level === 3 });
-  },
-  weapon(c, end, turn, k) {
-    const { pen, level } = c;
-    const size = [{ length: 34, width: 27, height: 38 }, { length: 46, width: 40, height: 62 }, { length: 54, width: 56, height: 88 }][level - 1];
-    club(c, end, turn, k, size);
-    // Claws of bone around the fire.
-    if (level > 1) pen.at(end, turn, () => {
-      for (const side of [-1, 1]) pen.fill(tube([[size.length - 8, side * 5], [size.length + 10, side * 18], [size.length + (level === 3 ? 38 : 28), side * 10]], [10, 9, 2]), BONE, bright);
-    });
-  },
-};
-
-// ---------- B. Battle gear ----------
-
-/** The blade of an axe whose shaft points along x, with two sharp ends. */
-export function crescent(x, side, s) {
-  const at = (dx, dy) => [x + dx * s, side * dy * s];
-  return poly([at(-7, 4), at(-9, 18), at(-34, 26), at(-22, 40), at(0, 48), at(24, 42), at(38, 26), at(11, 18), at(9, 4)]);
-}
-
-const gear = {
-  behind({ pen, b, sway, time, level }) {
-    const top = -b.torso;
-    if (level === 3) {
-      // The ribs of a kill, strapped to its back, each with a flame.
-      [-2.62, -2.2, -1.78, -1.36, -0.94].forEach((a, i) => {
-        const r = [140, 172, 180, 164, 124][i];
-        const at = (k, bend = 0) => [-22 + Math.cos(a + bend) * r * k, top * 0.7 + Math.sin(a + bend) * r * k];
-        const tip = at(1.04);
-        pen.flame([tip[0], tip[1] + 11], 40, 62, time + i * 0.23, FIRE.glow, -8);
-        pen.fill(tube([at(0.1), at(0.55, (i - 2) * 0.07), at(1.04)], [15, 15, 5]), BONE, bright);
-      });
-      [[-2.41, 0], [-1.99, 1], [-1.57, 2], [-1.15, 3]].forEach(([a, i]) => {
-        const at = (k, o) => [-22 + Math.cos(a + o) * k, top * 0.7 + Math.sin(a + o) * k];
-        pen.fill(poly([at(16, 0), at(128, -0.17), at(104, 0), at(128, 0.17)]), i % 2 ? FIRE.main : EARTH.main);
-      });
-    }
-    if (level === 2) {
-      // Two pennants.
-      [[-84, -112, EARTH.main], [-52, -176, FIRE.main]].forEach(([x, y, color], i) => {
-        pen.fill(tube([[-6, -12], [x * 0.6, (y + top) * 0.5], [x, top + y * 0.72]], [6, 6, 5]), WOOD);
-        pen.fill(poly([[x, top + y * 0.7], [x - 44 + sway(i), top + y * 0.7 + 8 + sway(i + 1)], [x - 30 + sway(i), top + y * 0.7 + 20], [x - 46 + sway(i + 2), top + y * 0.7 + 34], [x + 4, top + y * 0.7 + 32]]), color);
-      });
-    }
-    const cape = level === 3 ? [[-8, top + 4], [-44 + sway(0), top * 0.4], [-62 + sway(1), 26], [-78 + sway(2), 46]] : [[-6, top + 4], [-24 + sway(0), top * 0.45], [-36 + sway(1), 8]];
-    pen.fill(tube(cape, level === 3 ? [26, 38, 34, 6] : [18, 20, 4]), FIRE.main);
-    if (level === 3) pen.fill(tube([[-10, top + 14], [-42 + sway(0), top * 0.4 + 6], [-58 + sway(1), 26], [-72 + sway(2), 40]], [6, 9, 8, 2]), GOLD);
-  },
-  torso(c) {
-    const { pen, b, level } = c;
-    const { torso: h, shoulders: sw } = b;
-    trunk(c, FIRE.deep);
-    skirt(c, { colors: [FIRE.main, EARTH.main], long: [0.5, 0.62, 0.72][level - 1] });
-    pen.fill(disc(b.hips * 0.12, -3, level === 3 ? 11 : 7), level === 3 ? GOLD : EARTH.soft, bright);
-    if (level === 1) { mantle(c, FIRE.main, EARTH.main); return; }
-    if (level === 2) mantle(c, FIRE.main, EARTH.glow[1]);
-    else {
-      // A breastplate of ribs.
-      for (const y of [0.34, 0.54, 0.74]) pen.fill(tube([[-sw * 0.36, -h * y], [0, -h * (y - 0.1)], [sw * 0.36, -h * y]], [5, 10, 5]), BONE, bright);
-      pen.fill(poly([[-sw * 0.5, -h * 0.84], [0, -h * 0.92], [sw * 0.5, -h * 0.84], [sw * 0.3, -h * 1.12], [-sw * 0.3, -h * 1.12]]), GOLD);
-    }
-    // Shoulder guards with spikes.
-    for (const side of level === 2 ? [-1] : [1, -1]) pen.at([side * sw * 0.6, -h * 0.9], side * 0.3, () => {
-      const s = level === 2 ? 0.95 : 1.25;
-      for (const k of [-1, 0, 1]) pen.fill(poly([[k * 9 * s - 7, -6], [k * 9 * s + 7, -6], [k * 15 * s + side * 6, -(k === 0 ? 40 : 28) * s]]), BONE, bright);
-      pen.fill(blob([[-23 * s, 10], [-18 * s, -11 * s], [0, -17 * s], [18 * s, -11 * s], [23 * s, 10], [0, 4]]), level === 3 ? GOLD : HIDE);
-    });
-  },
-  head(c) {
-    const { pen, pose, level } = c;
-    ears(c, [0.8, 1, 1][level - 1]);
-    hood(c, FIRE.main);
-    skull(pen, { gape: pose.angry ? 7 : 0, eyes: level === 3 });
-    if (level === 1) return;
-    // A ridge of blades along the skull.
-    const ridge = level === 2 ? [[2, 18], [18, 20]] : [[-10, 30], [6, 44], [23, 36], [38, 24]];
-    for (const [x, tall] of ridge) pen.fill(poly([[x - 7, -60 + Math.abs(x - 12) * 0.25], [x + 8, -60 + Math.abs(x - 12) * 0.25], [x - 8, -62 - tall]]), level === 3 ? GOLD : BONE, bright);
-    if (level === 3) pen.stroke([[34, -58], [48, -52], [60, -45]], FIRE.main, 5);
-  },
-  weapon(c, end, turn, k) {
-    const { pen, level } = c;
-    if (level === 1) { club(c, end, turn, k, { length: 34, width: 27, height: 38 }); return; }
-    const long = level === 2 ? 48 : 58;
-    const s = level === 2 ? 0.8 : 1.3;
-    const [x, y] = end;
-    const lean = c.pose.action === 'attack' ? -Math.cos(turn) * 26 : -12;
-    pen.flame([x + Math.cos(turn) * (long + 8 * s), y + Math.sin(turn) * (long + 8 * s) + 14], 46 * s, 64 * s, c.time + k, FIRE.glow, lean);
-    // The club has become an axe with a crescent of bone, then one with two.
-    pen.at(end, turn, () => {
-      pen.fill(tube([[-18, 0], [long * 0.5, 0], [long + 6, 0]], [8, 9, 11]), WOOD);
-      for (const side of level === 2 ? [-1] : [-1, 1]) pen.fill(crescent(long, side, s), BONE, bright);
-      pen.fill(tube([[long * 0.5, 0], [long * 0.72, 0]], [14, 14]), level === 3 ? GOLD : EARTH.main);
-    });
-  },
-};
-
-// ---------- C. The fire takes over ----------
+// ---------- The fire takes over ----------
 
 const flame = {
   behind({ pen, b, sway, time, level }) {
@@ -418,5 +245,4 @@ const flame = {
   },
 };
 
-const LOOKS = { beast, gear, flame };
 export { skull };
