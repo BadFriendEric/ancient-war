@@ -58,7 +58,7 @@ describe('determinism', () => {
 
   it('continues exactly after saving with a gatherer on its way', () => {
     const state = createSim(1);
-    const command = { type: 'moveGatherer', from: 'fire', to: 'air' } as const;
+    const command = { type: 'moveGatherer', gatherer: 0, to: 'air' } as const;
     step(state, [{ tick: 0, player: 0, command }]);
     const copy = JSON.parse(JSON.stringify(state)) as SimState;
     for (let i = 0; i < 200; i++) {

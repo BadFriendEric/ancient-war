@@ -8,6 +8,8 @@ import {
   type ElementType,
   type PlayerView,
   type Rules,
+  walkersTo,
+  workersAt,
 } from '../sim';
 import { formatSeconds } from './format';
 import { GathererView } from './GathererView';
@@ -138,9 +140,9 @@ export class LandView {
     }
   }
 
-  #updateSite(element: ElementType, { gatherers, walking }: PlayerView['own']): void {
-    const working = gatherers[element];
-    const onTheWay = walking.filter(({ to }) => to === element).length;
+  #updateSite(element: ElementType, { gatherers }: PlayerView['own']): void {
+    const working = workersAt(gatherers, element).length;
+    const onTheWay = walkersTo(gatherers, element).length;
     this.#sites[element].setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
   }
 

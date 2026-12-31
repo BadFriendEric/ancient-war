@@ -55,7 +55,6 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       resources: own.resources,
       favor: own.favor,
       gatherers: own.gatherers,
-      walking: own.walking,
       gatherersBought: own.gatherersBought,
       buildings: own.buildings,
       champion: own.champion,

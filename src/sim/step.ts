@@ -5,7 +5,8 @@ import type { ScheduledCommand } from './commands';
 import { buildingStats } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { CombatantType } from './data/units';
-import { applyCommand, collectIncome, walkGatherers } from './economy';
+import { applyCommand, collectIncome } from './economy';
+import { walkGatherers } from './gatherers';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 import { applyTuning, currentRules } from './tuning';
 

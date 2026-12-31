@@ -69,16 +69,16 @@ What it showed:
 
 `src/render` may only read a `PlayerView`. These need no gameplay changes. Compare each tick with the one before, as `RoadView.recordTick` does for positions:
 
-| Moment             | How to notice it                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| A unit attacks     | Its `ticksUntilAttack` jumps up                                                                   |
-| Its target         | The enemy unit with the most `progress` in the tick before. If that one is out of range, the base |
-| A unit is hit      | Its `health` drops                                                                                |
-| A unit dies        | Its `id` disappears from `units`. Ids are only unique per player                                  |
-| A base is hit      | `baseHealth` drops                                                                                |
-| An ability is used | `lastUsed` changes. War Chest is hidden for the enemy on purpose, so don't show it                |
-| A gatherer moves   | A new entry in `own.economy.walking`: `to` is its site and `ticksLeft` counts down from 100       |
-| Gatherers at work  | `own.economy.gatherers` has the number at each site. The enemy's are hidden                       |
+| Moment             | How to notice it                                                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A unit attacks     | Its `ticksUntilAttack` jumps up                                                                                                                                         |
+| Its target         | The enemy unit with the most `progress` in the tick before. If that one is out of range, the base                                                                       |
+| A unit is hit      | Its `health` drops                                                                                                                                                      |
+| A unit dies        | Its `id` disappears from `units`. Ids are only unique per player                                                                                                        |
+| A base is hit      | `baseHealth` drops                                                                                                                                                      |
+| An ability is used | `lastUsed` changes. War Chest is hidden for the enemy on purpose, so don't show it                                                                                      |
+| A gatherer moves   | Its `walking` in `own.gatherers` is no longer `null`: `from` is the site it left, `at` is where it is going, and `ticksLeft` counts down from `rules.gathererWalkTicks` |
+| Gatherers at work  | Those in `own.gatherers` whose `walking` is `null`. `at` is their site, and `id` stays the same for the whole match. The enemy's are hidden                             |
 
 Damage lands the moment a unit attacks. An effect that flies across the road therefore arrives after the health bar has dropped. Keep ordinary attacks very quick, or delay the health bar on screen. Don't delay the rules.
 
@@ -86,15 +86,15 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                                                                                      | Gameplay session                                                                 |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                                      | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
-| `src/render/effects/` (new)                                                                                                                          | `DESIGN.md`, `DESIGN-V2.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `walkers.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
+| Visuals session                                                                                                                        | Gameplay session                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                        | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
+| `src/render/effects/` (new)                                                                                                            | `DESIGN.md`, `DESIGN-V2.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
-- **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`. A walking gatherer remembers only where it is going, not where it came from. To animate the whole walk, compare the numbers at each site with the tick before.
+- **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`.
 - **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(DEFAULT_RULES, type).cost` is a building's recipe. Remove any stand-in table.
 - **If you need something new from the rules**, write it under "Requests" below instead of changing `src/sim`.
 
@@ -137,5 +137,5 @@ Before step 3 is done, test it with a crowded late game and on the owner's phone
 
 ## Requests to the gameplay session
 
+- **Gatherers are individuals now**, and `walkers.ts` is gone. Next come experience and evolving: a glow when one is ready, and a mark once it has evolved. The gameplay session adds simple stand-ins for these in new files, for you to replace.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
-- `DESIGN.md` still calls the art mosaic-style in two places. It is now Beast Cloaks, described in `ART.md`.

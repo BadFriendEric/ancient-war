@@ -5,6 +5,7 @@ import type { Ability } from './data/abilities';
 import type { Rules } from './data/rules';
 import { type BuildingType, buildingStats } from './buildings';
 import { add, canAfford, eachElement, type Elements, subtract } from './data/elements';
+import { moveToEnd } from './gatherers';
 import type { DeepReadonly, Economy, SimState } from './state';
 import { type PlayerView, viewFor } from './view';
 
@@ -44,8 +45,10 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       return (buildings[command.slot] ?? null) !== null;
     case 'buyGatherer':
       return resources[command.element] >= gathererPrice(gatherersBought, rules);
-    case 'moveGatherer':
-      return command.from !== command.to && gatherers[command.from] > 0;
+    case 'moveGatherer': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      return gatherer?.walking === null && gatherer.at !== command.to;
+    }
     case 'upgradeChampion': {
       // No cost means the path is already at its last level.
       const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
@@ -98,12 +101,17 @@ export function applyCommand(
     case 'buyGatherer':
       resources[command.element] -= gathererPrice(player.gatherersBought, rules);
       player.gatherersBought += 1;
-      gatherers[command.element] += 1;
+      // Nobody ever leaves the village, so this ID is new.
+      gatherers.push({ id: gatherers.length, at: command.element, walking: null });
       break;
-    case 'moveGatherer':
-      gatherers[command.from] -= 1;
-      player.walking.push({ to: command.to, ticksLeft: rules.gathererWalkTicks });
+    case 'moveGatherer': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      if (!gatherer) return;
+      gatherer.walking = { from: gatherer.at, ticksLeft: rules.gathererWalkTicks };
+      gatherer.at = command.to;
+      moveToEnd(gatherers, gatherer);
       break;
+    }
     case 'upgradeChampion': {
       const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
       if (cost === undefined) return;
@@ -131,14 +139,7 @@ export function applyCommand(
 }
 
 export function collectIncome({ resources, gatherers }: Economy): void {
-  add(resources, gatherers);
-}
-
-/** Gatherers start work once they have walked for the full time. */
-export function walkGatherers(player: Economy): void {
-  for (const { to, ticksLeft } of player.walking) {
-    if (ticksLeft === 0) player.gatherers[to] += 1;
+  for (const { at, walking } of gatherers) {
+    if (walking === null) resources[at] += 1;
   }
-  player.walking = player.walking.filter(({ ticksLeft }) => ticksLeft > 0);
-  for (const walker of player.walking) walker.ticksLeft -= 1;
 }

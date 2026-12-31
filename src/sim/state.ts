@@ -5,6 +5,7 @@ import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { ElementType, Elements } from './data/elements';
 import type { CombatantType } from './data/units';
+import { createGatherers } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
@@ -39,10 +40,13 @@ export interface Champion {
   abilities: ChampionAbility[];
 }
 
-/** A gatherer on its way to another element. */
-export interface Walker {
-  to: ElementType;
-  ticksLeft: number;
+export interface Gatherer {
+  /** Unique per player, and never changes. */
+  id: number;
+  /** Where it works, or where it is going. */
+  at: ElementType;
+  /** `null` while it works. A gatherer on its way brings in nothing. */
+  walking: { from: ElementType; ticksLeft: number } | null;
 }
 
 /** What a player owns besides units. */
@@ -50,10 +54,8 @@ export interface Economy {
   resources: Elements;
   /** Pays for champion upgrades. Separate, because gatherers cannot collect it. */
   favor: number;
-  /** Gatherers working on each element. */
-  gatherers: Elements;
-  /** Gatherers that belong to no element until they arrive. */
-  walking: Walker[];
+  /** Those who left or arrived last are at the end. */
+  gatherers: Gatherer[];
   gatherersBought: number;
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
@@ -107,8 +109,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     baseHealth: rules.baseHealth,
     resources: { ...rules.startingResources },
     favor: 0,
-    gatherers: { ...rules.startingGatherers },
-    walking: [],
+    gatherers: createGatherers(rules.startingGatherers),
     gatherersBought: 0,
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
