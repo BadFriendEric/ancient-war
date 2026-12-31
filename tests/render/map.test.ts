@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ABILITY_BUTTONS,
+  ORDER_BUTTONS,
   CASTLES,
   isSite,
   PLACE_AREA,
@@ -97,10 +97,10 @@ describe('pop-ups', () => {
     }
   });
 
-  it('leave the ability buttons free', () => {
+  it('leave the buttons of Commands free', () => {
     for (const id of places) {
       const { x, y } = popupPosition(placePosition(id), size, []);
-      for (const button of ABILITY_BUTTONS) {
+      for (const button of ORDER_BUTTONS) {
         expect(x + size.width <= button.x || y + size.height <= button.y, String(id)).toBe(true);
       }
     }

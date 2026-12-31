@@ -7,11 +7,21 @@ import {
   type PlayerView,
   type Power,
   POWER_KINDS,
+  powerId,
+  type PowerKind,
   type Rules,
 } from '../sim';
 import { choicesRisen, phaseProgress } from './ascensionTiming';
 import { isCalm } from './effects/calm';
-import { addPowerIcon, KIND_NAMES, POWER_INFO, powerEffect } from './powerInfo';
+import { addIcon, setIcon } from './landArt';
+import {
+  addPowerIcon,
+  KIND_NAMES,
+  POWER_NAMES,
+  powerColor,
+  powerEffect,
+  powerElement,
+} from './powerInfo';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
 const PANEL_TOP = 412;
@@ -23,6 +33,8 @@ const TAP_DELAY_MS = 400;
 const BLOCKER_DEPTH = 1.2;
 const CHOSEN = { fill: 0x51431f, border: 10 };
 const HEADING_COLOR = '#b8bfcc';
+/** Large, so that you see at once whom a card helps. */
+const SYMBOL_SCALE = 2.4;
 
 type ChoiceView = NonNullable<PlayerView['choice']>;
 
@@ -31,13 +43,14 @@ interface Card {
   background: GameObjects.Rectangle;
   /** What kind of power it is, or who chose it. */
   heading: GameObjects.Text;
-  icon: GameObjects.Shape | null;
+  /** The element that the power belongs to. */
+  element: GameObjects.Image;
+  /** A simple picture of what it does. */
+  picture: GameObjects.Shape | null;
   name: GameObjects.Text;
   effect: GameObjects.Text;
-  summary: GameObjects.Text;
-  pro: GameObjects.Text;
-  con: GameObjects.Text;
-  power: Power | null;
+  /** What the picture shows now. */
+  shown: string;
 }
 
 /**
@@ -63,7 +76,7 @@ export class AscensionChoice {
     const shade = scene.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0).setInteractive();
     this.#title = scene.add.text(640, 436, '', textStyle(34)).setOrigin(0.5);
     this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, 8, COLORS.highlight);
-    this.#cards = POWER_KINDS.map(() => this.#createCard(send));
+    this.#cards = POWER_KINDS.map((kind) => this.#createCard(kind, send));
     this.#panel = scene.add.container(0, 0, [
       scene.add.rectangle(0, PANEL_TOP, 1280, 720 - PANEL_TOP, COLORS.shade).setOrigin(0),
       this.#title,
@@ -109,7 +122,7 @@ export class AscensionChoice {
     this.#title.setText(
       own === null
         ? `${news}. Choose one:`
-        : `You chose ${POWER_INFO[own].name}. You can still change it.`,
+        : `You chose ${POWER_NAMES[powerId(own)]}. You can still change it.`,
     );
     this.#layOut(POWER_KINDS.length);
     // It grows before you can use anything.
@@ -119,16 +132,13 @@ export class AscensionChoice {
       if (card === undefined) return;
       const power = offered[kind];
       this.#showPower(card, power, champion, rules);
-      const { pro, con, color } = POWER_INFO[power];
-      const chosen = own === power;
+      const chosen = own?.kind === kind;
       card.heading
         .setText(chosen ? '\u2713 Your choice' : KIND_NAMES[kind])
         .setColor(chosen ? COLORS.highlightText : HEADING_COLOR);
-      card.pro.setText(`+ ${pro}`);
-      card.con.setText(`\u2212 ${con}`);
       card.background
         .setFillStyle(chosen ? CHOSEN.fill : COLORS.button)
-        .setStrokeStyle(chosen ? CHOSEN.border : 4, color);
+        .setStrokeStyle(chosen ? CHOSEN.border : 4, powerColor(power));
       // Still easy to read, because you can change your mind.
       card.container.setAlpha(own === null || chosen ? 1 : 0.65);
     });
@@ -147,8 +157,6 @@ export class AscensionChoice {
       if (card === undefined || power === null) return;
       this.#showPower(card, power, grown(champion, ascension), rules);
       card.heading.setText(player === 0 ? 'You' : 'Enemy').setColor(HEADING_COLOR);
-      card.pro.setText('');
-      card.con.setText('');
       card.background.setFillStyle(COLORS.button).setStrokeStyle(8, PLAYER_COLORS[player]);
       card.container.setAlpha(1);
     };
@@ -170,19 +178,23 @@ export class AscensionChoice {
     champion: DeepReadonly<ChampionStrength>,
     rules: DeepReadonly<Rules>,
   ): void {
-    if (card.power !== power) {
-      card.icon?.destroy();
-      card.icon = addPowerIcon(this.#scene, power).setPosition(-158, 34).setScale(0.75);
-      card.container.add(card.icon);
-      card.power = power;
+    const element = powerElement(power);
+    const id = powerId(power);
+    const shown = `${id} ${element ?? ''}`;
+    if (card.shown !== shown) {
+      card.shown = shown;
+      card.picture?.destroy();
+      card.picture = addPowerIcon(this.#scene, power).setPosition(element === null ? 0 : 52, 80);
+      card.container.add(card.picture);
+      if (element !== null) setIcon(card.element, element);
+      card.element.setVisible(element !== null);
     }
-    card.name.setText(POWER_INFO[power].name);
+    card.name.setText(POWER_NAMES[id]);
     card.effect.setText(powerEffect(power, champion, rules));
-    card.summary.setText(POWER_INFO[power].summary);
   }
 
   /** Positions are relative to the top centre of the card. */
-  #createCard(send: (command: Command) => void): Card {
+  #createCard(kind: PowerKind, send: (command: Command) => void): Card {
     const scene = this.#scene;
     const text = (y: number, size: number, color?: string) =>
       scene.add
@@ -195,23 +207,22 @@ export class AscensionChoice {
     const background = scene.add
       .rectangle(0, CARD.height / 2, CARD.width - 8, CARD.height - 8, COLORS.button)
       .setInteractive({ useHandCursor: true });
+    const element = addIcon(scene, 'fire').setPosition(-52, 80);
     const card: Card = {
       container: scene.add.container(0, CARD.y),
       background,
-      heading: text(8, 24, HEADING_COLOR),
-      icon: null,
-      name: text(34, 34),
-      effect: text(80, 26, COLORS.highlightText),
-      summary: text(116, 24),
-      pro: text(160, 24, '#8fe39a'),
-      con: text(194, 24, '#ff9c8a'),
-      power: null,
+      heading: text(10, 24, HEADING_COLOR),
+      element: element.setScale(element.scale * SYMBOL_SCALE),
+      picture: null,
+      name: text(120, 34, COLORS.highlightText),
+      effect: text(166, 26),
+      shown: '',
     };
-    const { container, heading, name, effect, summary, pro, con } = card;
-    container.add([background, heading, name, effect, summary, pro, con]);
+    const { container, heading, name, effect } = card;
+    container.add([background, heading, element, name, effect]);
     background.on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (this.#openedAt === null || scene.time.now - this.#openedAt < TAP_DELAY_MS) return;
-      if (card.power !== null) send({ type: 'choosePower', power: card.power });
+      send({ type: 'choosePower', kind });
     });
     return card;
   }
@@ -219,8 +230,8 @@ export class AscensionChoice {
 
 /** The champion after this Ascension. It arrives at the first one, and grows at all others. */
 function grown(
-  { growth, passives }: DeepReadonly<ChampionStrength>,
+  { growth, powers }: DeepReadonly<ChampionStrength>,
   ascension: number,
 ): DeepReadonly<ChampionStrength> {
-  return { growth: ascension === 0 ? growth : growth + 1, passives };
+  return { growth: ascension === 0 ? growth : growth + 1, powers };
 }

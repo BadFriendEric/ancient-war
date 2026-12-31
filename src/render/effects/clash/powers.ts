@@ -1,4 +1,4 @@
-import type { Power } from '../../../sim';
+import type { PowerId } from '../../../sim';
 import type { Point } from '../../drawings/draw';
 import { BONE, FOUR, PALETTES } from '../../drawings/drawFigure';
 import { scatter } from '../../drawings/clash';
@@ -8,16 +8,17 @@ import { ease, GROUND, part } from './story';
 
 const TAU = Math.PI * 2;
 /** Hot, warm and deep, close to the colour of its card. */
-const LIGHT: Record<Power, readonly [string, string, string]> = {
-  heavyStrike: ['#fff0b0', '#ffb02c', '#ff5410'],
-  warleader: ['#fff8d6', '#f6cf5a', '#c98a1c'],
-  harvest: ['#f4ffc8', '#b4e84e', '#5f9c2c'],
-  rally: ['#effff0', '#7fe08c', '#2f9c50'],
-  might: ['#ffe9d8', '#ff7a55', '#d02f2a'],
-  greatHarvest: ['#f4ffc8', '#b4e84e', '#5f9c2c'],
+const LIGHT: Record<PowerId, readonly [string, string, string]> = {
+  twinBirth: ['#fff8d6', '#f6cf5a', '#c98a1c'],
+  unbowed: ['#fffdf2', '#e9d6ab', '#a07f52'],
+  trueNature: ['#ffe9d8', '#ff7a55', '#d02f2a'],
+  eruption: ['#fff0b0', '#ffb02c', '#ff5410'],
+  sacredSprings: ['#e8feff', '#62d4ff', '#1f7ff0'],
   stampede: ['#fff0d8', '#e8ac74', '#9c5a30'],
-  unbroken: ['#fffdf2', '#e9d6ab', '#a07f52'],
-  mend: ['#e8feff', '#62d4ff', '#1f7ff0'],
+  skysWrath: ['#ffffff', '#c8f0e4', '#6fb8b0'],
+  earlyWisdom: ['#f4ffc8', '#b4e84e', '#5f9c2c'],
+  sixthSoul: ['#effff0', '#7fe08c', '#2f9c50'],
+  reforge: ['#fff0b0', '#ffb02c', '#ff5410'],
 };
 
 interface Show {
@@ -265,27 +266,28 @@ function spring({ brush, x, k, time, light: [hot, warm, deep] }: Show): void {
   }
 }
 
-const SHOWS: Record<Power, (show: Show) => void> = {
-  heavyStrike: blades,
-  warleader: army,
-  harvest: (show) => {
+const SHOWS: Record<PowerId, (show: Show) => void> = {
+  twinBirth: army,
+  unbowed: shell,
+  trueNature: pyre,
+  eruption: blades,
+  sacredSprings: spring,
+  stampede: herd,
+  skysWrath: blades,
+  earlyWisdom: (show) => {
     harvest(show, 2);
   },
-  rally: call,
-  might: pyre,
-  greatHarvest: (show) => {
+  sixthSoul: call,
+  reforge: (show) => {
     harvest(show, 3);
   },
-  stampede: herd,
-  unbroken: shell,
-  mend: spring,
 };
 
 /** What a choice looks like, behind the champion who made it. Every power has its own shape. */
 export function drawPower(
   brush: Brush,
   glows: Stamps,
-  power: Power,
+  power: PowerId,
   x: number,
   side: 1 | -1,
   k: number,

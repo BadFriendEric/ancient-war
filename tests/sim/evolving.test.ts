@@ -150,7 +150,7 @@ describe('evolving', () => {
     run(state, 1);
     const { enemy } = viewFor(state, 1);
     expect(enemy.evolutions).toEqual([['water', 'fire']]);
-    const keys = ['abilities', 'baseHealth', 'champion', 'evolutions', 'units'];
+    const keys = ['baseHealth', 'champion', 'evolutions', 'spots', 'units'];
     expect(Object.keys(enemy).sort()).toEqual(keys);
   });
 });

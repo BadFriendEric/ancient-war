@@ -59,8 +59,8 @@ export const SITE_AREA = { width: 144, height: 128 };
 /** Where the options of a selected gatherer go: above the sites, which must stay free to tap. */
 export const GATHERER_PANEL = { x: 458, bottom: 532 };
 
-/** From the right, because most players have fewer than three abilities. */
-export const ABILITY_BUTTONS = [
+/** For Commands. From the right, because most players have fewer than three. */
+export const ORDER_BUTTONS = [
   { x: 1122, y: 614, width: 148, height: 98 },
   { x: 966, y: 614, width: 148, height: 98 },
   { x: 810, y: 614, width: 148, height: 98 },
@@ -125,6 +125,16 @@ export function roadSection(player: PlayerId, from: number, to: number): Point[]
   return Array.from({ length: steps + 1 }, (_, i) =>
     roadPosition(player, from + ((to - from) * i) / steps),
   );
+}
+
+/** The closest point in the middle of the road, as progress from your castle. */
+export function nearestOnRoad(point: Point): { at: number; distance: number } {
+  let best = { at: 0, distance: Infinity };
+  ROAD.forEach(({ x, y }, i) => {
+    const distance = Math.hypot(x - point.x, y - point.y);
+    if (distance < best.distance) best = { at: (i / LAST) * LANE_LENGTH, distance };
+  });
+  return best;
 }
 
 /** Direction of the road in radians, at a share of its length from your castle. */

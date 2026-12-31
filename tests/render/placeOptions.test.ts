@@ -57,7 +57,14 @@ describe('placeOptions', () => {
   it('offers to sell a building for half of what was paid', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    own.buildings[2] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid,
+      ticksUntilDone: 10,
+      sent: 0,
+    };
     const [about, infuse, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(infuse?.name).toBe('Infuse');
@@ -69,7 +76,14 @@ describe('placeOptions', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 2, infusion: 'earth', paid, ticksUntilDone: 10 };
+    own.buildings[2] = {
+      type: 'melee',
+      level: 2,
+      infusion: 'earth',
+      paid,
+      ticksUntilDone: 10,
+      sent: 0,
+    };
     expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Ember Dancer, level 2 of 3');
     expect(placeOptions(2, view(), DEFAULT_RULES)[0]).toMatchObject({
       name: 'Beats Air',
@@ -87,10 +101,17 @@ describe('placeOptions', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 0), water: 1000 };
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    own.buildings[2] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid,
+      ticksUntilDone: 10,
+      sent: 0,
+    };
     const infuse = placeOptions(2, view(), DEFAULT_RULES)[1];
-    expect(infuse?.opens).toEqual({ kind: 'place', place: 2, infusing: true });
-    const cards = placeOptions(2, view(), DEFAULT_RULES, true);
+    expect(infuse?.opens).toEqual({ kind: 'place', place: 2, menu: 'infuse' });
+    const cards = placeOptions(2, view(), DEFAULT_RULES, 'infuse');
     expect(cards.map(({ name, lines, possible }) => [name, lines[0], possible])).toEqual([
       ['Water', 'Wellspring', true],
       ['Earth', 'Stone Skin', false],
@@ -99,7 +120,7 @@ describe('placeOptions', () => {
     expect(cards[0]?.command).toEqual({ type: 'levelUp', slot: 2, infusion: 'water' });
     // Once it is infused, the usual cards are back.
     Object.assign(own.buildings[2], { level: 2, infusion: 'water' });
-    expect(placeOptions(2, view(), DEFAULT_RULES, true)[0]?.name).toBe('Beats Air');
+    expect(placeOptions(2, view(), DEFAULT_RULES, 'infuse')[0]?.name).toBe('Beats Air');
   });
 
   it('offers the Stormcaller only once it is unlocked', () => {
@@ -111,7 +132,14 @@ describe('placeOptions', () => {
   it('offers to fortify a building, and then selects whoever helps there', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    own.buildings[2] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid,
+      ticksUntilDone: 10,
+      sent: 0,
+    };
     const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
     own.gatherers = [createGatherer(0, 'fire'), evolved];
     const [, , fortify] = placeOptions(2, view(), DEFAULT_RULES);
@@ -127,18 +155,51 @@ describe('placeOptions', () => {
     });
   });
 
-  it('shows how strong your champion is, and the powers it keeps', () => {
+  it('shows your element, how strong your champion is, and everything you chose', () => {
     const { own, view } = start();
-    expect(placeOptions('champion', view(), DEFAULT_RULES).map(({ name }) => name)).toEqual([
-      'Champion',
-    ]);
-    own.champion.abilities.push({ type: 'rally', ticksUntilReady: 0, lastUsed: null });
-    own.champion.passives.push('might');
+    const options = () => placeOptions('champion', view(), DEFAULT_RULES);
+    expect(options().map(({ name }) => name)).toEqual(['No element yet', 'Champion']);
+    own.gathered = { ...eachElement(() => 0), air: 1000, fire: 500 };
+    own.champion.powers = [
+      { kind: 'order', element: 'air' },
+      { kind: 'wildCard', card: 'reforge' },
+    ];
     own.champion.growth = 1;
-    const options = placeOptions('champion', view(), DEFAULT_RULES);
-    expect(options.map(({ name }) => name)).toEqual(['Champion', 'Rally', 'Might']);
-    expect(options[0]?.lines).toEqual(['1800 health', '60 damage']);
-    expect(options.every(({ command }) => command === null)).toBe(true);
+    expect(options().map(({ name }) => name)).toEqual([
+      'Your element: Air',
+      'Champion',
+      'Sky\u2019s Wrath',
+      'Reforge',
+    ]);
+    expect(options()[0]?.experience).toContainEqual({ element: 'fire', share: 0.5 });
+    expect(options()[0]?.amounts).toContainEqual({ element: 'air', text: '10' });
+    expect(options()[1]?.lines).toEqual(['1200 health', '40 damage']);
+    expect(options().every(({ command }) => command === null)).toBe(true);
+  });
+
+  it('offers to turn a lodge into another type, while some are left', () => {
+    const { own, view } = start();
+    const paid = eachElement(() => 60);
+    own.buildings[2] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid,
+      ticksUntilDone: 10,
+      sent: 0,
+    };
+    const names = () => placeOptions(2, view(), DEFAULT_RULES).map(({ name }) => name);
+    expect(names()).not.toContain('Reforge');
+    own.champion.powers = [{ kind: 'wildCard', card: 'reforge' }];
+    const card = placeOptions(2, view(), DEFAULT_RULES).find(({ name }) => name === 'Reforge');
+    expect(card?.opens).toEqual({ kind: 'place', place: 2, menu: 'reforge' });
+    const cards = placeOptions(2, view(), DEFAULT_RULES, 'reforge');
+    expect(cards.map(({ command }) => command)).toEqual(
+      ['ranged', 'armored', 'antiArmor'].map((to) => ({ type: 'reforge', slot: 2, to })),
+    );
+    expect(cards.every(({ possible, closes }) => possible && closes)).toBe(true);
+    own.reforged = DEFAULT_RULES.wildCards.reforges;
+    expect(names()).not.toContain('Reforge');
   });
 
   it('calls a gatherer at the great lodge, names what is missing, and stops at five', () => {
@@ -156,6 +217,9 @@ describe('placeOptions', () => {
     expect(call()?.possible).toBe(true);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
     expect(call()).toBeUndefined();
+    own.champion.powers = [{ kind: 'wildCard', card: 'sixthSoul' }];
+    own.freeGatherers = 1;
+    expect(call()).toMatchObject({ possible: true, lines: ['for free'], amounts: [] });
     // The sites no longer sell any.
     expect(placeOptions('air', view(), DEFAULT_RULES)).toEqual([]);
   });

@@ -132,9 +132,9 @@ describe('the moments of tricks', () => {
       2: { type: 'melee', progress: MIDDLE - nearby, health },
       3: { type: 'melee', progress: MIDDLE - nearby - 1, health },
     });
-    const guarded = moments([{}, units(100)], [{}, units(90)])
-      .filter(({ kind }) => kind === 'livingWall')
-      .map(({ id }) => id);
+    const guarded = moments([{}, units(100)], [{}, units(90)]).flatMap((one) =>
+      one.kind === 'livingWall' ? one.id : [],
+    );
     expect(guarded).toEqual([2]);
   });
 });

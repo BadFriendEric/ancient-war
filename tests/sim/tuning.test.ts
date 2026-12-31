@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
+  type Choice,
   checkStat,
   createSim as createWithCountdown,
   createGatherer,
@@ -41,6 +42,13 @@ function tune(state: SimState, changes: Tuning, rules = DEFAULT_RULES): void {
   step(state, commands, rules);
 }
 
+/** The first choice of a match. */
+function offeredAtStart(): Choice {
+  const state = createSim(1);
+  while (state.choice === null) step(state, []);
+  return state.choice;
+}
+
 /** Changes made during a match, by tick. Every kind of effect on living things is in here. */
 const CHANGES: Record<number, Tuning> = {
   150: { 'units.melee.speed': 400, lodgePrice: 40 },
@@ -48,7 +56,12 @@ const CHANGES: Record<number, Tuning> = {
   450: { 'ascensions.choiceTicks': 60 },
   700: { 'units.melee.health': 250, 'units.armored.attackInterval': 18 },
   900: { 'champion.stats.health': 300, 'units.antiArmor.spawnInterval': 40, gatherInterval: 10 },
-  1300: { 'units.melee.health': 60, gathererWalkTicks: 10, 'abilities.cooldownTicks': 100 },
+  1300: {
+    'units.melee.health': 60,
+    gathererWalkTicks: 10,
+    'orders.cooldownTicks': 100,
+    'orders.placeTicks': 40,
+  },
 };
 
 /** Two opponents play while the rules change. Runs in frames of this length, at this speed. */
@@ -106,7 +119,7 @@ describe('the list of tunable values', () => {
     const limits = (key: string) => TUNABLES.filter(({ path }) => path.endsWith(`.${key}`));
     const topSpeed = Math.max(...limits('speed').map(({ max }) => max));
     const faster = 1 + (limits('marching')[0]?.max ?? Infinity) / 100;
-    const ranges = limits('range').filter(({ path }) => !path.startsWith('abilities'));
+    const ranges = limits('range');
     expect(Math.min(...ranges.map(({ min }) => min))).toBeGreaterThan(2 * topSpeed * faster);
     expect(Math.max(...ranges.map(({ max }) => max))).toBeLessThan(LANE_LENGTH);
   });
@@ -158,7 +171,7 @@ describe('a match tuned while it runs', () => {
       createWithCountdown(4),
       createPlayers(['adapter', 'economist'], 4),
     );
-    expect(Object.keys(state.tuning)).toHaveLength(11);
+    expect(Object.keys(state.tuning)).toHaveLength(12);
     expect(state.players).not.toEqual(untuned.players);
   });
 
@@ -257,23 +270,25 @@ describe('changing a value during a match', () => {
 
   it('cuts running timers to a shorter length, but does not extend them', () => {
     const state = withUnits([makeUnit('melee', { ticksUntilAttack: 25 })], []);
-    const { buildings, gatherers, champion } = state.players[0];
+    const { buildings, gatherers, orders } = state.players[0];
     buildings[0] = {
       type: 'melee',
       level: 1,
       infusion: null,
       paid: recipe({}),
       ticksUntilDone: 150,
+      sent: 0,
     };
     // After the first arrival.
     state.clock = 1_000;
     gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
-    champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
+    orders.push({ element: 'water', ticksUntilReady: 500 });
     tune(state, {
       'units.melee.attackInterval': 18,
       'units.melee.spawnInterval': 40,
       gathererWalkTicks: 30,
-      'abilities.cooldownTicks': 100,
+      'orders.cooldownTicks': 100,
+      'orders.placeTicks': 40,
       'champion.returnTicks': 60,
     });
     // One less, because the same tick already counts.
@@ -283,13 +298,13 @@ describe('changing a value during a match', () => {
         own.units[0]?.ticksUntilAttack,
         own.buildings[0]?.ticksUntilDone,
         own.gatherers[0]?.walking?.ticksLeft,
-        own.champion.abilities[0]?.ticksUntilReady,
+        own.orders[0]?.ticksUntilReady,
         enemy.champion.ticksUntilReturn,
       ];
     };
-    expect(timers()).toEqual([17, 39, 29, 99, 59]);
+    expect(timers()).toEqual([17, 39, 29, 139, 59]);
     tune(state, { 'units.melee.spawnInterval': 600, 'champion.returnTicks': 2_000 });
-    expect(timers()).toEqual([16, 38, 28, 98, 58]);
+    expect(timers()).toEqual([16, 38, 28, 138, 58]);
   });
 
   it('leaves the first arrival of a champion alone', () => {
@@ -298,16 +313,21 @@ describe('changing a value during a match', () => {
     expect(state.players[0].champion.ticksUntilReturn).toBe(399);
   });
 
+  const choiceIn = (phase: Choice['phase'], ticksLeft: number): Choice => {
+    const { offered } = offeredAtStart();
+    return { ascension: 0, phase, ticksLeft, offered, picks: [null, null] };
+  };
+
   it('shortens a running choice', () => {
     const state = createSim(1);
-    state.choice = { ascension: 0, phase: 'choosing', ticksLeft: 90, picks: [null, null] };
+    state.choice = choiceIn('choosing', 90);
     tune(state, { 'ascensions.choiceTicks': 40 });
     expect(state.choice).toMatchObject({ phase: 'choosing', ticksLeft: 39 });
   });
 
   it('shortens a running clash, or ends it at once', () => {
     const state = createSim(1);
-    state.choice = { ascension: 0, phase: 'clash', ticksLeft: 50, picks: [null, null] };
+    state.choice = choiceIn('clash', 50);
     tune(state, { 'ascensions.clashTicks': 20 });
     expect(state.choice).toMatchObject({ phase: 'clash', ticksLeft: 19 });
     tune(state, { 'ascensions.clashTicks': 0 });
@@ -317,7 +337,7 @@ describe('changing a value during a match', () => {
 
   it('lets a running clash finish when it gets longer', () => {
     const state = createSim(1);
-    state.choice = { ascension: 0, phase: 'clash', ticksLeft: 50, picks: [null, null] };
+    state.choice = choiceIn('clash', 50);
     tune(state, { 'ascensions.clashTicks': 200 });
     expect(state.choice).toMatchObject({ phase: 'clash', ticksLeft: 49 });
   });
@@ -331,6 +351,7 @@ describe('changing a value during a match', () => {
       infusion: null,
       paid,
       ticksUntilDone: 100,
+      sent: 0,
     };
     tune(state, { lodgePrice: 300, refundPercent: 100 });
     const { fire } = state.players[0].resources;

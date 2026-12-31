@@ -4,6 +4,8 @@ New powers to choose from at each Ascension. The branch is `feature/ascension-po
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
+**Built so far:** step 1, to be played. It has your element, the three kinds of card, the four Commands, the three Devotions, and Early Wisdom, Sixth Soul and Reforge. Stronger Commands, the other wild cards and the draw between two come in step 2.
+
 ## Why
 
 The clash turns each Ascension into the biggest moment of the match, but the choice behind it is dull and lopsided. In an earlier balance report, always taking the passive beat always taking the ability in 99.5% of matches. The wild cards were only stand-ins.
@@ -37,6 +39,8 @@ The clash turns each Ascension into the biggest moment of the match, but the cho
 
 Nobody can have a luckier draw than their opponent.
 
+In testing mode, "Order of the Devotions" fixes the draw: 1 to 6 are the six possible orders, and 0 is random. It counts from the next match on.
+
 ## Devotion
 
 A lasting gift to **all units of your element**: those on the road, those still to come, and those from lodges you haven't built yet. It stays with that element, even if you gather something else later.
@@ -46,11 +50,13 @@ Over a match, each of the three forms is offered once, in a random order. **(pro
 | Form            | Effect **(proposed)**                                                                                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Twin Birth**  | Every second time, your lodges of this element send out two units                                                                                             |
-| **Unbowed**     | They no longer take double damage from the element that beats them, and have 15% more health                                                                  |
+| **Unbowed**     | They no longer take double damage from the element that beats them, and have 25% more health                                                                  |
 | **True Nature** | They also get the gift of their own element, which a lodge can't be infused with: Ember Dancers burn with Kindle, Tide Spears heal with Wellspring, and so on |
 
 - Unbowed matters most for specialists. An army of one element is easy to counter, and this softens it.
 - You can take a Devotion at every Ascension, for the same or for different elements.
+- Units on the road keep the same share of their health when Unbowed gives them more.
+- With True Nature, the gift comes on top of the one from an infusion.
 
 ## Command
 
@@ -60,15 +66,25 @@ A moment you control, again and again for the rest of the match.
 - Spots you don't use land by themselves at the front when time runs out. So a slow player loses little, and fast tapping gains nothing.
 - Then it needs **60 seconds** before you can use it again. It also works while your champion is away. **(proposed)**
 
-| Element   | Command            | Each spot, reaching 5% of the road both ways **(proposed)**                                |
-| --------- | ------------------ | ------------------------------------------------------------------------------------------ |
-| **Fire**  | **Eruption**       | The ground bursts: twice the champion's damage to every enemy there                        |
-| **Water** | **Sacred Springs** | A spring for 10 seconds that heals your units there by 5% of their health each second      |
-| **Earth** | **Stampede**       | A herd: the champion's damage to every enemy there, and pushes them back by 5% of the road |
-| **Air**   | **Sky's Wrath**    | Lightning: three times the champion's damage to the three closest enemies                  |
+| Element   | Command            | Each spot, reaching 5% of the road both ways **(proposed)**                                       |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------- |
+| **Fire**  | **Eruption**       | The ground bursts: the champion's damage to every enemy there                                     |
+| **Water** | **Sacred Springs** | A spring for 10 seconds that heals your units there by 8% of their health each second             |
+| **Earth** | **Stampede**       | A herd: 60% of the champion's damage to every enemy there, and pushes them back by 5% of the road |
+| **Air**   | **Sky's Wrath**    | Lightning: 130% of the champion's damage to the three closest enemies                             |
 
 - Damage grows with the champion at each Ascension. The wheel doesn't change it, and castles aren't hurt.
-- **Going deeper:** if you already have the Command of your element, you are offered a stronger one with two more spots, so five and then seven. If your element has changed, you are offered a second Command.
+- **How to place a spot:** hold a finger near the road to see its reach, slide to change it, and let go. Slide away from the road to cancel. A quick tap works too, and a mouse shows the reach before you press.
+- A spot lands half a second after the tap, and at least 0.35 seconds after the one before. So something can fall or gather there, and fast taps don't flash too often. The same goes for spots that land by themselves.
+- The 60 seconds always start when the 10 seconds are over, however fast you were.
+- Spots you don't use land side by side. They start at the foremost enemy and go towards the back of their army. Sacred Springs do the same with your own army.
+- Several spots can land in the same place. Damage adds up, but springs don't.
+- Springs don't heal your champion.
+- You see an enemy's spot from the moment they place it, half a second before it lands. You don't see that they pressed the button, or how many spots they have left.
+- **Only in step 1:** if you already have the Command of your element, you are offered that of your next most gathered one.
+- **Going deeper (step 2):** if you already have the Command of your element, you are offered a stronger one with two more spots, so five and then seven. If your element has changed, you are offered a second Command.
+
+**Numbers changed after measuring** (in brackets, the first guess): Eruption 100% of the champion's damage (200%), Sky's Wrath 130% (300%), Stampede 60% (100%), Sacred Springs 8% a second (5%), and Unbowed 25% more health (15%). With the first guesses, always choosing Commands won 90% of matches against always choosing Devotions, and still 79% if every spot landed by itself.
 
 ## Wild cards
 
@@ -80,7 +96,8 @@ They bend a rule. One of the two is drawn for each Ascension, and both players g
 | 3:00 | **Sixth Soul:** you can have six gatherers, and the next one is free              | **Shared Blood:** your champion gets the gift of every element you have infused a lodge with |
 | 6:00 | **Reforge:** turn up to three of your lodges into another type, whenever you like | **Beyond the Limit:** raise one lodge at level 3 to level 4, whenever you like, for free     |
 
-- A reforged lodge keeps its level. If its infusion is the new element, the two swap places.
+- Reforging is free. Selling the lodge later still gives back half of what was paid. Stormcallers can't be reforged, and nothing can become one.
+- A reforged lodge keeps its level and its progress. If its infusion is the new element, the two swap places.
 - Level 4 makes units 1.4 times as strong once more. It has no new trick.
 - Nothing here gives elements or health at once. Harvest showed why: with 30 of each element at 0:20, it won almost every match.
 - Reforge and Beyond the Limit are used later from the lodge's pop-up, so nobody has to pick a lodge within 7 seconds.
@@ -111,7 +128,7 @@ Heavy Strike, Rally, Warleader, Might, Unbroken, Harvest, Great Harvest and Mend
 - Count what gatherers bring in separately from the resources, in `collectIncome`.
 - The random draw needs its own sequence for the match, because each player's own would give them different cards. It must not change any other rolls.
 - The cards offered are now different for each player. The enemy's element is only known from the reveal on.
-- Placing a spot is a command with a position in whole lane units. Resolve the spots of both players together, as `resolveAbilities` does.
+- Placing a spot is a command with a position in whole lane units. Resolve the spots of both players together, as `resolveOrders` does.
 - `hasTrick` in `src/sim/tricks.ts` is the place for True Nature and Shared Blood. `BEATS` in the data decides about Unbowed.
 - `src/render/effects/clash/powers.ts` shows the chosen powers in the reveal, and must know the new ones.
 - Put every number in `src/sim/data` and in testing mode, together with a way to choose the draw.

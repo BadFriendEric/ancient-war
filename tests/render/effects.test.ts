@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type CombatantType, createSim, DEFAULT_RULES, LANE_LENGTH, viewFor } from '../../src/sim';
+import {
+  type CombatantType,
+  createSim,
+  DEFAULT_RULES,
+  type ElementType,
+  LANE_LENGTH,
+  viewFor,
+} from '../../src/sim';
 import { FlashLimiter, MOST_FLASHES } from '../../src/render/effects/FlashLimiter';
 import { battleMoments, snapshot } from '../../src/render/effects/moments';
 import { divide, mixOf } from '../../src/render/effects/recipes';
@@ -91,21 +98,12 @@ describe('battle moments', () => {
   });
 });
 
-describe('abilities', () => {
-  /** You have a champion halfway, and use an ability at match time 50. */
-  function use(ability: 'heavyStrike' | 'rally' | 'stampede', player: 0 | 1 = 0) {
+describe('Commands', () => {
+  /** A spot halfway, which lands on this tick. */
+  function land(element: ElementType, player: 0 | 1 = 0) {
     const state = createSim(1);
-    const champion = {
-      id: 7,
-      type: 'champion',
-      level: 1,
-      health: 500,
-      progress: MIDDLE,
-      ...FRESH,
-    } as const;
     const unit = { type: 'melee', level: 1, health: 50, ticksUntilAttack: 9, ...FRESH } as const;
     state.players[player].units = [
-      { ...champion, ticksUntilAttack: 9 },
       { ...unit, id: 1, progress: MIDDLE - 5000 },
       { ...unit, id: 2, progress: 1000 },
     ];
@@ -113,57 +111,33 @@ describe('abilities', () => {
       { ...unit, id: 3, progress: MIDDLE - 5000 },
       { ...unit, id: 4, progress: 1000 },
     ];
-    const known = { type: ability, ticksUntilReady: 0, lastUsed: null as number | null };
-    state.players[player].champion.abilities = [known];
-    const before = snapshot(viewFor(state, 0));
-    known.lastUsed = 50;
-    const after = snapshot(viewFor(state, 0));
-    const again = battleMoments(after, snapshot(viewFor(state, 0)), DEFAULT_RULES);
-    return { moments: battleMoments(before, after, DEFAULT_RULES), again };
-  }
-  const moment = { kind: 'use', id: 7, type: 'champion', progress: MIDDLE };
-
-  it('sees which enemies a heavy strike reached, and only once', () => {
-    const { moments, again } = use('heavyStrike');
-    expect(moments).toEqual([{ ...moment, player: 0, ability: 'heavyStrike', touched: [3] }]);
-    expect(again).toEqual([]);
-  });
-
-  it('sees a stampede, although the enemies it hit have moved', () => {
-    expect(use('stampede').moments).toEqual([
-      { ...moment, player: 0, ability: 'stampede', touched: [3] },
-    ]);
-  });
-
-  it('sees a champion get back up, once each life', () => {
-    const state = createSim(1);
-    state.players[1].units = [
-      {
-        id: 7,
-        type: 'champion',
-        level: 1,
-        health: 1,
-        progress: MIDDLE,
-        ticksUntilAttack: 0,
-        ...FRESH,
-      },
-    ];
     const see = () => snapshot(viewFor(state, 0));
     const before = see();
-    state.players[1].champion.risenAt = 50;
+    state.players[player].spots = [{ element, at: MIDDLE, landsAt: 0 }];
+    state.clock = 1;
     const after = see();
-    expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
-      { ...moment, player: 1, ability: 'unbroken', touched: [7] },
-    ]);
-    expect(battleMoments(after, see(), DEFAULT_RULES)).toEqual([]);
-    state.players[1].champion.risenAt = null;
-    expect(battleMoments(after, see(), DEFAULT_RULES)).toEqual([]);
-  });
+    // Springs stay for a while.
+    state.clock = 2;
+    const again = [
+      ...battleMoments(after, after, DEFAULT_RULES),
+      ...battleMoments(after, see(), DEFAULT_RULES),
+    ];
+    return { moments: battleMoments(before, after, DEFAULT_RULES), again };
+  }
 
-  it('sees which units a rally reached, but not the champion itself', () => {
-    expect(use('rally', 1).moments).toEqual([
-      { ...moment, player: 1, ability: 'rally', touched: [1] },
-    ]);
+  it.each([
+    ['fire', 'eruption', 3],
+    ['earth', 'stampede', 3],
+    ['air', 'skysWrath', 3],
+    ['water', 'sacredSprings', 1],
+  ] as const)('sees once whom a spot of %s reached', (element, ability, touched) => {
+    for (const player of [0, 1] as const) {
+      const { moments, again } = land(element, player);
+      expect(moments).toEqual([
+        { kind: 'use', player, ability, progress: MIDDLE, touched: [touched] },
+      ]);
+      expect(again).toEqual([]);
+    }
   });
 });
 

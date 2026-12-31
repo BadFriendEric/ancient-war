@@ -3,11 +3,11 @@ import {
   type CombatantType,
   combatStats,
   type DeepReadonly,
-  LANE_LENGTH,
+  ORDERS,
+  spotTargets,
   targetsOf,
 } from '../../sim';
-import { showOf } from './abilityShows';
-import type { ChampionStrength, PlayerId, PlayerView, Power, Rules } from '../../sim';
+import type { ChampionStrength, OrderName, PlayerId, PlayerView, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
@@ -23,16 +23,14 @@ export type Moment =
   | { kind: 'death'; player: PlayerId; id: number; type: CombatantType; level: number }
   | Use;
 
-/** A power of a champion at work: an ability, or getting back up. */
+/** A spot of a Command that landed. */
 export interface Use {
   kind: 'use';
   player: PlayerId;
-  /** The champion. */
-  id: number;
-  type: 'champion';
-  ability: Power;
+  ability: OrderName;
+  /** Where on the road, as progress from the player's own castle. */
   progress: number;
-  /** The enemies that were hit, the own units that were healed, or the champion itself. */
+  /** The enemies that were hit, or the own units that are healed. */
   touched: number[];
 }
 
@@ -42,32 +40,24 @@ type Unit = PlayerView['own']['units'][number];
 export interface Snapshot {
   units: Unit[];
   strength: ChampionStrength;
-  /** When each ability was last used, and when the champion got back up. */
-  uses: { type: Power; lastUsed: number | null }[];
+  /** Match time, and the spots that landed right before it. */
+  clock: number;
+  landed: PlayerView['own']['spots'][number][];
 }
 
 type Both<T> = readonly [T, T];
 
-export function snapshot({ own, enemy }: PlayerView): Both<Snapshot> {
-  const copy = (
-    units: readonly Unit[],
-    { growth, passives, risenAt }: PlayerView['enemy']['champion'],
-    abilities: PlayerView['enemy']['abilities'],
-  ) => ({
+export function snapshot({ own, enemy, clock }: PlayerView): Both<Snapshot> {
+  const copy = ({ units, champion, spots }: PlayerView['own'] | PlayerView['enemy']) => ({
     units: units.map((unit) => ({ ...unit })),
-    strength: { growth, passives: [...passives] },
-    uses: [
-      ...abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
-      { type: 'unbroken' as const, lastUsed: risenAt },
-    ],
+    strength: { growth: champion.growth, powers: [...champion.powers] },
+    clock,
+    landed: spots.filter(({ landsAt }) => landsAt === clock - 1).map((spot) => ({ ...spot })),
   });
-  return [
-    copy(own.units, own.champion, own.champion.abilities),
-    copy(enemy.units, enemy.champion, enemy.abilities),
-  ];
+  return [copy(own), copy(enemy)];
 }
 
-/** What happened in one tick, by comparing it with the one before. Abilities come first, deaths last. */
+/** What happened in one tick, by comparing it with the one before. Commands come first, deaths last. */
 export function battleMoments(
   before: Both<Snapshot>,
   after: Both<Snapshot>,
@@ -95,34 +85,28 @@ export function battleMoments(
       deaths.push({ kind: 'death', player, id, type, level });
     }
   }
-  return [...abilityUses(before, after, rules), ...attacks, ...hits, ...deaths];
+  return [...spotsLanded(before, after, rules), ...attacks, ...hits, ...deaths];
 }
 
-function abilityUses(
+function spotsLanded(
   before: Both<Snapshot>,
   after: Both<Snapshot>,
   rules: DeepReadonly<Rules>,
 ): Use[] {
-  const uses: Use[] = [];
-  for (const player of [0, 1] as const) {
-    const champion = before[player].units.find(({ type }) => type === 'champion');
-    if (champion === undefined) continue;
-    const { id, progress } = champion;
-    for (const { type: ability, lastUsed } of after[player].uses) {
-      const show = showOf(ability);
-      if (show === undefined || lastUsed === null) continue;
-      const known = before[player].uses.find(({ type }) => type === ability);
-      if (known?.lastUsed === lastUsed) continue;
-      const other = player === 0 ? 1 : 0;
-      const strikes = show.touches === 'enemies';
-      const near = before[strikes ? other : player].units.filter((unit) => {
-        if (show.touches === 'itself') return unit.id === id;
-        const at = strikes ? LANE_LENGTH - unit.progress : unit.progress;
-        return Math.abs(at - progress) <= rules.abilities.range && (strikes || unit.id !== id);
-      });
-      const touched = near.map((unit) => unit.id);
-      uses.push({ kind: 'use', player, id, type: 'champion', ability, progress, touched });
-    }
-  }
-  return uses;
+  // The same moment again, while the match is stopped.
+  if (before[0].clock === after[0].clock) return [];
+  return ([0, 1] as const).flatMap((player) =>
+    after[player].landed.map((spot) => ({
+      kind: 'use' as const,
+      player,
+      ability: ORDERS[spot.element],
+      progress: spot.at,
+      touched: spotTargets(
+        spot,
+        before[player].units,
+        before[player === 0 ? 1 : 0].units,
+        rules,
+      ).map(({ id }) => id),
+    })),
+  );
 }

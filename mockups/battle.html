@@ -56,10 +56,10 @@
     <div id="game"></div>
     <nav>
       <span id="sizes"></span>
-      <button id="strike">Heavy Strike</button>
-      <button id="rally">Rally</button>
+      <button id="eruption">Eruption</button>
+      <button id="springs">Sacred Springs</button>
       <button id="stampede">Stampede</button>
-      <button id="unbroken">Unbroken</button>
+      <button id="wrath">Sky’s Wrath</button>
       <button id="levels">Level</button>
       <button id="slow">Slow motion</button>
       <button id="calm">Calm</button>
@@ -71,9 +71,16 @@
       import { createGameConfig } from '/src/render/config';
       import { isCalm, setCalm } from '/src/render/effects/calm';
       import { MatchScene } from '/src/render/MatchScene';
-      import { combatStats, DEFAULT_RULES as rules, ELEMENTS, UNIT_TYPES } from '/src/sim';
+      import {
+        combatStats,
+        DEFAULT_RULES as rules,
+        ELEMENTS,
+        LANE_LENGTH,
+        UNIT_TYPES,
+      } from '/src/sim';
 
       const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Crowded: 40, Extreme: 60 };
+      const COMMANDS = { eruption: 'fire', springs: 'water', stampede: 'earth', wrath: 'air' };
       const DUEL = [
         ['melee', 'ranged'],
         ['armored', 'antiArmor'],
@@ -109,7 +116,7 @@
         state.countdown = 0;
         if (state.clock < 3001 || state.clock > 5000) state.clock = 3001;
         for (const player of state.players)
-          for (const ability of player.champion.abilities) ability.ticksUntilReady = 0;
+          for (const order of player.orders) order.ticksUntilReady = 0;
         const duelOver = size === 1 && state.players.some(({ units }) => units.length === 0);
         if (duelOver) round += 1;
         state.players.forEach((player, p) => {
@@ -137,17 +144,14 @@
         state.players.forEach((player) => {
           player.units.length = 0;
           player.champion.ticksUntilReturn = null;
-          player.champion.abilities = ['heavyStrike', 'rally', 'stampede'].map((type) => ({
-            type,
-            ticksUntilReady: 0,
-            lastUsed: null,
-          }));
+          player.orders = ELEMENTS.map((element) => ({ element, ticksUntilReady: 0 }));
           player.buildings = types.map((type, i) => ({
             type,
             level: levelOf(i),
             infusion: infusionOf(type, levelOf(i), i),
             paid: { fire: 0, water: 0, earth: 0, air: 0 },
             ticksUntilDone: 60,
+            sent: 0,
           }));
         });
         fill(state);
@@ -196,24 +200,18 @@
       }
       // Taps take turns between you and the enemy.
       let user = 0;
-      const use = (ability) => () => {
-        match.runner.send(user, { type: 'useAbility', ability });
+      const strike = (element) => () => {
+        const [own, enemy] = [user, 1 - user].map((one) => match.runner.state.players[one]);
+        // Springs heal your own front, and everything else hits theirs.
+        const front = (units) => Math.max(0, ...units.map(({ progress }) => progress));
+        const at = element === 'water' ? front(own.units) : LANE_LENGTH - front(enemy.units);
+        own.placing = { element, spotsLeft: 1, ticksLeft: 200 };
+        match.runner.send(user, { type: 'placeSpot', at });
         user = 1 - user;
       };
-      document.querySelector('#strike').onclick = use('heavyStrike');
-      document.querySelector('#rally').onclick = use('rally');
-      document.querySelector('#stampede').onclick = use('stampede');
-      document.querySelector('#unbroken').onclick = () => {
-        const { champion, units } = match.runner.state.players[user];
-        champion.passives = ['unbroken'];
-        champion.risenAt = null;
-        const own = units.find(({ type }) => type === 'champion');
-        if (own === undefined) return;
-        // The next blow hits whoever is in front.
-        own.health = 1;
-        own.progress = Math.max(...units.map(({ progress }) => progress)) + 1;
-        user = 1 - user;
-      };
+      for (const [id, element] of Object.entries(COMMANDS)) {
+        document.querySelector(`#${id}`).onclick = strike(element);
+      }
       slow.onclick = () => {
         match.speed = match.speed < 1 ? 1 : 0.25;
         mark();

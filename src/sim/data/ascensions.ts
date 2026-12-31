@@ -1,33 +1,56 @@
-export const ABILITIES = ['heavyStrike', 'rally', 'stampede'] as const;
+import type { ElementType } from './elements';
 
-/** Used with a button, again and again. */
-export type Ability = (typeof ABILITIES)[number];
+/** The forms of a Devotion: a lasting gift to all units of one element. */
+export const FORMS = ['twinBirth', 'unbowed', 'trueNature'] as const;
 
-/** Always works. */
-export type Passive = 'warleader' | 'might' | 'unbroken';
+export type Form = (typeof FORMS)[number];
 
-/** Works once, at once. `useWildCard` says what each one does. */
-export type WildCard = 'harvest' | 'greatHarvest' | 'mend';
+/**
+ * Used with a button, again and again: spots on the road where something happens. On screen this is
+ * a Command, but in the code a `Command` is any action of a player.
+ */
+export type OrderName = 'eruption' | 'sacredSprings' | 'stampede' | 'skysWrath';
+
+/** The order of each element. */
+export const ORDERS: Readonly<Record<ElementType, OrderName>> = {
+  fire: 'eruption',
+  water: 'sacredSprings',
+  earth: 'stampede',
+  air: 'skysWrath',
+};
+
+/** Each one bends a rule. */
+export type WildCard = 'earlyWisdom' | 'sixthSoul' | 'reforge';
+
+/** Which wild card is offered at each Ascension, in order. There is one time for each. */
+export const WILD_CARDS: readonly WildCard[] = ['earlyWisdom', 'sixthSoul', 'reforge'];
 
 /** Anything a player can choose at an Ascension. */
-export type Power = Ability | Passive | WildCard;
+export type Power =
+  | { kind: 'devotion'; form: Form; element: ElementType }
+  | { kind: 'order'; element: ElementType }
+  | { kind: 'wildCard'; card: WildCard };
 
-export const POWER_KINDS = ['active', 'passive', 'wildCard'] as const;
+export const POWER_KINDS = ['devotion', 'order', 'wildCard'] as const;
 
 export type PowerKind = (typeof POWER_KINDS)[number];
 
-export interface Ascension {
-  active: Ability;
-  passive: Passive;
-  wildCard: WildCard;
-}
+/** What one player can choose from. */
+export type Offer = Record<PowerKind, Power>;
 
-/** What is offered each time, in order. There is one time in `AscensionRules` for each of these. */
-export const ASCENSIONS: readonly Readonly<Ascension>[] = [
-  { active: 'heavyStrike', passive: 'warleader', wildCard: 'harvest' },
-  { active: 'rally', passive: 'might', wildCard: 'greatHarvest' },
-  { active: 'stampede', passive: 'unbroken', wildCard: 'mend' },
-];
+/** The name of a power without its element, for tables that say something about each. */
+export type PowerId = Form | OrderName | WildCard;
+
+export function powerId(power: Readonly<Power>): PowerId {
+  switch (power.kind) {
+    case 'devotion':
+      return power.form;
+    case 'order':
+      return ORDERS[power.element];
+    case 'wildCard':
+      return power.card;
+  }
+}
 
 export interface AscensionRules {
   /** Match time of each Ascension. The champion arrives at the first one. */
@@ -39,6 +62,8 @@ export interface AscensionRules {
   clashTicks: number;
   choiceTicks: number;
   revealTicks: number;
+  /** In which order the forms of a Devotion are offered: 0 is random, and 1 to 6 are fixed. */
+  formOrder: number;
 }
 
 export const ASCENSION_RULES: AscensionRules = {
@@ -46,40 +71,71 @@ export const ASCENSION_RULES: AscensionRules = {
   clashTicks: 60,
   choiceTicks: 140,
   revealTicks: 30,
+  formOrder: 0,
 };
 
-export interface AbilityRules {
-  cooldownTicks: number;
-  /** How far every ability reaches from the champion, in both directions. */
-  range: number;
-  /** Damage to every enemy unit in range, as a percentage of the champion's attack. */
-  heavyStrikePercent: number;
-  /** Healing for every own unit in range, as a percentage of its full health. */
-  rallyPercent: number;
-  /** Damage like a heavy strike. Whoever survives is pushed back this far. */
-  stampedePercent: number;
-  stampedePush: number;
+export interface DevotionRules {
+  /** Twin Birth: a lodge sends out two units every so many times. */
+  twinEvery: number;
+  /** Unbowed: more health. */
+  unbowedHealthPercent: number;
 }
 
-export const ABILITY_RULES: AbilityRules = {
-  cooldownTicks: 600,
-  range: 15_000,
-  heavyStrikePercent: 200,
-  rallyPercent: 60,
-  stampedePercent: 100,
-  stampedePush: 10_000,
+export const DEVOTIONS: DevotionRules = { twinEvery: 2, unbowedHealthPercent: 25 };
+
+export interface OrderRules {
+  /** Spots for each use. */
+  spots: number;
+  /** Time to place them. The rest land by themselves. */
+  placeTicks: number;
+  /** Starts only after the full time to place spots, so that being quick gains nothing. */
+  cooldownTicks: number;
+  /** From placing a spot until it lands, so that you can see it coming. */
+  landTicks: number;
+  /** The least time between two spots of one order, so that they don't flash all at once. */
+  spacingTicks: number;
+  /** How far a spot reaches along the road, in both directions. */
+  reach: number;
+  /** Damage to every enemy there, as a percentage of the champion's attack. */
+  eruptionPercent: number;
+  /** Healing each second for every own unit there, as a percentage of its full health. */
+  springPercent: number;
+  springTicks: number;
+  /** Damage like an eruption. Whoever survives is pushed back this far. */
+  stampedePercent: number;
+  stampedePush: number;
+  /** Damage to only so many enemies there, closest first. */
+  lightningPercent: number;
+  lightningTargets: number;
+}
+
+export const ORDER_RULES: OrderRules = {
+  spots: 3,
+  placeTicks: 200,
+  cooldownTicks: 1_200,
+  landTicks: 10,
+  spacingTicks: 7,
+  reach: 5_000,
+  eruptionPercent: 100,
+  springPercent: 8,
+  springTicks: 200,
+  stampedePercent: 60,
+  stampedePush: 5_000,
+  lightningPercent: 130,
+  lightningTargets: 3,
 };
 
 export interface WildCardRules {
-  /** An amount of each element. */
-  harvest: number;
-  greatHarvest: number;
-  /** Health for the base, as a percentage of its full health. */
-  mendPercent: number;
+  /** Early Wisdom: gatherers learn faster. */
+  earlyWisdomPercent: number;
+  /** Sixth Soul: room for more gatherers, and as many are free. */
+  sixthSoulGatherers: number;
+  /** Reforge: how many lodges can change their type. */
+  reforges: number;
 }
 
-export const WILD_CARDS: WildCardRules = {
-  harvest: 25,
-  greatHarvest: 75,
-  mendPercent: 25,
+export const WILD_CARD_RULES: WildCardRules = {
+  earlyWisdomPercent: 100,
+  sixthSoulGatherers: 1,
+  reforges: 3,
 };

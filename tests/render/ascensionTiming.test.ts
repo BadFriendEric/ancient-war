@@ -63,7 +63,11 @@ describe('choicesRisen', () => {
         ascension: 0,
         phase,
         ticksLeft,
-        offered: { active: 'heavyStrike', passive: 'warleader', wildCard: 'harvest' },
+        offered: {
+          devotion: { kind: 'devotion', form: 'unbowed', element: 'fire' },
+          order: { kind: 'order', element: 'fire' },
+          wildCard: { kind: 'wildCard', card: 'reforge' },
+        },
         own: null,
         enemy: null,
       },

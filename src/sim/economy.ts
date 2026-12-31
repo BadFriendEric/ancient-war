@@ -1,8 +1,13 @@
-import { rallyHealing, strikeTargets } from './abilities';
 import type { Command, PlayerId } from './commands';
-import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
-import { buildingStats, fortifierOf, isUnlocked, levelCost } from './buildings';
+import {
+  buildingStats,
+  fortifierOf,
+  isFortified,
+  isUnlocked,
+  levelCost,
+  reforge,
+} from './buildings';
 import {
   add,
   canAfford,
@@ -11,16 +16,27 @@ import {
   type ElementType,
   subtract,
 } from './data/elements';
-import { createGatherer, leaveBuilding, moveToEnd, walkTicks } from './gatherers';
-import type { Building, DeepReadonly, Gatherer, PlayerState, SimState } from './state';
+import { createGatherer, leaveBuilding, mostGatherers, moveToEnd, walkTicks } from './gatherers';
+import { addSpot, hasTargets } from './orders';
+import { hasWildCard } from './powers';
+import { LANE_LENGTH } from './constants';
+import type { Building, DeepReadonly, Economy, Gatherer, PlayerState, SimState } from './state';
 import { isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
 import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-/** What the next gatherer costs, after this many were bought. */
-export function gathererCost(bought: number, rules: ReadonlyRules): Elements {
-  return eachElement(() => rules.gathererPrice + bought * rules.gathererPriceIncrease);
+/** What the next gatherer costs. Each one that was bought makes the next more expensive. */
+export function gathererCost(
+  {
+    gatherersBought,
+    freeGatherers,
+  }: DeepReadonly<Pick<Economy, 'gatherersBought' | 'freeGatherers'>>,
+  rules: ReadonlyRules,
+): Elements {
+  const { gathererPrice, gathererPriceIncrease } = rules;
+  const price = freeGatherers > 0 ? 0 : gathererPrice + gatherersBought * gathererPriceIncrease;
+  return eachElement(() => price);
 }
 
 /** What selling a building returns. */
@@ -32,17 +48,13 @@ export function refund({ paid }: DeepReadonly<Building>, rules: ReadonlyRules): 
 export function canApply(view: PlayerView, command: Command, rules: ReadonlyRules): boolean {
   const { choice, own } = view;
   if (command.type === 'choosePower') {
-    return (
-      choice?.phase === 'choosing' &&
-      choice.own !== command.power &&
-      Object.values(choice.offered).includes(command.power)
-    );
+    return choice?.phase === 'choosing' && choice.own?.kind !== command.kind;
   }
   // Nothing else is possible while the match is stopped.
   if (choice !== null) return false;
   if (view.countdown > 0 && command.type !== 'moveGatherer') return false;
 
-  const { resources, gatherers, gatherersBought, buildings, champion } = own;
+  const { resources, gatherers, buildings, orders, placing } = own;
   switch (command.type) {
     case 'build': {
       const { cost } = buildingStats(command.building, own, rules);
@@ -58,8 +70,8 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       return (buildings[command.slot] ?? null) !== null;
     case 'buyGatherer':
       return (
-        gatherers.length < rules.gatherers.most &&
-        canAfford(resources, gathererCost(gatherersBought, rules))
+        gatherers.length < mostGatherers(own, rules) &&
+        canAfford(resources, gathererCost(own, rules))
       );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -83,21 +95,29 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
         !isTaken(own, command.upgrade)
       );
     }
-    case 'useAbility': {
-      const owned = champion.abilities.find(({ type }) => type === command.ability);
-      return owned?.ticksUntilReady === 0 && hasEffect(view, command.ability, rules);
+    case 'giveOrder': {
+      const order = orders.find(({ element }) => element === command.element);
+      return (
+        order?.ticksUntilReady === 0 &&
+        placing === null &&
+        hasTargets(command.element, own.units, view.enemy.units)
+      );
     }
-  }
-}
-
-/** Whether using an ability now would change anything, so that it is never wasted. */
-function hasEffect({ own, enemy }: PlayerView, ability: Ability, rules: ReadonlyRules): boolean {
-  switch (ability) {
-    case 'heavyStrike':
-    case 'stampede':
-      return strikeTargets(own, enemy.units, rules).length > 0;
-    case 'rally':
-      return own.units.some((unit) => rallyHealing(own, unit, rules) > 0);
+    case 'placeSpot': {
+      const { at } = command;
+      return placing !== null && Number.isInteger(at) && at >= 0 && at <= LANE_LENGTH;
+    }
+    case 'reforge': {
+      const building = buildings[command.slot] ?? null;
+      return (
+        building !== null &&
+        hasWildCard(own.champion, 'reforge') &&
+        own.reforged < rules.wildCards.reforges &&
+        // Never a rare one, in either direction.
+        [building.type, command.to].every((type) => rules.units[type].needs === null) &&
+        building.type !== command.to
+      );
+    }
   }
 }
 
@@ -128,7 +148,7 @@ export function applyCommand(
   if (!canApply(viewFor(state, playerId), command, rules)) return;
 
   const player = state.players[playerId];
-  const { resources, gatherers, buildings, champion } = player;
+  const { resources, gatherers, buildings } = player;
   switch (command.type) {
     case 'build': {
       const { cost, interval } = buildingStats(command.building, player, rules);
@@ -139,6 +159,7 @@ export function applyCommand(
         infusion: null,
         paid: { ...cost },
         ticksUntilDone: interval,
+        sent: 0,
       };
       break;
     }
@@ -162,8 +183,9 @@ export function applyCommand(
       break;
     }
     case 'buyGatherer':
-      subtract(resources, gathererCost(player.gatherersBought, rules));
+      subtract(resources, gathererCost(player, rules));
       player.gatherersBought += 1;
+      if (player.freeGatherers > 0) player.freeGatherers -= 1;
       // Nobody ever leaves the village, so this ID is new.
       gatherers.push(createGatherer(gatherers.length, null));
       break;
@@ -204,14 +226,31 @@ export function applyCommand(
       break;
     }
     case 'choosePower':
-      if (state.choice) state.choice.picks[playerId] = command.power;
+      if (state.choice) state.choice.picks[playerId] = command.kind;
       break;
-    case 'useAbility': {
-      const ability = champion.abilities.find(({ type }) => type === command.ability);
-      if (!ability) return;
-      // Takes effect in `resolveAbilities`, for both players together.
-      ability.ticksUntilReady = rules.abilities.cooldownTicks;
-      ability.lastUsed = state.clock;
+    case 'giveOrder': {
+      const order = player.orders.find(({ element }) => element === command.element);
+      if (!order) return;
+      const { spots, placeTicks, cooldownTicks } = rules.orders;
+      order.ticksUntilReady = placeTicks + cooldownTicks;
+      player.placing = {
+        element: command.element,
+        spotsLeft: spots,
+        ticksLeft: placeTicks,
+        nextLanding: 0,
+      };
+      break;
+    }
+    case 'placeSpot':
+      if (player.placing === null) return;
+      // Takes effect in `resolveOrders`, for both players together.
+      addSpot(player, player.placing, command.at, state.clock, rules);
+      break;
+    case 'reforge': {
+      const building = buildings[command.slot];
+      if (!building) return;
+      reforge(building, command.to, player, isFortified(player, command.slot), rules);
+      player.reforged += 1;
       break;
     }
   }

@@ -33,8 +33,8 @@ export interface AbilityShow {
 export const RISE = { down: 620, up: 860 };
 
 const SHOWS: Readonly<Partial<Record<string, AbilityShow>>> = {
-  heavyStrike: {
-    spirit: 'spirit-strike',
+  eruption: {
+    spirit: null,
     mood: { color: 0x150c2a, alpha: 0.55, ms: 1300 },
     rings: ['fire', 'water', 'air'],
     wave: 'elements',
@@ -44,8 +44,8 @@ const SHOWS: Readonly<Partial<Record<string, AbilityShow>>> = {
     lights: null,
     leap: { height: 46, ms: 480 },
   },
-  rally: {
-    spirit: 'spirit-rally',
+  sacredSprings: {
+    spirit: null,
     mood: { color: 0xffe08a, alpha: 0.28, ms: 1500 },
     rings: ['earth', 'air', 'earth'],
     wave: 'leaves',
@@ -69,6 +69,18 @@ const SHOWS: Readonly<Partial<Record<string, AbilityShow>>> = {
     lights: null,
     leap: { height: 30, ms: 420 },
   },
+  skysWrath: {
+    spirit: null,
+    mood: { color: 0x101a34, alpha: 0.5, ms: 900 },
+    rings: ['air', 'air'],
+    wave: 'elements',
+    after: 0,
+    blow: true,
+    touches: 'enemies',
+    lights: null,
+    leap: { height: 20, ms: 320 },
+  },
+  // Not used for now, but its power may come back.
   unbroken: {
     spirit: 'spirit-unbroken',
     mood: { color: 0x060a24, alpha: 0.62, ms: 1900 },

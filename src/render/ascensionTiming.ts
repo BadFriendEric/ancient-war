@@ -1,4 +1,11 @@
-import { type DeepReadonly, phaseTicks, type PlayerView, type Rules, TICK_RATE } from '../sim';
+import {
+  type DeepReadonly,
+  phaseTicks,
+  type PlayerView,
+  powerId,
+  type Rules,
+  TICK_RATE,
+} from '../sim';
 import type { CinematicMoment } from './effects/AscensionCinematic';
 
 /** At the end of the clash, the choices take this long to rise. Shorter if the clash is. */
@@ -39,5 +46,12 @@ export function cinematicMoment(
 ): CinematicMoment | null {
   if (choice === null) return null;
   const { phase, ascension, own, enemy } = choice;
-  return { phase, progress: phaseProgress(choice, rules, alpha), ascension, own, enemy, calm };
+  return {
+    phase,
+    progress: phaseProgress(choice, rules, alpha),
+    ascension,
+    own: own && powerId(own),
+    enemy: enemy && powerId(enemy),
+    calm,
+  };
 }

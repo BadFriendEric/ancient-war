@@ -1,4 +1,4 @@
-import type { Power } from '../../../sim';
+import type { PowerId } from '../../../sim';
 import { type Limb, lerp, type Point, reach } from '../../drawings/draw';
 
 /**
@@ -167,16 +167,17 @@ const CHARGING = chosen({
   feet: [-82, 58],
 });
 /** How each choice is shown at the reveal. */
-export const CHOSEN: Record<Power, Pose> = {
-  heavyStrike: STRIKING,
-  warleader: LEADING,
-  harvest: RECEIVING,
-  rally: LEADING,
-  might: BRACED,
-  greatHarvest: RECEIVING,
+export const CHOSEN: Record<PowerId, Pose> = {
+  twinBirth: LEADING,
+  unbowed: BRACED,
+  trueNature: RECEIVING,
+  eruption: STRIKING,
+  sacredSprings: RECEIVING,
   stampede: CHARGING,
-  unbroken: BRACED,
-  mend: RECEIVING,
+  skysWrath: STRIKING,
+  earlyWisdom: RECEIVING,
+  sixthSoul: LEADING,
+  reforge: BRACED,
 };
 
 const between = (a: Point, b: Point, k: number): Point => [

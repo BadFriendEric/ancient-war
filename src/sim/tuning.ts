@@ -84,7 +84,7 @@ export function applyTuning(
  */
 function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRules): void {
   for (const player of state.players) {
-    const { units, buildings, champion } = player;
+    const { units, buildings, champion, orders, placing } = player;
     for (const unit of units) {
       const { health: oldFull } = unitStats(unit, player, before);
       const { health: full, attackInterval } = unitStats(unit, player, after);
@@ -100,9 +100,11 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { interval } = buildingStats(building.type, player, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
     }
-    for (const ability of champion.abilities) {
-      ability.ticksUntilReady = Math.min(ability.ticksUntilReady, after.abilities.cooldownTicks);
+    const { placeTicks, cooldownTicks } = after.orders;
+    for (const order of orders) {
+      order.ticksUntilReady = Math.min(order.ticksUntilReady, placeTicks + cooldownTicks);
     }
+    if (placing !== null) placing.ticksLeft = Math.min(placing.ticksLeft, placeTicks);
     // Its first arrival has a fixed time instead.
     const arrived = state.clock > (after.ascensions.times[0] ?? 0);
     if (champion.ticksUntilReturn !== null && arrived) {

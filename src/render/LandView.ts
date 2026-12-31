@@ -9,6 +9,7 @@ import {
   type ElementType,
   fortifierOf,
   isFortified,
+  leadingElements,
   learningShare,
   lodgeGuest,
   type PlayerView,
@@ -33,6 +34,7 @@ import {
   type LandPicture,
   lodgeLook,
   prepareLodge,
+  setIcon,
 } from './landArt';
 import { type Built, hasLevelledUp } from './lodgeChanges';
 import {
@@ -57,6 +59,9 @@ const DOORSTEP = 30;
 const BAR_WIDTH = 64;
 /** From the middle of a plot to the symbol of its building. */
 const MARK: Point = { x: -44, y: -34 };
+
+/** Your element, from the middle of the place of your champion. */
+const SYMBOL = { x: 40, y: -40, scale: 1.4 };
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
@@ -94,6 +99,9 @@ export class LandView {
   readonly #gatherers: GathererView;
   readonly #signs: VillageSigns;
   readonly #championStatus: GameObjects.Text;
+  /** Your element, and what it was in the last frame. */
+  readonly #symbol: { plate: GameObjects.Arc; icon: GameObjects.Image };
+  #element: ElementType | null = null;
 
   constructor(scene: Scene, flashes: FlashLimiter, onTap: (id: PlaceId, at: Point) => void) {
     this.#scene = scene;
@@ -119,6 +127,14 @@ export class LandView {
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
     this.#championStatus = label(champion.x, champion.y + 48);
+
+    const at = { x: champion.x + SYMBOL.x, y: champion.y + SYMBOL.y };
+    const plate = scene.add.circle(at.x, at.y, 24, COLORS.shade);
+    const icon = addIcon(scene, 'fire');
+    this.#symbol = {
+      plate,
+      icon: icon.setPosition(at.x, at.y).setScale(icon.scale * SYMBOL.scale),
+    };
 
     const { lodge } = PLACES;
     this.#lodge = new GreatLodge(scene);
@@ -232,6 +248,7 @@ export class LandView {
       plot.destination.setVisible(canGo(command));
     });
     this.#updateChampion(own, clock, rules);
+    this.#updateElement(own);
     this.#updateLodge(own, rules);
   }
 
@@ -264,6 +281,28 @@ export class LandView {
       const first = clock <= (rules.ascensions.times[0] ?? 0);
       status.setText(`${first ? 'In' : 'Back in'} ${formatSeconds(ticksUntilReturn)}`);
     }
+  }
+
+  /** Shows which element your cards will have, and draws attention when that changes. */
+  #updateElement({ gathered }: PlayerView['own']): void {
+    const leaders = leadingElements(gathered);
+    const { plate, icon } = this.#symbol;
+    // Nobody has gathered anything yet.
+    const known = gathered[leaders[0] ?? 'fire'] > 0;
+    plate.setVisible(known);
+    icon.setVisible(known);
+    const [leader] = leaders;
+    if (!known || leader === undefined) return;
+    // As long as two are equal, the one from before stays.
+    if (this.#element !== null && leaders.includes(this.#element)) return;
+    const isChange = this.#element !== null;
+    this.#element = leader;
+    setIcon(icon, leader);
+    plate.setStrokeStyle(3, COLORS[leader]);
+    if (!isChange) return;
+    this.#scene.tweens.killTweensOf(plate);
+    plate.setScale(1);
+    this.#scene.tweens.add({ targets: plate, scale: 1.45, duration: 260, yoyo: true, repeat: 2 });
   }
 
   #updateSite(

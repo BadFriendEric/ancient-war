@@ -1,4 +1,4 @@
-import type { Ability, Power } from './data/ascensions';
+import type { PowerKind } from './data/ascensions';
 import type { ElementType } from './data/elements';
 import type { UnitType } from './data/units';
 import type { UpgradeId } from './data/upgrades';
@@ -29,8 +29,13 @@ export type Command =
   /** Sends an evolved gatherer to help in a building. `moveGatherer` calls it back. */
   | { type: 'fortify'; gatherer: number; slot: number }
   /** Picks one of the offered powers during an Ascension. Can be changed until time runs out. */
-  | { type: 'choosePower'; power: Power }
-  | { type: 'useAbility'; ability: Ability };
+  | { type: 'choosePower'; kind: PowerKind }
+  /** Uses the order of an element: from now on, its spots can be placed. */
+  | { type: 'giveOrder'; element: ElementType }
+  /** Lets a spot of that order land here, as distance from the player's own castle. */
+  | { type: 'placeSpot'; at: number }
+  /** Turns a lodge into another type, with the wild card Reforge. */
+  | { type: 'reforge'; slot: number; to: UnitType };
 
 export interface PlayerCommand {
   /** The value of `state.tick` when the command is applied. */

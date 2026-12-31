@@ -1,18 +1,23 @@
-export { rallyHealing, strikeDamage, strikeTargets } from './abilities';
 export { championStats, closestFirst, combatStats, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
-  type Ability,
-  type Ascension,
-  ASCENSIONS,
-  type Passive,
+  type Form,
+  FORMS,
+  type Offer,
+  type OrderName,
+  ORDERS,
   type Power,
   POWER_KINDS,
+  type PowerId,
+  powerId,
   type PowerKind,
+  WILD_CARDS,
   type WildCard,
 } from './data/ascensions';
-export { phaseTicks } from './ascension';
+export { hasTargets, isFlowing, isHealing, spotDamage, spotTargets } from './orders';
+export { hasWildCard, isDevoted } from './powers';
+export { leadingElements, phaseTicks } from './ascension';
 export {
   buildingStats,
   fortifierOf,
@@ -44,6 +49,7 @@ export {
   gatherPercent,
   incomePerSecond,
   learningShare,
+  mostGatherers,
   waiting,
   walkersTo,
   walkTicks,
@@ -60,7 +66,10 @@ export {
   type Gatherer,
   type MatchResult,
   type PlayerState,
+  type Choice,
+  type Placing,
   type SimState,
+  type Spot,
   type Unit,
 } from './state';
 export { step } from './step';

@@ -54,11 +54,13 @@ function firstHit(own: Unit, enemy: Unit[]): number[] {
   return lost(state, 1);
 }
 
+const NO_POWERS = { growth: 0, powers: [] };
+
 describe('learning tricks', () => {
   it('takes an infusion for the gift, and level 3 for the great trick', () => {
     const has = (level: number, infusion: ElementType | null) =>
       (['stoneSkin', 'lastBlaze'] as const).map((trick) =>
-        hasTrick({ type: 'melee', level, infusion }, trick, DEFAULT_RULES),
+        hasTrick({ type: 'melee', level, infusion }, NO_POWERS, trick, DEFAULT_RULES),
       );
     expect(has(1, null)).toEqual([false, false]);
     expect(has(2, 'earth')).toEqual([true, false]);
@@ -70,7 +72,9 @@ describe('learning tricks', () => {
     for (const type of ['melee', 'ranged', 'armored', 'antiArmor'] as const) {
       for (const element of ELEMENTS) {
         const unit = { type, level: 2, infusion: element };
-        const gifts = ELEMENTS.filter((one) => hasTrick(unit, GIFTS[one], DEFAULT_RULES));
+        const gifts = ELEMENTS.filter((one) =>
+          hasTrick(unit, NO_POWERS, GIFTS[one], DEFAULT_RULES),
+        );
         expect(gifts).toEqual([element]);
       }
     }

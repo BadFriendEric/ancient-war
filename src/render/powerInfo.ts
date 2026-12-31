@@ -1,183 +1,155 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
-  type Ability,
   type ChampionStrength,
   type DeepReadonly,
-  type Passive,
+  type ElementType,
+  GIFTS,
   type Power,
+  type PowerId,
+  powerId,
   type PowerKind,
   type Rules,
-  strikeDamage,
+  spotDamage,
+  TICK_RATE,
 } from '../sim';
+import { ELEMENT_NAMES } from './names';
+import { COLORS } from './style';
+import { TRICK_NAMES, trickEffect } from './trickInfo';
 
-interface PowerInfo {
-  name: string;
-  color: number;
-  /** What it does, without numbers. */
-  summary: string;
-  pro: string;
-  con: string;
-}
-
-export const POWER_INFO: Record<Power, PowerInfo> = {
-  heavyStrike: {
-    name: 'Heavy Strike',
-    color: 0xf08a3c,
-    summary: 'Hits every enemy nearby',
-    pro: 'Grows with your champion',
-    con: 'Needs enemies close by',
-  },
-  warleader: {
-    name: 'Warleader',
-    color: 0xf0c04a,
-    summary: 'Units near your champion',
-    pro: 'Better with a large army',
-    con: 'Stops if your champion falls',
-  },
-  harvest: {
-    name: 'Harvest',
-    color: 0x8fbf4a,
-    summary: 'Helps with your next building',
-    pro: 'Helps right away',
-    con: 'No help later on',
-  },
-  rally: {
-    name: 'Rally',
-    color: 0x5fc46b,
-    summary: 'Heals units nearby',
-    pro: 'Saves a whole army',
-    con: 'Does not heal your champion',
-  },
-  might: {
-    name: 'Might',
-    color: 0xe0564a,
-    summary: 'Only for your champion',
-    pro: 'Strikes hit harder too',
-    con: 'Does nothing for your units',
-  },
-  greatHarvest: {
-    name: 'Great Harvest',
-    color: 0x8fbf4a,
-    summary: 'Helps with your next buildings',
-    pro: 'Helps right away',
-    con: 'Little use if your plots are full',
-  },
-  stampede: {
-    name: 'Stampede',
-    color: 0xc98a5a,
-    summary: 'Drives back every enemy nearby',
-    pro: 'Saves your castle from a siege',
-    con: 'Less damage than Heavy Strike',
-  },
-  unbroken: {
-    name: 'Unbroken',
-    color: 0x9fd6e8,
-    summary: 'Your champion gets back up',
-    pro: 'Lasts longer in every fight',
-    con: 'Only once until it falls for good',
-  },
-  mend: {
-    name: 'Mend',
-    color: 0xb8bfcc,
-    summary: 'Heals your castle',
-    pro: 'Decides a close match',
-    con: 'Never above full health',
-  },
+export const POWER_NAMES: Record<PowerId, string> = {
+  twinBirth: 'Twin Birth',
+  unbowed: 'Unbowed',
+  trueNature: 'True Nature',
+  eruption: 'Eruption',
+  sacredSprings: 'Sacred Springs',
+  stampede: 'Stampede',
+  skysWrath: 'Sky\u2019s Wrath',
+  earlyWisdom: 'Early Wisdom',
+  sixthSoul: 'Sixth Soul',
+  reforge: 'Reforge',
 };
 
 export const KIND_NAMES: Record<PowerKind, string> = {
-  active: 'Ability',
-  passive: 'Always on',
-  wildCard: 'Wild card, once',
+  devotion: 'Devotion, always on',
+  order: 'Command, every minute',
+  wildCard: 'Wild card',
 };
 
-/** What a power does for a champion of this strength, in a few words. */
+/** The element a power belongs to. Wild cards have none. */
+export function powerElement(power: DeepReadonly<Power>): ElementType | null {
+  return power.kind === 'wildCard' ? null : power.element;
+}
+
+export function powerColor(power: DeepReadonly<Power>): number {
+  const element = powerElement(power);
+  return element === null ? COLORS.highlight : COLORS[element];
+}
+
+/** What a power does for a champion of this strength, in one short sentence. */
 export function powerEffect(
-  power: Power,
+  power: DeepReadonly<Power>,
   champion: DeepReadonly<ChampionStrength>,
   rules: DeepReadonly<Rules>,
 ): string {
-  const { champion: values, wildCards } = rules;
-  switch (power) {
-    case 'harvest':
-      return `+${wildCards.harvest} of each element`;
-    case 'greatHarvest':
-      return `+${wildCards.greatHarvest} of each element`;
-    case 'mend':
-      return `Up to +${share(rules.baseHealth, wildCards.mendPercent)} health`;
-    case 'warleader':
-      return `+${values.warleaderDamagePercent}% hit, +${values.warleaderToughnessPercent}% toughness`;
-    case 'unbroken':
-      return `Once each life, at ${values.unbrokenHealthPercent}% health`;
-    default:
-      return powerLines(power, champion, rules).join(', ');
+  const { devotions, orders, wildCards } = rules;
+  const element = powerElement(power) ?? 'fire';
+  const name = ELEMENT_NAMES[element];
+  const damage = spotDamage(element, champion, rules);
+  switch (powerId(power)) {
+    case 'twinBirth':
+      return devotions.twinEvery === 2
+        ? `Every second time, your ${name} lodges send out two units`
+        : `Every ${devotions.twinEvery} times, your ${name} lodges send out two units`;
+    case 'unbowed':
+      return `${name} units never take double damage, and get +${devotions.unbowedHealthPercent}% health`;
+    case 'trueNature': {
+      const gift = GIFTS[element];
+      return `Your ${name} units also get ${TRICK_NAMES[gift]}: ${trickEffect(gift, rules).toLowerCase()}`;
+    }
+    case 'eruption':
+      return `Tap ${orders.spots} spots: ${damage} damage to every enemy there`;
+    case 'sacredSprings':
+      return `Tap ${orders.spots} spots: they heal your units there for ${orders.springTicks / TICK_RATE} seconds`;
+    case 'stampede':
+      return `Tap ${orders.spots} spots: ${damage} damage, and enemies are pushed back`;
+    case 'skysWrath':
+      return `Tap ${orders.spots} spots: ${damage} damage to the ${orders.lightningTargets} closest enemies`;
+    case 'earlyWisdom':
+      return wildCards.earlyWisdomPercent === 100
+        ? 'Your gatherers learn twice as fast'
+        : `Your gatherers learn ${wildCards.earlyWisdomPercent}% faster`;
+    case 'sixthSoul':
+      return `Room for ${rules.gatherers.most + wildCards.sixthSoulGatherers} gatherers, and the next one is free`;
+    case 'reforge':
+      return `Turn up to ${wildCards.reforges} lodges into another type, whenever you like`;
   }
 }
 
-/** The same for a power you keep, in short lines for a small card. */
+/** The same for a power you have, in short lines for a small card. */
 export function powerLines(
-  power: Ability | Passive,
+  power: DeepReadonly<Power>,
   champion: DeepReadonly<ChampionStrength>,
+  /** How many lodges were turned into another type. */
+  reforged: number,
   rules: DeepReadonly<Rules>,
 ): string[] {
-  const { champion: values, abilities } = rules;
-  switch (power) {
-    case 'heavyStrike':
-      return [`${strikeDamage(power, champion, rules)} damage`];
+  const { devotions, orders, wildCards } = rules;
+  const element = powerElement(power) ?? 'fire';
+  const damage = `${spotDamage(element, champion, rules)} damage`;
+  switch (powerId(power)) {
+    case 'twinBirth':
+      return [devotions.twinEvery === 2 ? '2 every 2nd time' : `2 every ${devotions.twinEvery}`];
+    case 'unbowed':
+      return ['No double damage', `+${devotions.unbowedHealthPercent}% health`];
+    case 'trueNature':
+      return ['All of them have', TRICK_NAMES[GIFTS[element]]];
+    case 'eruption':
+      return [damage];
+    case 'sacredSprings':
+      return [`Heals ${orders.springPercent}%`, 'each second'];
     case 'stampede':
-      return [`${strikeDamage(power, champion, rules)} damage`, 'pushes back'];
-    case 'rally':
-      return [`Heals ${abilities.rallyPercent}%`];
-    case 'warleader':
-      return [
-        'Units near',
-        `+${values.warleaderDamagePercent}% hit`,
-        `+${values.warleaderToughnessPercent}% tough`,
-      ];
-    case 'might':
-      return [
-        `+${share(values.stats.health, values.mightHealthPercent)} health`,
-        `+${share(values.stats.attack, values.mightAttackPercent)} damage`,
-      ];
-    case 'unbroken':
-      return ['Gets back up', 'once each life', `at ${values.unbrokenHealthPercent}% health`];
+      return [damage, 'pushes back'];
+    case 'skysWrath':
+      return [damage, `to ${orders.lightningTargets} enemies`];
+    case 'earlyWisdom':
+      return ['Gatherers learn', `${wildCards.earlyWisdomPercent}% faster`];
+    case 'sixthSoul':
+      return ['Room for', `${rules.gatherers.most + wildCards.sixthSoulGatherers} gatherers`];
+    case 'reforge':
+      return [`${Math.max(0, wildCards.reforges - reforged)} left`, 'Tap a lodge'];
   }
-}
-
-function share(value: number, percent: number): number {
-  return Math.floor((value * percent) / 100);
 }
 
 /** Simple shapes for now, about 64 wide, as points. */
-const ICONS: Record<Power, readonly number[]> = {
-  heavyStrike: [
-    32, 0, 41, 21, 64, 16, 48, 34, 60, 56, 38, 48, 28, 64, 24, 44, 0, 48, 17, 32, 6, 10, 26, 19,
+const ICONS: Record<PowerId, readonly number[]> = {
+  // Two spears side by side.
+  twinBirth: [
+    14, 0, 26, 18, 18, 18, 18, 64, 46, 64, 46, 18, 38, 18, 50, 0, 62, 18, 54, 18, 54, 64, 10, 64,
+    10, 18, 2, 18,
   ],
-  // A banner.
-  warleader: [8, 0, 60, 6, 46, 20, 60, 34, 16, 34, 16, 64, 8, 64],
-  // A sack.
-  harvest: [22, 4, 42, 4, 38, 16, 56, 40, 50, 60, 14, 60, 8, 40, 26, 16],
-  // A cross.
-  rally: [
-    20, 0, 40, 0, 40, 20, 60, 20, 60, 40, 40, 40, 40, 60, 20, 60, 20, 40, 0, 40, 0, 20, 20, 20,
-  ],
-  // A blade.
-  might: [
-    32, 0, 42, 14, 40, 40, 54, 40, 54, 48, 37, 48, 37, 64, 27, 64, 27, 48, 10, 48, 10, 40, 24, 40,
-    22, 14,
-  ],
-  greatHarvest: [18, 0, 46, 0, 40, 14, 64, 40, 58, 64, 6, 64, 0, 40, 24, 14],
+  // A shield.
+  unbowed: [32, 0, 60, 10, 56, 40, 32, 64, 8, 40, 4, 10],
+  // A star.
+  trueNature: [32, 0, 40, 22, 64, 24, 45, 39, 52, 62, 32, 48, 12, 62, 19, 39, 0, 24, 24, 22],
+  // A mountain that bursts.
+  eruption: [32, 0, 38, 20, 54, 8, 46, 30, 64, 64, 0, 64, 18, 30, 10, 8, 26, 20],
+  // A drop.
+  sacredSprings: [32, 0, 48, 24, 54, 42, 46, 58, 32, 64, 18, 58, 10, 42, 16, 24],
   // Two arrows.
   stampede: [
     0, 6, 16, 6, 32, 32, 48, 32, 32, 6, 48, 6, 64, 32, 48, 58, 32, 58, 48, 32, 32, 32, 16, 58, 0,
     58, 16, 32,
   ],
-  // An arrow pointing up.
-  unbroken: [32, 0, 60, 30, 42, 30, 42, 64, 22, 64, 22, 30, 4, 30],
-  // A castle.
-  mend: [4, 4, 16, 4, 16, 16, 26, 16, 26, 4, 38, 4, 38, 16, 48, 16, 48, 4, 60, 4, 60, 60, 4, 60],
+  // Lightning.
+  skysWrath: [36, 0, 12, 36, 28, 36, 20, 64, 52, 24, 34, 24, 48, 0],
+  // An open book.
+  earlyWisdom: [0, 10, 28, 16, 32, 22, 36, 16, 64, 10, 64, 52, 36, 56, 32, 62, 28, 56, 0, 52],
+  // Someone who arrives.
+  sixthSoul: [32, 0, 44, 6, 46, 18, 40, 28, 56, 38, 60, 64, 4, 64, 8, 38, 24, 28, 18, 18, 20, 6],
+  // A hammer.
+  reforge: [6, 4, 50, 4, 60, 16, 50, 28, 38, 28, 38, 64, 26, 64, 26, 28, 6, 28],
 };
 
-export function addPowerIcon(scene: Scene, power: Power): GameObjects.Shape {
-  return scene.add.polygon(0, 0, [...ICONS[power]], POWER_INFO[power].color);
+export function addPowerIcon(scene: Scene, power: DeepReadonly<Power>): GameObjects.Shape {
+  return scene.add.polygon(0, 0, [...ICONS[powerId(power)]], powerColor(power));
 }

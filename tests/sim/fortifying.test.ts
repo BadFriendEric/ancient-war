@@ -36,6 +36,7 @@ function village(): SimState {
       infusion: null,
       paid: { ...cost },
       ticksUntilDone: units.melee.spawnInterval,
+      sent: 0,
     };
   }
   return state;

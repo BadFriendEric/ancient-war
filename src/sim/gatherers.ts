@@ -5,6 +5,7 @@ import { eachElement, ELEMENTS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { type UpgradeId, UPGRADES } from './data/upgrades';
 import type { DeepReadonly, Economy, Gatherer, PlayerState } from './state';
+import { hasWildCard } from './powers';
 import { hasTrick } from './tricks';
 import { bonus, type Owner } from './upgrades';
 
@@ -22,6 +23,15 @@ export function createGatherer(id: number, at: ElementType | null): Gatherer {
     fortifying: null,
     evolved: null,
   };
+}
+
+/** How many gatherers a player has room for. */
+export function mostGatherers(
+  { champion }: DeepReadonly<Pick<Economy, 'champion'>>,
+  rules: ReadonlyRules,
+): number {
+  const more = hasWildCard(champion, 'sixthSoul') ? rules.wildCards.sixthSoulGatherers : 0;
+  return rules.gatherers.most + more;
 }
 
 /** Those who were never sent anywhere. */
@@ -147,18 +157,15 @@ export function gatherPercent(
   return Math.floor((base * (100 + skill) * (100 + extra)) / 10_000);
 }
 
-/** What comes in of an element each time, by itself and from everyone at work, as a percentage of 1. */
-function incomePercent(
+/** What everyone at work brings in of an element each time, as a percentage of 1. */
+function broughtPercent(
   { gatherers }: DeepReadonly<Pick<Economy, 'gatherers'>>,
   element: ElementType,
   rules: ReadonlyRules,
 ): number {
   return gatherers
     .filter(isWorking)
-    .reduce(
-      (sum, gatherer) => sum + gatherPercent(gatherer, rules, element),
-      rules.freeIncomePercent,
-    );
+    .reduce((sum, gatherer) => sum + gatherPercent(gatherer, rules, element), 0);
 }
 
 /** What a player gains of an element each second right now. */
@@ -167,13 +174,16 @@ export function incomePerSecond(
   element: ElementType,
   rules: ReadonlyRules,
 ): number {
-  return (incomePercent(owner, element, rules) * TICK_RATE) / (100 * rules.gatherInterval);
+  const percent = rules.freeIncomePercent + broughtPercent(owner, element, rules);
+  return (percent * TICK_RATE) / (100 * rules.gatherInterval);
 }
 
 export function collectIncome(player: PlayerState, rules: ReadonlyRules): void {
-  const { resources, fractions } = player;
+  const { resources, fractions, gathered } = player;
   for (const element of ELEMENTS) {
-    fractions[element] += incomePercent(player, element, rules);
+    const brought = broughtPercent(player, element, rules);
+    gathered[element] += brought;
+    fractions[element] += rules.freeIncomePercent + brought;
     resources[element] += Math.floor(fractions[element] / 100);
     fractions[element] %= 100;
   }
@@ -182,12 +192,15 @@ export function collectIncome(player: PlayerState, rules: ReadonlyRules): void {
 /** Everyone at work gets better at it. */
 export function gainExperience(player: Economy, rules: ReadonlyRules): void {
   const full = rules.gatherers.learnedAt * 100;
+  const wiser = hasWildCard(player.champion, 'earlyWisdom')
+    ? rules.wildCards.earlyWisdomPercent
+    : 0;
   for (const gatherer of player.gatherers) {
     const { at, experience, learned, evolved } = gatherer;
     if (at === null || !isWorking(gatherer) || learned.includes(at)) continue;
     // The teacher only helps the others.
     const faster = evolved === 'learning' ? 0 : bonus(player, 'learning', rules);
-    experience[at] = Math.min(full, experience[at] + 100 + faster);
+    experience[at] = Math.min(full, experience[at] + 100 + faster + wiser);
     if (experience[at] === full) learned.push(at);
   }
 }
@@ -198,7 +211,9 @@ export function healUnits(player: PlayerState, clock: number, rules: ReadonlyRul
   const forAll = bonus(player, 'healing', rules);
   const seconds = clock / TICK_RATE;
   for (const unit of player.units) {
-    const own = hasTrick(unit, 'wellspring', rules) ? rules.tricks.wellspringPercent : 0;
+    const own = hasTrick(unit, player.champion, 'wellspring', rules)
+      ? rules.tricks.wellspringPercent
+      : 0;
     const percent = forAll + own;
     if (unit.type === 'champion' || percent === 0) continue;
     const { health: full } = unitStats(unit, player, rules);

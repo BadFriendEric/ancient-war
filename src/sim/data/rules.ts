@@ -1,9 +1,11 @@
 import {
-  ABILITY_RULES,
-  type AbilityRules,
   ASCENSION_RULES,
   type AscensionRules,
-  WILD_CARDS,
+  type DevotionRules,
+  DEVOTIONS,
+  ORDER_RULES,
+  type OrderRules,
+  WILD_CARD_RULES,
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
@@ -17,7 +19,8 @@ export interface Rules {
   units: Record<UnitType, UnitStats>;
   champion: ChampionRules;
   ascensions: AscensionRules;
-  abilities: AbilityRules;
+  devotions: DevotionRules;
+  orders: OrderRules;
   wildCards: WildCardRules;
   gatherers: GathererRules;
   evolving: EvolvingRules;
@@ -60,8 +63,9 @@ export const DEFAULT_RULES: Rules = {
   units: UNITS,
   champion: CHAMPION,
   ascensions: ASCENSION_RULES,
-  abilities: ABILITY_RULES,
-  wildCards: WILD_CARDS,
+  devotions: DEVOTIONS,
+  orders: ORDER_RULES,
+  wildCards: WILD_CARD_RULES,
   gatherers: GATHERERS,
   evolving: EVOLVING,
   levels: LEVELS,

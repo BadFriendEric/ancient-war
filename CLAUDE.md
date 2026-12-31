@@ -24,7 +24,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - Use `buildingStats` for a building's cost and timer, which depend on the owner's upgrades.
 - Use the helpers in `src/sim/data/elements.ts` for costs and incomes. Do not name single elements outside `src/sim/data`.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
-- A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.
+- A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveOrders` does.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
 - Every new number in the rules needs an entry in `src/sim/data/tunables.ts`, which also puts it in testing mode. Its limits must be safe together with every other value's limits.
 - New rules need tests in `tests/sim`, run without a browser.
@@ -42,7 +42,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
-- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `lodgeChanges.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `gathererTaps.ts`, `evolutions.ts` and `stacks.ts` free of Phaser so they can be tested.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `lodgeChanges.ts`, `spotAim.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `gathererTaps.ts`, `evolutions.ts` and `stacks.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 

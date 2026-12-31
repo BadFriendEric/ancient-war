@@ -39,7 +39,7 @@ const TOGETHER_MS = 90;
 const SLABS = 38;
 const PUSH = { distance: 9, ms: 170 };
 const WHITE_MS = 50;
-/** Places on each side of the champion where an ability comes out of the ground. */
+/** Places on each side of its middle where a Command comes out of the ground. */
 const STEPS = 4;
 /** From the middle of the road to the feet of the units on it. */
 const FEET = 14;
@@ -74,7 +74,7 @@ export class BattleEffects {
   readonly #lastBlows = new Map<string, number>();
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
-  /** Units that are in the air because of an ability. */
+  /** Units that are in the air because of a Command. */
   readonly #leaps = new Map<string, { at: number; height: number; ms: number }>();
   /** When champions fell that get back up. */
   readonly #rises = new Map<string, number>();
@@ -150,7 +150,7 @@ export class BattleEffects {
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
     const slabs = new Set(
-      moments.flatMap(({ kind, player, id }) => (kind === 'stoneSkin' ? `${player}-${id}` : [])),
+      moments.flatMap((one) => (one.kind === 'stoneSkin' ? `${one.player}-${one.id}` : [])),
     );
     /** Where an attack lands on these units. */
     const landing = (player: PlayerId, targets: readonly number[]) =>
@@ -161,6 +161,10 @@ export class BattleEffects {
         return [{ x: spot.x + stops, y: spot.y }];
       });
     for (const moment of moments) {
+      if (moment.kind === 'use') {
+        this.#use(moment, spots, rules);
+        continue;
+      }
       if (!('type' in moment)) {
         this.#trick(moment, spots, landing, rules);
         continue;
@@ -170,9 +174,7 @@ export class BattleEffects {
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
       const mix = mixOf(type);
-      if (moment.kind === 'use') {
-        this.#use(moment, spot, spots, rules);
-      } else if (moment.kind === 'attack') {
+      if (moment.kind === 'attack') {
         const atCastle = moment.targets.length === 0;
         const struck = atCastle ? [castles[enemy]] : landing(enemy, moment.targets);
         const [to, ...others] = struck;
@@ -222,8 +224,8 @@ export class BattleEffects {
     rules: DeepReadonly<Rules>,
   ): void {
     const sides = [
-      { player: 0, units: own.units },
-      { player: 1, units: enemy.units },
+      { player: 0, units: own.units, strength: own.champion },
+      { player: 1, units: enemy.units, strength: enemy.champion },
     ] as const;
     this.#tricks.kindle(
       sides.flatMap(({ player, units }) =>
@@ -236,22 +238,24 @@ export class BattleEffects {
       ),
     );
     this.#tricks.walls(
-      sides.flatMap(({ player, units }) => {
+      sides.flatMap(({ player, units, strength }) => {
         const bearers = units
-          .filter((unit) => hasTrick(unit, 'livingWall', rules))
+          .filter((unit) => hasTrick(unit, strength, 'livingWall', rules))
           .map((unit) => progress[player].get(unit.id) ?? unit.progress);
         return wallSpans(bearers, rules.tricks.nearby).map((span) => ({ player, ...span }));
       }),
     );
   }
 
-  #use(use: Use, champion: Point, spots: Spots, rules: DeepReadonly<Rules>): void {
+  #use(use: Use, spots: Spots, rules: DeepReadonly<Rules>): void {
     const { ability, player, progress, touched } = use;
     const show = showOf(ability);
     if (show === undefined) return;
-    const { range } = rules.abilities;
+    const { reach: range } = rules.orders;
+    const middle = roadPosition(player, progress);
+    const centre = { x: middle.x, y: middle.y + FEET };
     const forward = player === 0 ? 1 : -1;
-    // Along the road in both directions, as far as the ability reaches.
+    // Along the road in both directions, as far as the spot reaches.
     const places = Array.from({ length: STEPS }, (_, i) => (i + 1) / STEPS).flatMap((share) =>
       [-1, 1]
         .map((side) => progress + side * share * range)
@@ -269,7 +273,7 @@ export class BattleEffects {
       const spot = spots[owner].get(id);
       return spot?.shown === true ? [spot] : [];
     });
-    this.#effects.ability(show, champion, forward, places, reached);
+    this.#effects.ability(show, centre, forward, places, reached);
   }
 
   #isNew(player: PlayerId, type: CombatantType): boolean {

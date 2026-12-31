@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { Power } from '../../sim';
+import type { PowerId } from '../../sim';
 import { COLORS } from '../style';
 import { hasClashArt } from './clash/clashArt';
 import { FirstClash } from './clash/FirstClash';
@@ -13,9 +13,9 @@ export interface CinematicMoment {
   /** Which Ascension, counted from 0. */
   ascension: number;
   /** Your choice so far. It can still change until the reveal. */
-  own: Power | null;
+  own: PowerId | null;
   /** Only known during the reveal. */
-  enemy: Power | null;
+  enemy: PowerId | null;
   /** Without flashes, shaking or fast movement. */
   calm: boolean;
 }

@@ -1,5 +1,4 @@
 import {
-  ASCENSIONS,
   BEATS,
   type CombatantType,
   combatStats,
@@ -25,7 +24,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
 }
 
 /** A champion that just arrived. */
-const NEW = { growth: 0, passives: [] };
+const NEW = { growth: 0, powers: [] };
 
 export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
   const { level = 1, infusion = null } = overrides;
@@ -74,14 +73,13 @@ export function beatenBy(type: UnitType): UnitType {
   return beaten;
 }
 
-/** Steps once. During an Ascension, both players choose the passive, which brings no elements. */
+/** Steps once. During an Ascension, both players choose a Command, which does nothing by itself. */
 export function stepWithoutGifts(state: SimState): void {
   const { tick, choice } = state;
-  const power = ASCENSIONS[choice?.ascension ?? 0]?.passive ?? 'might';
   const commands = ([0, 1] as const).map((player) => ({
     tick,
     player,
-    command: { type: 'choosePower', power } as const,
+    command: { type: 'choosePower', kind: 'order' } as const,
   }));
   step(state, choice === null ? [] : commands);
 }
@@ -103,7 +101,7 @@ export function duel(a: UnitType, b: UnitType, seed: number): 0 | 1 | null {
   const [first, second] = state.players;
   // Keep champions out of it.
   for (const { champion } of state.players) champion.ticksUntilReturn = Infinity;
-  while (first.units.length > 0 && second.units.length > 0) step(state, []);
+  while (first.units.length > 0 && second.units.length > 0) stepWithoutGifts(state);
   if (first.units.length === second.units.length) return null;
   return first.units.length > 0 ? 0 : 1;
 }

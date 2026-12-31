@@ -1,22 +1,34 @@
 import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
 import { GIFTS, type Trick } from './data/tricks';
-import type { DeepReadonly, Unit } from './state';
+import { isDevoted } from './powers';
+import type { ChampionStrength, DeepReadonly, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** The level at which units learn the great trick of their type. */
 export const GREAT_LEVEL = 3;
 
-/** Whether a unit has a trick: the gift of its infusion, or the great trick of its type. */
+/** Whether a unit has a trick: the gift of its infusion or True Nature, or the great trick of its type. */
 export function hasTrick(
   { type, level, infusion }: DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>,
+  /** Of its owner. */
+  strength: DeepReadonly<ChampionStrength>,
   trick: Trick,
   rules: ReadonlyRules,
 ): boolean {
   if (type === 'champion') return false;
   if (infusion !== null && GIFTS[infusion] === trick) return true;
-  return level >= GREAT_LEVEL && rules.units[type].greatTrick === trick;
+  const { element, greatTrick } = rules.units[type];
+  if (GIFTS[element] === trick && isDevoted(strength, 'trueNature', element)) return true;
+  return level >= GREAT_LEVEL && greatTrick === trick;
+}
+
+/** Depends only on its level, so nothing about its owner matters. */
+function isWall({ type, level }: DeepReadonly<Unit>, rules: ReadonlyRules): boolean {
+  return (
+    type !== 'champion' && level >= GREAT_LEVEL && rules.units[type].greatTrick === 'livingWall'
+  );
 }
 
 /** Whether another of these units stands close enough to protect this one. */
@@ -28,7 +40,7 @@ export function isWalled(
   return units.some(
     (other) =>
       other.id !== unit.id &&
-      hasTrick(other, 'livingWall', rules) &&
+      isWall(other, rules) &&
       Math.abs(other.progress - unit.progress) <= rules.tricks.nearby,
   );
 }

@@ -5,18 +5,20 @@ import {
   type Preferences,
 } from '../src/ai/opponents';
 import {
-  ASCENSIONS,
   BEATS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
   ELEMENTS,
   type ElementType,
+  FORMS,
   infusionsFor,
   type PlayerId,
   POWER_KINDS,
+  powerId,
   TICK_RATE,
   UNIT_TYPES,
+  WILD_CARDS,
 } from '../src/sim';
 import {
   buildOnly,
@@ -209,41 +211,96 @@ function comparePreferences<T extends string>(
   });
 }
 
-function powerPlans(matches: number): string[] {
+/** Always choosing the same kind. "left over" never says where a Command lands. */
+const CARD_PLANS = {
+  devotion: { power: 'devotion' },
+  command: { power: 'order' },
+  'left over': { power: 'order', aims: false },
+  'wild card': { power: 'wildCard' },
+} satisfies Record<string, Preferences>;
+
+function cardPlans(matches: number): string[] {
+  const names = Object.keys(CARD_PLANS) as (keyof typeof CARD_PLANS)[];
   return [
-    `POWERS: adapter against adapter, win rate of always choosing the row's kind (${2 * matches} matches per pair)`,
-    ...comparePreferences(POWER_KINDS, (power) => ({ power }), matches),
+    `CARD PLANS: adapter against adapter, win rate of always choosing the row's kind (${2 * matches} matches per pair)`,
+    '"left over" chooses Commands, but lets all spots land by themselves. It should win a little less often than Devotions',
+    ...comparePreferences(names, (name) => CARD_PLANS[name], matches),
   ];
 }
 
-/** Both players choose at random, so this shows how strong each power is on its own. */
-function ascensions(played: readonly Played[]): string[] {
-  const rows = ASCENSIONS.flatMap((offered, ascension) => {
-    const reached = played.flatMap(({ match }) => {
-      const picks = match.picks[ascension];
-      return picks === undefined ? [] : [{ picks, result: match.state.result }];
-    });
-    const chosenDifferently = reached.filter(({ picks: [a, b] }) => a !== b);
-    const cells = POWER_KINDS.map((kind) => {
-      let chosen = 0;
-      let wins = 0;
-      let draws = 0;
-      for (const { picks, result } of chosenDifferently) {
-        const player = picks.indexOf(offered[kind]);
-        if (player === -1) continue;
-        chosen += 1;
-        if (result?.winner === player) wins += 1;
-        if (result?.winner === null) draws += 1;
-      }
-      return `${offered[kind]} ${winRate(wins, draws, chosen)}`.padEnd(21);
-    });
-    const share = percent(reached.length, played.length);
-    return [`${ascension + 1}. ${cells.join('')} reached by ${share} of matches`];
-  });
+/** Both players choose at random, so this shows how strong each card is on its own. */
+function cards(played: readonly Played[]): string[] {
+  const chosen = played.flatMap(({ match }) =>
+    match.picks.flatMap((picks, ascension) => {
+      // With the same kind, both have about the same.
+      if (picks[0].kind === picks[1].kind) return [];
+      const winner = match.state.result?.winner ?? null;
+      return picks.map((power, player) => ({
+        power,
+        ascension,
+        won: winner === null ? 0.5 : winner === player ? 1 : 0,
+      }));
+    }),
+  );
+  type Chosen = (typeof chosen)[number];
+  const outside: string[] = [];
+  const cell = (name: string, test: (one: Chosen) => boolean): string => {
+    const all = chosen.filter(test);
+    const won = all.reduce((sum, one) => sum + one.won, 0);
+    const share = won / all.length;
+    if (share < 0.4 || share > 0.6) outside.push(`${name} ${percent(won, all.length)}`);
+    return `${percent(won, all.length)} (${all.length})`.padStart(16);
+  };
+  const row = (name: string, tests: ((one: Chosen) => boolean)[], labels: readonly string[]) =>
+    name.padEnd(16) + tests.map((test, i) => cell(`${name} ${labels[i] ?? ''}`, test)).join('');
+  const times = ['first', 'second', 'third'];
+  const columns = [...times, 'all'];
+  const at = [0, 1, 2].map((ascension) => (one: Chosen) => one.ascension === ascension);
+  const heading = (names: readonly string[]) =>
+    ' '.repeat(16) + names.map((name) => name.padStart(16)).join('');
+  const tests = (test: (one: Chosen) => boolean) => [
+    ...at.map((when) => (one: Chosen) => when(one) && test(one)),
+    test,
+  ];
+  const byTime = [
+    ...POWER_KINDS.map((kind) =>
+      row(
+        kind,
+        tests(({ power }) => power.kind === kind),
+        columns,
+      ),
+    ),
+    ...FORMS.map((form) =>
+      row(
+        form,
+        tests(({ power }) => powerId(power) === form),
+        columns,
+      ),
+    ),
+  ];
+  const byElement = [...FORMS, 'order' as const].map((id) =>
+    row(
+      id === 'order' ? 'commands' : id,
+      ELEMENTS.map(
+        (element) =>
+          ({ power }: Chosen) =>
+            power.kind !== 'wildCard' &&
+            power.element === element &&
+            (id === 'order' ? power.kind === 'order' : powerId(power) === id),
+      ),
+      ELEMENTS,
+    ),
+  );
   return [
-    'ASCENSIONS: how often each power is on the winning side, all strategies, choosing at random',
-    'Only matches where the players chose differently. Draws count as half',
-    ...rows,
+    'CARDS: how often each is on the winning side, all strategies, choosing at random',
+    'Only when the players chose different kinds. Draws count as half. In brackets, how often it was chosen',
+    heading(columns),
+    ...byTime,
+    '',
+    heading(ELEMENTS),
+    ...byElement,
+    `Outside 40 to 60%: ${outside.join(', ') || 'none'}`,
+    `Wild cards in order: ${WILD_CARDS.join(', ')}`,
   ];
 }
 
@@ -482,12 +539,12 @@ export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = 
     const played = playAllPairs(perPair);
     return [
       singleElements(perPair, played),
-      ascensions(played),
+      cards(played),
       strategies(played, perPair),
       endings(played),
     ];
   },
-  powers: (matches) => [powerPlans(Math.ceil(matches / 5))],
+  powers: (matches) => [cardPlans(Math.ceil(matches / 5))],
   evolving: (matches) => [evolvingPlans(Math.ceil(matches / 5))],
   fortifying: (matches) => [fortifying(Math.ceil(matches / 5))],
   levels: (matches) => [levelPlans(Math.ceil(matches / 5))],

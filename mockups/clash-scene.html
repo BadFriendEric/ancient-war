@@ -40,19 +40,19 @@
     </nav>
     <script type="module">
       // Throwaway. Runs the real scene of the game on its own, at any moment. The address can hold
-      // the same settings: ?t=2.4&own=mend&enemy=might&calm=1
+      // the same settings: ?t=2.4&own=sacredSprings&enemy=unbowed&calm=1
       import { Game } from 'phaser';
       import { AscensionCinematic } from '/src/render/effects/AscensionCinematic';
       import { FlashLimiter } from '/src/render/effects/FlashLimiter';
       import { createGameConfig } from '/src/render/config';
       import { MatchScene } from '/src/render/MatchScene';
-      import { POWER_INFO } from '/src/render/powerInfo';
+      import { POWER_NAMES } from '/src/render/powerInfo';
 
       const $ = (id) => document.querySelector(`#${id}`);
       const asked = new URLSearchParams(location.search);
       for (const id of ['own', 'enemy']) {
-        for (const power of Object.keys(POWER_INFO)) $(id).append(new Option(power));
-        $(id).value = asked.get(id) ?? (id === 'own' ? 'heavyStrike' : 'harvest');
+        for (const power of Object.keys(POWER_NAMES)) $(id).append(new Option(power));
+        $(id).value = asked.get(id) ?? (id === 'own' ? 'eruption' : 'earlyWisdom');
       }
       $('calm').checked = asked.has('calm');
       let now = Number(asked.get('t') ?? 0);

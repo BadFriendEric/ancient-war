@@ -62,7 +62,8 @@ describe('opponents', () => {
       return [...seen].sort();
     };
     expect(chosen({})).toEqual(['air', 'earth', 'water']);
-    expect(chosen({ infusions: { melee: 'water' } })).toEqual(['water']);
+    // Without Reforge, which can bring other infusions to a unit.
+    expect(chosen({ infusions: { melee: 'water' }, power: 'devotion' })).toEqual(['water']);
   });
 
   it('open with what they prefer, and call gatherers before or after the first lodge', () => {
