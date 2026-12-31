@@ -1,13 +1,8 @@
-import {
-  type DeepReadonly,
-  phaseTicks,
-  type PlayerView,
-  powerId,
-  type Rules,
-  TICK_RATE,
-} from '../sim';
+import { type DeepReadonly, phaseTicks, type PlayerView, type Rules, TICK_RATE } from '../sim';
 import type { CinematicMoment } from './effects/AscensionCinematic';
 
+/** At the end of the reveal, they sink again while the road comes back. */
+const SINK_TICKS = 0.45 * TICK_RATE;
 /** At the end of the clash, the choices take this long to rise. Shorter if the clash is. */
 const RISE_TICKS = 0.8 * TICK_RATE;
 
@@ -31,15 +26,17 @@ export function choicesRisen(
   rules: DeepReadonly<Rules>,
   alpha: number,
 ): number {
-  if (phase !== 'clash') return 1;
-  const ticks = Math.min(RISE_TICKS, phaseTicks(phase, rules));
+  if (phase === 'choosing') return 1;
+  const isRising = phase === 'clash';
+  const ticks = Math.min(isRising ? RISE_TICKS : SINK_TICKS, phaseTicks(phase, rules));
   if (ticks <= 0) return 1;
-  return Math.min(1, Math.max(0, 1 - (ticksLeft - alpha) / ticks));
+  const left = Math.min(1, Math.max(0, (ticksLeft - alpha) / ticks));
+  return isRising ? 1 - left : left;
 }
 
 /** What the full-screen scene shows now, or `null` outside an Ascension. */
 export function cinematicMoment(
-  { choice }: PlayerView,
+  { choice, own: you, enemy: other }: PlayerView,
   rules: DeepReadonly<Rules>,
   alpha: number,
   calm: boolean,
@@ -50,8 +47,13 @@ export function cinematicMoment(
     phase,
     progress: phaseProgress(choice, rules, alpha),
     ascension,
-    own: own && powerId(own),
-    enemy: enemy && powerId(enemy),
+    own,
+    enemy,
+    champions: [championAt(you.units), championAt(other.units)],
     calm,
   };
 }
+
+/** How far a champion is along the road, or `null` while it is away. */
+const championAt = (units: DeepReadonly<PlayerView['own']['units']>): number | null =>
+  units.find(({ type }) => type === 'champion')?.progress ?? null;

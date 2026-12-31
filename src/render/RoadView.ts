@@ -10,10 +10,11 @@ import {
 } from '../sim';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
+import { Beasts } from './effects/Beasts';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { ElementMark } from './ElementMark';
-import { LandedSpots } from './LandedSpots';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
+import { devotionsTo, SacredGround } from './sacredGround';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, PLAYER_COLORS } from './style';
 import {
@@ -45,6 +46,7 @@ const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
 const WIDE = 1.5;
 const SPIKES = 9;
+const RING_DEPTH = 0.0003;
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
 
@@ -78,7 +80,10 @@ export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
   readonly #sides: readonly [Side, Side];
-  readonly #spots: LandedSpots;
+  readonly #beasts: Beasts;
+  readonly #sacred: SacredGround;
+  /** Whose unit it is. Above what shines on the ground. */
+  readonly #rings: GameObjects.Graphics;
   readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
 
@@ -87,14 +92,15 @@ export class RoadView {
     // Below the castles, which stand on the ends of the road.
     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
-    this.#spots = new LandedSpots(scene);
+    this.#beasts = new Beasts(scene);
+    this.#sacred = new SacredGround(scene);
+    this.#rings = scene.add.graphics({ lineJoin: 'round' }).setDepth(RING_DEPTH);
     this.effects = new BattleEffects(scene, flashes);
   }
 
   /** Call after every simulation tick. */
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     this.effects.recordTick(view, rules);
-    this.#spots.recordTick(view, rules);
     for (const [side, { units }] of this.#withUnits(view)) {
       side.motions = new Map(
         units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
@@ -110,8 +116,13 @@ export class RoadView {
     this.#rules = rules;
     const spots = [this.#sides[0].spots, this.#sides[1].spots] as const;
     this.effects.play(spots, GATES, rules, elapsed);
+    // Match time stands still during an Ascension, but the time between ticks does not.
+    const time = view.clock - 1 + (view.choice === null ? alpha : 1);
+    this.effects.showSpots(rules, time);
+    this.#beasts.draw(view, rules, time, elapsed);
     this.#ground.clear();
-    this.#spots.draw(view, rules, elapsed);
+    this.#rings.clear();
+    this.#sacred.start();
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, level, infusion, progress }) => {
@@ -130,11 +141,12 @@ export class RoadView {
 
       const front = Math.max(0, ...moving.map(({ progress }) => progress));
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
-      this.#drawStacks(side, stacks, alpha);
+      this.#drawStacks(side, stacks, champion, alpha);
       this.#drawFrontHealth(side, units, stacks, champion);
       this.#drawChampion(side, units, stacks, champion);
       return stacks.map(({ progress }) => roadPosition(side.player, progress));
     });
+    this.#sacred.finish();
     this.effects.showLasting(view, progress, spots, rules);
     return points;
   }
@@ -171,7 +183,12 @@ export class RoadView {
     strokeLine(this.#ground, roadSection(player, from, to), ROAD_WIDTH, color, alpha);
   }
 
-  #drawStacks(side: Side, stacks: readonly Stack<MovingUnit>[], alpha: number): void {
+  #drawStacks(
+    side: Side,
+    stacks: readonly Stack<MovingUnit>[],
+    strength: Strength,
+    alpha: number,
+  ): void {
     const { player, pictures, marks } = side;
     let used = 0;
     let marked = 0;
@@ -179,6 +196,9 @@ export class RoadView {
     for (const stack of stacks) {
       const { type, level, infusion, count, progress, units } = stack;
       const drawn: Point[] = [];
+      const element = type === 'champion' ? null : this.#rules.units[type].element;
+      const devotions = element === null ? 0 : devotionsTo(element, strength);
+      const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
       prepareUnitArt(this.#scene, type, level);
       for (const [i, { back, across }] of formation(count).entries()) {
@@ -208,22 +228,24 @@ export class RoadView {
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         if (unit !== undefined) this.#animate(picture, side, unit, alpha);
-        this.#drawRing(player, { x, y: y + FEET }, type);
+        const feet = { x, y: y + FEET };
+        if (element !== null) this.#sacred.show(feet, element, devotions, unit?.id ?? i, heavy);
+        this.#drawRing(player, feet, type);
       }
       units.forEach(({ id }, i) => {
         const spot = drawn[i % drawn.length];
         if (spot !== undefined) {
-          side.spots.set(id, { ...spot, shown: i < drawn.length, wide: type === 'armored' });
+          side.spots.set(id, { ...spot, shown: i < drawn.length, wide: heavy });
         }
       });
       const centre = roadPosition(player, progress - (depth(stack) * ROW) / 2);
-      if (type === 'champion') continue;
+      if (element === null) continue;
       const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
       marked += 1;
       // Above the road for you and below it for the enemy, so that they never overlap.
       const y = centre.y + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
       const number = count > EASY_TO_COUNT ? String(count) : '';
-      mark.show({ x: centre.x, y }, this.#rules.units[type].element, infusion, number);
+      mark.show({ x: centre.x, y }, element, infusion, number);
     }
     for (const picture of pictures.slice(used)) picture.setVisible(false);
     for (const mark of marks.slice(marked)) mark.hide();
@@ -249,7 +271,7 @@ export class RoadView {
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
     const wide = type === 'champion' || type === 'armored' ? WIDE : 1;
     const [width, height] = [RING.width * wide, RING.height * wide];
-    const ground = this.#ground.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
+    const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
     if (player === 0) {
       ground.fillEllipse(x, y, width * 2, height * 2).strokeEllipse(x, y, width * 2, height * 2);
       return;

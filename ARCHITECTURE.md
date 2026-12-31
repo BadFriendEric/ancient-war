@@ -121,6 +121,8 @@ The rules only say where a unit is and when it can attack next. `unitMotion.ts` 
 
 Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. `effects/trickMoments.ts` then adds the units' tricks, some of which replace an ordinary attack or death. The next frame plays them at the places where the units were drawn. What lasts, such as burning and Living Walls, is read from the view in every frame. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow. `MatchScene` creates one `FlashLimiter` for everything on screen.
 
+Commands are the exception: `effects/Landings.ts` draws each spot from match time alone, from the moment it is placed until nothing is left of it. `effects/Beasts.ts` shows the spirit that throws them. The enemy's appears only while one of their spots is visible, because the view hides how many they have left.
+
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
@@ -146,13 +148,15 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `StatusBar.ts`                        | Elements, the front line and the clock                             |
 | `OrderPanel.ts`, `AscensionChoice.ts` | The buttons of Commands, and choosing cards during an Ascension    |
 | `SpotPlacer.ts`, `spotAim.ts`         | Aiming the spots of a Command at the road                          |
-| `LandedSpots.ts`                      | Where Commands land. A simple stand-in                             |
+| `sacredGround.ts`, `altar.ts`         | What a Devotion and your element look like on the land             |
 | `ascensionTiming.ts`                  | How far an Ascension is, for its scene and its choices             |
-| `powerInfo.ts`                        | Names, texts and simple icons of all powers                        |
+| `powerInfo.ts`                        | Names and texts of all powers                                      |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
 The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. If the drawings are missing or fail, the picture stays dark and the choices still work.
+
+The cards are drawn by `drawings/relics.ts` into one canvas each, again and again while they move, at most one card per frame. They hold still in the calm version, and on devices that need too long to draw them.
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 

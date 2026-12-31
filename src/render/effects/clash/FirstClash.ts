@@ -37,7 +37,7 @@ const HEIGHT = 720;
 const TAU = Math.PI * 2;
 const NIGHT = 0x0b0713;
 const PLAYERS = [0, 1] as const;
-/** Where the champions stand on the road when the match goes on. */
+/** Where a champion that is not on the road yet will soon be. */
 const ARRIVAL = 13_000;
 
 /**
@@ -276,7 +276,7 @@ export class FirstClash {
     this.#contact(MIDDLE + champions.push, MEET, calm ? t * 0.4 : t, heat, 0.5);
   }
 
-  #reveal({ t, calm, champions }: Stage, { own, enemy }: CinematicMoment): void {
+  #reveal({ t, calm, champions }: Stage, { own, enemy, champions: road }: CinematicMoment): void {
     const gain = showing(t, calm);
     const time = calm ? t * 0.4 : t;
     const skid = calm ? 0 : part(t, 0, 0.5);
@@ -290,15 +290,15 @@ export class FirstClash {
     if (calm) return;
     // Where they were locked, everything bursts apart. No flash.
     this.#ring(MIDDLE, MEET, part(t, 0, 0.42), 40, 460, 34);
-    this.#fly(part(t, 1.04, 1.4));
+    this.#fly(part(t, 1.04, 1.4), road);
   }
 
   /** The light of the clash splits, and flies to where each champion really stands on the road. */
-  #fly(k: number): void {
+  #fly(k: number, road: CinematicMoment['champions']): void {
     if (k <= 0 || k >= 1) return;
     const s = soft(k);
     for (const player of PLAYERS) {
-      const to = roadPosition(player, ARRIVAL);
+      const to = roadPosition(player, road[player] ?? ARRIVAL);
       const at = (n: number): Point => {
         const m = clamp(n);
         return [lerp(MIDDLE, to.x, m), lerp(MEET, to.y - 40, m) - Math.sin(m * Math.PI) * 60];

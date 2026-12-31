@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { CinematicMoment } from '../../src/render/effects/AscensionCinematic';
 import { CHOSEN, type Pose, solve } from '../../src/render/effects/clash/champion';
 import { LENGTHS, type Stage, stageOf } from '../../src/render/effects/clash/story';
-import type { PowerId } from '../../src/sim';
+import { ELEMENTS, FORMS, type Power, powerId, WILD_CARDS } from '../../src/sim';
 
-const POWERS = Object.keys(CHOSEN) as PowerId[];
+const WISDOM: Power = { kind: 'wildCard', card: 'earlyWisdom' };
+const ERUPTION: Power = { kind: 'order', element: 'fire' };
+const POWERS: Power[] = [
+  ...FORMS.map((form): Power => ({ kind: 'devotion', form, element: 'earth' })),
+  ...ELEMENTS.map((element): Power => ({ kind: 'order', element })),
+  ...WILD_CARDS.map((card): Power => ({ kind: 'wildCard', card })),
+];
 const PHASES = ['clash', 'choosing', 'reveal'] as const;
 
 const at = (
@@ -16,8 +22,9 @@ const at = (
     phase,
     progress: seconds / LENGTHS[phase],
     ascension: 0,
-    own: 'eruption',
-    enemy: phase === 'reveal' ? 'earlyWisdom' : null,
+    own: ERUPTION,
+    enemy: phase === 'reveal' ? WISDOM : null,
+    champions: [null, null],
     calm: false,
     ...more,
   });
@@ -93,14 +100,14 @@ describe('the first clash', () => {
   });
 
   it('has its own picture for the choice of each player, and ends on the road', () => {
-    const poseOf = (own: PowerId, enemy: PowerId): readonly [Pose, Pose] =>
+    const poseOf = (own: Power, enemy: Power): readonly [Pose, Pose] =>
       at('reveal', 0.9, { own, enemy }).champions.poses;
     for (const power of POWERS) {
       expect(
-        farthest(numbersIn(poseOf(power, 'earlyWisdom')[0]), numbersIn(CHOSEN[power])),
+        farthest(numbersIn(poseOf(power, WISDOM)[0]), numbersIn(CHOSEN[powerId(power)])),
       ).toBeCloseTo(0);
       expect(
-        farthest(numbersIn(poseOf('earlyWisdom', power)[1]), numbersIn(CHOSEN[power])),
+        farthest(numbersIn(poseOf(WISDOM, power)[1]), numbersIn(CHOSEN[powerId(power)])),
       ).toBeCloseTo(0);
     }
     expect(at('reveal', 1.5).shown).toBe(0);

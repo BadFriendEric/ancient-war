@@ -3,18 +3,19 @@ import {
   type CombatantType,
   type DeepReadonly,
   hasTrick,
-  LANE_LENGTH,
+  type OrderName,
   type PlayerId,
   type PlayerView,
   type Rules,
   TICK_RATE,
 } from '../../sim';
-import { type Point, roadPosition } from '../map';
+import type { Point } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
-import { RISE, showOf } from './abilityShows';
+import { RISE, UNBROKEN } from './abilityShows';
 import { isCalm } from './calm';
 import { Effects } from './Effects';
 import type { FlashLimiter } from './FlashLimiter';
+import { Landings } from './Landings';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
 import { mixOf } from './recipes';
 import { type TrickMoment, wallSpans, withTricks } from './trickMoments';
@@ -39,10 +40,13 @@ const TOGETHER_MS = 90;
 const SLABS = 38;
 const PUSH = { distance: 9, ms: 170 };
 const WHITE_MS = 50;
-/** Places on each side of its middle where a Command comes out of the ground. */
-const STEPS = 4;
-/** From the middle of the road to the feet of the units on it. */
-const FEET = 14;
+/** How high each Command throws everyone it hits. */
+const LEAPS: Record<OrderName, { height: number; ms: number } | null> = {
+  eruption: { height: 42, ms: 450 },
+  sacredSprings: null,
+  stampede: { height: 24, ms: 450 },
+  skysWrath: { height: 14, ms: 450 },
+};
 /** The colour of a body that falls. */
 const SHADE = 0x2a1f33;
 const FALL = { ms: 420, distance: 34 };
@@ -71,6 +75,7 @@ export class BattleEffects {
   readonly #scene: Scene;
   readonly #effects: Effects;
   readonly #tricks: Tricks;
+  readonly #landings: Landings;
   readonly #lastBlows = new Map<string, number>();
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
@@ -87,6 +92,7 @@ export class BattleEffects {
     this.#scene = scene;
     this.#effects = new Effects(scene, flashes);
     this.#tricks = new Tricks(scene, this.#effects, flashes);
+    this.#landings = new Landings(scene, flashes);
   }
 
   get status(): { pieces: number; budget: number } {
@@ -101,6 +107,12 @@ export class BattleEffects {
       this.#waiting.push(...withTricks(moments, this.#before, after, rules));
     }
     this.#before = after;
+    this.#landings.record(view);
+  }
+
+  /** Call every frame after `play`. `time` is match time in ticks, smooth between them. */
+  showSpots(rules: DeepReadonly<Rules>, time: number): void {
+    this.#landings.draw(rules, time);
   }
 
   reaction(player: PlayerId, id: number): Reaction {
@@ -162,7 +174,7 @@ export class BattleEffects {
       });
     for (const moment of moments) {
       if (moment.kind === 'use') {
-        this.#use(moment, spots, rules);
+        this.#use(moment, spots);
         continue;
       }
       if (!('type' in moment)) {
@@ -247,33 +259,25 @@ export class BattleEffects {
     );
   }
 
-  #use(use: Use, spots: Spots, rules: DeepReadonly<Rules>): void {
-    const { ability, player, progress, touched } = use;
-    const show = showOf(ability);
-    if (show === undefined) return;
-    const { reach: range } = rules.orders;
-    const middle = roadPosition(player, progress);
-    const centre = { x: middle.x, y: middle.y + FEET };
-    const forward = player === 0 ? 1 : -1;
-    // Along the road in both directions, as far as the spot reaches.
-    const places = Array.from({ length: STEPS }, (_, i) => (i + 1) / STEPS).flatMap((share) =>
-      [-1, 1]
-        .map((side) => progress + side * share * range)
-        .filter((at) => at >= 0 && at <= LANE_LENGTH)
-        .map((at) => {
-          const { x, y } = roadPosition(player, at);
-          return { x, y: y + FEET, share };
-        }),
-    );
-    const owner = show.touches === 'enemies' ? (player === 0 ? 1 : 0) : player;
-    const reached = touched.flatMap((id) => {
+  /** A spot landed. What breaks out of the road follows match time, in `Landings`. */
+  #use({ ability, player, progress, touched }: Use, spots: Spots): void {
+    const owner = ability === 'sacredSprings' ? player : player === 0 ? 1 : 0;
+    const leap = LEAPS[ability];
+    const struck = touched.flatMap((id) => {
       const key = `${owner}-${id}`;
-      if (show.leap !== null) this.#leaps.set(key, { at: this.#now, ...show.leap });
-      if (show.touches === 'itself') this.#rises.set(key, this.#now);
+      if (leap !== null) this.#leaps.set(key, { at: this.#now, ...leap });
       const spot = spots[owner].get(id);
       return spot?.shown === true ? [spot] : [];
     });
-    this.#effects.ability(show, centre, forward, places, reached);
+    this.#landings.strike(player, progress, struck);
+  }
+
+  /** A champion falls, and gets back up. Not used for now, but the power may come back. */
+  rise(player: PlayerId, id: number, spots: Spots): void {
+    const spot = spots[player].get(id);
+    if (spot === undefined) return;
+    this.#rises.set(`${player}-${id}`, this.#now);
+    this.#effects.ability(UNBROKEN, spot, facing(player));
   }
 
   #isNew(player: PlayerId, type: CombatantType): boolean {

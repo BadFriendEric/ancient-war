@@ -33,12 +33,21 @@ export class Stamps {
   }
 
   /** One of the pieces that all effects are made of. */
-  piece(name: string, x: number, y: number, scale: number, turn: number, alpha: number): void {
+  piece(
+    name: string,
+    x: number,
+    y: number,
+    scale: number,
+    turn: number,
+    alpha: number,
+    flip = false,
+  ): void {
     if (alpha <= 0 || scale <= 0) return;
     this.#next(EFFECTS, name)
       .setPosition(x, y)
       .setScale(scale / SHARPNESS)
       .setRotation(turn)
+      .setFlipX(flip)
       .clearTint()
       .setAlpha(clamp(alpha));
   }

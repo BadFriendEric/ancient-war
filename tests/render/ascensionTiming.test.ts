@@ -57,7 +57,12 @@ describe('cinematicMoment', () => {
 });
 
 describe('choicesRisen', () => {
-  const risen = (phase: 'clash' | 'choosing', ticksLeft: number, alpha: number, clashTicks = 60) =>
+  const risen = (
+    phase: 'clash' | 'choosing' | 'reveal',
+    ticksLeft: number,
+    alpha: number,
+    clashTicks = 60,
+  ) =>
     choicesRisen(
       {
         ascension: 0,
@@ -81,6 +86,13 @@ describe('choicesRisen', () => {
     expect(risen('clash', 8, 0)).toBe(0.5);
     expect(risen('clash', 1, 1)).toBe(1);
     expect(risen('choosing', 140, 0)).toBe(1);
+  });
+
+  it('sinks during the last 0.45 seconds of the reveal', () => {
+    expect(risen('reveal', 30, 0)).toBe(1);
+    expect(risen('reveal', 9, 0)).toBe(1);
+    expect(risen('reveal', 4.5, 0)).toBe(0.5);
+    expect(risen('reveal', 1, 1)).toBe(0);
   });
 
   it('takes all of a short clash, and no time without one', () => {

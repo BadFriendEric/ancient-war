@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { createAltarArt } from './altar';
 import { createClashArt } from './effects/clash/clashArt';
 import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
@@ -19,6 +20,7 @@ export class PreloadScene extends Scene {
     createLandArt(this);
     createGreatLodgeArt(this);
     createTotemArt(this);
+    createAltarArt(this);
     createEffectArt(this);
     try {
       createClashArt(this);

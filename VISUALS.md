@@ -268,14 +268,20 @@ The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and m
 
 ## The new powers
 
-Chosen by the owner on 31 December 2026, from the options in `mockups/powers.html`. Not in the game yet: that waits for the first step of `feature/ascension-powers`.
+Chosen by the owner on 31 December 2026, from the options in `mockups/powers.html`. **In the game** on `feature/ascension-powers`.
 
 - **Cards: Relics,** below the champions. Each kind has its own outline: a standing stone for a Devotion, a horned war drum for a Command, a torn hide for a wild card.
 - **Commands: The beast answers.** The spirit of your champion rises over your castle with one charge for each spot left, and hurls one at every spot you tap. A bar below it shows the time left, and a banner says what to do until the first tap.
 - **Units with a Devotion: Sacred ground.** Their element wakes up under their feet inside a golden ring, with one more ring for each further Devotion. The head, the level and the symbol of the infusion stay clear.
 - **Your element: Altar.** The element burns, splashes, grows or whirls in a bowl of stone beside the champion's house.
 
-Still to improve on the way into the game: Sacred Springs are hard to see under a dense army.
+Decided while porting them, please look them over:
+
+- **Sacred Springs** now have a near shore, a stream at each end and rising signs in front of the units, so that they show under a dense army.
+- **The enemy's beast** rises left of the switch for the effects, with the name of its Command and no charges. It only shows while one of their spots is on its way or has just landed, because players can't see how many the enemy has left. The owner may still change that.
+- **The reveal** shows every power in its element, and wild cards in violet. True Nature has four shapes, Unbowed is a golden ring on which the element that beats it breaks, and Sky's Wrath is lightning. See `effects/clash/powers.ts`.
+- **The altar** is empty until someone gathers.
+- The cards for step 2 (Generous Land, Shared Blood and Beyond the Limit) are only in `mockups/powers/` so far.
 
 The lightning of Sky's Wrath is blue-white. The Stormcaller's is orange because it is made of Fire as well, and would look like a power of Fire here.
 
@@ -295,20 +301,15 @@ From the owner, on 30 December 2026:
 
 Open:
 
-- **The clash.** All of these are in `AscensionChoice.ts`, except the last:
-  - Let the panel sink during the last 0.45 seconds of the reveal. The road already comes back above it, but the lower half then appears at once.
-  - At the reveal, put each card below its champion: 300 to the left and right of the middle.
-  - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end, for now to where a champion usually arrives (`ARRIVAL` in `FirstClash.ts`).
-- **The new powers.** What the mockups need from the rules and the view:
-  - Let spots of one Command land at least 0.35 seconds apart, also those that land by themselves. Otherwise fast taps make more than three flashes in a second.
-  - Leave about half a second between a tap and its landing, so that something can fall, fly or gather there.
-  - Sky's Wrath should strike all its enemies in the same tick, for the same reason.
-  - The view needs, for both players: each spot with its place, element, and when it lands or landed; the time and spots left; which elements have Devotions and how many; and how much of each element was gathered, at least your own.
+- The view does not show how much time and how many spots the enemy has left. The owner decides.
+
+Done: the panel sinks at the end of the reveal, each card is below its champion, `CinematicMoment` has `champions` with their places on the road, and the spots of Commands land far enough apart.
+
 - `AscensionCinematic` now gets the `FlashLimiter` as well: one changed line in `MatchScene.ts`.
 
 What changed in your files:
 
-- **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
+- **Ascensions are in the game** (see `DESIGN.md`).
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
 - Small changes in your files: `moments.ts` and `RoadView.ts` use `champion` (growth and passives) instead of levels, and the label with levels above champions is gone.
 - `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.

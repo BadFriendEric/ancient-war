@@ -45,7 +45,10 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Each element bursts in its own shape,** so nobody has to rely on colour: tongues of flame, a crown of water, breaking stone, a whirlwind.
 - **Each unit type strikes in its own way:** melee surrounds its target, ranged throws spinning blades, armored breaks the ground, anti-armor thrusts a spear of its element, and the champion uses all four.
 - **The recipe chooses the elements,** through `effects/recipes.ts`. A new recipe needs no new effects. A new unit type needs its own `strike` in `Effects.ts`, or it strikes like melee.
-- **Rare powers change the whole scene.** The champion's beast rises as a giant spirit for Heavy Strike and Rally, a herd runs down the road for Stampede, and an Unbroken champion falls and comes back together. The land behind the fighters changes colour. These pieces appear even when the budget is spent. Each power is put together from the same parts in `effects/abilityShows.ts`.
+- **Rare powers change the whole scene.** For a Command, the spirit of the champion rises over the castle and hurls its element at every spot, while the land grows dark. The ground bursts, springs open, a herd breaks out, or lightning strikes. `effects/Beasts.ts` and `effects/Landings.ts` draw this whatever the budget of the other effects is. Unbroken waits in `effects/abilityShows.ts` for its return.
+- **What lasts must be visible in a dense army.** Units hide the ground, so Sacred Springs have a near shore, streams at both ends and rising signs in front of the units.
+- **Lightning of Air alone is blue-white.** The Stormcaller's is orange, because it is made of Fire as well.
+- **A Devotion wakes up the ground** under the feet of its units, inside one golden ring for each Devotion. The head, the level and the symbols stay clear, and the ring that shows whose unit it is lies on top.
 - **Driven back is not walking.** `unitMotion.ts` notices a unit that suddenly stands further back, and lets it slide there while it leans back.
 - **Flat colours, painted over the picture** instead of added as light, so they keep their colour in daylight.
 - **Health bars stay in front** of effects.
@@ -78,6 +81,10 @@ The game draws everything in code when it starts, so there are no picture files.
 | `unitArt.ts`, `landArt.ts`          | Which pictures exist, and how large they are                        |
 | `unitMotion.ts`, `GathererView.ts`  | Which movement to show                                              |
 | `drawings/evolving.ts`              | Seeds, signs, totems, pennants, the great lodge and the Stormcaller |
+| `drawings/relics.ts`                | The cards of an Ascension: a stone, a drum and a torn hide          |
+| `drawings/powerPictures.ts`         | The picture of each power on its card                               |
+| `drawings/sacred.ts`                | The altar with your element, and the ground under a Devotion        |
+| `drawings/pieces.ts`                | Puts the pictures of effects into other drawings                    |
 | `gathererMarks.ts`, `greatLodge.ts` | When seeds and signs show, and when the beast wakes up              |
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.

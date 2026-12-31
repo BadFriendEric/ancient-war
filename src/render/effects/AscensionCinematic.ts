@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { PowerId } from '../../sim';
+import type { DeepReadonly, Power } from '../../sim';
 import { COLORS } from '../style';
 import { hasClashArt } from './clash/clashArt';
 import { FirstClash } from './clash/FirstClash';
@@ -13,9 +13,14 @@ export interface CinematicMoment {
   /** Which Ascension, counted from 0. */
   ascension: number;
   /** Your choice so far. It can still change until the reveal. */
-  own: PowerId | null;
+  own: DeepReadonly<Power> | null;
   /** Only known during the reveal. */
-  enemy: PowerId | null;
+  enemy: DeepReadonly<Power> | null;
+  /**
+   * How far each champion is along the road, or `null` while it is away. Yours is first. Their
+   * light flies there when the match goes on.
+   */
+  champions: readonly [number | null, number | null];
   /** Without flashes, shaking or fast movement. */
   calm: boolean;
 }
