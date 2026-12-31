@@ -28,7 +28,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
 3. Both players start equal and choose what to collect.
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
-5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
+5. A base falls, or time runs out after 10 minutes. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
 ## Match phases
 
@@ -63,12 +63,13 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 | Building   | Recipe              | Total |
 | ---------- | ------------------- | ----- |
-| Melee      | 45 Fire, 20 Earth   | 65    |
-| Ranged     | 100 Air, 50 Fire    | 150   |
-| Armored    | 100 Earth, 60 Water | 160   |
-| Anti-armor | 70 Water, 50 Air    | 120   |
-| Shrine     | 30 of each          | 120   |
+| Melee      | 90 Fire, 40 Earth   | 130   |
+| Ranged     | 200 Air, 100 Fire   | 300   |
+| Armored    | 200 Earth, 120 Water | 320   |
+| Anti-armor | 140 Water, 100 Air  | 240   |
+| Shrine     | 60 of each          | 240   |
 
+- Each building sends out a unit every 16 seconds.
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
@@ -142,7 +143,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
 - One production building per unit, the Shrine, one defense, one scouting upgrade
 - Three champion abilities, chosen at two moments in the match
-- One 5-minute format
+- One 10-minute format
 - Simple art. Shapes stand in where there is none yet
 
 ## Not in v1

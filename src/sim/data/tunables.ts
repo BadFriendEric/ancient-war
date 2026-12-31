@@ -38,7 +38,7 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 // The shortest range must stay over twice the top speed, or enemies could pass each other.
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
-const COST = { min: 0, max: 300, step: 5 };
+const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 
 const UNIT_NAMES = {
@@ -60,7 +60,7 @@ export const TUNABLES: readonly Tunable[] = [
       attackInterval: { label: 'Time between attacks', min: 2, max: 100, step: 1, unit: 'ticks' },
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
-      spawnInterval: { label: 'Time per unit', min: 20, max: 600, step: 5, unit: 'ticks' },
+      spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
       ...perElement('buildingCost', 'Cost', COST),
     }),
   ),
@@ -135,7 +135,7 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Match', '', {
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
-    baseHealth: { label: 'Base health', min: 100, max: 10_000, step: 100, needsRestart: true },
+    baseHealth: { label: 'Base health', min: 100, max: 50_000, step: 100, needsRestart: true },
     ...perElement('startingResources', 'Start with', {
       min: 0,
       max: 1_000,

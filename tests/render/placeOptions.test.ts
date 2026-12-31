@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { placeOptions } from '../../src/render/placeOptions';
-import { createSim, DEFAULT_RULES, eachElement, viewFor } from '../../src/sim';
+import { createSim, DEFAULT_RULES, eachElement, ELEMENTS, viewFor } from '../../src/sim';
 
 function start() {
   const state = createSim(1);
@@ -27,7 +27,7 @@ describe('placeOptions', () => {
 
   it('marks what you cannot afford as impossible', () => {
     const { own, view } = start();
-    own.resources = { ...eachElement(() => 0), fire: 100, earth: 25 };
+    own.resources = { ...eachElement(() => 0), ...DEFAULT_RULES.units.melee.buildingCost };
     const possible = placeOptions(0, view(), DEFAULT_RULES).filter((option) => option.possible);
     expect(possible.map(({ building }) => building)).toEqual(['melee']);
   });
@@ -38,12 +38,10 @@ describe('placeOptions', () => {
     const [about, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
-    expect(sell?.amounts).toEqual([
-      { currency: 'fire', text: '+15' },
-      { currency: 'water', text: '+15' },
-      { currency: 'earth', text: '+15' },
-      { currency: 'air', text: '+15' },
-    ]);
+    const { shrineCost } = DEFAULT_RULES.favor;
+    expect(sell?.amounts).toEqual(
+      ELEMENTS.map((element) => ({ currency: element, text: `+${shrineCost[element] / 2}` })),
+    );
   });
 
   it('prices upgrades in Favor until a path is complete', () => {

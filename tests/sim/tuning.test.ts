@@ -4,6 +4,7 @@ import {
   checkStat,
   createSim,
   DEFAULT_RULES,
+  eachElement,
   LANE_LENGTH,
   type PlayerCommand,
   readStat,
@@ -190,6 +191,7 @@ describe('a match tuned while it runs', () => {
 describe('changing a value during a match', () => {
   it('applies before every player command of the same tick, wherever it is in the list', () => {
     const state = createSim(1);
+    for (const player of state.players) player.resources = { ...eachElement(() => 500), air: 10 };
     const build = (player: 0 | 1): ScheduledCommand => {
       return { tick: 0, player, command: { type: 'build', building: 'ranged', slot: 0 } };
     };
@@ -316,6 +318,7 @@ describe('SimRunner', () => {
 
   it('runs one tick at a time, with the commands that waited', () => {
     const runner = new SimRunner(1);
+    runner.tune('units.melee.buildingCost.earth', 0);
     runner.tune('units.melee.buildingCost.fire', 10);
     runner.send(0, { type: 'build', building: 'melee', slot: 3 });
     expect(runner.state.tick).toBe(0);

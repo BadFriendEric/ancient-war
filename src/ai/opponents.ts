@@ -107,7 +107,7 @@ const REPEAT_PENALTY = 4;
  * How much each second of waiting for a recipe counts against it. A good counter soon beats a
  * perfect one much later.
  */
-const WAIT_PENALTY = 0.1;
+const WAIT_PENALTY = 0.05;
 
 /** Only sell a building with a matchup below this. Selling costs half the building. */
 const WORST_KEPT_MATCHUP = -3;
@@ -129,7 +129,7 @@ const WORTHWHILE_SECONDS = 1;
 /** Stands for waiting for an element that nobody gathers. */
 const FOREVER_SECONDS = 1000;
 /** How long to remember enemy units. Long enough to see a few from every building. */
-const MEMORY_TICKS = 15 * TICK_RATE;
+const MEMORY_TICKS = 30 * TICK_RATE;
 
 export function createOpponent(
   name: OpponentName,

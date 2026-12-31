@@ -10,7 +10,7 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Progress
 
-**Built:** four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+**Built:** matches of about 10 minutes, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
 
 **Still planned:**
 
@@ -130,7 +130,7 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 
 **Stormcaller**
 
-- Its building costs 200 Air and 150 Fire, and sends out one every 12 seconds. There is no rare element yet.
+- Its building costs 400 Air and 300 Fire, and sends out one every 24 seconds. There is no rare element yet.
 - It attacks slowly from Ranged distance, and each attack hits up to three enemies.
 - It counts as Ranged for counters: strong against Melee, weak against Armored.
 
@@ -138,13 +138,6 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 
 - When a gatherer finishes evolving, your castle flares in the elements it learned, and a small mark stays there. The enemy isn't told which upgrade you chose.
 - They don't see experience, who is in the lodge, or which buildings are fortified.
-
-**Match length**
-
-- The test needs matches of about 10 minutes. The first simple evolution finishes at about 2:05 and the first mixed one at about 3:50, when half of today's automated matches are already over.
-- Set the clock to 10 minutes. Raise base health to about 10,000 and roughly double building costs and production times, until half of the automated matches last longer than 7 minutes. Base health alone can't do it: even at 30,000, the median was only 4:54.
-- The Stormcaller's cost and production time double too: 400 Air and 300 Fire, and one every 24 seconds.
-- Leave the ability choices at 0:20 and 2:00 for now.
 
 **Left out for now:** the wild site, rare elements, other mixed upgrades, scouting and heroes. See [Later](#later).
 
@@ -301,4 +294,4 @@ Ideas for **comebacks and tension**, set aside for later:
 
 ## Questions for you
 
-1. **First longer format:** once the test version works, should 10 minutes replace the 5-minute match or be added beside it?
+1. **First longer format:** the test version uses 10 minutes for every match. Once it works, should a 5-minute match come back beside it?

@@ -59,9 +59,13 @@ describe('applyToSources', () => {
 
   it('writes recipes with only the elements they use, and imports what it needs', () => {
     const after = applyToSources(SOURCES, {
+      'units.melee.buildingCost.fire': 45,
       'units.melee.buildingCost.earth': 0,
       'units.melee.buildingCost.air': 25,
       'favor.shrineCost.fire': 100,
+      'favor.shrineCost.water': 30,
+      'favor.shrineCost.earth': 30,
+      'favor.shrineCost.air': 30,
     });
     expect(after['units.ts']).toContain('buildingCost: recipe({ fire: 45, air: 25 })');
     expect(after['shrine.ts']).toContain(

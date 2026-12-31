@@ -4,6 +4,18 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
+**Changed**
+
+- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
+- Buildings cost twice as much and send out units half as often, so each one matters more.
+
+**Known issues**
+
+- You can't afford any building for the first half minute.
+- Building counters to the enemy's units helps less than it should.
+
+## 0.4: Elements and beasts (30 December 2026)
+
 **New**
 
 - **New characters:** units and champions are now cartoon hunters under the cloaks of invented beasts, in the colours of their elements.

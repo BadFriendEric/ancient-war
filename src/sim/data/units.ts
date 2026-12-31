@@ -35,8 +35,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     attackInterval: 20,
     range: 3_000,
     speed: 200,
-    spawnInterval: 160,
-    buildingCost: recipe({ fire: 45, earth: 20 }),
+    spawnInterval: 320,
+    buildingCost: recipe({ fire: 90, earth: 40 }),
     strongAgainst: 'antiArmor',
   },
   ranged: {
@@ -45,8 +45,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     attackInterval: 20,
     range: 10_000,
     speed: 180,
-    spawnInterval: 160,
-    buildingCost: recipe({ air: 100, fire: 50 }),
+    spawnInterval: 320,
+    buildingCost: recipe({ air: 200, fire: 100 }),
     strongAgainst: 'melee',
   },
   armored: {
@@ -55,8 +55,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     attackInterval: 30,
     range: 3_000,
     speed: 120,
-    spawnInterval: 160,
-    buildingCost: recipe({ earth: 100, water: 60 }),
+    spawnInterval: 320,
+    buildingCost: recipe({ earth: 200, water: 120 }),
     strongAgainst: 'ranged',
   },
   antiArmor: {
@@ -65,8 +65,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     attackInterval: 30,
     range: 5_000,
     speed: 160,
-    spawnInterval: 160,
-    buildingCost: recipe({ water: 70, air: 50 }),
+    spawnInterval: 320,
+    buildingCost: recipe({ water: 140, air: 100 }),
     strongAgainst: 'armored',
   },
 };
