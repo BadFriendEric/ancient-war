@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ancient War: three tribal styles</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0c0912;
+        color: #f5ecdd;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      #game {
+        flex: 1;
+        min-height: 0;
+      }
+      #bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+      }
+      #bar i {
+        flex: none;
+        width: 10px;
+      }
+      button {
+        flex: none;
+        min-height: 44px;
+        padding: 0 13px;
+        border: 1px solid var(--c, #4a3d58);
+        border-radius: 9px;
+        background: #1c1526;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #d08a34;
+        border-color: #ffd08a;
+        color: #1a0f14;
+        font-weight: 600;
+      }
+      #fps {
+        margin-left: auto;
+        padding: 0 6px;
+        opacity: 0.6;
+      }
+      /* Phones keep their height for the picture. Swipe the buttons sideways. */
+      @media (max-height: 500px) {
+        #bar {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding: 3px 6px;
+          scrollbar-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="bar"></div>
+    <!-- A throwaway mockup, not game code. Run `npm run dev`, then open /ancient-war/mockups/tribal.html -->
+    <script type="module">
+      import * as Phaser from 'phaser';
+      import { FilterWaves, reducedMotion } from './tribal/effects.js';
+      import { Tribal } from './tribal/scene.js';
+      import { LIGHTS, STYLES } from './tribal/styles.js';
+      import { H, W } from './tribal/world.js';
+
+      const GROUPS = {
+        style: Object.fromEntries(
+          Object.entries(STYLES).map(([id, { name }], i) => [id, `${i + 1}: ${name}`]),
+        ),
+        light: Object.fromEntries(Object.entries(LIGHTS).map(([id, { name }]) => [id, name])),
+        view: { close: 'Close up', battle: 'In battle' },
+        move: { auto: 'Show all', idle: 'Idle', walk: 'Walk', attack: 'Attack' },
+      };
+      const POWERS = {
+        fire: ['Fire', '#ff8a2c'],
+        wind: ['Air', '#d6fff5'],
+        earth: ['Earth', '#b4e84e'],
+        water: ['Water', '#62d4ff'],
+        all: ['All four', '#ffe08a'],
+      };
+
+      const scene = new Tribal();
+      const words = new Set(location.hash.slice(1).split(','));
+      for (const [group, names] of Object.entries(GROUPS)) {
+        scene.choice[group] = Object.keys(names).find((id) => words.has(id)) ?? scene.choice[group];
+      }
+      scene.auto = !words.has('still');
+
+      const bar = document.getElementById('bar');
+      const button = (text, onClick) => {
+        const element = document.createElement('button');
+        element.textContent = text;
+        element.addEventListener('click', onClick);
+        bar.append(element);
+        return element;
+      };
+      const refresh = [];
+      const gap = () => bar.append(document.createElement('i'));
+      for (const [group, names] of Object.entries(GROUPS)) {
+        for (const [id, name] of Object.entries(names)) {
+          const element = button(name, () => {
+            if (group === 'move') scene.auto = id === 'auto';
+            scene.change(group, id);
+            history.replaceState(null, '', `#${Object.values(scene.choice).join()}`);
+            refresh.forEach((update) => update());
+          });
+          refresh.push(() => {
+            element.setAttribute('aria-pressed', scene.choice[group] === id);
+            // In battle, everyone already does all three.
+            element.hidden = group === 'move' && scene.choice.view === 'battle';
+          });
+        }
+        gap();
+      }
+      for (const [name, [text, color]] of Object.entries(POWERS)) {
+        button(text, () => {
+          scene.auto = false;
+          scene.power(name);
+        }).style.setProperty('--c', color);
+      }
+      gap();
+      let calm = reducedMotion();
+      const calmButton = button('Calm', () => {
+        calm = scene.effects.calm = !calm;
+        refresh.forEach((update) => update());
+      });
+      refresh.push(() => calmButton.setAttribute('aria-pressed', calm));
+      const fps = document.createElement('span');
+      fps.id = 'fps';
+      bar.append(fps);
+      refresh.forEach((update) => update());
+
+      const game = new Phaser.Game({
+        type: Phaser.WEBGL,
+        parent: 'game',
+        backgroundColor: '#0c0912',
+        scale: {
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+          width: W,
+          height: H,
+        },
+        render: { renderNodes: { FilterWaves } },
+        audio: { noAudio: true },
+        scene: [scene],
+      });
+      game.events.once('ready', () =>
+        scene.events.once('create', () => (scene.effects.calm = calm)),
+      );
+      window.tribal = scene;
+    </script>
+  </body>
+</html>

@@ -40,6 +40,22 @@ Weak spots to improve:
 - Magma, Ice, Steam and Sand don't exist yet.
 - Large crowds and real phones are untested. The lab has ten units, and it was only measured on the owner's computer, where it ran at roughly 100 frames per second.
 
+## The style mockup
+
+Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It compares three takes on the cartoon tribal style, and the owner has not chosen yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
+
+- **Carved Masks:** squat fighters behind huge masks, thick outlines, flat colours.
+- **Wildbloods:** open, expressive faces and hair made of the element. They are an invented people whose skin takes on their element.
+- **Beast Cloaks:** lean hunters under the hides of invented beasts. No outlines, only glowing eyes and marks.
+
+What it showed:
+
+- **Units are about 50 game pixels tall in the real game**, less than half their size in the effects lab. Big heads, strong outlines and one bright weapon still read at that size. Small patterns don't.
+- **One set of poses can drive every style.** Characters are drawn in code from joints, then baked into sheets at game size.
+- **Flat bands of colour fix the white glare.** Effects are now painted over the picture instead of added as light, so they keep their colour, even in daylight.
+- **The champion's charge** is now four elements circling a dark core, instead of a white ball.
+- It has not been tested on a real phone.
+
 ## What the game already tells you
 
 `src/render` may only read a `PlayerView`. These need no gameplay changes. Compare each tick with the one before, as `RoadView.recordTick` does for positions:
