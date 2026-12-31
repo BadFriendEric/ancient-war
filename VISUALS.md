@@ -266,6 +266,20 @@ The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and m
 - Both tribes wear the same things. Yours has round shells, dots and smooth lines in blue, and the enemy's has spikes, triangles and zigzags in red.
 - Everything follows from the time it is given, so it can start anywhere.
 
+## Other styles (an exploration)
+
+Nothing here is decided, and none of it is in the game. [mockups/styles.html](mockups/styles.html) plays the same strike and spell in five styles. The owner asked for awe at ancient magic, a night setting and something like anime, for desktop first. They don't want much new art before the gameplay is more polished.
+
+| Style                                                              | Reads when small                  | Effort                       | Fit with particles                                             |
+| ------------------------------------------------------------------ | --------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| A1 Moonlit: today's characters in cold moonlight                   | Good                              | Low: light and backgrounds   | Good: fire is the brightest thing                              |
+| A2 Spirit World: aurora, runes, a beast of light                   | Good, but magic can hide units    | Medium: also new spells      | Very good, but the purple light hides the colour of an element |
+| B1 Anime fighters: new inked warriors                              | Very good                         | High: every unit again       | Good: hard shapes more than glow                               |
+| B2 Anime effects: today's characters with ink, slashes and freezes | Very good                         | Medium: outlines and effects | Good, and it has the strongest hits                            |
+| C Living Carvings: black stone with glowing lines                  | Fair: units look alike when small | High: everything again       | Best: only magic shines                                        |
+
+The scripts are in `mockups/styles`. They use the game's drawings but don't change them.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
