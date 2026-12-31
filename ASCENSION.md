@@ -19,7 +19,7 @@ What players choose from, and what the powers do, stays the same.
 - **Nobody wins the clash.** Both champions grow equally, and the scene looks even.
 - **Each clash is bigger than the last:** first the two warriors, then the spirits of their beasts, then all four elements breaking loose. The first is built and played on its own before the others.
 
-The sections below explain each of these.
+The sections below explain each of these. The sequence and the choices are built, with a simple stand-in for the scene.
 
 ## The sequence
 
@@ -33,6 +33,7 @@ The sections below explain each of these.
 - Choosing never ends early, even when both have chosen.
 - Until time runs out, you can still change your choice. This gives the wait a purpose.
 - Someone who doesn't choose gets a random power, as today.
+- Your current choice has a thick border and a check mark. The others stay easy to read.
 - The enemy's choice stays hidden until the reveal. The screen doesn't show whether they have chosen.
 - Match time stands still throughout, as today.
 
@@ -99,14 +100,19 @@ The scene is one class, `AscensionCinematic` in `src/render/effects/AscensionCin
 
 | It is told each frame | Meaning                                                       |
 | --------------------- | ------------------------------------------------------------- |
-| `phase`               | `clash`, `choosing` or `reveal`, or that there is none        |
+| `phase`               | `clash`, `choosing` or `reveal`                               |
 | `progress`            | How far through that phase, from 0 to 1, smooth between ticks |
 | `ascension`           | 0, 1 or 2                                                     |
-| `own` and `enemy`     | The chosen powers. The enemy's only during the reveal         |
+| `own` and `enemy`     | The chosen powers, or `null`. The enemy's only in the reveal  |
 | `calm`                | Whether to show the calm version                              |
 
+- Outside an Ascension, it is told `null` instead.
+- `ascensionTiming.ts` works these out from the ticks left. The class only draws, and nothing in it can be tapped.
 - The same input always gives the same picture, apart from small random details. So the scene can start anywhere and jump.
 - The choices, their timer and all taps stay in `AscensionChoice.ts`, in front of the scene.
+- The choices rise during the last 0.8 seconds of the clash and cover everything below 412 game pixels. In the calm version, they fade in instead.
+- The status bar and the switch for calm effects stay in front of the scene, but the switch doesn't work during the clash.
+- All three lengths can be changed in testing mode, under "Ascensions".
 - Everything works with a clash of length 0. Then the choices appear at once.
 
 ## Risks

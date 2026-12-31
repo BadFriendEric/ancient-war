@@ -9,6 +9,8 @@ import {
   POWER_KINDS,
   type Rules,
 } from '../sim';
+import { choicesRisen, phaseProgress } from './ascensionTiming';
+import { isCalm } from './effects/calm';
 import { addPowerIcon, KIND_NAMES, POWER_INFO, powerEffect } from './powerInfo';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
@@ -17,6 +19,10 @@ const CARD = { y: 472, width: 390, height: 244, gap: 20 };
 const BAR = { y: 463, width: 1210 };
 /** So that a tap meant for a normal button does not choose a card. */
 const TAP_DELAY_MS = 400;
+/** Above everything that can be tapped, such as the calm switch. */
+const BLOCKER_DEPTH = 1.2;
+const CHOSEN = { fill: 0x51431f, border: 10 };
+const HEADING_COLOR = '#b8bfcc';
 
 type ChoiceView = NonNullable<PlayerView['choice']>;
 
@@ -34,13 +40,21 @@ interface Card {
   power: Power | null;
 }
 
-/** Covers the lower half during an Ascension, while both players choose a power. */
+/**
+ * The lower half of an Ascension: the choices rise at the end of the clash, can be changed until
+ * time runs out, and then show what both players chose. Also stops all taps during the clash.
+ */
 export class AscensionChoice {
   readonly #scene: Scene;
   readonly #screen: GameObjects.Container;
+  /** Stops every tap during the clash. */
+  readonly #blocker: GameObjects.Rectangle;
+  /** What rises from below. */
+  readonly #panel: GameObjects.Container;
   readonly #title: GameObjects.Text;
   readonly #timer: GameObjects.Rectangle;
   readonly #cards: Card[];
+  /** When the choices began to appear. */
   #openedAt: number | null = null;
 
   constructor(scene: Scene, send: (command: Command) => void) {
@@ -50,38 +64,53 @@ export class AscensionChoice {
     this.#title = scene.add.text(640, 436, '', textStyle(34)).setOrigin(0.5);
     this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, 8, COLORS.highlight);
     this.#cards = POWER_KINDS.map(() => this.#createCard(send));
-    this.#screen = scene.add
-      .container(0, 0, [
-        shade,
-        scene.add.rectangle(0, PANEL_TOP, 1280, 720 - PANEL_TOP, COLORS.shade).setOrigin(0),
-        this.#title,
-        this.#timer,
-        ...this.#cards.map(({ container }) => container),
-      ])
-      .setDepth(1)
+    this.#panel = scene.add.container(0, 0, [
+      scene.add.rectangle(0, PANEL_TOP, 1280, 720 - PANEL_TOP, COLORS.shade).setOrigin(0),
+      this.#title,
+      this.#timer,
+      ...this.#cards.map(({ container }) => container),
+    ]);
+    this.#screen = scene.add.container(0, 0, [shade, this.#panel]).setDepth(1).setVisible(false);
+    this.#blocker = scene.add
+      .rectangle(640, 360, 1280, 720, COLORS.shade, 0)
+      .setInteractive()
+      .setDepth(BLOCKER_DEPTH)
       .setVisible(false);
   }
 
-  update(view: PlayerView, rules: DeepReadonly<Rules>): void {
+  update(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number): void {
     const { choice } = view;
     this.#screen.setVisible(choice !== null);
-    if (choice === null) {
+    this.#blocker.setVisible(choice?.phase === 'clash');
+    const risen = choice === null ? 0 : choicesRisen(choice, rules, alpha);
+    this.#panel.setVisible(risen > 0);
+    if (choice === null || risen === 0) {
       this.#openedAt = null;
       return;
     }
     this.#openedAt ??= this.#scene.time.now;
-    if (choice.phase === 'choosing') this.#showChoosing(choice, view, rules);
-    else this.#showReveal(choice, view.enemy.champion, rules);
+    // Fast at first, then slower. The calm version fades in without moving.
+    const below = isCalm() ? 0 : (1 - risen) * (1 - risen) * (720 - PANEL_TOP);
+    this.#panel.setY(below).setAlpha(isCalm() ? risen : 1);
+    if (choice.phase === 'reveal') this.#showReveal(choice, view.enemy.champion, rules);
+    else {
+      this.#showChoosing(choice, view, rules);
+      const left = choice.phase === 'clash' ? 1 : 1 - phaseProgress(choice, rules, alpha);
+      this.#timer.setVisible(true).setScale(left, 1);
+    }
   }
 
   #showChoosing(
-    { ascension, offered, own, ticksLeft }: ChoiceView,
+    { ascension, offered, own }: ChoiceView,
     view: PlayerView,
     rules: DeepReadonly<Rules>,
   ): void {
     const news = ascension === 0 ? 'Your champion arrives' : 'Both champions grow stronger';
-    this.#title.setText(own === null ? `${news}. Choose one:` : 'Waiting for the enemy');
-    this.#timer.setVisible(true).setScale(ticksLeft / rules.ascensions.choiceTicks, 1);
+    this.#title.setText(
+      own === null
+        ? `${news}. Choose one:`
+        : `You chose ${POWER_INFO[own].name}. You can still change it.`,
+    );
     this.#layOut(POWER_KINDS.length);
     // It grows before you can use anything.
     const champion = grown(view.own.champion, ascension);
@@ -91,11 +120,17 @@ export class AscensionChoice {
       const power = offered[kind];
       this.#showPower(card, power, champion, rules);
       const { pro, con, color } = POWER_INFO[power];
-      card.heading.setText(KIND_NAMES[kind]);
+      const chosen = own === power;
+      card.heading
+        .setText(chosen ? '\u2713 Your choice' : KIND_NAMES[kind])
+        .setColor(chosen ? COLORS.highlightText : HEADING_COLOR);
       card.pro.setText(`+ ${pro}`);
       card.con.setText(`\u2212 ${con}`);
-      card.background.setStrokeStyle(own === power ? 8 : 4, color);
-      card.container.setAlpha(own === null || own === power ? 1 : 0.35);
+      card.background
+        .setFillStyle(chosen ? CHOSEN.fill : COLORS.button)
+        .setStrokeStyle(chosen ? CHOSEN.border : 4, color);
+      // Still easy to read, because you can change your mind.
+      card.container.setAlpha(own === null || chosen ? 1 : 0.65);
     });
   }
 
@@ -111,10 +146,10 @@ export class AscensionChoice {
     const show = (card: Card | undefined, power: Power | null, player: PlayerId): void => {
       if (card === undefined || power === null) return;
       this.#showPower(card, power, grown(champion, ascension), rules);
-      card.heading.setText(player === 0 ? 'You' : 'Enemy');
+      card.heading.setText(player === 0 ? 'You' : 'Enemy').setColor(HEADING_COLOR);
       card.pro.setText('');
       card.con.setText('');
-      card.background.setStrokeStyle(8, PLAYER_COLORS[player]);
+      card.background.setFillStyle(COLORS.button).setStrokeStyle(8, PLAYER_COLORS[player]);
       card.container.setAlpha(1);
     };
     show(this.#cards[0], own, 0);
@@ -163,7 +198,7 @@ export class AscensionChoice {
     const card: Card = {
       container: scene.add.container(0, CARD.y),
       background,
-      heading: text(8, 24, '#b8bfcc'),
+      heading: text(8, 24, HEADING_COLOR),
       icon: null,
       name: text(34, 34),
       effect: text(80, 26, COLORS.highlightText),

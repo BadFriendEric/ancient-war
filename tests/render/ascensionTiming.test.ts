@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cinematicMoment } from '../../src/render/ascensionTiming';
+import { choicesRisen, cinematicMoment } from '../../src/render/ascensionTiming';
 import {
   createSim,
   type DeepReadonly,
@@ -53,5 +53,35 @@ describe('cinematicMoment', () => {
       expect(progress).toBeGreaterThanOrEqual(0);
       expect(progress).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('choicesRisen', () => {
+  const risen = (phase: 'clash' | 'choosing', ticksLeft: number, alpha: number, clashTicks = 60) =>
+    choicesRisen(
+      {
+        ascension: 0,
+        phase,
+        ticksLeft,
+        offered: { active: 'heavyStrike', passive: 'warleader', wildCard: 'harvest' },
+        own: null,
+        enemy: null,
+      },
+      withStats(DEFAULT_RULES, { 'ascensions.clashTicks': clashTicks }),
+      alpha,
+    );
+
+  it('starts near the end of the clash and is complete when choosing starts', () => {
+    expect(risen('clash', 60, 0)).toBe(0);
+    expect(risen('clash', 16, 0)).toBe(0);
+    expect(risen('clash', 8, 0)).toBe(0.5);
+    expect(risen('clash', 1, 1)).toBe(1);
+    expect(risen('choosing', 140, 0)).toBe(1);
+  });
+
+  it('takes all of a short clash, and no time without one', () => {
+    expect(risen('clash', 5, 0, 5)).toBe(0);
+    expect(risen('clash', 1, 1, 5)).toBe(1);
+    expect(risen('choosing', 140, 0, 0)).toBe(1);
   });
 });
