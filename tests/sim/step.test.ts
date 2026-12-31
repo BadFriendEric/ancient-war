@@ -7,10 +7,12 @@ const NAMES = ['adapter', 'economist'] as const;
 
 const play = (seed: number) => playMatch(createSim(seed), createPlayers(NAMES, seed));
 
-function mirrored({ tick, players: [a, b], result }: SimState): SimState {
+function mirrored({ tick, clock, choice, players: [a, b], result }: SimState): SimState {
   const winner = result?.winner;
   return {
     tick,
+    clock,
+    choice: choice && { ...choice, picks: [choice.picks[1], choice.picks[0]] },
     players: [b, a],
     result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
   };
@@ -39,6 +41,8 @@ describe('determinism', () => {
       );
     }
     expect(state.tick).toBeGreaterThan(1000);
+    expect(new Set(commands.map(({ command }) => command.type))).toContain('useAbility');
+    expect(state.players[0].buildings.map((building) => building?.type)).toContain('shrine');
     expect(replay).toEqual(state);
   });
 
@@ -78,7 +82,7 @@ describe('step', () => {
     const { spawnInterval } = DEFAULT_RULES.units.melee;
     const state = createSim(1);
     const units = () => state.players[0].units.length;
-    step(state, [{ tick: 0, player: 0, command: { type: 'build', unit: 'melee' } }]);
+    step(state, [{ tick: 0, player: 0, command: { type: 'build', building: 'melee', slot: 0 } }]);
     while (state.tick < spawnInterval) step(state, []);
     expect(units()).toBe(0);
     step(state, []);
@@ -91,7 +95,9 @@ describe('step', () => {
 
   it('rejects a command scheduled for another tick', () => {
     expect(() => {
-      step(createSim(1), [{ tick: 5, player: 0, command: { type: 'build', unit: 'melee' } }]);
+      step(createSim(1), [
+        { tick: 5, player: 0, command: { type: 'build', building: 'melee', slot: 0 } },
+      ]);
     }).toThrow('tick 5');
   });
 });
@@ -125,7 +131,7 @@ describe('match end', () => {
     const state = createSim(1);
     state.players[0].baseHealth = a;
     state.players[1].baseHealth = b;
-    state.tick = DEFAULT_RULES.matchTicks - 2;
+    state.clock = DEFAULT_RULES.matchTicks - 2;
     step(state, []);
     expect(state.result).toBeNull();
     step(state, []);

@@ -62,7 +62,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
   const target = frontUnit(defender);
   const hits: Hits = { target, unitDamage: 0, baseDamage: 0 };
   const { levels } = attacker.champion;
-  const champion = findChampion(attacker);
+  const champion = findChampion(attacker.units);
 
   for (const unit of attacker.units) {
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
@@ -86,8 +86,8 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
   return hits;
 }
 
-function findChampion(player: PlayerState): Unit | undefined {
-  return player.units.find((unit) => unit.type === 'champion');
+export function findChampion<U extends DeepReadonly<Unit>>(units: readonly U[]): U | undefined {
+  return units.find((unit) => unit.type === 'champion');
 }
 
 /** The commander level a unit benefits from: its own champion's if close enough, otherwise 0. */
@@ -129,16 +129,31 @@ function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): voi
   defender.baseHealth = Math.max(0, defender.baseHealth - hits.baseDamage);
   const { target } = hits;
   if (target === undefined) return;
-  const level = commanderLevel(target, findChampion(defender), defender.champion.levels, rules);
-  const toughness = 100 + rules.champion.commanderToughnessPercent * level;
-  target.health -= Math.ceil((hits.unitDamage * 100) / toughness);
-  if (target.health > 0) return;
+  target.health -= reduceByToughness(hits.unitDamage, target, defender, rules);
+  removeDead(defender, rules);
+}
 
-  defender.units = defender.units.filter((unit) => unit !== target);
-  if (target.type === 'champion') {
+/** What is left of the damage to a unit near its commander. */
+export function reduceByToughness(
+  damage: number,
+  unit: Unit,
+  { units, champion }: PlayerState,
+  rules: ReadonlyRules,
+): number {
+  const level = commanderLevel(unit, findChampion(units), champion.levels, rules);
+  const toughness = 100 + rules.champion.commanderToughnessPercent * level;
+  return Math.ceil((damage * 100) / toughness);
+}
+
+/** Only call this after a tick's spawn phase, which counts down the champion's return. */
+export function removeDead(player: PlayerState, rules: ReadonlyRules): void {
+  if (player.units.every((unit) => unit.health > 0)) return;
+  const champion = findChampion(player.units);
+  if (champion !== undefined && champion.health <= 0) {
     // One less, because the next tick already counts.
-    defender.champion.ticksUntilReturn = rules.champion.returnTicks - 1;
+    player.champion.ticksUntilReturn = rules.champion.returnTicks - 1;
   }
+  player.units = player.units.filter((unit) => unit.health > 0);
 }
 
 function marchUnits(

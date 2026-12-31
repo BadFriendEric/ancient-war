@@ -1,8 +1,8 @@
 import {
-  type ChampionPlan,
   createOpponent,
   type Opponent,
   type OpponentName,
+  type Preferences,
 } from '../src/ai/opponents';
 import {
   createRng,
@@ -25,7 +25,7 @@ export interface Match {
   commands: ScheduledCommand[];
   /** The player whose base was damaged first, or `null` if neither was or both were. */
   hitFirst: PlayerId | null;
-  /** When each player first had every building slot full. */
+  /** Match time when each player first had every building slot full. */
   slotsFullAt: [number | null, number | null];
   championDeaths: number;
 }
@@ -64,7 +64,8 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      if (!state.players[player].buildings.includes(null)) match.slotsFullAt[player] ??= state.tick;
+      if (!state.players[player].buildings.includes(null))
+        match.slotsFullAt[player] ??= state.clock;
     }
   }
   return match;
@@ -75,12 +76,12 @@ export function createPlayers(
   names: readonly [OpponentName, OpponentName],
   seed: number,
   rules: DeepReadonly<Rules> = DEFAULT_RULES,
-  plans: readonly [ChampionPlan?, ChampionPlan?] = [],
+  preferences: readonly [Preferences?, Preferences?] = [],
 ): Players {
   const rng = createRng(seed ^ 0x5bd1e995);
   return [
-    createOpponent(names[0], nextUint32(rng), rules, plans[0]),
-    createOpponent(names[1], nextUint32(rng), rules, plans[1]),
+    createOpponent(names[0], nextUint32(rng), rules, preferences[0]),
+    createOpponent(names[1], nextUint32(rng), rules, preferences[1]),
   ];
 }
 
@@ -92,10 +93,11 @@ export function playOpponents(
   return playMatch(createSim(seed, rules), createPlayers(names, seed, rules), rules);
 }
 
-/** For testing combat between ordinary units on its own. Champions never appear. */
+/** For testing combat between ordinary units on its own, without champions or abilities. */
 export const FREE_BUILDINGS: Rules = {
   ...DEFAULT_RULES,
   champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
+  abilities: { ...DEFAULT_RULES.abilities, milestones: [] },
   units: Object.fromEntries(
     UNIT_TYPES.map((type) => [
       type,
@@ -106,5 +108,5 @@ export const FREE_BUILDINGS: Rules = {
 
 /** One building of the same type per tick, and nothing else. */
 export function buildOnly(unit: UnitType, buildings: number): Opponent {
-  return ({ tick }) => (tick < buildings ? { type: 'build', unit } : null);
+  return ({ tick }) => (tick < buildings ? { type: 'build', building: unit, slot: tick } : null);
 }

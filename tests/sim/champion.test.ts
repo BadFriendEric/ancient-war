@@ -25,13 +25,16 @@ function upgrade(state: SimState, path: ChampionPath): void {
 
 function rich(state = createSim(1)): SimState {
   state.players[0].resources = { food: 1000, iron: 1000 };
+  state.players[0].favor = 1000;
   return state;
 }
 
 describe('arrival', () => {
   it('joins after the return time', () => {
     const state = createSim(1);
-    while (state.tick < rules.returnTicks) step(state, []);
+    while (state.clock < rules.returnTicks) step(state, []);
+    // It waits until both players have chosen an ability.
+    while (state.choice !== null) step(state, []);
     expect(championOf(state)).toBeUndefined();
     step(state, []);
     expect(championOf(state)?.health).toBe(rules.stats.health);
@@ -48,7 +51,7 @@ describe('arrival', () => {
     expect(championOf(state)).toBeUndefined();
 
     state.players[1].units = [];
-    for (let i = 1; i < rules.returnTicks; i++) step(state, []);
+    while (state.clock < rules.returnTicks || state.choice !== null) step(state, []);
     expect(championOf(state)).toBeUndefined();
     step(state, []);
     const levels = { fighter: 2, commander: 1 };
@@ -60,17 +63,17 @@ describe('arrival', () => {
 describe('upgrades', () => {
   it('cost the exact amount and stop at the last level', () => {
     const state = rich();
-    const { resources, champion } = state.players[0];
-    let food = 1000;
-    let iron = 1000;
+    const [player] = state.players;
+    const { resources, champion } = player;
+    let favor = player.favor;
     for (const cost of rules.upgradeCosts) {
       upgrade(state, 'commander');
-      food -= cost.food;
-      iron -= cost.iron;
-      expect(resources).toEqual({ food, iron });
+      favor -= cost;
+      expect(player.favor).toBe(favor);
     }
     upgrade(state, 'commander');
-    expect(resources).toEqual({ food, iron });
+    expect(player.favor).toBe(favor);
+    expect(resources).toEqual({ food: 1000, iron: 1000 });
     expect(champion.levels).toEqual({ fighter: 0, commander: rules.upgradeCosts.length });
   });
 

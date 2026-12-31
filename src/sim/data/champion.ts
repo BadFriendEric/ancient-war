@@ -1,4 +1,4 @@
-import type { CombatStats, Resources } from './units';
+import type { CombatStats } from './units';
 
 export const CHAMPION_PATHS = ['fighter', 'commander'] as const;
 
@@ -11,8 +11,8 @@ export interface ChampionRules {
   stats: CombatStats;
   /** Time before it first appears, and before it returns after dying. */
   returnTicks: number;
-  /** One entry per level. Both paths cost the same. */
-  upgradeCosts: Resources[];
+  /** Favor for each level. Both paths cost the same. */
+  upgradeCosts: number[];
   /** Added per fighter level, as a percentage of the starting stats. */
   fighterHealthPercent: number;
   fighterAttackPercent: number;
@@ -26,11 +26,7 @@ export interface ChampionRules {
 export const CHAMPION: ChampionRules = {
   stats: { health: 600, attack: 20, attackInterval: 20, range: 6_000, speed: 120 },
   returnTicks: 400,
-  upgradeCosts: [
-    { food: 50, iron: 25 },
-    { food: 75, iron: 50 },
-    { food: 100, iron: 75 },
-  ],
+  upgradeCosts: [20, 40, 60],
   fighterHealthPercent: 100,
   fighterAttackPercent: 100,
   commanderDamagePercent: 30,

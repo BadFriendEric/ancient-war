@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUILDING_TYPES,
+  buildingStats,
   type Command,
   createSim,
   DEFAULT_RULES,
   type PlayerId,
   type SimState,
   step,
-  UNIT_TYPES,
+  viewFor,
 } from '../../src/sim';
 
 const { startingResources, startingHarvesters, harvestInterval, units } = DEFAULT_RULES;
@@ -51,12 +53,12 @@ describe('income', () => {
 });
 
 describe('buildings', () => {
-  it.each(UNIT_TYPES)('charges the exact cost of a %s building and refunds half', (unit) => {
-    const { food, iron } = units[unit].buildingCost;
+  it.each(BUILDING_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
+    const { food, iron } = buildingStats(building, DEFAULT_RULES).cost;
     const state = rich(food, iron);
-    send(state, [{ type: 'build', unit }]);
+    send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual({ food: 0, iron: 0 });
-    expect(state.players[0].buildings[0]?.unit).toBe(unit);
+    expect(state.players[0].buildings[0]?.type).toBe(building);
 
     send(state, [{ type: 'sell', slot: 0 }]);
     expect(state.players[0].resources).toEqual({
@@ -66,16 +68,64 @@ describe('buildings', () => {
     expect(state.players[0].buildings[0]).toBeNull();
   });
 
-  it('keeps other slots in place after a sale, and reuses the gap', () => {
+  it('go on the chosen slot, which can be reused after a sale', () => {
     const state = rich();
     send(state, [
-      { type: 'build', unit: 'melee' },
-      { type: 'build', unit: 'ranged' },
-      { type: 'sell', slot: 0 },
-      { type: 'build', unit: 'armored' },
+      { type: 'build', building: 'melee', slot: 2 },
+      { type: 'build', building: 'ranged', slot: 0 },
+      { type: 'sell', slot: 2 },
+      { type: 'build', building: 'armored', slot: 2 },
     ]);
-    const built = state.players[0].buildings.map((building) => building?.unit);
-    expect(built.slice(0, 3)).toEqual(['armored', 'ranged', undefined]);
+    const built = state.players[0].buildings.map((building) => building?.type);
+    expect(built.slice(0, 3)).toEqual(['ranged', undefined, 'armored']);
+  });
+});
+
+describe('Favor', () => {
+  const { trickleInterval, shrineInterval } = DEFAULT_RULES.favor;
+
+  it('trickles in for everyone', () => {
+    const state = createSim(1);
+    for (let i = 1; i < trickleInterval; i++) step(state, []);
+    expect(state.players.map(({ favor }) => favor)).toEqual([0, 0]);
+    step(state, []);
+    expect(state.players.map(({ favor }) => favor)).toEqual([1, 1]);
+  });
+
+  it('comes faster with shrines', () => {
+    const state = rich();
+    send(state, [
+      { type: 'build', building: 'shrine', slot: 0 },
+      { type: 'build', building: 'shrine', slot: 1 },
+    ]);
+    const gained = () => (state.players[0].favor - state.players[1].favor) / 2;
+    while (state.clock < shrineInterval) step(state, []);
+    expect(gained()).toBe(0);
+    step(state, []);
+    expect(gained()).toBe(1);
+    while (state.clock <= 5 * shrineInterval) step(state, []);
+    expect(gained()).toBe(5);
+    expect(state.players[0].units).toEqual([]);
+  });
+
+  it('stops while players choose an ability', () => {
+    const state = rich();
+    send(state, [{ type: 'build', building: 'shrine', slot: 0 }]);
+    while (state.choice === null) step(state, []);
+    const before = structuredClone(state.players[0]);
+    while (state.choice.phase === 'choosing') step(state, []);
+    expect(state.players[0].favor).toBe(before.favor);
+    expect(state.players[0].buildings).toEqual(before.buildings);
+  });
+
+  it('is hidden from the enemy, and so are shrines', () => {
+    const state = rich();
+    send(state, [{ type: 'build', building: 'shrine', slot: 0 }]);
+    state.players[0].favor = 7;
+    expect(viewFor(state, 0).own.favor).toBe(7);
+    const { enemy } = viewFor(state, 1);
+    expect(enemy).not.toHaveProperty('favor');
+    expect(enemy).not.toHaveProperty('buildings');
   });
 });
 
@@ -107,13 +157,26 @@ describe('harvesters', () => {
 
 describe('impossible commands', () => {
   it.each<[string, Command, () => SimState]>([
-    ['a building without enough food', { type: 'build', unit: 'melee' }, () => rich(99, 1000)],
-    ['a building without enough iron', { type: 'build', unit: 'armored' }, () => rich(1000, 99)],
+    [
+      'a building without enough food',
+      { type: 'build', building: 'melee', slot: 0 },
+      () => rich(99, 1000),
+    ],
+    [
+      'a building without enough iron',
+      { type: 'build', building: 'armored', slot: 0 },
+      () => rich(1000, 99),
+    ],
     ['a harvester without enough food', { type: 'buyHarvester', resource: 'food' }, () => rich(39)],
     [
-      'an upgrade without enough iron',
+      'an upgrade without enough Favor',
       { type: 'upgradeChampion', path: 'fighter' },
-      () => rich(1000, 0),
+      () => rich(1000, 1000),
+    ],
+    [
+      'a building on a slot that does not exist',
+      { type: 'build', building: 'melee', slot: DEFAULT_RULES.buildingSlots },
+      () => rich(),
     ],
     ['selling an empty slot', { type: 'sell', slot: 0 }, () => rich()],
     ['selling a slot that does not exist', { type: 'sell', slot: 99 }, () => rich()],
@@ -133,19 +196,21 @@ describe('impossible commands', () => {
     expect(economy(state)).toEqual(before);
   });
 
-  it('ignores a building when every slot is full', () => {
-    const state = rich(10_000);
-    const build: Command = { type: 'build', unit: 'melee' };
-    send(state, Array<Command>(DEFAULT_RULES.buildingSlots + 1).fill(build));
-    const spent = DEFAULT_RULES.buildingSlots * units.melee.buildingCost.food;
-    expect(state.players[0].resources.food).toBe(10_000 - spent);
+  it('ignores a building on a slot that is taken', () => {
+    const state = rich();
+    send(state, [
+      { type: 'build', building: 'melee', slot: 0 },
+      { type: 'build', building: 'ranged', slot: 0 },
+    ]);
+    expect(state.players[0].resources.food).toBe(1000 - units.melee.buildingCost.food);
+    expect(state.players[0].buildings[0]?.type).toBe('melee');
   });
 
   it('cannot spend the same resources twice in one tick', () => {
     const state = rich(units.melee.buildingCost.food);
     send(state, [
-      { type: 'build', unit: 'melee' },
-      { type: 'build', unit: 'melee' },
+      { type: 'build', building: 'melee', slot: 0 },
+      { type: 'build', building: 'melee', slot: 1 },
     ]);
     expect(state.players[0].resources.food).toBe(0);
     expect(state.players[0].buildings.filter((building) => building !== null)).toHaveLength(1);

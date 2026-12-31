@@ -1,5 +1,6 @@
 import { AUTO, Scale, type Types } from 'phaser';
 import { MatchScene } from './MatchScene';
+import { PreloadScene } from './PreloadScene';
 
 /** Size of the game world in game pixels. Phaser scales it to fit the screen. */
 export const GAME_WIDTH = 1280;
@@ -16,6 +17,6 @@ export function createGameConfig(parent: string): Types.Core.GameConfig {
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
     },
-    scene: [MatchScene],
+    scene: [PreloadScene, MatchScene],
   };
 }

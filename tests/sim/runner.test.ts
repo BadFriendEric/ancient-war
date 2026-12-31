@@ -27,7 +27,7 @@ describe('SimRunner', () => {
 
   it('applies a command once, on the next tick', () => {
     const runner = new SimRunner(1);
-    runner.send(0, { type: 'build', unit: 'melee' });
+    runner.send(0, { type: 'build', building: 'melee', slot: 0 });
     expect(runner.state.players[0].buildings[0]).toBeNull();
     runner.advance(TICK_MS * 3);
     expect(runner.state.players[0].buildings.filter(Boolean)).toHaveLength(1);
