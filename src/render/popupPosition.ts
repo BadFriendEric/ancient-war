@@ -16,9 +16,9 @@ const MARGIN = 4;
  */
 export function popupPosition(place: Point, size: Size, units: readonly Point[]): Point {
   const { width, height } = size;
-  const beside = [place.x + 70, place.x - 70 - width].map((x) => ({ x, y: place.y - height / 2 }));
+  const beside = [place.x + 64, place.x - 64 - width].map((x) => ({ x, y: place.y - height / 2 }));
   const aboveOrBelow = [0.5, 0.2, 0.8, 0.97].flatMap((share) =>
-    [place.y + 82, place.y - 82 - height].map((y) => ({ x: place.x - width * share, y })),
+    [place.y + 70, place.y - 70 - height].map((y) => ({ x: place.x - width * share, y })),
   );
   const options = [...beside, ...aboveOrBelow].map(({ x, y }) => ({
     x: clamp(x, MARGIN, SCREEN.width - MARGIN - width),

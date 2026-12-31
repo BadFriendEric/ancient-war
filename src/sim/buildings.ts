@@ -1,6 +1,7 @@
 import type { DeepReadonly } from './state';
 import type { Rules } from './data/rules';
-import { type Resources, UNIT_TYPES, type UnitType } from './data/units';
+import type { Elements } from './data/elements';
+import { UNIT_TYPES, type UnitType } from './data/units';
 
 export const BUILDING_TYPES = [...UNIT_TYPES, 'shrine'] as const;
 
@@ -8,7 +9,7 @@ export const BUILDING_TYPES = [...UNIT_TYPES, 'shrine'] as const;
 export type BuildingType = UnitType | 'shrine';
 
 export interface BuildingStats {
-  cost: Resources;
+  cost: Elements;
   /** Ticks between one unit, or one Favor, and the next. */
   interval: number;
 }

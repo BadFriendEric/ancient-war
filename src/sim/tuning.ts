@@ -1,0 +1,111 @@
+import { buildingStats } from './buildings';
+import { combatStats } from './combat';
+import type { ScheduledCommand } from './commands';
+import type { Rules } from './data/rules';
+import { type Tunable, TUNABLES } from './data/tunables';
+import type { DeepReadonly, SimState } from './state';
+
+type ReadonlyRules = DeepReadonly<Rules>;
+
+/** Changed values by path, such as `{ "units.melee.health": 120 }`. */
+export type Tuning = Record<string, number>;
+
+function findTunable(path: string): Tunable | undefined {
+  return TUNABLES.find((tunable) => tunable.path === path);
+}
+
+/** Why a value is not allowed, or `null` if it is. */
+export function checkStat(path: string, value: unknown): string | null {
+  const tunable = findTunable(path);
+  if (tunable === undefined) return 'There is no such value';
+  const { min, max, step } = tunable;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return 'Must be a whole number';
+  if (value < min || value > max) return `Must be from ${min} to ${max}`;
+  if ((value - min) % step !== 0) return `Must be ${min} plus a multiple of ${step}`;
+  return null;
+}
+
+/** The value at a path of `TUNABLES`. */
+export function readStat(rules: ReadonlyRules, path: string): number {
+  let node: unknown = rules;
+  for (const key of path.split('.')) node = (node as Record<string, unknown> | undefined)?.[key];
+  if (typeof node !== 'number') throw new Error(`There is no number at ${path}`);
+  return node;
+}
+
+/** A copy of the rules with these values. Check them with `checkStat` first. */
+export function withStats(rules: ReadonlyRules, tuning: Readonly<Tuning>): ReadonlyRules {
+  return Object.entries(tuning).reduce(
+    (result, [path, value]) => replaceAt(result, path.split('.'), value) as ReadonlyRules,
+    rules,
+  );
+}
+
+function replaceAt(node: unknown, [key, ...rest]: readonly string[], value: number): unknown {
+  if (key === undefined) return value;
+  if (Array.isArray(node)) {
+    return node.map((item: unknown, i) =>
+      String(i) === key ? replaceAt(item, rest, value) : item,
+    );
+  }
+  const fields = node as Record<string, unknown>;
+  return { ...fields, [key]: replaceAt(fields[key], rest, value) };
+}
+
+/** The rules that apply now: those the match started with, plus changes made since. */
+export function currentRules({ tuning }: DeepReadonly<SimState>, base: ReadonlyRules) {
+  return Object.keys(tuning).length === 0 ? base : withStats(base, tuning);
+}
+
+/** Applies this tick's `tune` commands. Those that are not allowed are ignored. */
+export function applyTuning(
+  state: SimState,
+  commands: readonly ScheduledCommand[],
+  base: ReadonlyRules,
+): void {
+  const before = currentRules(state, base);
+  let changed = false;
+  for (const { player, command } of commands) {
+    if (player !== null) continue;
+    const { stat, value } = command;
+    if (checkStat(stat, value) !== null || findTunable(stat)?.needsRestart) continue;
+    state.tuning[stat] = value;
+    changed = true;
+  }
+  if (changed) adjustToRules(state, before, currentRules(state, base));
+}
+
+/**
+ * Fits what already exists to new rules. Units keep the same share of their health, and timers
+ * are never longer than they would be if they started now. Everything else reads the rules when
+ * it needs them.
+ */
+function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRules): void {
+  for (const { units, buildings, walking, champion } of state.players) {
+    for (const unit of units) {
+      const { health: oldFull } = combatStats(unit.type, champion.levels, before);
+      const { health: full, attackInterval } = combatStats(unit.type, champion.levels, after);
+      if (full !== oldFull) unit.health = Math.max(1, Math.floor((unit.health * full) / oldFull));
+      unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
+    }
+    for (const building of buildings) {
+      if (building === null) continue;
+      const { interval } = buildingStats(building.type, after);
+      building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
+    }
+    for (const walker of walking) {
+      walker.ticksLeft = Math.min(walker.ticksLeft, after.gathererWalkTicks);
+    }
+    for (const ability of champion.abilities) {
+      ability.ticksUntilReady = Math.min(ability.ticksUntilReady, after.abilities.cooldownTicks);
+    }
+    if (champion.ticksUntilReturn !== null) {
+      champion.ticksUntilReturn = Math.min(champion.ticksUntilReturn, after.champion.returnTicks);
+    }
+  }
+  if (state.choice !== null) {
+    const { choiceTicks, revealTicks } = after.abilities;
+    const length = state.choice.phase === 'choosing' ? choiceTicks : revealTicks;
+    state.choice.ticksLeft = Math.min(state.choice.ticksLeft, length);
+  }
+}

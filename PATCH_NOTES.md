@@ -11,12 +11,31 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Bigger units:** twice as tall on the road.
 - **Movement:** units now walk, breathe and strike.
 - **Rings** show whose unit it is: smooth and blue for you, jagged and red for the enemy.
+- **Four elements:** Fire, Water, Earth and Air replace Food and Iron. Every building has a recipe that combines them. For example, a Ranged building takes 100 Air and 50 Fire.
+- **Gathering grounds:** a separate part of your land with a site for each element.
+- **A wider view:** everything is drawn smaller, so the whole battle and your land fit on one screen.
+- **Two more plots:** you now have eight.
 
-**In the works**
+**Changed**
 
-- **Design:** wrote the [plan for v2](DESIGN-V2.md): elemental tribes, four elements combined in recipes, rare elements to unlock, and a zoomed-out screen with separate war and gathering grounds.
-- **Effects lab:** a test page with elemental effects, from fire waves to chain lightning. Not part of the game yet.
-- **Planned for later:** matches of 10, 20 and 30 minutes.
+- Harvesters are now called gatherers. You start with one at each site. A new one costs the element it will gather.
+- Moving a gatherer is still free, but it walks for 5 seconds first and gathers nothing on the way.
+- When you move a gatherer, you choose which site it comes from.
+- Melee and Armored buildings are cheaper. Ranged and Anti-armor cost a little more.
+- Shrines cost 30 of each element, and War Chest gives 4 of each.
+- The opponent plans which elements it needs and moves its gatherers to match.
+
+**Known issues**
+
+- The player who falls behind recovers even less often than before.
+- The gathering sites are simple stand-in drawings.
+
+**Behind the scenes**
+
+- **Testing mode** for development: change values during a match, pause, step and speed up time, and export what works. It is on the live site only with `?dev` at the end of the address.
+- Wrote the [plan for v2](DESIGN-V2.md): elemental tribes and rare elements to unlock.
+- Made a test page with elemental effects, from fire waves to chain lightning. It is not part of the game yet.
+- Matches of 10, 20 and 30 minutes are planned for later.
 
 ## 0.3: The valley (30 December 2026)
 

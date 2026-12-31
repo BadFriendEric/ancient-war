@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "balance": "node balance/run.mjs",
+    "tune": "node tune/run.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

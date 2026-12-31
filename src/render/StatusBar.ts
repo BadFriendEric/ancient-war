@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { DEFAULT_RULES, LANE_LENGTH, type PlayerView } from '../sim';
+import { type DeepReadonly, ELEMENTS, LANE_LENGTH, type PlayerView, type Rules } from '../sim';
 import { formatClock } from './format';
 import type { Currency } from './placeOptions';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
@@ -7,10 +7,10 @@ import { addCurrencyIcon } from './currencyIcons';
 import { addUnitArt } from './unitArt';
 
 const Y = 35;
-const FRONT = { x: 440, width: 650, height: 16 };
+const FRONT = { x: 562, width: 536, height: 16 };
 const CHAMPION_SCALE = 0.4;
 
-/** Your resources, the clock, and the whole battle as one straight bar. */
+/** Your elements and Favor, the clock, and the whole battle as one straight bar. */
 export class StatusBar {
   readonly #amounts: Record<Currency, GameObjects.Text>;
   readonly #clock: GameObjects.Text;
@@ -29,15 +29,17 @@ export class StatusBar {
       return object;
     };
 
-    pill(12, 374);
+    pill(12, 508);
     const amount = (x: number, currency: Currency) => {
       add(addCurrencyIcon(scene, currency).setPosition(x, Y));
-      return add(scene.add.text(x + 20, Y, '', textStyle(32)).setOrigin(0, 0.5));
+      return add(scene.add.text(x + 20, Y, '', textStyle(28)).setOrigin(0, 0.5));
     };
     this.#amounts = {
-      food: amount(42, 'food'),
-      iron: amount(168, 'iron'),
-      favor: amount(288, 'favor'),
+      fire: amount(40, 'fire'),
+      water: amount(140, 'water'),
+      earth: amount(240, 'earth'),
+      air: amount(340, 'air'),
+      favor: amount(440, 'favor'),
     };
 
     pill(FRONT.x - 28, FRONT.width + 56);
@@ -57,11 +59,12 @@ export class StatusBar {
     this.#clock = add(scene.add.text(1208, Y, '', textStyle(32)).setOrigin(0.5));
   }
 
-  update({ clock, own, enemy }: PlayerView): void {
-    this.#amounts.food.setText(String(own.resources.food));
-    this.#amounts.iron.setText(String(own.resources.iron));
+  update({ clock, own, enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
+    for (const element of ELEMENTS) {
+      this.#amounts[element].setText(String(own.resources[element]));
+    }
     this.#amounts.favor.setText(String(own.favor));
-    this.#clock.setText(formatClock(DEFAULT_RULES.matchTicks - clock));
+    this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
 
     for (const [player, { units }] of ([own, enemy] as const).entries()) {
       const front = Math.max(0, ...units.map(({ progress }) => progress));

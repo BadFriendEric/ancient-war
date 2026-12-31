@@ -18,7 +18,7 @@ The economy and army decisions of an RTS without the high APM. You invest in res
 
 ## Core loop
 
-Collect resources -> invest in harvesters, production, defenses or information -> watch the battle -> adapt.
+Collect resources -> invest in gatherers, production, defenses or information -> watch the battle -> adapt.
 
 Decisions should be quick to understand and make. Fast clicking should never decide a match.
 
@@ -50,18 +50,41 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 ## Economy
 
-- Harvesters collect two resources: Food and Iron. Melee and ranged buildings cost only Food. Armored and anti-armor also need Iron.
-- Harvesters bring in resources steadily. The player assigns them to Food or Iron and can move them at any time for free.
-- More harvesters can be bought with Food. Each one costs more than the last.
-- You pay for buildings only. Units are then free. This may change after v1.
-- Each player has six plots in v1 and chooses which one to build on. Plots don't differ yet.
+There are four elements. They stand for what a thing is like, not what it is made of, so a recipe can be guessed before it is learned.
+
+| Element | Character             | Where it is gathered |
+| ------- | --------------------- | -------------------- |
+| Fire    | Damage, aggression    | Ember vents          |
+| Water   | Healing, endurance    | A spring             |
+| Earth   | Toughness, protection | Standing stones      |
+| Air     | Range, speed          | A windy ridge        |
+
+- Every building has a recipe of two or more elements:
+
+| Building   | Recipe              | Total |
+| ---------- | ------------------- | ----- |
+| Melee      | 45 Fire, 20 Earth   | 65    |
+| Ranged     | 100 Air, 50 Fire    | 150   |
+| Armored    | 100 Earth, 60 Water | 160   |
+| Anti-armor | 70 Water, 50 Air    | 120   |
+| Shrine     | 30 of each          | 120   |
+
+- You pay for buildings only. Units are then free. This may be revisited later.
+- Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
+- Each player has eight plots and chooses which one to build on. Plots don't differ yet.
 - Buildings can be sold for half their cost. Units already on the lane stay.
+
+### Gatherers
+
+- You start with 60 of each element and four gatherers, one at each site. Each gatherer brings in 1 per second.
+- A new gatherer costs the element it will gather: 40 at first, then 5 more each time. It starts work at once.
+- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it.
 
 ### Favor
 
 - Favor is the champion's own resource. It pays for champion upgrades and nothing else, so powering up the champion competes with building an army.
-- Everyone earns a slow trickle of 1 every 4 seconds. Harvesters can't collect it.
-- A **Shrine** adds 1 more every 3 seconds. It costs Food, Iron and one of the six plots, so it takes the place of a production building. Players can build several.
+- Everyone earns a slow trickle of 1 every 4 seconds. Gatherers can't collect it.
+- A **Shrine** adds 1 more every 3 seconds. It costs some of every element and one of the eight plots, so it takes the place of a production building. Players can build several.
 - The enemy's Favor and Shrines are hidden, like their other buildings.
 
 ## Champion
@@ -80,14 +103,15 @@ Timed events that both players share give a match its shape. They are a tool we 
 - v1 has three abilities, so a full match ends with two of them:
   - **Heavy Strike:** damages every enemy unit near the champion. Grows with Fighter levels.
   - **Rally:** heals the player's units near the champion, but not the champion. Grows with Commander levels.
-  - **War Chest:** gives a little Food and Iron. Works without the champion.
+  - **War Chest:** gives 4 of each element. Works without the champion.
 - Abilities are free. Each has its own 30-second cooldown and can only be used when it would do something.
 - You know which abilities the enemy has, but not their cooldowns or when they use War Chest.
 
 ## Screen
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- You build on plots beside the road, around the battle. One plot is across the river.
+- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the champion's house.
+- Each site shows its gatherers, how many there are, and how many are on their way.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - A bar at the top shows how far each side has pushed, even while an ability is chosen.
@@ -97,11 +121,11 @@ Timed events that both players share give a match its shape. They are a tool we 
 - Visibility of the opponent is limited at the start.
 - Players can invest to see more, at the cost of economy or army.
 
-In v1, before scouting exists, a player sees the enemy's units on the lane and base health, but not their resources, harvesters or buildings.
+In v1, before scouting exists, a player sees the enemy's units on the lane and base health, but not their elements, gatherers or buildings.
 
 ## Player actions
 
-- Build or reassign harvesters
+- Add gatherers, or move them between sites
 - Build or sell production buildings and Shrines, on a plot of your choice
 - Upgrade the champion with Favor
 - Build a defense
@@ -113,13 +137,13 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 
 - One map, one lane, two bases
 - One AI opponent
-- Two resources for buildings, and Favor for the champion
+- Four elements for buildings, and Favor for the champion
 - One champion per player with two upgrade paths
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
 - One production building per unit, the Shrine, one defense, one scouting upgrade
 - Three champion abilities, chosen at two moments in the match
 - One 5-minute format
-- Simple mosaic-style art. Shapes stand in where there is none yet
+- Simple art. Shapes stand in where there is none yet
 
 ## Not in v1
 
@@ -167,7 +191,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 - Browser first, with a possible mobile port. Design for touch and small screens.
 - Landscape layout.
 - Leaning 2D.
-- Mosaic art style, for now. See [ART.md](ART.md).
+- Mosaic art style, for now. See [ART.md](ART.md). A cartoon tribal style will replace it, as planned in [DESIGN-V2.md](DESIGN-V2.md).
 
 ## Technical constraints **(proposed)**
 
@@ -180,10 +204,10 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 ## Risks to test
 
 - **Stalemate:** steady streams in one lane may grind in the middle.
-- **Unspent resources:** once all six plots are full, Food and Iron have little use.
+- **Unspent resources:** once all eight plots are full, elements have little use.
 - **Snowballing:** an early economy lead may decide the match too soon.
 - **Boredom:** there may be too little to decide between purchases.
-- **Overload:** there may be too much to read on a phone screen.
+- **Overload:** there may be too much to read on a phone screen, with four elements and Favor to follow.
 
 ## Open questions
 

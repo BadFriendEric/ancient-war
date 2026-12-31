@@ -6,18 +6,20 @@ import {
   CHAMPION_PATHS,
   type ChampionPath,
   type Command,
-  DEFAULT_RULES,
-  harvesterPrice,
+  type DeepReadonly,
+  ELEMENTS,
+  type Elements,
+  type ElementType,
+  gathererPrice,
   type PlayerView,
   refund,
-  type Resource,
+  type Rules,
   TICK_RATE,
 } from '../sim';
-import { RESOURCE_NAMES, RESOURCES } from './format';
 import type { PlaceId } from './map';
-import { BUILDING_NAMES } from './names';
+import { BUILDING_NAMES, ELEMENT_NAMES } from './names';
 
-export type Currency = Resource | 'favor';
+export type Currency = ElementType | 'favor';
 
 export interface Amount {
   currency: Currency;
@@ -42,103 +44,132 @@ export interface PlaceOption {
 const PATH_NAMES: Record<ChampionPath, string> = { fighter: 'Fighter', commander: 'Commander' };
 
 /** What one more level gives. */
-const PATH_EFFECTS: Record<ChampionPath, string[]> = (() => {
-  const { stats, ...champion } = DEFAULT_RULES.champion;
-  return {
-    fighter: [
-      `+${(stats.health * champion.fighterHealthPercent) / 100} health`,
-      `+${(stats.attack * champion.fighterAttackPercent) / 100} attack`,
-    ],
-    commander: [
-      `Units +${champion.commanderDamagePercent}% hit`,
-      `+${champion.commanderToughnessPercent}% toughness`,
-    ],
-  };
-})();
+function pathEffects(path: ChampionPath, { champion }: DeepReadonly<Rules>): string[] {
+  const { stats } = champion;
+  return path === 'fighter'
+    ? [
+        `+${Math.floor((stats.health * champion.fighterHealthPercent) / 100)} health`,
+        `+${Math.floor((stats.attack * champion.fighterAttackPercent) / 100)} attack`,
+      ]
+    : [
+        `Units +${champion.commanderDamagePercent}% hit`,
+        `+${champion.commanderToughnessPercent}% toughness`,
+      ];
+}
 
 /** Everything the pop-up of a place shows. */
-export function placeOptions(id: PlaceId, view: PlayerView): PlaceOption[] {
+export function placeOptions(
+  id: PlaceId,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
   switch (id) {
     case 'champion':
-      return CHAMPION_PATHS.map((path) => upgradeOption(path, view));
-    case 'farm':
-      return workerOptions('food', view);
-    case 'mine':
-      return workerOptions('iron', view);
+      return CHAMPION_PATHS.map((path) => upgradeOption(path, view, rules));
+    case 'fire':
+    case 'water':
+    case 'earth':
+    case 'air':
+      return gathererOptions(id, view, rules);
     default: {
       const building = view.own.buildings[id] ?? null;
-      return building === null ? buildOptions(id, view) : buildingOptions(id, building.type, view);
+      return building === null
+        ? buildOptions(id, view, rules)
+        : buildingOptions(id, building.type, view, rules);
     }
   }
 }
 
 function option(
   view: PlayerView,
+  rules: DeepReadonly<Rules>,
   command: Command,
   details: Partial<PlaceOption> & { name: string },
 ): PlaceOption {
-  const possible = canApply(view, command, DEFAULT_RULES);
+  const possible = canApply(view, command, rules);
   return { lines: [], building: null, amounts: [], closes: false, ...details, command, possible };
 }
 
-function upgradeOption(path: ChampionPath, view: PlayerView): PlaceOption {
-  const { upgradeCosts } = DEFAULT_RULES.champion;
+function upgradeOption(
+  path: ChampionPath,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  const { upgradeCosts } = rules.champion;
   const level = view.own.champion.levels[path];
   const cost = upgradeCosts[level];
   return option(
     view,
+    rules,
     { type: 'upgradeChampion', path },
     {
       name: `${PATH_NAMES[path]} ${level}/${upgradeCosts.length}`,
-      lines: cost === undefined ? ['Complete'] : PATH_EFFECTS[path],
+      lines: cost === undefined ? ['Complete'] : pathEffects(path, rules),
       amounts: cost === undefined ? [] : [{ currency: 'favor', text: String(cost) }],
     },
   );
 }
 
-function workerOptions(resource: Resource, view: PlayerView): PlaceOption[] {
-  const perSecond = TICK_RATE / DEFAULT_RULES.harvestInterval;
-  const price = harvesterPrice(view.own.harvestersBought, DEFAULT_RULES);
-  const from = resource === 'food' ? 'mine' : 'farm';
+function gathererOptions(
+  element: ElementType,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const perSecond = Number((TICK_RATE / rules.gatherInterval).toFixed(1));
+  const price = gathererPrice(view.own.gatherersBought, rules);
   return [
     option(
       view,
-      { type: 'buyHarvester', resource },
+      rules,
+      { type: 'buyGatherer', element },
       {
-        name: 'Add worker',
-        lines: [`+${perSecond} ${RESOURCE_NAMES[resource]}/s`],
-        amounts: [{ currency: 'food', text: String(price) }],
+        name: 'Add',
+        lines: [`+${perSecond} ${ELEMENT_NAMES[element]}/s`],
+        amounts: [{ currency: element, text: String(price) }],
       },
     ),
-    option(
-      view,
-      { type: 'moveHarvester', to: resource },
-      { name: 'Move worker', lines: [`From the ${from}`, 'Free'] },
+    ...ELEMENTS.filter((from) => from !== element).map((from) =>
+      option(
+        view,
+        rules,
+        { type: 'moveGatherer', from, to: element },
+        {
+          name: 'Move 1',
+          lines: [`from ${ELEMENT_NAMES[from]}`],
+          amounts: [{ currency: from, text: `${view.own.gatherers[from]} left` }],
+        },
+      ),
     ),
   ];
 }
 
-function buildOptions(slot: number, view: PlayerView): PlaceOption[] {
+function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   return BUILDING_TYPES.map((building) =>
     option(
       view,
+      rules,
       { type: 'build', building, slot },
       {
         name: BUILDING_NAMES[building],
         building,
-        amounts: amounts(buildingStats(building, DEFAULT_RULES).cost),
+        amounts: amounts(buildingStats(building, rules).cost),
         closes: true,
       },
     ),
   );
 }
 
-function buildingOptions(slot: number, type: BuildingType, view: PlayerView): PlaceOption[] {
-  const seconds = buildingStats(type, DEFAULT_RULES).interval / TICK_RATE;
+function buildingOptions(
+  slot: number,
+  type: BuildingType,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const seconds = buildingStats(type, rules).interval / TICK_RATE;
   const lines =
     type === 'shrine'
       ? ['1 Favor', `every ${seconds} s`]
-      : ['Beats', BUILDING_NAMES[DEFAULT_RULES.units[type].strongAgainst].toLowerCase()];
+      : ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
   return [
     {
       name: BUILDING_NAMES[type],
@@ -151,20 +182,21 @@ function buildingOptions(slot: number, type: BuildingType, view: PlayerView): Pl
     },
     option(
       view,
+      rules,
       { type: 'sell', slot },
       {
         name: 'Sell',
-        lines: ['Get back half'],
-        amounts: amounts(refund(type, DEFAULT_RULES), '+'),
+        lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
+        amounts: amounts(refund(type, rules), '+'),
         closes: true,
       },
     ),
   ];
 }
 
-function amounts(resources: Readonly<Record<Resource, number>>, sign = ''): Amount[] {
-  return RESOURCES.filter((resource) => resources[resource] > 0).map((resource) => ({
-    currency: resource,
-    text: `${sign}${resources[resource]}`,
+function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {
+  return ELEMENTS.filter((element) => elements[element] > 0).map((element) => ({
+    currency: element,
+    text: `${sign}${elements[element]}`,
   }));
 }

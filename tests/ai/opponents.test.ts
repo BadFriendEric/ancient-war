@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch, playOpponents } from '../../balance/scenarios';
 import { OPPONENT_NAMES, type Opponent } from '../../src/ai/opponents';
-import { canApply, createSim, DEFAULT_RULES } from '../../src/sim';
+import { canApply, createSim } from '../../src/sim';
 
 const pairs = OPPONENT_NAMES.flatMap((a) => OPPONENT_NAMES.map((b) => [a, b] as const));
 
@@ -9,9 +9,9 @@ describe('opponents', () => {
   it.each(pairs)('%s against %s finishes, using only possible commands', (a, b) => {
     const checked =
       (opponent: Opponent): Opponent =>
-      (view) => {
-        const command = opponent(view);
-        if (command) expect(canApply(view, command, DEFAULT_RULES)).toBe(true);
+      (view, rules) => {
+        const command = opponent(view, rules);
+        if (command) expect(canApply(view, command, rules)).toBe(true);
         return command;
       };
     const [first, second] = createPlayers([a, b], 3);

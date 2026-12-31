@@ -3,16 +3,20 @@ import {
   ABILITIES,
   buildingStats,
   type BuildingType,
+  canAfford,
   canApply,
   type Command,
   createRng,
   type DeepReadonly,
+  eachElement,
+  ELEMENTS,
+  type Elements,
+  type ElementType,
+  gathererPrice,
   heavyStrikeTargets,
   nextInt,
   type PlayerView,
   rallyHealing,
-  type Resource,
-  type Resources,
   type RngState,
   type Rules,
   TICK_RATE,
@@ -24,8 +28,11 @@ export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as co
 
 export type OpponentName = (typeof OPPONENT_NAMES)[number];
 
-/** Looks at what its player can see and gives at most one command. Call it on every tick. */
-export type Opponent = (view: PlayerView) => Command | null;
+/**
+ * Looks at what its player can see and gives at most one command. Call it on every tick, with the
+ * rules that apply now.
+ */
+export type Opponent = (view: PlayerView, rules: DeepReadonly<Rules>) => Command | null;
 
 export const CHAMPION_PLANS = ['none', 'fighter', 'commander', 'mixed'] as const;
 
@@ -40,16 +47,18 @@ export interface Preferences {
   champion?: ChampionPlan | undefined;
   ability?: AbilityPlan | undefined;
   shrines?: number | undefined;
+  /** The only unit types to build. */
+  units?: readonly UnitType[] | undefined;
 }
 
-type Purchase = 'harvester' | 'building';
+type Purchase = 'gatherer' | 'building';
 
 interface Plan {
-  /** What to buy first. After this, fill the building slots, then buy harvesters. */
+  /** What to buy first. After this, fill the building slots, then buy gatherers. */
   opening: readonly Purchase[];
   /** Buildings to rotate through. */
   units: readonly UnitType[];
-  maxHarvestersBought: number;
+  maxGatherersBought: number;
   adapts: boolean;
   champion: ChampionPlan;
   /** How many shrines to build in total, spread between the unit buildings. */
@@ -59,24 +68,24 @@ interface Plan {
 const BALANCED: Omit<Plan, 'adapts'> = {
   champion: 'mixed',
   shrines: 1,
-  opening: ['building', 'harvester', 'building', 'harvester', 'building', 'harvester'],
+  opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'gatherer'],
   units: ['melee', 'antiArmor', 'ranged', 'armored'],
-  maxHarvestersBought: 6,
+  maxGatherersBought: 6,
 };
 
 const PLANS: Record<OpponentName, Plan> = {
   rusher: {
     opening: ['building', 'building', 'building', 'building'],
     units: ['melee', 'ranged'],
-    maxHarvestersBought: 3,
+    maxGatherersBought: 3,
     adapts: false,
     champion: 'fighter',
     shrines: 0,
   },
   economist: {
-    opening: ['harvester', 'harvester', 'harvester', 'harvester'],
+    opening: ['gatherer', 'gatherer', 'gatherer', 'gatherer'],
     units: ['armored', 'antiArmor', 'ranged', 'melee'],
-    maxHarvestersBought: 8,
+    maxGatherersBought: 8,
     adapts: false,
     champion: 'commander',
     shrines: 2,
@@ -93,6 +102,12 @@ interface Sighting {
 /** How much each building of a type counts against building another. */
 const REPEAT_PENALTY = 4;
 
+/**
+ * How much each second of waiting for a recipe counts against it. A good counter soon beats a
+ * perfect one much later.
+ */
+const WAIT_PENALTY = 0.1;
+
 /** Only sell a building with a matchup below this. Selling costs half the building. */
 const WORST_KEPT_MATCHUP = -3;
 
@@ -108,42 +123,49 @@ const MIN_RALLY_HEALING = 100;
 const DECISION_TICKS = TICK_RATE;
 const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
 const TICKS_BETWEEN_MOVES = 5 * TICK_RATE;
+/** Only move a gatherer if it makes the next purchase possible this much sooner. */
+const WORTHWHILE_SECONDS = 1;
+/** Stands for waiting for an element that nobody gathers. */
+const FOREVER_SECONDS = 1000;
 /** How long to remember enemy units. Long enough to see a few from every building. */
 const MEMORY_TICKS = 15 * TICK_RATE;
 
 export function createOpponent(
   name: OpponentName,
   seed: number,
-  rules: DeepReadonly<Rules>,
   preferences: Preferences = {},
 ): Opponent {
-  const plan = PLANS[name];
+  const plan = { ...PLANS[name], units: preferences.units ?? PLANS[name].units };
   const championPlan = preferences.champion ?? plan.champion;
   const plannedShrines = preferences.shrines ?? (championPlan === 'none' ? 0 : plan.shrines);
   // The seed varies which building comes first, so matches differ.
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
   const favourite = preferences.ability ?? FAVOURITE_ABILITY[championPlan];
-  const choose = abilityChooser(favourite, rng, rules);
+  const choose = abilityChooser(favourite, rng);
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
   const sightings = new Map<number, Sighting>();
 
-  const saveFor = (view: PlayerView, cost: DeepReadonly<Resources>): Command | null => {
+  const saveFor = (
+    view: PlayerView,
+    cost: DeepReadonly<Elements>,
+    rules: DeepReadonly<Rules>,
+  ): Command | null => {
     if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
-    const move = moveTowards(view, cost);
+    const move = moveTowards(view, cost, rules);
     if (move !== null) lastMove = view.clock;
     return move;
   };
 
-  return (view) => {
-    if (view.choice !== null) return choose(view.choice);
+  return (view, rules) => {
+    if (view.choice !== null) return choose(view.choice, rules);
     if (view.clock % DECISION_TICKS !== 0) return null;
     const enemies = recentEnemies(view, sightings);
     const { own } = view;
     const built = own.buildings.filter((building) => building !== null).length;
-    const response = plan.adapts ? bestResponse(view, enemies, rules) : null;
+    const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
 
     const ability = favourite === 'unused' ? undefined : usefulAbility(view, rules);
     if (ability !== undefined) return { type: 'useAbility', ability };
@@ -161,13 +183,24 @@ export function createOpponent(
     if (upgrade !== null) return upgrade;
 
     const purchase =
-      plan.opening[built + own.harvestersBought] ??
-      (built < own.buildings.length ? 'building' : 'harvester');
+      plan.opening[built + own.gatherersBought] ??
+      (built < own.buildings.length ? 'building' : 'gatherer');
 
-    if (purchase === 'harvester') {
-      if (own.harvestersBought >= plan.maxHarvestersBought) return null;
-      const resource = own.harvesters.iron * 2 < own.harvesters.food ? 'iron' : 'food';
-      return ifPossible(view, { type: 'buyHarvester', resource }, rules);
+    if (purchase === 'gatherer') {
+      if (own.gatherersBought >= plan.maxGatherersBought) return null;
+      const demand = eachElement((element) =>
+        plan.units.reduce((sum, unit) => sum + rules.units[unit].buildingCost[element], 0),
+      );
+      const element = mostNeeded(own, demand);
+      const price = gathererPrice(own.gatherersBought, rules);
+      return (
+        ifPossible(view, { type: 'buyGatherer', element }, rules) ??
+        saveFor(
+          view,
+          eachElement((other) => (other === element ? price : 0)),
+          rules,
+        )
+      );
     }
     const shrines = own.buildings.filter((building) => building?.type === 'shrine').length;
     const empty = own.buildings.length - built;
@@ -177,17 +210,13 @@ export function createOpponent(
       shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
-      saveFor(view, buildingStats(building, rules).cost)
+      saveFor(view, buildingStats(building, rules).cost, rules)
     );
   };
 }
 
 /** Takes one to three seconds to choose, like a player would. */
-function abilityChooser(
-  favourite: AbilityPlan | undefined,
-  rng: RngState,
-  rules: DeepReadonly<Rules>,
-) {
+function abilityChooser(favourite: AbilityPlan | undefined, rng: RngState) {
   const order = [...ABILITIES];
   for (let last = order.length - 1; last > 0; last--) {
     const other = nextInt(rng, last + 1);
@@ -198,12 +227,10 @@ function abilityChooser(
   }
   const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
 
-  return ({
-    phase,
-    ticksLeft,
-    offered,
-    own,
-  }: NonNullable<PlayerView['choice']>): Command | null => {
+  return (
+    { phase, ticksLeft, offered, own }: NonNullable<PlayerView['choice']>,
+    rules: DeepReadonly<Rules>,
+  ): Command | null => {
     if (phase !== 'choosing' || own !== null) return null;
     if (ticksLeft > rules.abilities.choiceTicks - thinkingTicks) return null;
     const ability =
@@ -260,17 +287,64 @@ function ifPossible(
   return canApply(view, command, rules) ? command : null;
 }
 
-/** Moves a harvester if one resource is ready and the other is still missing. */
-function moveTowards({ own }: PlayerView, cost: DeepReadonly<Record<Resource, number>>) {
-  const missingFood = own.resources.food < cost.food;
-  const missingIron = own.resources.iron < cost.iron;
-  if (missingIron && !missingFood && own.harvesters.food > 1) {
-    return { type: 'moveHarvester', to: 'iron' } as const;
+/** Gatherers on each element, including those on their way. */
+function assigned({ gatherers, walking }: PlayerView['own']): Elements {
+  return eachElement(
+    (element) => gatherers[element] + walking.filter(({ to }) => to === element).length,
+  );
+}
+
+/** The element where one more gatherer helps the most, given what the plan will cost. */
+function mostNeeded(own: PlayerView['own'], demand: Elements): ElementType {
+  const working = assigned(own);
+  const need = (element: ElementType) => demand[element] / (working[element] + 1);
+  return ELEMENTS.reduce((best, element) => (need(element) > need(best) ? element : best));
+}
+
+/**
+ * How long until this cost is affordable, optionally after moving a gatherer. Mostly the wait for
+ * the slowest element. The others only break ties.
+ */
+function secondsUntil(
+  own: PlayerView['own'],
+  cost: DeepReadonly<Elements>,
+  rules: DeepReadonly<Rules>,
+  move?: { from: ElementType; to: ElementType },
+): number {
+  const working = assigned(own);
+  const perSecond = TICK_RATE / rules.gatherInterval;
+  const waits = ELEMENTS.map((element) => {
+    const missing = (cost[element] - own.resources[element]) / perSecond;
+    if (missing <= 0) return 0;
+    const arrives = element === move?.to;
+    const gatherers = working[element] + (arrives ? 1 : 0) - (element === move?.from ? 1 : 0);
+    if (gatherers <= 0) return FOREVER_SECONDS;
+    // While the new gatherer walks, it brings in nothing.
+    const missed = arrives ? rules.gathererWalkTicks / TICK_RATE : 0;
+    return Math.min(FOREVER_SECONDS, (missing + missed) / gatherers);
+  });
+  return Math.max(...waits) + waits.reduce((sum, wait) => sum + wait, 0) / 100;
+}
+
+/** Moves the gatherer that makes this cost affordable soonest, if that saves enough time. */
+function moveTowards(
+  { own }: PlayerView,
+  cost: DeepReadonly<Elements>,
+  rules: DeepReadonly<Rules>,
+): Command | null {
+  let best: Command | null = null;
+  let shortest = secondsUntil(own, cost, rules) - WORTHWHILE_SECONDS;
+  for (const from of ELEMENTS) {
+    if (own.gatherers[from] === 0) continue;
+    for (const to of ELEMENTS) {
+      if (from === to) continue;
+      const seconds = secondsUntil(own, cost, rules, { from, to });
+      if (seconds >= shortest) continue;
+      shortest = seconds;
+      best = { type: 'moveGatherer', from, to };
+    }
   }
-  if (missingFood && !missingIron && own.harvesters.iron > 0) {
-    return { type: 'moveHarvester', to: 'food' } as const;
-  }
-  return null;
+  return best;
 }
 
 /** How many units of each type the enemy sent recently. Shows which buildings they have. */
@@ -301,15 +375,17 @@ function matchup(
 /** The unit type to build next, or `null` if no enemy was seen. Prefers types not yet built. */
 function bestResponse(
   { own }: PlayerView,
+  units: readonly UnitType[],
   enemies: Record<UnitType, number>,
   rules: DeepReadonly<Rules>,
 ): UnitType | null {
   if (UNIT_TYPES.every((type) => enemies[type] === 0)) return null;
   const score = (unit: UnitType): number => {
     const built = own.buildings.filter((building) => building?.type === unit).length;
-    return matchup(unit, enemies, rules) - built * REPEAT_PENALTY;
+    const wait = secondsUntil(own, rules.units[unit].buildingCost, rules);
+    return matchup(unit, enemies, rules) - built * REPEAT_PENALTY - wait * WAIT_PENALTY;
   };
-  return UNIT_TYPES.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
+  return units.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
 }
 
 /** Once every slot is full, sells the worst building if its replacement is affordable. */
@@ -327,8 +403,7 @@ function sellWeakest(
       : matchup(building.type, enemies, rules),
   );
   const worst = Math.min(...scores);
-  const cost = rules.units[replacement].buildingCost;
-  const affordable = resources.food >= cost.food && resources.iron >= cost.iron;
+  const affordable = canAfford(resources, rules.units[replacement].buildingCost);
   if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
   return { type: 'sell', slot: scores.indexOf(worst) };
 }

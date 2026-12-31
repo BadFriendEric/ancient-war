@@ -7,6 +7,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - `npm run dev`: dev server at `http://localhost:5173/ancient-war/`
 - `npm test`, `npm run lint`, `npm run format:check`, `npm run build`: what CI runs. All must pass before a change is done.
 - `npm run balance`: play hundreds of automated matches and print a balance report. Add `-- 2000` for more matches. Run it after changing rules or stats.
+- `npm run tune -- file.json`: write values exported from testing mode into `src/sim/data`.
 - `npm run format`: fix formatting
 - `npx vitest run tests/sim/rng.test.ts`: run one test file
 
@@ -21,14 +22,16 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
 - Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
 - Use `buildingStats` for a building's cost and timer. A `BuildingType` can be a shrine, which is not a unit.
+- Use the helpers in `src/sim/data/elements.ts` for costs and incomes. Do not name single elements outside `src/sim/data`.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
 - A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
+- Every new number in the rules needs an entry in `src/sim/data/tunables.ts`, which also puts it in testing mode. Its limits must be safe together with every other value's limits.
 - New rules need tests in `tests/sim`, run without a browser.
 
 ## Commands from players
 
-Every player action, including the AI's, is a `Command` sent through `SimRunner.send`. Nothing outside `src/sim` changes the state. Impossible commands are ignored, not errors, because the state can change before their tick arrives.
+Every player action, including the AI's, is a `Command` sent through `SimRunner.send`. Only testing mode uses `SimRunner.tune`. Nothing outside `src/sim` changes the state. Impossible commands are ignored, not errors, because the state can change before their tick arrives.
 
 Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat.
 
@@ -36,6 +39,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 
 - Draws a `PlayerView` and sends commands. It makes no gameplay decisions.
 - Never read the full `SimState` for display. If the player should see something new, add it to `src/sim/view.ts`.
+- Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
 - Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `placeOptions.ts` and `stacks.ts` free of Phaser so they can be tested.
@@ -51,6 +55,12 @@ Do not write Phaser code from memory; most examples online are for v3. Check the
 - `node_modules/phaser/changelog/v4/4.0/MIGRATION-GUIDE.md`: what changed from v3
 
 Use named imports: `import { Scene } from 'phaser'`.
+
+## Git and GitHub
+
+- The owner does all pushing, pulling, opening and merging of pull requests. Never do these yourself.
+- Whenever one is needed, ask for it clearly in your reply, with the exact commands in order and what to do on GitHub.
+- Local branches and commits are yours to make.
 
 ## Other conventions
 

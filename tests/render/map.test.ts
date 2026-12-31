@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITY_BUTTONS,
+  BUILDING_SCALE,
   CASTLES,
   PLACE_AREA,
   type PlaceId,
@@ -13,9 +14,9 @@ import {
   roadPosition,
 } from '../../src/render/map';
 import { popupPosition } from '../../src/render/popupPosition';
-import { DEFAULT_RULES, LANE_LENGTH } from '../../src/sim';
+import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH } from '../../src/sim';
 
-const places: PlaceId[] = ['champion', 'farm', 'mine', ...PLOTS.keys()];
+const places: PlaceId[] = ['champion', ...ELEMENTS, ...PLOTS.keys()];
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('the road', () => {
@@ -69,9 +70,9 @@ describe('places', () => {
     for (const id of places) {
       const { x, y } = placePosition(id);
       for (const road of ROAD) {
-        // The building itself: 104 wide, from 56 above to 46 below its point.
-        const dx = Math.max(0, Math.abs(road.x - x) - 52);
-        const dy = Math.max(0, y - 56 - road.y, road.y - y - 46);
+        // The building itself: 104 wide, from 56 above to 46 below its point, before scaling.
+        const dx = Math.max(0, Math.abs(road.x - x) - 52 * BUILDING_SCALE);
+        const dy = Math.max(0, y - 56 * BUILDING_SCALE - road.y, road.y - y - 46 * BUILDING_SCALE);
         expect(Math.hypot(dx, dy), String(id)).toBeGreaterThan(ROAD_WIDTH / 2);
       }
     }
@@ -79,7 +80,7 @@ describe('places', () => {
 });
 
 describe('pop-ups', () => {
-  const size = { width: 632, height: 160 };
+  const size = { width: 692, height: 160 };
 
   it('stay on the screen and never cover the place they belong to', () => {
     for (const id of places) {

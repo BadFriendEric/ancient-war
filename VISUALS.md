@@ -12,7 +12,7 @@ What they have decided:
 - **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, and `ART.md` now describes the result.
 - **Recipes decide looks:** a unit made of 100 Air and 50 Fire is about two thirds Air and one third Fire in colour and theme. This applies to everything.
 - **Gatherers** are animated characters working at natural sites, not buildings.
-- **The screen** gets zoomed out, with separate war grounds and gathering grounds.
+- **The screen** is zoomed out, with separate war grounds and gathering grounds. The rules and simple stand-in drawings for this are built.
 
 They like to choose between rough, visible options before anything is built properly. Show, then ask.
 
@@ -77,6 +77,8 @@ What it showed:
 | A unit dies        | Its `id` disappears from `units`. Ids are only unique per player                                  |
 | A base is hit      | `baseHealth` drops                                                                                |
 | An ability is used | `lastUsed` changes. War Chest is hidden for the enemy on purpose, so don't show it                |
+| A gatherer moves   | A new entry in `own.economy.walking`: `to` is its site and `ticksLeft` counts down from 100       |
+| Gatherers at work  | `own.economy.gatherers` has the number at each site. The enemy's are hidden                       |
 
 Damage lands the moment a unit attacks. An effect that flies across the road therefore arrives after the health bar has dropped. Keep ordinary attacks very quick, or delay the health bar on screen. Don't delay the rules.
 
@@ -84,17 +86,26 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                         | Gameplay session                                                                 |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `ART.md`, `VISUALS.md`, `mockups/`, `src/render/figures/`, `unitMotion.ts`              | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
-| `src/render/effects/` (new)                                                             | `DESIGN.md`, `DESIGN-V2.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `scenery.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
+| Visuals session                                                                                                      | Gameplay session                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `ART.md`, `VISUALS.md`, `mockups/`, `figures/`                                                                       | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
+| `src/render/effects/` (new)                                                                                          | `DESIGN.md`, `DESIGN-V2.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `scenery.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `sites.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `currencyIcons.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
-- **The screen layout** with its two areas depends on the new rules. Visuals can make mockups of it. The gameplay session changes `map.ts` when it adds the new plots.
-- **Elements and recipes** will be defined in `src/sim/data` by the gameplay session. Until then, keep a stand-in table in one file, `src/render/effects/recipes.ts`, so that it is easy to replace. Use the names `fire`, `water`, `earth` and `air`.
+- **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`. A walking gatherer remembers only where it is going, not where it came from. To animate the whole walk, compare the numbers at each site with the tick before.
+- **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(DEFAULT_RULES, type).cost` is a building's recipe. Remove any stand-in table.
 - **If you need something new from the rules**, write it under "Requests" below instead of changing `src/sim`.
+
+### What gameplay changed in your files
+
+The new layout needed these small changes. Merge them before you rework the files:
+
+- `RoadView.ts`: units are smaller and closer together, and stand on a narrower road.
+- `Terrain.ts`: a meadow for the gathering grounds, without trees. Footpaths lead only from the war plots.
+- `RoadView.ts` also gets the current rules in `draw`. Use those instead of `DEFAULT_RULES`, because testing mode can change them during a match. It can also pause and speed up the match, which is useful for looking at effects.
+- `scenery.ts`: `drawFarm` and `drawMine` are gone. The new `sites.ts` has simple stand-ins for the four sites. It is yours to replace.
 
 ### Working at the same time
 
@@ -123,10 +134,10 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
-3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes planned in `DESIGN-V2.md`.
+3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes in the rules.
 4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. Villages, lodges and land in the chosen style, then update `ART.md`. The units are done.
-6. Animated gatherers, once the new screen exists.
+6. Animated gatherers. The new screen is ready for them.
 7. Lightning and the other rare elements, as the rules add them.
 
 Before step 3 is done, test it with a crowded late game and on the owner's phone. Aim for 60 frames per second there, with a simpler version for slower ones.

@@ -1,6 +1,14 @@
 import { type GameObjects, Input, Scene } from 'phaser';
 import { CHAMPION_PLANS, createOpponent, type Opponent } from '../ai/opponents';
-import { type Command, DEFAULT_RULES, type PlayerView, SimRunner, viewFor } from '../sim';
+import {
+  type Command,
+  DEFAULT_RULES,
+  type DeepReadonly,
+  type PlayerView,
+  type Rules,
+  SimRunner,
+  viewFor,
+} from '../sim';
 import { AbilityChoice } from './AbilityChoice';
 import { AbilityPanel } from './AbilityPanel';
 import { LandView } from './LandView';
@@ -18,9 +26,15 @@ const RESULT_DELAY_MS = 1000;
 
 /** One match against the scripted opponent. You are player 0, on the left. */
 export class MatchScene extends Scene {
-  private runner!: SimRunner;
+  /** What the next match starts with. This, `speed` and `paused` only change in testing mode. */
+  startRules: DeepReadonly<Rules> = DEFAULT_RULES;
+  speed = 1;
+  paused = false;
+
+  private seed = 0;
+  private runner = new SimRunner(0);
   private opponent!: Opponent;
-  private phase!: 'ready' | 'playing' | 'over';
+  private phase: 'ready' | 'playing' | 'over' = 'ready';
   private skipIntro = false;
 
   private land!: LandView;
@@ -36,15 +50,14 @@ export class MatchScene extends Scene {
     super('Match');
   }
 
-  init(data: { skipIntro?: boolean }): void {
+  init(data: { skipIntro?: boolean; seed?: number | undefined }): void {
     // Only picks which match to play. The match itself uses the simulation's seeded RNG.
-    const seed = Math.floor(Math.random() * 0x1_0000_0000);
+    const seed = data.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
     const plans = CHAMPION_PLANS.filter((plan) => plan !== 'none');
     const championPlan = plans[seed % plans.length];
-    this.runner = new SimRunner(seed);
-    this.opponent = createOpponent('adapter', seed, DEFAULT_RULES, {
-      champion: championPlan,
-    });
+    this.seed = seed;
+    this.runner = new SimRunner(seed, this.startRules);
+    this.opponent = createOpponent('adapter', seed, { champion: championPlan });
     this.phase = 'ready';
     this.selected = null;
     this.skipIntro = data.skipIntro ?? false;
@@ -77,23 +90,47 @@ export class MatchScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    if (this.phase === 'playing') {
-      this.runner.advance(delta, () => {
-        this.road.recordTick(this.view());
-        this.askOpponent();
-      });
+    if (this.phase === 'playing' && !this.paused) {
+      this.runner.advance(delta, this.afterTick, this.speed);
     }
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
 
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
-    const units = this.road.draw(view, view.result === null ? this.runner.alpha : 1);
-    this.land.update(view, this.selected);
-    this.popup.update(view, this.selected, units);
-    this.abilities.update(view, this.phase === 'playing');
-    this.status.update(view);
-    this.choice.update(view);
+    const { rules, alpha } = this.runner;
+    const stopped = view.result !== null || this.paused;
+    const units = this.road.draw(view, rules, stopped ? 1 : alpha);
+    this.land.update(view, rules, this.selected);
+    this.popup.update(view, rules, this.selected, units);
+    this.abilities.update(view, rules, this.phase === 'playing');
+    this.status.update(view, rules);
+    this.choice.update(view, rules);
   }
+
+  /** What testing mode shows about this match. */
+  get info(): { seed: number; clock: number; playing: boolean } {
+    return { seed: this.seed, clock: this.runner.state.clock, playing: this.phase === 'playing' };
+  }
+
+  /** Changes a rule of the running match, from its next tick. For testing mode. */
+  tune(stat: string, value: number): void {
+    if (this.phase !== 'over') this.runner.tune(stat, value);
+  }
+
+  /** Runs a single tick, for testing mode while paused. */
+  stepOnce(): void {
+    if (this.phase === 'playing') this.runner.stepOnce(this.afterTick);
+  }
+
+  /** Starts a new match, with a random seed if none is given. */
+  restart(seed?: number): void {
+    if (this.scene.isActive()) this.scene.restart({ skipIntro: true, seed });
+  }
+
+  private readonly afterTick = (): void => {
+    this.road.recordTick(this.view());
+    this.askOpponent();
+  };
 
   private view(): PlayerView {
     return viewFor(this.runner.state, YOU);
@@ -104,7 +141,7 @@ export class MatchScene extends Scene {
   }
 
   private askOpponent(): void {
-    const command = this.opponent(viewFor(this.runner.state, OPPONENT));
+    const command = this.opponent(viewFor(this.runner.state, OPPONENT), this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);
   }
 
@@ -117,9 +154,10 @@ export class MatchScene extends Scene {
     const card = this.createCard('Ancient War', [
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
-      'Tap a place on your land to build, add workers or upgrade your champion.',
-      'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
+      'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
+      'Tap a gathering site to add or move gatherers. Moving one takes 5 seconds.',
       '',
+      'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Ranged beats melee. Melee beats anti-armor.',
       'Anti-armor beats armored. Armored beats ranged.',
       '',
@@ -148,7 +186,7 @@ export class MatchScene extends Scene {
     this.createCard(title, [detail, '', 'Tap to play again']);
     this.time.delayedCall(RESULT_DELAY_MS, () => {
       this.input.once(Input.Events.POINTER_DOWN, () => {
-        this.scene.restart({ skipIntro: true });
+        this.restart();
       });
     });
   }

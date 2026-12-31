@@ -4,6 +4,7 @@ import {
   combatStats,
   createSim,
   DEFAULT_RULES,
+  eachElement,
   LANE_LENGTH,
   type SimState,
   step,
@@ -24,7 +25,7 @@ function upgrade(state: SimState, path: ChampionPath): void {
 }
 
 function rich(state = createSim(1)): SimState {
-  state.players[0].resources = { food: 1000, iron: 1000 };
+  state.players[0].resources = eachElement(() => 1000);
   state.players[0].favor = 1000;
   return state;
 }
@@ -73,7 +74,7 @@ describe('upgrades', () => {
     }
     upgrade(state, 'commander');
     expect(player.favor).toBe(favor);
-    expect(resources).toEqual({ food: 1000, iron: 1000 });
+    expect(resources).toEqual(eachElement(() => 1000));
     expect(champion.levels).toEqual({ fighter: 0, commander: rules.upgradeCosts.length });
   });
 

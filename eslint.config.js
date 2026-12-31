@@ -63,7 +63,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/render/**/*.ts', 'src/main.ts'],
+    files: ['src/render/**/*.ts', 'src/dev/**/*.ts', 'src/main.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -74,7 +74,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/ai/**/*.ts', 'balance/**/*.ts'],
+    files: ['src/ai/**/*.ts', 'balance/**/*.ts', 'tune/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

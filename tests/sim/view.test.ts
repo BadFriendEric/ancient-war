@@ -31,6 +31,6 @@ it('shows enemy champion levels only while it is on the lane', () => {
 
 it('shows each player their own side', () => {
   const state = createSim(1);
-  state.players[1].resources.food = 77;
-  expect(viewFor(state, 1).own.resources.food).toBe(77);
+  state.players[1].resources.fire = 77;
+  expect(viewFor(state, 1).own.resources.fire).toBe(77);
 });

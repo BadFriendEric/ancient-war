@@ -1,15 +1,15 @@
-import type { Resources } from './units';
+import { eachElement, type Elements } from './elements';
 
 export interface FavorRules {
   /** Everyone gains 1 Favor each time this many ticks pass. */
   trickleInterval: number;
-  shrineCost: Resources;
+  shrineCost: Elements;
   /** Each shrine adds 1 more Favor each time this many ticks pass. */
   shrineInterval: number;
 }
 
 export const FAVOR: FavorRules = {
   trickleInterval: 80,
-  shrineCost: { food: 75, iron: 50 },
+  shrineCost: eachElement(() => 30),
   shrineInterval: 60,
 };

@@ -8,47 +8,26 @@ Items marked **(proposed)** are suggestions that haven't been agreed. Accept, ch
 
 Two tribes fight over one valley, drawing power from fire, water, earth and air. You choose which elements to gather and how to combine them. Common mixes raise a dependable army. Strange ones, planned early and protected, unlock rare powers that can turn the battle.
 
-## What changes
+## Progress
 
-| Today                                      | v2                                                             |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| Medieval castles and soldiers              | Elemental tribes in a fantasy world                            |
-| Food and Iron                              | Fire, Water, Earth and Air, plus rare elements to unlock       |
-| Buildings cost Food, and some also Iron    | Everything has a recipe of two or more elements                |
-| A farm and a mine with a few still figures | Animated gatherers working at natural sites                    |
-| One set of six plots                       | Separate war grounds and gathering grounds, with room for more |
-| Buildings only produce units or Favor      | Some buildings affect the fighting on the road beside them     |
+**Built:** four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+
+**Still planned:**
+
+| Today                                    | v2                                                         |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| Medieval castles and soldiers            | Elemental tribes in a fantasy world                        |
+| Four basic elements                      | Rare elements to unlock as well                            |
+| Gathering sites with a few still figures | Animated gatherers                                         |
+| Buildings only produce units or Favor    | Some buildings affect the fighting on the road beside them |
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, two shared ability choices, and hidden enemy plans.
 
 ## Elements
 
-Elements are symbolic. They stand for what a thing is like, not what it is made of. Each has a character, so a recipe can be guessed before it is learned.
+The four basic elements and their recipes are in [DESIGN.md](DESIGN.md#economy). Each one is an ingredient of exactly two units, so none is useless and no single element is enough.
 
-| Element | Character             | Where it is gathered |
-| ------- | --------------------- | -------------------- |
-| Fire    | Damage, aggression    | Ember vents          |
-| Water   | Healing, endurance    | A spring             |
-| Earth   | Toughness, protection | Standing stones      |
-| Air     | Range, speed          | A windy ridge        |
-
-Your notes used both "air" and "wind". This document uses Air.
-
-### Recipes
-
-The four units keep their roles and today's counters. Each element is the main ingredient of one unit and the second ingredient of another, so no element is useless and no single element is enough. **(proposed)**
-
-| Role       | Recipe              | Total | Today              | Beats      |
-| ---------- | ------------------- | ----- | ------------------ | ---------- |
-| Melee      | 75 Fire, 25 Earth   | 100   | 100 Food           | Anti-armor |
-| Ranged     | 100 Air, 50 Fire    | 150   | 125 Food           | Melee      |
-| Armored    | 125 Earth, 75 Water | 200   | 100 Food, 100 Iron | Ranged     |
-| Anti-armor | 60 Water, 40 Air    | 100   | 50 Food, 50 Iron   | Armored    |
-
-- The Ranged recipe is your example. The others follow its pattern.
-- **You pay for the building, and it then sends out units for free.** This is settled for v2, and may be revisited later.
-- **Elements don't counter each other. (proposed)** "Water beats Fire" on top of the unit counters would mean two systems to remember. Elements decide what you can afford. Unit types decide who wins.
-- **All recipes are visible from the start. (proposed)** Winning should come from planning, not from having looked up a secret.
+**All recipes are visible from the start. (proposed)** This includes rare ones. Winning should come from planning, not from having looked up a secret.
 
 ### Rare elements
 
@@ -93,38 +72,14 @@ These show the variety to aim for. If only one is ever worth playing, the system
 - **Storm chaser:** Air and Fire. Survive with ranged units and rush to Lightning.
 - **Four winds:** an even spread. Never the strongest, but can counter anything.
 
-### Gatherers
-
-- Each gatherer brings in 1 element per second, as harvesters do today. Moving them is free.
-- You start with four gatherers and place them yourself, with 50 of each basic element. **(proposed)**
-- A new gatherer costs the element it will gather, starting at 40 and rising by 5. **(proposed)** This rewards specialising.
-
 ### Favor
 
 Favor stays separate and still pays only for the champion, because its purpose hasn't changed: powering up the champion competes with building an army. Shrines and the trickle stay. It could be renamed **Spirit** to fit the theme. **(proposed)**
 
 ## Screen
 
-Everything is drawn smaller, to make room for two separate areas.
+The zoomed-out screen is built. Still to come is a sealed site for a rare element, in the gathering grounds.
 
-```
-+------------------------------------------------------------------+
-| elements and Favor        front line                       clock |
-|                                                                  |
-|          [war]   [war]   [war]   [war]  ~                        |
-|  YOUR                                  ~                  ENEMY  |
-| VILLAGE ==============  the road  =====~================ VILLAGE |
-|                                        ~                         |
-| champion [war]   [war]   [war]   [war]  ~                        |
-|                                          ~                       |
-| - - - - - - - - - - - - - - - - - - - - - ~                      |
-|  FIRE     WATER    EARTH     AIR     RARE  ~          abilities  |
-|  gathering grounds, with gatherers at work ~                     |
-+------------------------------------------------------------------+
-```
-
-- **War grounds:** plots beside the road for everything that affects the fighting. Eight instead of six. **(proposed)**
-- **Gathering grounds:** a separate, peaceful part of your land with one natural site for each element, and a sealed one for a rare element. Nothing is built here, so it doesn't compete for war plots.
 - **Zooming out has a limit.** On a phone the game is about half size, so text stays at 24 game pixels or more and tap areas at 88 or more. Pictures can shrink, but their tap areas can't.
 - **The view stays fixed. (proposed)** If this gets too crowded, the next option is a land wider than the screen that you drag. That brings back the problem of missing the battle while looking elsewhere.
 
@@ -133,7 +88,7 @@ Everything is drawn smaller, to make room for two separate areas.
 - Small characters walk to a site, gather, and carry a glowing piece of the element back to the village.
 - You can tell how much is invested in each element by looking at how busy its site is.
 - Each element has its own motion: scooping embers, drawing water, lifting stones, catching wind in cloth.
-- The animation is only for show. Income stays steady, so a long walk never costs you anything.
+- The animation is only for show. Income stays steady. Only a move to another site takes time, always 5 seconds.
 - They can't be attacked for now.
 
 ### Buildings that affect combat
@@ -203,19 +158,19 @@ The rules are simple, so spectacle carries much of the fun. **Effects are the mo
 
 - **Rare units may come too late.** With 8 gatherers all on the right two elements, opening a site takes about 40 seconds, and gathering 100 of the rare element with 4 of them takes about 50 more. A player who starts at 1:00 and buys nothing else gets there around 2:30, plus the building's first production time. In automated matches today, half are over by 3:21. **Longer matches are the lasting answer** (see [Later](#later)). Until then, rare costs must suit a short match.
 - **Too much to read.** Four elements, Favor and a rare one make six numbers on a phone, up from three. The rare one stays hidden until it is unlocked.
-- **Snowballing.** Whoever is ahead can afford a rare element sooner. Showing it to the enemy helps, but the balance report must track it. Comebacks are already down to 16% of matches.
+- **Snowballing.** Whoever is ahead can afford a rare element sooner. Showing it to the enemy helps, but the balance report must track it. Comebacks are already down to about 10% of automated matches.
 - **One best recipe.** More choices also mean more chances that one is clearly best.
 - **Balance testing.** The scripted opponents can only judge strategies they know, so each new recipe needs an opponent that plays it.
 
-One problem of today's version should improve: resources pile up unspent once all six plots are full. More plots, structures and upgrades give them a use.
+One problem of today's version should improve further: elements pile up unspent once all eight plots are full. Structures and upgrades give them a use.
 
 ## Build order **(proposed)**
 
 Each step is playable and gets its own patch notes.
 
-1. **Mockups:** the zoomed-out screen with both areas, and one unit, one lodge and one gathering site in the new style. No game code.
-2. **Four elements:** recipes for today's units, eight war plots, and opponents that can plan for recipes.
-3. **New screen:** gathering grounds with animated gatherers.
+1. **Four elements and the new screen.** Done.
+2. **Style mockups:** units, a lodge and a gathering site. No game code. The art session is working on these.
+3. **Animated gatherers.**
 4. **New art and effects:** units, champion, village, lodges, land and attacks. A separate session works on this at the same time, starting from the effects lab.
 5. **First rare element:** Lightning and the Stormcaller, priced for today's match length.
 6. **More to discover:** Growth, structures that affect the road, and rare upgrades.
@@ -228,9 +183,9 @@ Agreed, but not part of the next steps:
 
 - [ ] **Longer formats: 10, 20 and 30 minutes.** The game should be more fun with time to build towards meaningful upgrades. This needs more than a longer clock: most automated matches end with a destroyed base well before five minutes, so defence, costs and the shared ability choices must also scale with the format.
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
+- [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
+- [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
 
 ## Questions for you
 
 1. **First longer format:** when we get to it, should 10 minutes replace the 5-minute match or be added beside it?
-2. **Tribes:** do both players have the same units, as now, or should each tribe eventually favour an element? This document assumes the same.
-3. **Champion:** should yours be tied to an element you choose, or stay neutral? This document assumes neutral.

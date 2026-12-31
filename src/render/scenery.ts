@@ -59,28 +59,6 @@ export function drawEmptyPlot(g: Graphics, { x, y }: Point): void {
   g.lineStyle(3, 0x8a744f).strokeEllipse(x, y + 14, 112, 48);
 }
 
-export function drawFarm(g: Graphics, { x, y }: Point): void {
-  [0xe2bd5c, 0xc99b3c, 0xe2bd5c, 0xc99b3c].forEach((color, i) => {
-    g.fillStyle(color).fillRoundedRect(x - 56, y - 44 + i * 18, 112, 11, 4);
-  });
-}
-
-export function drawMine(g: Graphics, { x, y }: Point): void {
-  const outline = [
-    { x: x - 60, y: y + 34 },
-    { x: x - 22, y: y - 48 },
-    { x: x + 10, y: y - 16 },
-    { x: x + 28, y: y - 36 },
-    { x: x + 60, y: y + 34 },
-  ];
-  g.fillStyle(0x6d7686).beginPath();
-  outline.forEach((point, i) =>
-    i === 0 ? g.moveTo(point.x, point.y) : g.lineTo(point.x, point.y),
-  );
-  g.closePath().fillPath();
-  g.fillStyle(0x1d1f26).fillRoundedRect(x - 20, y - 2, 36, 36, { tl: 18, tr: 18, bl: 0, br: 0 });
-}
-
 /** People at work. Shows up to eight. */
 export function drawWorkers(g: Graphics, { x, y }: Point, count: number, color: number): void {
   for (let i = 0; i < Math.min(count, 8); i++) {
