@@ -1,6 +1,8 @@
 # Ancient War (working title)
 
-This describes the game as it is today. [ROADMAP.md](ROADMAP.md) is the plan for the next version, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.5. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+
+The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md) and [powers](experiments/POWERS.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -25,10 +27,9 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 ## Match flow
 
 1. Queue against an opponent (AI first, humans later).
-2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
-3. Both players start equal. A countdown of 5 seconds opens the match, in which each sends their first gatherer to an element.
-4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
-5. A base falls, or time runs out after 10 minutes. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
+2. Both players start equal. A countdown of 5 seconds opens the match, in which each sends their first gatherer to an element.
+3. Production buildings spawn units, each on its own timer. Units march and fight automatically.
+4. A base falls, or time runs out after 10 minutes. If both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
 ## Match phases
 
@@ -45,8 +46,8 @@ Timed events that both players share give a match its shape. They are a tool we 
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
 - Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
 - Each element beats one other, and does double damage to its units. See [the wheel](#the-wheel).
-- Luck: in v1, each hit's damage varies by up to 10% either way.
-- In v1, only units and bases can be damaged or destroyed. Other buildings cannot.
+- Luck: each hit's damage varies by up to 10% either way.
+- For now, only units and bases can be damaged or destroyed. Other buildings cannot.
 - **(proposed)** Late-game escalation so that every match ends.
 
 ### The wheel
@@ -222,11 +223,6 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 - A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Stormcallers can't be reforged, and nothing can become one.
 
-#### Planned next **(proposed)**
-
-- **Stronger Commands:** choosing the Command of your element again gives five spots, and then seven.
-- **A second wild card for each Ascension,** with chance picking one of the two for both players: Generous Land, Shared Blood and Beyond the Limit.
-
 ## Screen
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
@@ -250,10 +246,9 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Information
 
-- Visibility of the opponent is limited at the start.
-- Players can invest to see more, at the cost of economy or army.
+You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or buildings.
 
-In v1, before scouting exists, a player sees the enemy's units on the lane, base health and pennants, but not their elements, gatherers or buildings.
+**(proposed)** Later, players can invest to see more, at the cost of economy or army.
 
 ## Player actions
 
@@ -262,67 +257,32 @@ In v1, before scouting exists, a player sees the enemy's units on the lane, base
 - Send an evolved gatherer to help in a building
 - Build or sell production buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
-- Build a defense
-- Invest in visibility
 - Choose a power at each Ascension
 - Use a Command and place its spots (cooldown)
 - Reforge a building, after choosing that wild card
 
-## v1 scope **(proposed)**
+## Scope of 1.0 **(proposed)**
+
+[ROADMAP.md](ROADMAP.md) has the steps to get there. These limits keep the public beta small:
 
 - One map, one lane, two bases
-- One AI opponent
-- Four elements for buildings
+- One format of 10 minutes
+- Scripted opponents
+- Four elements, with a unit for each, and the Stormcaller
 - One champion per player, who grows at three Ascensions
-- Four units, one for each element, that beat each other in a circle
-- One production building per unit, one defense, one scouting upgrade
-- Three powers to choose from at each Ascension: a Devotion, a Command and a wild card
-- One 10-minute format
-- Simple art. Shapes stand in where there is none yet
+- Buildings that send out units, and a few that do something else
+- One way to scout
 
-## Not in v1
+## Not in 1.0
 
-Online PvP, skill trees, multiple lanes, factions, extra time formats, final art and audio.
-
-## Future ideas
-
-### More powers
-
-One reroll per match for the wild card, more forms of Devotion, and Commands for pairs of elements. Unbroken, which let a champion get back up once each life, had an effect worth bringing back.
-
-### Damage to other buildings
-
-Let units damage and destroy buildings other than the base, such as production buildings and defenses.
-
-### Overrun buildings
-
-Buildings that the enemy has passed could stop working until the enemy is pushed back. This makes the choice of plot matter, but also helps whoever is already winning. To balance it, plots near the front could have an advantage, such as units that arrive sooner.
-
-### One powerful fighter
-
-Instead of deploying many units, the player buys upgrades for a single, very powerful fighter who is always in battle with the opponent's. This would replace the unit and counter system, not add to it. The economy could stay. The v1 champion tests part of this idea.
-
-### A screen about your own land
-
-The valley screen is the first step: it shows your land and the whole road. Later, you could see threats only as they approach, and the enemy base only after enough scouting.
-
-### Luck as a stat
-
-Let players invest in luck, alongside economy and army. It could shift damage rolls or add critical hits.
-
-### Deciding a match on time
-
-Options for deciding a match when time runs out, to replace the v1 rule:
-
-- **Combined score:** a formula using remaining resources, remaining base health and possibly other values.
-- **Chosen win condition:** picked at the start of the match, such as most base health remaining or most resources gathered.
+Online PvP, skill trees, multiple lanes, factions and extra time formats.
 
 ## Platform and visuals
 
 - Browser first, with a possible mobile port. Design for touch and small screens.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. See [ART.md](art/ART.md).
+- Cartoon tribal art style, called Beast Cloaks. The owner is looking at other styles, and nothing is decided yet. See [ART.md](art/ART.md).
 
 ## Technical constraints **(proposed)**
 

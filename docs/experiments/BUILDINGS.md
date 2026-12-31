@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers (`POWERS.md` on `feature/ascension-powers`), so it starts once their development is finished.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers ([POWERS.md](POWERS.md)), which are finished, so it can start. **Nothing is built yet.**
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 

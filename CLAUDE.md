@@ -1,6 +1,17 @@
 # Ancient War
 
-A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style. `DESIGN-V2.md` plans the next version, which is not built yet. Move each part into `DESIGN.md` when it is. `VISUALS.md` is the plan for effects and art, which a separate session works on.
+A low-APM strategy game for the browser. The game is at version 0.5, and version 1.0 will be the public beta.
+
+## Documents
+
+- `docs/DESIGN.md`: the rules of the game as it is today. Items marked **(proposed)** are not agreed yet, here and in every other document.
+- `docs/ROADMAP.md`: the way to 1.0, known problems and ideas. Move each part into `DESIGN.md` when it is built.
+- `docs/experiments/`: one document for each experiment, with its reasons. When one is kept, say so in its first lines and describe its rules in `DESIGN.md`. When its rules change later, only change `DESIGN.md`.
+- `docs/ARCHITECTURE.md`: how the code fits together and why.
+- `docs/art/ART.md`: the art style. `docs/art/VISUALS.md`: the plan for effects and art, which a separate session works on.
+- `PATCH_NOTES.md`: what changed for players.
+
+Put new documents into `docs`, not into the main folder.
 
 ## Commands
 
@@ -65,7 +76,7 @@ Use named imports: `import { Scene } from 'phaser'`.
 
 ## Other conventions
 
-- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version.
+- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version, and put the same number into `package.json`.
 - Unit stats and match rules live in `src/sim/data`, not in logic.
 - Dependencies are pinned to exact versions. Explain any new one before adding it.
 - TypeScript stays on 6.0 until `typescript-eslint` supports 7.
