@@ -3,7 +3,7 @@
 // that nobody has to rely on colour: tongues of flame, drops, chips of stone, curls of wind.
 import type { ElementType } from '../../sim';
 import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
-import { BONE, HOLLOW, PALETTES, ROCK, WOOD } from './drawFigure';
+import { BONE, crest, FOUR, type Glow, GOLD, HOLLOW, PALETTES, ROCK, skull, WOOD } from './drawFigure';
 
 type Paint = (g: CanvasRenderingContext2D) => void;
 export interface Picture {
@@ -182,6 +182,51 @@ const chip = (color: string, points: readonly Point[]): Paint => (g) => {
   new Pen(g).fill(poly(points), color);
 };
 
+/** The champion's beast as a giant spirit: burning with its four elements, or glowing with new life. */
+function spirit(angry: boolean): Paint {
+  const { fire, earth, air } = PALETTES;
+  const body: Glow = angry ? fire.glow : ['#fffbe0', '#d8f58a', '#5fb54a'];
+  return (g) => {
+    const pen = new Pen(g);
+    const gape = angry ? 7 : 0;
+    pen.at([-22, 148], 0, () => {
+      // A mane that streams away behind it.
+      (angry ? FOUR : (['earth', 'air', 'earth', 'air'] as const)).forEach((name, i) => {
+        const y = -78 + i * 17;
+        pen.fill(tube([[6, y + 8], [-28, y - 6 + i * 3], [-58, y + 12], [-82 + i * 7, y - 4]], [24, 22, 14, 2]), PALETTES[name].glow[2], lit);
+        pen.fill(tube([[6, y + 8], [-24, y - 3 + i * 3], [-48, y + 11]], [12, 11, 2]), PALETTES[name].glow[1], lit);
+      });
+      pen.fill(blob([[-20, -16], [-24, -58], [2, -76], [32, -64], [48, -36], [36, -14], [8, -4]], 7), body[2], lit);
+      pen.fill(blob([[-4, -22], [-6, -46], [16, -46], [42, -34], [30, -18]], 7), HOLLOW, lit);
+      const wear = { pen, type: 'champion', main: angry ? fire : earth, second: air, sway: () => 0, time: 0, angry } as const;
+      crest(wear);
+      // The lower jaw, wide open for a roar.
+      pen.fill(blob([[-2, -26], [16, -20 + gape], [44, -14 + gape * 1.6], [54, -20 + gape * 1.6], [46, -4 + gape * 1.6], [16, -6 + gape]], 7), BONE, { bright: true });
+      for (const x of [28, 42]) pen.fill(poly([[x - 4, -13 + gape * 1.3], [x + 4, -13 + gape * 1.3], [x, -25 + gape * 1.3]]), BONE, { bright: true });
+      skull(wear);
+      pen.fill(disc(23, -55, 9, 7), HOLLOW, lit);
+      pen.fill(disc(23, -55, 6), body[2], lit);
+      pen.fill(disc(23, -55, 3.4), GOLD[1], lit);
+    }, 1.75);
+    // The light of the spirit falls over all of it, from below.
+    const light = g.createLinearGradient(0, 150, 0, -120);
+    light.addColorStop(0, `${body[2]}cc`);
+    light.addColorStop(0.42, `${body[2]}22`);
+    light.addColorStop(1, `${body[2]}00`);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = light;
+    g.fillRect(-170, -150, 340, 300);
+    g.globalCompositeOperation = 'source-over';
+  };
+}
+
+/** Falls slowly where Rally brings life back. */
+const leaf: Paint = (g) => {
+  const pen = new Pen(g);
+  pen.fill(blob([[-12, 0], [0, -8], [13, 0], [0, 8]]), PALETTES.earth.glow[2], lit);
+  pen.fill(blob([[-7, 0], [1, -4], [10, 0]]), PALETTES.earth.glow[1], lit);
+};
+
 export const PICTURES: readonly Picture[] = [
   ...(['fire', 'water', 'earth', 'air'] as const).flatMap((element): Picture[] => [
     { name: `${element}-shard`, width: 32, height: 24, paint: shard(element) },
@@ -197,5 +242,8 @@ export const PICTURES: readonly Picture[] = [
   { name: 'smoke', width: 56, height: 56, paint: cloud('#4a3d52') },
   { name: 'wood', width: 34, height: 18, paint: chip(WOOD, [[-14, -4], [13, -6], [15, 3], [-12, 6]]) },
   { name: 'bone', width: 34, height: 22, paint: chip(BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },
+  { name: 'spirit-strike', width: 336, height: 300, paint: spirit(true) },
+  { name: 'spirit-rally', width: 336, height: 300, paint: spirit(false) },
+  { name: 'leaf', width: 30, height: 20, paint: leaf },
   { name: 'shadow', width: 64, height: 24, paint: (g) => { new Pen(g).fill(disc(0, 0, 28, 9), HOLLOW, lit); } },
 ];

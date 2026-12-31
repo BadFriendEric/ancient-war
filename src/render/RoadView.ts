@@ -30,6 +30,8 @@ const FEET = 14;
 const ABOVE = -94;
 const ABOVE_CHAMPION = -116;
 const BELOW = 62;
+/** The name of an ability. Lower for the enemy, because both can use one at the same time. */
+const NAME = 96;
 /** Up to this many units are easy to count without a number. */
 const EASY_TO_COUNT = 6;
 const FLASH_MS = 900;
@@ -155,7 +157,7 @@ export class RoadView {
       championHealth: createHealth(60),
       championLevels: label(24, COLORS.highlightText),
       championProgress: 0,
-      flash: scene.add.graphics({ lineJoin: 'round' }).setAlpha(0).setDepth(0.3),
+      flash: scene.add.graphics({ lineJoin: 'round' }).setAlpha(0).setDepth(0.00008),
       flashName: label(32).setAlpha(0).setDepth(0.4),
       lastUses: new Map(),
       motions: new Map(),
@@ -198,7 +200,7 @@ export class RoadView {
         const reaction = unit && this.effects.reaction(player, unit.id);
         drawn.push({ x, y: y + FEET });
         picture
-          .setPosition(x + (reaction?.x ?? 0), y + FEET)
+          .setPosition(x + (reaction?.x ?? 0), y + FEET + (reaction?.y ?? 0))
           .setDepth(y / 10_000)
           .setTintMode(reaction?.white === true ? TintModes.FILL : TintModes.MULTIPLY)
           .setVisible(true);
@@ -319,12 +321,12 @@ export class RoadView {
       const { flash, flashName, player, championProgress } = side;
       const { name, color } = ABILITY_INFO[type];
       const { from, to } = reach(championProgress, this.#rules.abilities.range);
-      flash.clear().setAlpha(0.75);
+      flash.clear().setAlpha(0.55);
       strokeLine(flash, roadSection(player, from, to), ROAD_WIDTH, color);
       const { x, y } = roadPosition(player, championProgress);
       flashName
         .setText(name)
-        .setPosition(Math.min(1170, Math.max(110, x)), y + (player === 0 ? -28 : 28))
+        .setPosition(Math.min(1170, Math.max(110, x)), y + (player === 0 ? NAME : NAME + 34))
         .setAlpha(1);
       this.#scene.tweens.killTweensOf([flash, flashName]);
       this.#scene.tweens.add({ targets: [flash, flashName], alpha: 0, duration: FLASH_MS });

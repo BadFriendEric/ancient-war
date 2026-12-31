@@ -127,12 +127,23 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
-3. **Done, waiting for the owner's feedback.** Ordinary attacks, hits and deaths, using the recipes in the rules.
-4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
+3. **Done.** Ordinary attacks, hits and deaths, using the recipes in the rules.
+4. **Done, waiting for the owner's feedback.** Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
-8. **Waiting for the owner to choose.** Evolving gatherers, the great lodge, fortified buildings, the enemy's hint and the Stormcaller. `mockups/evolving.html` has three options for each, large and at game size. They go into the game once the gameplay is merged.
+8. **Chosen, not in the game yet.** The owner picked these from `mockups/evolving.html`. Build them once the gameplay is merged into `main`:
+
+   | What               | Chosen                    | How it looks                                                                                     |
+   | ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
+   | Ready to evolve    | C. Hatching seed          | A seed of its element floats above its head, in two colours for two elements                     |
+   | Evolved gatherers  | C. Carried signs          | On its back: a sun, a wave, a standing stone, a spiral, or a sun with a spiral for Fire with Air |
+   | The great lodge    | B. The sleeping beast     | An enormous skull. Its eyes open and burn in the element, and it roars the gatherer out          |
+   | Fortified building | C. Totem at the door      | A totem with a crest of the element, and the gatherer drumming beside it                         |
+   | The enemy's hint   | A. Pennants on the towers | The stronghold flares, then a pennant joins a line between the towers                            |
+   | The Stormcaller    | B. Cloud rider            | It rides a small thundercloud, and a bigger cloud drops one bolt on each enemy                   |
+
+   The mockup's great lodge and fortified buildings still show gatherers with the crests of option A. Give them the carried signs instead. Fire and Fire with Air have similar outlines, so make the mixed one easier to tell apart.
 
 **Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
 

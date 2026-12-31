@@ -31,6 +31,10 @@ export interface Piece {
   frames?: number;
   /** On the ground, below the units. */
   ground?: boolean;
+  /** Mirrored, for the player who faces left. */
+  flip?: boolean;
+  /** Part of a rare, big moment, so it appears even when the budget is spent. */
+  vital?: boolean;
   onEnd?: () => void;
 }
 
@@ -64,7 +68,7 @@ export class Pieces {
   }
 
   add(piece: Piece): void {
-    if (this.#live.length >= this.budget) {
+    if (this.#live.length >= this.budget && piece.vital !== true) {
       // What it would have started still has to happen.
       piece.onEnd?.();
       return;
@@ -76,7 +80,10 @@ export class Pieces {
       (layer === 'ground' ? this.#ground : this.#air).add(image);
     }
     const live = { ...piece, image, age: -(piece.delay ?? 0) };
-    image.setFrame(frameOf(live, 0)).setVisible(false);
+    image
+      .setFrame(frameOf(live, 0))
+      .setFlipX(piece.flip === true)
+      .setVisible(false);
     this.#live.push(live);
     show(live);
   }

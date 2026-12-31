@@ -12,6 +12,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - **New buildings and land:** lodges wear the headwear of the units they send out, so you can see what each one makes. The castles, shrine, gathering sites, road, river, trees and icons are redrawn in the same style.
 - **Animated gatherers** work at their sites, and you can watch them walk when you move them.
 - **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
+- **Heavy Strike and Rally are big moments:** the champion's beast rises as a giant spirit. Heavy Strike makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals.
 - **Calm effects:** a switch below the clock shows fewer, softer effects without flashes. It starts on if your device asks for reduced motion.
 - **Movement:** units now walk, breathe and strike.
 - **Rings** show whose unit it is: smooth and blue for you, jagged and red for the enemy.

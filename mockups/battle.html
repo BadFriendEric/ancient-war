@@ -56,6 +56,8 @@
     <div id="game"></div>
     <nav>
       <span id="sizes"></span>
+      <button id="strike">Heavy Strike</button>
+      <button id="rally">Rally</button>
       <button id="slow">Slow motion</button>
       <button id="calm">Calm</button>
       <output id="speed"></output>
@@ -88,7 +90,9 @@
       }
 
       function fill(state) {
-        state.clock = 3001;
+        if (state.clock < 3001 || state.clock > 5000) state.clock = 3001;
+        for (const player of state.players)
+          for (const ability of player.champion.abilities) ability.ticksUntilReady = 0;
         const duelOver = size === 1 && state.players.some(({ units }) => units.length === 0);
         if (duelOver) round += 1;
         state.players.forEach((player, p) => {
@@ -159,6 +163,14 @@
         };
         sizes.append(button, ' ');
       }
+      // Taps take turns between you and the enemy.
+      let user = 0;
+      const use = (ability) => () => {
+        match.runner.send(user, { type: 'useAbility', ability });
+        user = 1 - user;
+      };
+      document.querySelector('#strike').onclick = use('heavyStrike');
+      document.querySelector('#rally').onclick = use('rally');
       slow.onclick = () => {
         match.speed = match.speed < 1 ? 1 : 0.25;
         mark();

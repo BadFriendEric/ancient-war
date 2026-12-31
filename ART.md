@@ -36,6 +36,7 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Each element bursts in its own shape,** so nobody has to rely on colour: tongues of flame, a crown of water, breaking stone, a whirlwind.
 - **Each unit type strikes in its own way:** melee surrounds its target, ranged throws spinning blades, armored breaks the ground, anti-armor thrusts a spear of its element, and the champion uses all four.
 - **The recipe chooses the elements,** through `effects/recipes.ts`. A new recipe needs no new effects. A new unit type needs its own `strike` in `Effects.ts`, or it strikes like melee.
+- **Rare powers change the whole scene.** The champion's beast rises as a giant spirit, and the land behind the fighters darkens for Heavy Strike or warms for Rally. These pieces appear even when the budget is spent.
 - **Flat colours, painted over the picture** instead of added as light, so they keep their colour in daylight.
 - **Health bars stay in front** of effects.
 - **Safety:** anything bright asks `FlashLimiter` first, which allows three flashes a second for the whole screen. The calm version has none, and no push back.
@@ -70,4 +71,4 @@ To see the units large, at game size and as black shapes, run `npm run dev` and 
 
 ## Not drawn yet
 
-Effects for abilities, and the look of menus, buttons and bars.
+The look of menus, buttons and bars.

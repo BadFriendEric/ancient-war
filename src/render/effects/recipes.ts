@@ -10,7 +10,8 @@ import {
 /** The elements something is made of, largest first. The shares add up to 1. */
 export type Mix = readonly { element: ElementType; share: number }[];
 
-const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
+/** All four in equal parts, like the champion. */
+export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
 /** Read from the building's cost, so effects follow when a recipe changes. */
 export function mixOf(type: CombatantType, rules: DeepReadonly<Rules>): Mix {

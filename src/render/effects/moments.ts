@@ -1,11 +1,25 @@
 import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
-import type { ChampionLevels, PlayerId, PlayerView, Rules } from '../../sim';
+import type { Ability, ChampionLevels, PlayerId, PlayerView, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
   | { kind: 'attack'; player: PlayerId; id: number; type: CombatantType; target: number | 'base' }
   | { kind: 'hit'; player: PlayerId; id: number; type: CombatantType }
-  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType };
+  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType }
+  | Use;
+
+/** A champion's ability that reaches others on the road. */
+export interface Use {
+  kind: 'use';
+  player: PlayerId;
+  /** The champion. */
+  id: number;
+  type: 'champion';
+  ability: 'heavyStrike' | 'rally';
+  progress: number;
+  /** The enemies that were hit, or the own units that were healed. */
+  touched: number[];
+}
 
 type Unit = PlayerView['own']['units'][number];
 
@@ -13,6 +27,8 @@ type Unit = PlayerView['own']['units'][number];
 export interface Snapshot {
   units: Unit[];
   levels: ChampionLevels;
+  /** When each ability was last used. A war chest is left out, because its use is secret. */
+  uses: { type: Ability; lastUsed: number | null }[];
 }
 
 type Both<T> = readonly [T, T];
@@ -20,14 +36,22 @@ type Both<T> = readonly [T, T];
 const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
 
 export function snapshot({ own, enemy }: PlayerView): Both<Snapshot> {
-  const copy = (units: readonly Unit[], levels: DeepReadonly<ChampionLevels> | null) => ({
+  const copy = (
+    units: readonly Unit[],
+    levels: DeepReadonly<ChampionLevels> | null,
+    abilities: PlayerView['enemy']['abilities'],
+  ) => ({
     units: units.map((unit) => ({ ...unit })),
     levels: { ...(levels ?? NO_LEVELS) },
+    uses: abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
   });
-  return [copy(own.units, own.champion.levels), copy(enemy.units, enemy.championLevels)];
+  return [
+    copy(own.units, own.champion.levels, own.champion.abilities),
+    copy(enemy.units, enemy.championLevels, enemy.abilities),
+  ];
 }
 
-/** What happened in one tick, by comparing it with the one before. Deaths come last. */
+/** What happened in one tick, by comparing it with the one before. Abilities come first, deaths last. */
 export function battleMoments(
   before: Both<Snapshot>,
   after: Both<Snapshot>,
@@ -55,7 +79,34 @@ export function battleMoments(
     }
     for (const { id, type } of known.values()) deaths.push({ kind: 'death', player, id, type });
   }
-  return [...attacks, ...hits, ...deaths];
+  return [...abilityUses(before, after, rules), ...attacks, ...hits, ...deaths];
+}
+
+function abilityUses(
+  before: Both<Snapshot>,
+  after: Both<Snapshot>,
+  rules: DeepReadonly<Rules>,
+): Use[] {
+  const uses: Use[] = [];
+  for (const player of [0, 1] as const) {
+    const champion = before[player].units.find(({ type }) => type === 'champion');
+    if (champion === undefined) continue;
+    const { id, progress } = champion;
+    for (const { type: ability, lastUsed } of after[player].uses) {
+      if (ability === 'warChest' || lastUsed === null) continue;
+      const known = before[player].uses.find(({ type }) => type === ability);
+      if (known?.lastUsed === lastUsed) continue;
+      const other = player === 0 ? 1 : 0;
+      const strikes = ability === 'heavyStrike';
+      const near = before[strikes ? other : player].units.filter((unit) => {
+        const at = strikes ? LANE_LENGTH - unit.progress : unit.progress;
+        return Math.abs(at - progress) <= rules.abilities.range && (strikes || unit.id !== id);
+      });
+      const touched = near.map((unit) => unit.id);
+      uses.push({ kind: 'use', player, id, type: 'champion', ability, progress, touched });
+    }
+  }
+  return uses;
 }
 
 function front(units: readonly Unit[]): Unit | undefined {

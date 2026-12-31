@@ -1,10 +1,17 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
-import type { CombatantType, DeepReadonly, PlayerId, PlayerView, Rules } from '../../sim';
-import type { Point } from '../map';
+import {
+  type CombatantType,
+  type DeepReadonly,
+  LANE_LENGTH,
+  type PlayerId,
+  type PlayerView,
+  type Rules,
+} from '../../sim';
+import { type Point, roadPosition } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
 import { isCalm } from './calm';
 import { Effects } from './Effects';
-import { battleMoments, type Moment, type Snapshot, snapshot } from './moments';
+import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
 import { mixOf } from './recipes';
 
 /** Where a unit was last drawn. */
@@ -22,6 +29,12 @@ const MOST_WAITING = 60;
 const TOGETHER_MS = 90;
 const PUSH = { distance: 9, ms: 170 };
 const WHITE_MS = 50;
+/** A Heavy Strike throws enemies into the air, and those who are healed by a Rally jump. */
+const LEAP = { heavyStrike: { height: 46, ms: 480 }, rally: { height: 16, ms: 360 } };
+/** Places on each side of the champion where an ability comes out of the ground. */
+const STEPS = 4;
+/** From the middle of the road to the feet of the units on it. */
+const FEET = 14;
 /** The colour of a body that falls. */
 const SHADE = 0x2a1f33;
 const FALL = { ms: 420, distance: 34 };
@@ -40,6 +53,8 @@ export class BattleEffects {
   readonly #lastBlows = new Map<string, number>();
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
+  /** Units that are in the air because of an ability. */
+  readonly #leaps = new Map<string, { at: number; ability: Use['ability'] }>();
   #before: readonly [Snapshot, Snapshot] | null = null;
   #waiting: Moment[] = [];
   #fallen: Fallen[] = [];
@@ -62,12 +77,22 @@ export class BattleEffects {
   }
 
   /** How a unit that was just hit moves back, and whether it is white. */
-  reaction(player: PlayerId, id: number): { x: number; white: boolean } {
-    const hit = this.#hits.get(`${player}-${id}`);
-    if (hit === undefined) return { x: 0, white: false };
+  reaction(player: PlayerId, id: number): { x: number; y: number; white: boolean } {
+    const key = `${player}-${id}`;
+    const y = -this.#heightOf(key);
+    const hit = this.#hits.get(key);
+    if (hit === undefined) return { x: 0, y, white: false };
     const age = this.#now - hit.at;
     const push = isCalm() ? 0 : Math.max(0, 1 - age / PUSH.ms) * PUSH.distance;
-    return { x: player === 0 ? -push : push, white: hit.white && age < WHITE_MS };
+    return { x: player === 0 ? -push : push, y, white: hit.white && age < WHITE_MS };
+  }
+
+  #heightOf(key: string): number {
+    const leap = this.#leaps.get(key);
+    if (leap === undefined || isCalm()) return 0;
+    const { height, ms } = LEAP[leap.ability];
+    const share = (this.#now - leap.at) / ms;
+    return share < 1 ? Math.sin(share * Math.PI) * height : 0;
   }
 
   /**
@@ -86,6 +111,9 @@ export class BattleEffects {
     for (const [key, { at }] of this.#hits) {
       if (this.#now - at > PUSH.ms) this.#hits.delete(key);
     }
+    for (const [key, { at }] of this.#leaps) {
+      if (this.#now - at > LEAP.heavyStrike.ms) this.#leaps.delete(key);
+    }
 
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
@@ -95,7 +123,9 @@ export class BattleEffects {
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
       const mix = mixOf(type, rules);
-      if (moment.kind === 'attack') {
+      if (moment.kind === 'use') {
+        this.#use(moment, spot, spots, rules);
+      } else if (moment.kind === 'attack') {
         const atCastle = moment.target === 'base';
         const to = moment.target === 'base' ? castles[enemy] : spots[enemy].get(moment.target);
         if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
@@ -109,6 +139,30 @@ export class BattleEffects {
         this.#addFallen(player, type, spot);
       }
     }
+  }
+
+  #use(use: Use, champion: Point, spots: Spots, rules: DeepReadonly<Rules>): void {
+    const { ability, player, progress, touched } = use;
+    const { range } = rules.abilities;
+    const forward = player === 0 ? 1 : -1;
+    // Along the road in both directions, as far as the ability reaches.
+    const places = Array.from({ length: STEPS }, (_, i) => (i + 1) / STEPS).flatMap((share) =>
+      [-1, 1]
+        .map((side) => progress + side * share * range)
+        .filter((at) => at >= 0 && at <= LANE_LENGTH)
+        .map((at) => {
+          const { x, y } = roadPosition(player, at);
+          return { x, y: y + FEET, share };
+        }),
+    );
+    const owner = ability === 'rally' ? player : player === 0 ? 1 : 0;
+    const reached = touched.flatMap((id) => {
+      this.#leaps.set(`${owner}-${id}`, { at: this.#now, ability });
+      const spot = spots[owner].get(id);
+      return spot?.shown === true ? [spot] : [];
+    });
+    if (ability === 'heavyStrike') this.#effects.heavyStrike(champion, forward, places);
+    else this.#effects.rally(champion, forward, places, reached);
   }
 
   #isNew(player: PlayerId, type: CombatantType): boolean {

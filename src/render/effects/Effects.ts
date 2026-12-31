@@ -1,14 +1,14 @@
-import type { Scene } from 'phaser';
+import type { GameObjects, Scene } from 'phaser';
 import type { CombatantType, ElementType } from '../../sim';
 import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
 import { isCalm } from './calm';
 import { FlashLimiter } from './FlashLimiter';
 import { Pieces } from './Pieces';
-import { divide, type Mix } from './recipes';
+import { divide, EVERYTHING, type Mix } from './recipes';
 
 /** Units stand in front of what lies on the ground. Health bars stay in front of everything. */
-const DEPTHS = { ground: 0.0001, air: 0.15 };
+const DEPTHS = { shade: 0.00005, ground: 0.0001, air: 0.15 };
 const BUDGET = { most: 420, calm: 130, least: 120 };
 /** Below about 50 frames per second there are too many pieces for this device. */
 const SLOW_MS = 20;
@@ -20,6 +20,18 @@ const CHEST = 42;
 /** How long a thrown blade is in the air. Short, because the damage has already landed. */
 const FLIGHT_MS = 150;
 
+/** The world behind the fighters changes for a moment, so that a rare power feels rare. */
+const MOODS = {
+  heavyStrike: { color: 0x150c2a, alpha: 0.55, ms: 1300 },
+  rally: { color: 0xffe08a, alpha: 0.28, ms: 1500 },
+};
+/** How fast an ability spreads from the champion to the end of its reach. */
+const SPREAD_MS = 260;
+const LIFE: Mix = [
+  { element: 'earth', share: 0.6 },
+  { element: 'air', share: 0.4 },
+];
+
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
 export interface Strike {
@@ -30,6 +42,11 @@ export interface Strike {
   to: Point;
 }
 
+/** Somewhere an ability comes out of the ground. `share` is how far along its reach that is. */
+export interface Place extends Point {
+  share: number;
+}
+
 /**
  * Every battle effect. Each element has its own way to burst, and each unit its own way to strike.
  * The unit's recipe decides which elements it uses, so a new unit gets fitting effects for free.
@@ -37,6 +54,8 @@ export interface Strike {
 export class Effects {
   readonly #scene: Scene;
   readonly #pieces: Pieces;
+  readonly #shade: GameObjects.Rectangle;
+  #mood = { ...MOODS.rally, age: Infinity };
   readonly #flashes = new FlashLimiter();
   /** What this device can handle. Shrinks when frames take too long. */
   #budget = BUDGET.most;
@@ -45,6 +64,11 @@ export class Effects {
   constructor(scene: Scene) {
     this.#scene = scene;
     this.#pieces = new Pieces(scene, DEPTHS);
+    const { width, height } = scene.scale.gameSize;
+    this.#shade = scene.add
+      .rectangle(width / 2, height / 2, width, height)
+      .setDepth(DEPTHS.shade)
+      .setVisible(false);
     this.#limit();
   }
 
@@ -57,6 +81,12 @@ export class Effects {
   update(elapsed: number): void {
     this.#review(this.#scene.game.loop.rawDelta);
     this.#pieces.update(elapsed);
+    this.#mood.age += elapsed;
+    const { color, alpha, ms, age } = this.#mood;
+    const share = Math.min(1, age / ms);
+    // Quickly there, then slowly back.
+    const strength = Math.min(1, share * 10, (1 - share) * 2);
+    this.#shade.setVisible(strength > 0).setFillStyle(color, alpha * strength);
   }
 
   // ---------- What happens in the battle ----------
@@ -154,13 +184,132 @@ export class Effects {
     this.#cloud(gate, 'dust', 2);
   }
 
+  // ---------- Big moments ----------
+
+  /** The champion's beast rises, and all four elements break out of the road in both directions. */
+  heavyStrike(champion: Point, forward: number, places: readonly Place[]): void {
+    this.#setMood('heavyStrike');
+    this.#spirit('spirit-strike', champion, forward);
+    this.#pop({ x: champion.x, y: champion.y - CHEST }, 'fire', 2.6);
+    [0, 1, 2].forEach((i) => {
+      const element = (['fire', 'water', 'air'] as const)[i] ?? 'fire';
+      this.#ring(champion, element, 3.4 - i * 0.7, 0.34, i * 90, 620);
+    });
+    places.forEach(({ x, y, share }, i) => {
+      const delay = share * SPREAD_MS;
+      const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
+      // The furthest burst the highest, like a wave that breaks.
+      this.bloom(element, { x, y: y + 8 }, 1.35 + share * 0.75, delay, true);
+      this.bloom('earth', { x: x + 16, y: y - 6 }, 0.7 + share * 0.3, delay + 50, true);
+    });
+    this.#burst({ x: champion.x, y: champion.y - CHEST }, EVERYTHING, 48, 2.1);
+    this.#cloud(champion, 'dust', 8);
+  }
+
+  /** The beast's gentle side: a wave of new leaves, and light that flies into those it heals. */
+  rally(
+    champion: Point,
+    forward: number,
+    places: readonly Place[],
+    healed: readonly Point[],
+  ): void {
+    this.#setMood('rally');
+    this.#spirit('spirit-rally', champion, forward);
+    [0, 1, 2].forEach((i) => {
+      this.#ring(champion, i === 1 ? 'air' : 'earth', 3.3 - i * 0.3, 0.34, i * 210, 760);
+    });
+    for (const { x, y, share } of places) {
+      for (let i = 0; i < (isCalm() ? 1 : 4); i++) {
+        this.#pieces.add({
+          picture: 'leaf',
+          x: x + random(-22, 22),
+          y: y - random(0, 16),
+          vx: random(-30, 30),
+          vy: random(-170, -90),
+          gravity: 110,
+          life: random(900, 1400),
+          delay: share * SPREAD_MS * 1.4 + random(0, 80),
+          from: random(0.9, 1.4),
+          to: 0.7,
+          angle: random(0, 360),
+          spin: random(-260, 260),
+          vital: true,
+        });
+      }
+    }
+    for (const feet of healed) this.#heal(champion, feet);
+  }
+
+  /** A light flies from the champion to a unit, and life rises up around it. */
+  #heal(champion: Point, feet: Point): void {
+    const from = { x: champion.x, y: champion.y - 120 };
+    const to = { x: feet.x, y: feet.y - CHEST };
+    const seconds = 0.34;
+    // Those close by are reached first.
+    const delay = 60 + Math.abs(to.x - from.x) * 1.1 + random(0, 70);
+    const gravity = 900;
+    this.#pieces.add({
+      picture: 'earth-streak',
+      x: from.x,
+      y: from.y,
+      vx: (to.x - from.x) / seconds,
+      vy: (to.y - from.y) / seconds - (gravity * seconds) / 2,
+      gravity,
+      life: seconds * 1000,
+      delay,
+      from: 1.1,
+      to: 1.5,
+      aims: true,
+      fadesAfter: 1,
+      vital: true,
+    });
+    this.#ring(feet, 'earth', 0.75, 0.36, delay + seconds * 1000, 520);
+    divide(LIFE, isCalm() ? 3 : 8).forEach((element, i) => {
+      this.#pieces.add({
+        picture: i % 2 === 0 ? 'leaf' : `${element}-streak`,
+        x: feet.x + random(-24, 24),
+        y: feet.y - random(0, 24),
+        vy: random(-130, -70),
+        life: random(600, 950),
+        delay: delay + seconds * 1000 + i * 45,
+        from: 0.9,
+        to: 0.4,
+        angle: -90,
+        spin: i % 2 === 0 ? 160 : 0,
+      });
+    });
+  }
+
+  /** Rises out of the champion, grows and lunges. Without the lunge in the calm version. */
+  #spirit(picture: string, { x, y }: Point, forward: number): void {
+    const calm = isCalm();
+    this.#pieces.add({
+      picture,
+      x: x + forward * 10,
+      y: y - 120,
+      vx: calm ? 0 : forward * 46,
+      vy: calm ? 0 : -14,
+      life: 1050,
+      from: calm ? 0.75 : 0.35,
+      to: calm ? 0.8 : 1.12,
+      alpha: calm ? 0.6 : 0.94,
+      fadesAfter: 0.55,
+      flip: forward < 0,
+      vital: true,
+    });
+  }
+
+  #setMood(ability: keyof typeof MOODS): void {
+    if (!isCalm()) this.#mood = { ...MOODS[ability], age: 0 };
+  }
+
   // ---------- Building blocks ----------
 
   /** An element coming out of the ground: flames, a splash, a whirlwind or breaking stone. */
-  bloom(element: ElementType, { x, y }: Point, fullSize: number, delay = 0): void {
+  bloom(element: ElementType, { x, y }: Point, fullSize: number, delay = 0, vital = false): void {
     const calm = isCalm();
     // The calm version only keeps the first of several.
-    if (calm && delay > 0) return;
+    if (calm && delay > 0 && !vital) return;
     const size = calm ? fullSize * 0.7 : fullSize;
     const alpha = calm ? 0.75 : 1;
     if (element === 'earth') {
@@ -173,6 +322,7 @@ export class Effects {
         from: 0,
         to: size,
         alpha,
+        vital,
         sprouts: true,
         angle: random(-12, 12),
         fadesAfter: 0.8,
@@ -183,6 +333,7 @@ export class Effects {
       picture: `${element}-bloom`,
       frames: BLOOM_FRAMES,
       alpha,
+      vital,
       x,
       y,
       life: element === 'fire' ? 380 : 340,
@@ -250,12 +401,19 @@ export class Effects {
     }
   }
 
-  #ring({ x, y }: Point, element: ElementType, size: number, flat: number, delay = 0): void {
+  #ring(
+    { x, y }: Point,
+    element: ElementType,
+    size: number,
+    flat: number,
+    delay = 0,
+    life = 380,
+  ): void {
     this.#pieces.add({
       picture: `${element}-ring`,
       x,
       y,
-      life: 380,
+      life,
       delay,
       from: size * 0.2,
       to: size,

@@ -87,6 +87,49 @@ describe('battle moments', () => {
   });
 });
 
+describe('abilities', () => {
+  /** You have a champion halfway, and use an ability at match time 50. */
+  function use(ability: 'heavyStrike' | 'rally' | 'warChest', player: 0 | 1 = 0) {
+    const state = createSim(1);
+    const champion = { id: 7, type: 'champion', health: 500, progress: MIDDLE } as const;
+    const unit = { type: 'melee', health: 50, ticksUntilAttack: 9 } as const;
+    state.players[player].units = [
+      { ...champion, ticksUntilAttack: 9 },
+      { ...unit, id: 1, progress: MIDDLE - 5000 },
+      { ...unit, id: 2, progress: 1000 },
+    ];
+    state.players[player === 0 ? 1 : 0].units = [
+      { ...unit, id: 3, progress: MIDDLE - 5000 },
+      { ...unit, id: 4, progress: 1000 },
+    ];
+    const known = { type: ability, ticksUntilReady: 0, lastUsed: null as number | null };
+    state.players[player].champion.abilities = [known];
+    const before = snapshot(viewFor(state, 0));
+    known.lastUsed = 50;
+    const after = snapshot(viewFor(state, 0));
+    const again = battleMoments(after, snapshot(viewFor(state, 0)), DEFAULT_RULES);
+    return { moments: battleMoments(before, after, DEFAULT_RULES), again };
+  }
+  const moment = { kind: 'use', id: 7, type: 'champion', progress: MIDDLE };
+
+  it('sees which enemies a heavy strike reached, and only once', () => {
+    const { moments, again } = use('heavyStrike');
+    expect(moments).toEqual([{ ...moment, player: 0, ability: 'heavyStrike', touched: [3] }]);
+    expect(again).toEqual([]);
+  });
+
+  it('sees which units a rally reached, but not the champion itself', () => {
+    expect(use('rally', 1).moments).toEqual([
+      { ...moment, player: 1, ability: 'rally', touched: [1] },
+    ]);
+  });
+
+  it('never shows a war chest', () => {
+    expect(use('warChest', 0).moments).toEqual([]);
+    expect(use('warChest', 1).moments).toEqual([]);
+  });
+});
+
 describe('recipes', () => {
   it('puts the main element first', () => {
     const mix = mixOf('ranged', DEFAULT_RULES);
