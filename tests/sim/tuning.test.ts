@@ -44,7 +44,8 @@ function tune(state: SimState, changes: Tuning, rules = DEFAULT_RULES): void {
 /** Changes made during a match, by tick. Every kind of effect on living things is in here. */
 const CHANGES: Record<number, Tuning> = {
   150: { 'units.melee.speed': 400, 'units.ranged.buildingCost.air': 40 },
-  410: { 'ascensions.choiceTicks': 60 },
+  410: { 'ascensions.clashTicks': 30, 'ascensions.choiceTicks': 100 },
+  450: { 'ascensions.choiceTicks': 60 },
   700: { 'units.melee.health': 250, 'units.armored.attackInterval': 18 },
   900: { 'champion.stats.health': 300, 'units.antiArmor.spawnInterval': 40, gatherInterval: 10 },
   1300: { 'units.melee.health': 60, gathererWalkTicks: 10, 'abilities.cooldownTicks': 100 },
@@ -154,7 +155,7 @@ describe('a match tuned while it runs', () => {
 
   it('differs from the untuned match', () => {
     const { state: untuned } = playMatch(createSim(4), createPlayers(['adapter', 'economist'], 4));
-    expect(Object.keys(state.tuning)).toHaveLength(10);
+    expect(Object.keys(state.tuning)).toHaveLength(11);
     expect(state.players).not.toEqual(untuned.players);
   });
 
@@ -293,6 +294,23 @@ describe('changing a value during a match', () => {
     state.choice = { ascension: 0, phase: 'choosing', ticksLeft: 90, picks: [null, null] };
     tune(state, { 'ascensions.choiceTicks': 40 });
     expect(state.choice).toMatchObject({ phase: 'choosing', ticksLeft: 39 });
+  });
+
+  it('shortens a running clash, or ends it at once', () => {
+    const state = createSim(1);
+    state.choice = { ascension: 0, phase: 'clash', ticksLeft: 50, picks: [null, null] };
+    tune(state, { 'ascensions.clashTicks': 20 });
+    expect(state.choice).toMatchObject({ phase: 'clash', ticksLeft: 19 });
+    tune(state, { 'ascensions.clashTicks': 0 });
+    const { choiceTicks } = DEFAULT_RULES.ascensions;
+    expect(state.choice).toMatchObject({ phase: 'choosing', ticksLeft: choiceTicks });
+  });
+
+  it('lets a running clash finish when it gets longer', () => {
+    const state = createSim(1);
+    state.choice = { ascension: 0, phase: 'clash', ticksLeft: 50, picks: [null, null] };
+    tune(state, { 'ascensions.clashTicks': 200 });
+    expect(state.choice).toMatchObject({ phase: 'clash', ticksLeft: 49 });
   });
 
   it('refunds a share of what was paid, whatever the price is now', () => {

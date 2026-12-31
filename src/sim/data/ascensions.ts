@@ -32,14 +32,19 @@ export const ASCENSIONS: readonly Readonly<Ascension>[] = [
 export interface AscensionRules {
   /** Match time of each Ascension. The champion arrives at the first one. */
   times: number[];
-  /** How long the match stops for choosing, and then for showing both choices. */
+  /**
+   * How long the match stops: for a scene in which nobody can do anything, then for choosing, and
+   * then for showing both choices. Without a clash, choosing starts at once.
+   */
+  clashTicks: number;
   choiceTicks: number;
   revealTicks: number;
 }
 
 export const ASCENSION_RULES: AscensionRules = {
   times: [400, 3_600, 7_200],
-  choiceTicks: 100,
+  clashTicks: 60,
+  choiceTicks: 140,
   revealTicks: 30,
 };
 

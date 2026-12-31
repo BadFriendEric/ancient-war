@@ -187,8 +187,10 @@ export function createOpponent(
 
   return (view, rules) => {
     if (view.choice !== null) {
-      const { ascension, ticksLeft, offered } = view.choice;
-      if (ticksLeft > rules.ascensions.choiceTicks - thinkingTicks) return null;
+      const { ascension, phase, ticksLeft, offered } = view.choice;
+      // A command counts on the next tick, so with little time, the last chance is 1 tick before.
+      const latest = Math.max(1, rules.ascensions.choiceTicks - thinkingTicks);
+      if (phase !== 'choosing' || ticksLeft > latest) return null;
       const power = offered[kinds[ascension] ?? 'active'];
       return ifPossible(view, { type: 'choosePower', power }, rules);
     }

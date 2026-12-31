@@ -38,7 +38,7 @@ Each tick runs these phases in order, treating both players the same:
 7. Check whether the match is over. After that, `step` does nothing.
 8. Start an Ascension if it is time for one.
 
-During an Ascension, a tick only applies choices and counts down (`ascension.ts`). When time runs out, each player without a choice gets one from their own random sequence. The choice then stays in a separate `reveal` phase, where a cinematic could go later. After it, both champions ascend.
+During an Ascension, a tick only applies choices and counts down (`ascension.ts`). It has three phases: `clash`, when only the screen has something to do, `choosing`, and `reveal`. None of them ends early, so the pause doesn't tell whether the enemy has chosen. When time runs out, each player without a choice gets one from their own random sequence. After the reveal, both champions ascend.
 
 `data/ascensions.ts` lists what is offered at each Ascension: an ability, a passive and a wild card. Passives are names in `champion.passives`, and the rules check for them where they matter. **To swap a wild card**, change its name and number there, its effect in `useWildCard`, its limits in `tunables.ts`, and its texts in `powerInfo.ts`. The compiler points at each place.
 
@@ -95,7 +95,7 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 ## Player views and opponents
 
-`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only once both have chosen. After that, their champion's powers are known. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
+`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
 An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The seed picks which kind of upgrade it goes for, or whether it trains a gatherer for the Stormcaller. The others exist for the balance report.
 
@@ -141,9 +141,12 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
 | `StatusBar.ts`                          | Elements, the front line and the clock                             |
 | `AbilityPanel.ts`, `AscensionChoice.ts` | Using abilities, and choosing powers during an Ascension           |
+| `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices             |
 | `powerInfo.ts`                          | Names, texts and simple icons of all powers                        |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
+
+The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own.
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 

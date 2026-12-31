@@ -13,7 +13,10 @@ import {
 } from '../sim';
 import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
+import { cinematicMoment } from './ascensionTiming';
 import { bakeWaiting } from './bake';
+import { AscensionCinematic } from './effects/AscensionCinematic';
+import { isCalm } from './effects/calm';
 import { addCalmSwitch } from './effects/CalmSwitch';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
@@ -53,6 +56,7 @@ export class MatchScene extends Scene {
   private popup!: PlacePopup;
   private status!: StatusBar;
   private abilities!: AbilityPanel;
+  private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
   private selected!: Selection;
   private lastTap!: Point | null;
@@ -95,6 +99,7 @@ export class MatchScene extends Scene {
       this.selected = selection;
     });
     this.status = new StatusBar(this);
+    this.cinematic = new AscensionCinematic(this);
     this.choice = new AscensionChoice(this, send);
     addCalmSwitch(this);
 
@@ -121,7 +126,8 @@ export class MatchScene extends Scene {
     this.popup.update(view, rules, this.selected, units);
     this.abilities.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
-    this.choice.update(view, rules);
+    this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
+    this.choice.update(view, rules, alpha);
   }
 
   /** What testing mode shows about this match. */

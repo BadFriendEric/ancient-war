@@ -33,7 +33,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   if (command.type === 'choosePower') {
     return (
       choice?.phase === 'choosing' &&
-      choice.own === null &&
+      choice.own !== command.power &&
       Object.values(choice.offered).includes(command.power)
     );
   }
