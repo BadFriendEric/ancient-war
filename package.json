@@ -14,6 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "art": "node art/build.mjs",
     "balance": "node balance/run.mjs",
     "test": "vitest run",
     "test:watch": "vitest"

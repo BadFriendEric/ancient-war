@@ -1,12 +1,13 @@
 # Ancient War
 
-A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why.
+A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style.
 
 ## Commands
 
 - `npm run dev`: dev server at `http://localhost:5173/ancient-war/`
 - `npm test`, `npm run lint`, `npm run format:check`, `npm run build`: what CI runs. All must pass before a change is done.
 - `npm run balance`: play hundreds of automated matches and print a balance report. Add `-- 2000` for more matches. Run it after changing rules or stats.
+- `npm run art`: redraw the SVGs in `src/render/assets` after changing `art/`. Never edit those SVGs by hand.
 - `npm run format`: fix formatting
 - `npx vitest run tests/sim/rng.test.ts`: run one test file
 

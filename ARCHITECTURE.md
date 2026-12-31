@@ -13,6 +13,7 @@ input or AI -> Command -> SimRunner -> step() -> SimState -> PlayerView -> scree
 | `src/main.ts` | Starts the game                          | `src/render`                         |
 | `src/ai`      | Scripted opponents                       | `src/sim/index.ts`                   |
 | `balance`     | Automated matches and the balance report | `src/ai`, `src/sim/index.ts`         |
+| `art`         | Script that draws the SVGs               | Only itself                          |
 | `tests`       | Tests, run in Node                       | Anything that does not import Phaser |
 
 Keeping the simulation separate lets it run without a browser for balance testing, and makes replays and PvP possible later.
@@ -76,6 +77,8 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 ## Rendering
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
+
+`PreloadScene` loads the unit pictures once, then starts `MatchScene`. They are SVGs that `npm run art` writes to `src/render/assets`, and they are committed so that a build does not need the script.
 
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 

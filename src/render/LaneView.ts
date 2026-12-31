@@ -14,12 +14,14 @@ import { ABILITY_INFO } from './abilityInfo';
 import { formatSeconds } from './format';
 import { type Stack, stackUnits } from './stacks';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
-import { addUnitShape } from './unitShapes';
+import { addUnitArt } from './unitArt';
 
 const LEFT = 130;
 const RIGHT = 1150;
 const Y = 195;
 const HEIGHT = 110;
+const FEET_Y = Y + 34;
+const UNIT_SCALE = 0.8;
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 /** Room for the widest ordinary unit, in lane units. */
 const SPACING = (44 / (RIGHT - LEFT)) * LANE_LENGTH;
@@ -32,7 +34,7 @@ type Units = PlayerView['own']['units'];
 type Levels = Readonly<ChampionLevels> | null;
 
 interface StackView {
-  shape: GameObjects.Shape;
+  picture: GameObjects.Image;
   count: GameObjects.Text;
 }
 
@@ -64,7 +66,7 @@ export class LaneView {
 
   constructor(scene: Scene) {
     this.#scene = scene;
-    scene.add.rectangle((LEFT + RIGHT) / 2, Y, RIGHT - LEFT, HEIGHT, COLORS.panel);
+    scene.add.rectangle((LEFT + RIGHT) / 2, Y, RIGHT - LEFT, HEIGHT, COLORS.road);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
     this.#countdown = scene.add.text(0, 0, '', {
       ...textStyle(28),
@@ -123,9 +125,9 @@ export class LaneView {
         .setPosition((LEFT + RIGHT) / 2, Y - 74);
     } else {
       this.#countdown
-        .setText(`Back in\n${time}`)
+        .setText(`Back in ${time}`)
         .setOrigin(0.5)
-        .setPosition(LEFT - 50, Y);
+        .setPosition(LEFT - 50, Y - 84);
     }
   }
 
@@ -214,7 +216,7 @@ export class LaneView {
       const view = (side.stacks[type][used[type]] ??= this.#createStack(side.player, type));
       used[type] += 1;
       const x = this.#x(side.player, progress);
-      view.shape.setPosition(x, Y).setVisible(true);
+      view.picture.setPosition(x, FEET_Y).setVisible(true);
       view.count
         .setPosition(x, Y - 36)
         .setText(`x${count}`)
@@ -222,7 +224,7 @@ export class LaneView {
     }
     for (const type of COMBATANTS) {
       for (const view of side.stacks[type].slice(used[type])) {
-        view.shape.setVisible(false);
+        view.picture.setVisible(false);
         view.count.setVisible(false);
       }
     }
@@ -230,8 +232,10 @@ export class LaneView {
 
   #createStack(player: PlayerId, type: CombatantType): StackView {
     return {
-      shape: addUnitShape(this.#scene, type, PLAYER_COLORS[player], player),
-      count: this.#scene.add.text(0, 0, '', textStyle(24)).setOrigin(0.5),
+      picture: addUnitArt(this.#scene, type, player, UNIT_SCALE),
+      count: this.#scene.add
+        .text(0, 0, '', { ...textStyle(24), stroke: '#14161c', strokeThickness: 5 })
+        .setOrigin(0.5),
     };
   }
 

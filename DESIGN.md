@@ -102,7 +102,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - One production building per unit, one defense, one scouting upgrade
 - Three champion abilities, chosen at two moments in the match
 - One 5-minute format
-- Placeholder art (shapes)
+- Simple mosaic-style art. Shapes stand in where there is none yet
 
 ## Not in v1
 
@@ -146,6 +146,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 - Browser first, with a possible mobile port. Design for touch and small screens.
 - Landscape layout.
 - Leaning 2D.
+- Mosaic art style, for now. See [ART.md](ART.md).
 
 ## Technical constraints **(proposed)**
 
@@ -165,4 +166,4 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 ## Open questions
 
 - What exactly does scouting reveal, and is it temporary or permanent?
-- Theme and art style.
+- Theme: which ancient world, if any one in particular.

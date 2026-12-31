@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: Art style samples</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #0d0f13;
+        color: #e8e3d8;
+        font-family: system-ui, sans-serif;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 8px;
+        background: #1a1d25;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: inherit;
+        background: #323949;
+        border: 0;
+        border-radius: 5px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      button.on {
+        background: #c8963a;
+        color: #14161c;
+      }
+      nav i {
+        width: 12px;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        padding: 8px;
+      }
+      svg {
+        display: block;
+        width: min(100%, calc((100dvh - 70px) * 16 / 9));
+      }
+      .phone svg {
+        width: 640px;
+      }
+      .grey svg {
+        filter: grayscale(1);
+      }
+      .outline .unit {
+        filter: brightness(0);
+      }
+      text {
+        font-size: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav></nav>
+    <main></main>
+    <script>
+      // A throwaway mockup. Every style draws the same shapes in the same places, so that only
+      // the style differs. Shapes are listed as parts with a role, and a style paints each role.
+      const OWN = 0;
+      const ENEMY = 1;
+      const NAMES = {
+        melee: 'Melee',
+        ranged: 'Ranged',
+        armored: 'Armored',
+        antiArmor: 'Anti-armor',
+        champion: 'Champion',
+      };
+
+      const STYLES = {
+        flat: {
+          name: '1: Flat vector',
+          background: '#7fae5a',
+          sky: '#cfe3e6',
+          road: '#d9b77c',
+          roadEdge: '#a98450',
+          bar: '#22304a',
+          barText: '#ffffff',
+          text: '#1d2333',
+          ink: ['#1d2333', '#1d2333'],
+          outline: 2.4,
+          common: {
+            skin: '#f0c49a',
+            metal: '#d5dce6',
+            wood: '#8a5a34',
+            gold: '#f5c542',
+            stone: '#d8d2c4',
+            stoneDark: '#b3ab9b',
+            dark: '#3a3340',
+            food: '#f0b732',
+            iron: '#a9bacd',
+          },
+          teams: [
+            { cloth: '#62abf5', shade: '#3c7fc9', emblem: '#ffffff' },
+            { cloth: '#b93226', shade: '#7f1d18', emblem: '#ffd9a8' },
+          ],
+        },
+        pottery: {
+          name: '2: Pottery',
+          background: '#cf7a42',
+          sky: '#cf7a42',
+          road: '#dc9159',
+          roadEdge: '#231a18',
+          bar: '#231a18',
+          barText: '#f3dfb8',
+          text: '#231a18',
+          // Black figures with scratched lines, against white figures with painted lines.
+          ink: ['#e9c08c', '#231a18'],
+          outline: 1.3,
+          common: {
+            wood: '#231a18',
+            stone: '#231a18',
+            stoneDark: '#3a2a24',
+            dark: '#cf7a42',
+            food: '#f3dfb8',
+            iron: '#f3dfb8',
+          },
+          teams: [
+            {
+              cloth: '#23303f',
+              shade: '#7fb2d6',
+              emblem: '#f3dfb8',
+              shield: '#7fb2d6',
+              skin: '#231a18',
+              armor: '#231a18',
+              cape: '#23303f',
+              metal: '#231a18',
+              gold: '#e9c08c',
+            },
+            {
+              cloth: '#f3dfb8',
+              shade: '#8f2418',
+              emblem: '#f3dfb8',
+              shield: '#8f2418',
+              skin: '#f3dfb8',
+              armor: '#f3dfb8',
+              cape: '#f3dfb8',
+              metal: '#f3dfb8',
+              gold: '#8f2418',
+              wood: '#f3dfb8',
+            },
+          ],
+        },
+        mosaic: {
+          name: '3: Mosaic',
+          background: '#b9b48c',
+          sky: '#e0d5b8',
+          road: '#d8c39a',
+          roadEdge: '#8d7650',
+          bar: '#3b3a45',
+          barText: '#f4ead2',
+          text: '#33291f',
+          ink: ['#33291f', '#33291f'],
+          outline: 1.8,
+          tiles: true,
+          common: {
+            skin: '#d9a679',
+            metal: '#c3c6bf',
+            wood: '#7a5536',
+            gold: '#dba93a',
+            stone: '#efe5cc',
+            stoneDark: '#c4b592',
+            dark: '#4a3c33',
+            food: '#dba93a',
+            iron: '#9aa9b0',
+          },
+          teams: [
+            { cloth: '#6fa9c4', shade: '#3f7894', emblem: '#f4ead2' },
+            { cloth: '#96362a', shade: '#66211c', emblem: '#ecc98e' },
+          ],
+        },
+      };
+
+      const disc = (x, y, r) =>
+        `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+      const block = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
+      const poly = (...points) => `M${points.join('L')}z`;
+      function star(x, y, points, inner, outer) {
+        const at = Array.from({ length: points * 2 }, (_, i) => {
+          const angle = (Math.PI * i) / points - Math.PI / 2;
+          const radius = i % 2 ? inner : outer;
+          return `${(x + radius * Math.cos(angle)).toFixed(1)} ${(y + radius * Math.sin(angle)).toFixed(1)}`;
+        });
+        return poly(...at);
+      }
+
+      /** Which colour a role uses when a style has no colour of its own for it. */
+      const FALLBACK = { shield: 'cloth', cape: 'shade', armor: 'gold' };
+
+      /** Paints parts: [role, path] fills a shape, [role, path, width] draws a line. */
+      function paint(style, team, parts) {
+        const colors = { ...style.common, ...style.teams[team] };
+        const ink = style.ink[team];
+        const { outline, tiles } = style;
+        return parts
+          .filter(Boolean)
+          .map(([role, d, width]) => {
+            const color = colors[role] ?? colors[FALLBACK[role]];
+            if (width) {
+              const line = (stroke, w) =>
+                `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round"/>`;
+              return (
+                (style === STYLES.pottery ? '' : line(ink, width + outline * 2)) +
+                line(color, width)
+              );
+            }
+            return (
+              `<path d="${d}" fill="${color}" stroke="${ink}" stroke-width="${outline}" stroke-linejoin="round"/>` +
+              (tiles ? `<path d="${d}" fill="url(#tiles)"/>` : '')
+            );
+          })
+          .join('');
+      }
+
+      // Besides colour, your units have a round crest and a disc emblem. The enemy's have spikes
+      // and a chevron.
+      const crest = (team, y = 0) => [
+        'shade',
+        team === OWN
+          ? `M-11 ${y - 52}Q-12 ${y - 73} 4 ${y - 72}Q12 ${y - 70} 11 ${y - 61}L0 ${y - 60}z`
+          : poly(
+              `-11 ${y - 52}`,
+              `-16 ${y - 68}`,
+              `-6 ${y - 63}`,
+              `-3 ${y - 76}`,
+              `3 ${y - 64}`,
+              `11 ${y - 71}`,
+              `9 ${y - 58}`,
+            ),
+      ];
+      const emblem = (team, x, y, r) => [
+        'emblem',
+        team === OWN
+          ? disc(x, y, r * 0.75)
+          : poly(
+              `${x - r} ${y + r * 0.7}`,
+              `${x} ${y - r}`,
+              `${x + r} ${y + r * 0.7}`,
+              `${x} ${y + r * 0.1}`,
+            ),
+      ];
+      const legs = ['skin', 'M-10 -22L-14 0h9l5 -13l6 13h9L7 -22z'];
+      const tunic = ['cloth', 'M-10 -43Q0 -47 9 -43L12 -17H-13z'];
+      const head = ['skin', disc(1, -51, 8.5)];
+      const helmet = ['metal', 'M-9 -46V-52A10 11 0 0 1 11 -52V-50H4V-43H-4z'];
+
+      const UNITS = {
+        // Feet are at 0,0 and everyone faces right.
+        melee: (team) => [
+          legs,
+          tunic,
+          head,
+          crest(team),
+          helmet,
+          ['metal', poly('15 -43', '27 -73', '33 -76', '32 -69', '20 -41')],
+          ['wood', 'M12 -45L23 -39', 3],
+          ['shield', disc(8, -28, 14)],
+          emblem(team, 8, -28, 7),
+        ],
+        ranged: (team) => [
+          ['wood', poly('-20 -46', '-12 -50', '-5 -24', '-13 -21')],
+          legs,
+          tunic,
+          head,
+          // A hood instead of a helmet.
+          ['shade', 'M-12 -42Q-14 -58 -17 -64Q4 -68 11 -55L4 -53Q-1 -50 2 -42z'],
+          emblem(team, -1, -31, 5),
+          ['metal', 'M15 -68L6 -37L15 -7', 1.2],
+          ['wood', 'M15 -68Q41 -37 15 -7', 4],
+          ['wood', 'M4 -37H34', 2.4],
+          ['metal', poly('32 -43', '44 -37', '32 -31')],
+        ],
+        armored: (team) => [
+          ['metal', 'M-19 -20V0H-5V-12H3V0H17V-20z'],
+          ['metal', 'M-23 -44Q-20 -52 -8 -50H10V-14H-21z'],
+          crest(team, -4),
+          ['metal', 'M-11 -47V-60Q1 -70 13 -60V-47z'],
+          ['dark', block(0, -58, 13, 4)],
+          ['shield', 'M-3 -48Q11 -54 25 -48V-4Q11 1 -3 -4z'],
+          emblem(team, 11, -27, 9),
+        ],
+        antiArmor: (team) => [
+          legs,
+          tunic,
+          head,
+          crest(team),
+          ['metal', 'M-15 -49Q-2 -66 17 -49z'],
+          emblem(team, -1, -34, 5),
+          ['wood', 'M-28 -11L40 -47', 4],
+          ['metal', poly('35 -52', '62 -59', '43 -39')],
+        ],
+        champion: (team) => [
+          ['cape', 'M-4 -45Q-30 -40 -40 -3Q-26 -10 -10 -6L4 -40z'],
+          legs,
+          ['armor', 'M-13 -44Q0 -50 12 -44L13 -17H-15z'],
+          ['cloth', 'M-15 -22H13L16 -10L8 -14L1 -8L-7 -14L-17 -10z'],
+          head,
+          team === OWN
+            ? ['shade', 'M-14 -42Q-26 -76 2 -80Q18 -80 17 -64L0 -60Q-8 -56 -6 -46z']
+            : [
+                'shade',
+                poly(
+                  '-13 -44',
+                  '-27 -62',
+                  '-14 -61',
+                  '-17 -80',
+                  '-5 -68',
+                  '3 -86',
+                  '7 -68',
+                  '19 -76',
+                  '12 -56',
+                ),
+              ],
+          ['armor', 'M-9 -45V-52A10 11 0 0 1 11 -52V-50H4V-42H-4z'],
+          ['metal', poly('14 -44', '31 -88', '39 -94', '39 -84', '21 -40')],
+          ['gold', 'M10 -46L25 -39', 4],
+          ['shield', disc(9, -28, 16)],
+          ['gold', star(9, -28, 6, 5, 11)],
+        ],
+      };
+
+      function unit(style, type, team, x, y, scale) {
+        const size = type === 'champion' ? scale * 1.3 : scale;
+        return `<g class="unit" transform="translate(${x} ${y}) scale(${team === OWN ? size : -size} ${size})">${paint(style, team, UNITS[type](team))}</g>`;
+      }
+
+      const battlements = (x, y, count, step) =>
+        Array.from({ length: count }, (_, i) => [
+          'stone',
+          block(x + i * step, y - 14, step * 0.6, 16),
+        ]);
+
+      const base = (style, x, y) =>
+        `<g transform="translate(${x} ${y})">${paint(style, OWN, [
+          ...battlements(-52, -100, 5, 23),
+          ['stone', block(-56, -100, 112, 100)],
+          ['stoneDark', block(-56, -64, 112, 9)],
+          ...[-98, 50].flatMap((tx) => [
+            ['wood', `M${tx + 24} -146V-196`, 3],
+            ['shade', poly(`${tx + 25} -196`, `${tx + 60} -184`, `${tx + 25} -172`)],
+            ...battlements(tx - 3, -144, 3, 21),
+            ['stone', poly(`${tx} -146`, `${tx + 48} -146`, `${tx + 54} 0`, `${tx - 6} 0`)],
+            ['shield', `M${tx + 12} -124h24v48l-12 -10l-12 10z`],
+            ['emblem', disc(tx + 24, -108, 6)],
+          ]),
+          ['dark', 'M-22 0V-32A22 22 0 0 1 22 -32V0z'],
+        ])}</g>`;
+
+      const barracks = (style, x, y) =>
+        `<g transform="translate(${x} ${y})">${paint(style, OWN, [
+          ['stoneDark', block(-70, -10, 140, 10)],
+          ['dark', block(-56, -64, 112, 54)],
+          ...[-60, -27, 13, 46].map((cx) => ['stone', block(cx, -64, 14, 54)]),
+          ['stone', block(-68, -74, 136, 11)],
+          ['shield', poly('-76 -74', '0 -116', '76 -74')],
+          ['emblem', disc(0, -89, 8)],
+        ])}</g>`;
+
+      const icon = {
+        food: (style, x, y) =>
+          `<g transform="translate(${x} ${y})">${paint(style, ENEMY, [
+            ['food', 'M0 20V-8', 3],
+            ...[8, -2, -12].flatMap((dy) => [
+              ['food', `M0 ${dy + 4}Q-14 ${dy + 2} -13 ${dy - 10}Q-1 ${dy - 9} 0 ${dy + 4}z`],
+              ['food', `M0 ${dy + 4}Q14 ${dy + 2} 13 ${dy - 10}Q1 ${dy - 9} 0 ${dy + 4}z`],
+            ]),
+          ])}</g>`,
+        iron: (style, x, y) =>
+          `<g transform="translate(${x} ${y})">${paint(style, ENEMY, [
+            ['iron', poly('-24 17', '-19 1', '-4 1', '0 17')],
+            ['iron', poly('1 17', '5 1', '20 1', '25 17')],
+            ['iron', poly('-12 1', '-7 -15', '8 -15', '13 1')],
+          ])}</g>`,
+      };
+
+      function random(seed) {
+        return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      }
+
+      /** Uneven little stones with grout between them. It repeats, so edges are kept straight. */
+      function tilePattern(id, size, strength, grout) {
+        const next = random(11);
+        const cells = 12;
+        const at = Array.from({ length: cells + 1 }, () =>
+          Array.from({ length: cells + 1 }, () => [next() - 0.5, next() - 0.5]),
+        );
+        const corner = (i, j) => {
+          const [dx, dy] = at[i % cells][j % cells];
+          return `${((i + dx * 0.4) * size).toFixed(2)} ${((j + dy * 0.4) * size).toFixed(2)}`;
+        };
+        let stones = '';
+        for (let i = 0; i < cells; i++)
+          for (let j = 0; j < cells; j++) {
+            const shade = next();
+            stones += `<path d="${poly(corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1))}" fill="${shade > 0.5 ? '#fff' : '#000'}" fill-opacity="${(Math.abs(shade - 0.5) * strength).toFixed(2)}" stroke="#33291f" stroke-opacity="${grout}" stroke-width="${size * 0.13}"/>`;
+          }
+        return `<pattern id="${id}" width="${size * cells}" height="${size * cells}" patternUnits="userSpaceOnUse">${stones}</pattern>`;
+      }
+
+      /** The Greek key pattern. */
+      function meander(y, color) {
+        let d = `M0 ${y + 24}`;
+        for (let x = 0; x < 1280; x += 32)
+          d += `V${y}H${x + 26}V${y + 18}H${x + 12}V${y + 10}H${x + 19}M${x + 26} ${y + 18}V${y + 24}H${x + 32}`;
+        return `<path d="${d}" fill="none" stroke="${color}" stroke-width="4"/>`;
+      }
+
+      // [type, x, feet y], from back to front.
+      const OWN_ARMY = [
+        ['ranged', 330, 590],
+        ['ranged', 385, 590],
+        ['antiArmor', 470, 590],
+        ['melee', 560, 590],
+        ['armored', 640, 590],
+        ['ranged', 310, 632],
+        ['ranged', 365, 632],
+        ['antiArmor', 440, 632],
+        ['champion', 545, 640],
+        ['armored', 655, 632],
+        ['ranged', 335, 676],
+        ['ranged', 390, 676],
+        ['antiArmor', 475, 676],
+        ['melee', 575, 676],
+        ['melee', 625, 676],
+      ];
+      const ENEMY_ARMY = [
+        ['ranged', 1130, 590],
+        ['ranged', 1075, 590],
+        ['armored', 930, 590],
+        ['melee', 800, 590],
+        ['melee', 850, 590],
+        ['ranged', 1150, 632],
+        ['antiArmor', 1070, 632],
+        ['champion', 910, 640],
+        ['armored', 755, 632],
+        ['ranged', 1120, 676],
+        ['ranged', 1065, 676],
+        ['antiArmor', 985, 676],
+        ['armored', 870, 676],
+        ['melee', 780, 676],
+      ];
+
+      function scene(id) {
+        const style = STYLES[id];
+        const label = (x, y, value, color = style.text, extra = '') =>
+          `<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" ${extra}>${value}</text>`;
+        const area = (y, h, color) =>
+          `<rect y="${y}" width="1280" height="${h}" fill="${color}"/>` +
+          (style.tiles ? `<rect y="${y}" width="1280" height="${h}" fill="url(#ground)"/>` : '');
+        const lineup = Object.keys(NAMES)
+          .map((type, i) =>
+            [OWN, ENEMY]
+              .map((team) => {
+                const x = team === OWN ? 64 + i * 121 : 1216 - i * 121;
+                return unit(style, type, team, x, 268, 1.4) + label(x, 304, NAMES[type]);
+              })
+              .join(''),
+          )
+          .join('');
+        const army = (units, team) =>
+          units.map(([type, x, y]) => [y, unit(style, type, team, x, y, 1)]);
+        const fighters = [...army(OWN_ARMY, OWN), ...army(ENEMY_ARMY, ENEMY)]
+          .sort(([a], [b]) => a - b)
+          .map(([, drawn]) => drawn)
+          .join('');
+        const big = 'style="font-size:34px;font-weight:600"';
+        return (
+          `<svg viewBox="0 0 1280 720">` +
+          (style.tiles
+            ? `<defs>${tilePattern('tiles', 4.5, 0.4, 0.45)}${tilePattern('ground', 9, 0.16, 0.16)}</defs>`
+            : '') +
+          area(0, 330, style.sky) +
+          area(330, 390, style.background) +
+          area(540, 156, style.roadEdge) +
+          area(546, 144, style.road) +
+          `<rect width="1280" height="70" fill="${style.bar}"/>` +
+          icon.food(style, 50, 35) +
+          label(115, 47, '162', style.barText, big) +
+          icon.iron(style, 220, 35) +
+          label(285, 47, '74', style.barText, big) +
+          label(640, 47, '3:10', style.barText, big) +
+          label(1140, 44, style.name.slice(3), style.barText) +
+          (id === 'pottery' ? meander(316, style.text) : '') +
+          lineup +
+          barracks(style, 385, 520) +
+          base(style, 140, 600) +
+          fighters +
+          '</svg>'
+        );
+      }
+
+      const TOGGLES = { phone: 'Phone size', grey: 'Greyscale', outline: 'Outlines only' };
+      const state = new Set(location.hash.slice(1).split(',').filter(Boolean));
+      let shown = [...Object.keys(STYLES), 'all'].find((id) => state.has(id)) ?? 'flat';
+
+      function render() {
+        const tab = (id, name, on) =>
+          `<button data-id="${id}" class="${on ? 'on' : ''}">${name}</button>`;
+        document.querySelector('nav').innerHTML =
+          Object.entries(STYLES)
+            .map(([id, { name }]) => tab(id, name, id === shown))
+            .join('') +
+          tab('all', 'All three', shown === 'all') +
+          '<i></i>' +
+          Object.entries(TOGGLES)
+            .map(([id, name]) => tab(id, name, state.has(id)))
+            .join('');
+        const main = document.querySelector('main');
+        main.className = Object.keys(TOGGLES)
+          .filter((id) => state.has(id))
+          .join(' ');
+        main.innerHTML = (shown === 'all' ? Object.keys(STYLES) : [shown]).map(scene).join('');
+      }
+
+      document.querySelector('nav').addEventListener('click', ({ target }) => {
+        const { id } = target.dataset;
+        if (!id) return;
+        if (!(id in TOGGLES)) shown = id;
+        else if (!state.delete(id)) state.add(id);
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>

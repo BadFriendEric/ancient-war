@@ -13,7 +13,7 @@ import {
 import { Button } from './Button';
 import { formatResources, RESOURCE_NAMES, RESOURCES } from './format';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
-import { addUnitShape, UNIT_NAMES } from './unitShapes';
+import { addUnitArt, UNIT_NAMES } from './unitArt';
 
 const TOP = 310;
 const SLOT = { x: 440, width: 104, height: 90, gap: 10, columns: 3 };
@@ -21,7 +21,7 @@ const BUILD = { x: 30, y: 540, width: 190, height: 165, gap: 10, labelY: 98 };
 
 interface SlotView {
   button: Button;
-  shapes: Record<UnitType, GameObjects.Shape>;
+  pictures: Record<UnitType, GameObjects.Image>;
   progress: GameObjects.Rectangle;
 }
 
@@ -29,7 +29,7 @@ interface SlotView {
 export class BasePanel {
   readonly #harvesterRows: Record<Resource, { move: Button; buy: Button; count: GameObjects.Text }>;
   readonly #slots: SlotView[];
-  readonly #buildButtons: { unit: UnitType; button: Button; shape: GameObjects.Shape }[];
+  readonly #buildButtons: { unit: UnitType; button: Button; picture: GameObjects.Image }[];
   /** The slot waiting for a second tap to confirm its sale. */
   #selling: number | null = null;
 
@@ -58,11 +58,11 @@ export class BasePanel {
         this.#selling = null;
         send({ type: 'build', unit });
       });
-      const shape = addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(
+      const picture = addUnitArt(scene, unit, 0, 0.8).setPosition(
         x + BUILD.width / 2,
-        BUILD.y + 24,
+        BUILD.y + 40,
       );
-      return { unit, button, shape };
+      return { unit, button, picture };
     });
   }
 
@@ -84,14 +84,14 @@ export class BasePanel {
       this.#updateSlot(slotView, building, this.#selling === slot, playing);
     });
 
-    for (const { unit, button, shape } of this.#buildButtons) {
+    for (const { unit, button, picture } of this.#buildButtons) {
       const { buildingCost, strongAgainst } = DEFAULT_RULES.units[unit];
       const enabled = can({ type: 'build', unit });
       button.update(
         `${UNIT_NAMES[unit]}\n${formatResources(buildingCost, '\n')}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
         enabled,
       );
-      shape.setAlpha(enabled ? 1 : 0.5);
+      picture.setAlpha(enabled ? 1 : 0.5);
     }
   }
 
@@ -106,15 +106,15 @@ export class BasePanel {
         this.#selling = slot;
       }
     });
-    const createShape = (unit: UnitType) =>
-      addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(x + SLOT.width / 2, y + 38);
+    const createPicture = (unit: UnitType) =>
+      addUnitArt(scene, unit, 0, 0.8).setPosition(x + SLOT.width / 2, y + 70);
     return {
       button,
-      shapes: {
-        melee: createShape('melee'),
-        ranged: createShape('ranged'),
-        armored: createShape('armored'),
-        antiArmor: createShape('antiArmor'),
+      pictures: {
+        melee: createPicture('melee'),
+        ranged: createPicture('ranged'),
+        armored: createPicture('armored'),
+        antiArmor: createPicture('antiArmor'),
       },
       progress: scene.add
         .rectangle(x + 10, y + SLOT.height - 12, SLOT.width - 20, 8, PLAYER_COLORS[0])
@@ -123,12 +123,12 @@ export class BasePanel {
   }
 
   #updateSlot(
-    { button, shapes, progress }: SlotView,
+    { button, pictures, progress }: SlotView,
     building: PlayerView['own']['buildings'][number],
     selling: boolean,
     playing: boolean,
   ): void {
-    for (const unit of UNIT_TYPES) shapes[unit].setVisible(!selling && building?.unit === unit);
+    for (const unit of UNIT_TYPES) pictures[unit].setVisible(!selling && building?.unit === unit);
     progress.setVisible(!selling && building !== null);
     if (building === null) {
       button.update('Empty', false);
