@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style. `DESIGN-V2.md` plans the next version, which is not built yet. Move each part into `DESIGN.md` when it is.
+A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style. `DESIGN-V2.md` plans the next version, which is not built yet. Move each part into `DESIGN.md` when it is. `VISUALS.md` is the plan for effects and art, which a separate session works on.
 
 ## Commands
 

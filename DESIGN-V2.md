@@ -175,21 +175,30 @@ Near your village they defend. Across the river they help you attack, but only w
 | Anti-armor | **Tide Spear:** a long spear with a tip of rushing water         |
 | Champion   | **Chosen:** taller than everyone, masked, with all four elements |
 
-### Style
+### Recipes decide how things look
 
-- Keep the mosaic technique, its dark outlines and its calm tiles. They already read well on a phone, and carved and painted stone suits this theme. **(proposed)** What changes is the subject, the materials and the colours.
-- Bodies and buildings use earthy colours. Bright colour is kept for elements, so power stands out.
-- Each unit must still be recognisable as a black silhouette.
+**Everything looks like what it was made from.** A ranged unit made of 100 Air and 50 Fire is about two thirds Air and one third Fire, in both colour and theme. The same goes for buildings, upgrades and effects.
 
-**One conflict to solve first:** players are blue and red today, and so are Water and Fire. A blue unit holding fire would be confusing. Suggested fix **(proposed)**:
+- The main element shapes the body, the outline and the way it moves. The second shows in the weapon, the trim and the sparks of an attack.
+- The share is approximate. It should be right at a glance, not measured.
+- Element colours belong to elements only: orange Fire, blue Water, green Earth, pale Air. Each also has its own symbol and motion, so nobody has to rely on colour.
+- **Colour no longer shows the player.** Both sides can have the same units, so sides differ by the direction they face, the ring at their feet and their health bars. **(proposed)** The effects lab tries a smooth pale ring against a jagged pink one.
+- Each unit type must still be recognisable as a black silhouette.
 
-- Element colours belong only to elements: orange Fire, blue Water, green Earth, pale Air.
-- Players get two colours that no element uses. They appear on cloth, banners, face paint and health bars, and always along with a different shape.
-- Each element also has its own symbol, so nobody has to rely on colour.
+### Visual effects come first
+
+The rules are simple, so spectacle carries much of the fun. **Effects are the most impressive part of the presentation, and the rest of the art adapts to them.** The mosaic style may change or go.
+
+- Effects need darkness to shine. A valley at dusk suits them better than today's bright one. **(proposed)**
+- Bigger moments get bigger effects: a basic attack is a spark, a rare power takes over the screen. If everything is spectacular, nothing is.
+- The battle must stay readable. You should always see who is winning.
+- A calmer setting, for comfort and slower phones. No rapid flashing, which can cause seizures.
+
+[VISUALS.md](VISUALS.md) has the details and the plan for this work.
 
 ## Main risks
 
-- **Rare units may come too late.** With 8 gatherers all on the right two elements, opening a site takes about 40 seconds, and gathering 100 of the rare element with 4 of them takes about 50 more. A player who starts at 1:00 and buys nothing else gets there around 2:30, plus the building's first production time. In automated matches today, half are over by 3:21. We will probably need longer matches or stronger defence.
+- **Rare units may come too late.** With 8 gatherers all on the right two elements, opening a site takes about 40 seconds, and gathering 100 of the rare element with 4 of them takes about 50 more. A player who starts at 1:00 and buys nothing else gets there around 2:30, plus the building's first production time. In automated matches today, half are over by 3:21. **Longer matches are the lasting answer** (see [Later](#later)). Until then, rare costs must suit a short match.
 - **Too much to read.** Four elements, Favor and a rare one make six numbers on a phone, up from three. The rare one stays hidden until it is unlocked.
 - **Snowballing.** Whoever is ahead can afford a rare element sooner. Showing it to the enemy helps, but the balance report must track it. Comebacks are already down to 16% of matches.
 - **One best recipe.** More choices also mean more chances that one is clearly best.
@@ -204,15 +213,21 @@ Each step is playable and gets its own patch notes.
 1. **Mockups:** the zoomed-out screen with both areas, and one unit, one lodge and one gathering site in the new style. No game code.
 2. **Four elements:** recipes for today's units, eight war plots, and opponents that can plan for recipes.
 3. **New screen:** gathering grounds with animated gatherers.
-4. **New art:** units, champion, village, lodges and land.
-5. **First rare element:** Lightning and the Stormcaller, with whatever match length that needs.
+4. **New art and effects:** units, champion, village, lodges, land and attacks. A separate session works on this at the same time, starting from the effects lab.
+5. **First rare element:** Lightning and the Stormcaller, priced for today's match length.
 6. **More to discover:** Growth, structures that affect the road, and rare upgrades.
 
 Step 5 tests the main idea, that unusual plans are fun and can win. We should learn that from one rare element before designing six.
 
+## Later
+
+Agreed, but not part of the next steps:
+
+- [ ] **Longer formats: 10, 20 and 30 minutes.** The game should be more fun with time to build towards meaningful upgrades. This needs more than a longer clock: most automated matches end with a destroyed base well before five minutes, so defence, costs and the shared ability choices must also scale with the format.
+
 ## Questions for you
 
 1. **Paying:** should a recipe buy a building that keeps sending units, as suggested here, or each unit separately?
-2. **Match length:** are matches of 7 or 8 minutes all right, if rare elements need the time?
+2. **First longer format:** when we get to it, should 10 minutes replace the 5-minute match or be added beside it?
 3. **Tribes:** do both players have the same units, as now, or should each tribe eventually favour an element? This document assumes the same.
 4. **Champion:** should yours be tied to an element you choose, or stay neutral? This document assumes neutral.

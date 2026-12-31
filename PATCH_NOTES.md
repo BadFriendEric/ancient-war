@@ -7,6 +7,8 @@ What changed for players, newest first. Each version is one update of the [live 
 Nothing playable yet.
 
 - **Design:** wrote the [plan for v2](DESIGN-V2.md): elemental tribes, four elements combined in recipes, rare elements to unlock, and a zoomed-out screen with separate war and gathering grounds.
+- **Effects lab:** a test page with elemental effects, from fire waves to chain lightning. Not part of the game yet.
+- **Planned for later:** matches of 10, 20 and 30 minutes.
 
 ## 0.3: The valley (30 December 2026)
 
