@@ -11,6 +11,7 @@ import {
 } from '../sim';
 import { AbilityChoice } from './AbilityChoice';
 import { AbilityPanel } from './AbilityPanel';
+import { addCalmSwitch } from './effects/CalmSwitch';
 import { LandView } from './LandView';
 import type { PlaceId } from './map';
 import { PlacePopup } from './PlacePopup';
@@ -84,6 +85,7 @@ export class MatchScene extends Scene {
     });
     this.status = new StatusBar(this);
     this.choice = new AbilityChoice(this, send);
+    addCalmSwitch(this);
 
     if (this.skipIntro) this.start();
     else this.showIntro();
@@ -99,7 +101,8 @@ export class MatchScene extends Scene {
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
     const { rules, alpha } = this.runner;
     const stopped = view.result !== null || this.paused;
-    const units = this.road.draw(view, rules, stopped ? 1 : alpha);
+    const elapsed = this.paused ? 0 : delta * this.speed;
+    const units = this.road.draw(view, rules, stopped ? 1 : alpha, elapsed);
     this.land.update(view, rules, this.selected);
     this.popup.update(view, rules, this.selected, units);
     this.abilities.update(view, rules, this.phase === 'playing');
@@ -128,7 +131,7 @@ export class MatchScene extends Scene {
   }
 
   private readonly afterTick = (): void => {
-    this.road.recordTick(this.view());
+    this.road.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 

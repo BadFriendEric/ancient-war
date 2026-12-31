@@ -103,22 +103,25 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then.
 
+Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. The next frame plays them at the places where the units were drawn. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow.
+
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                  | Role                                                          |
-| ------------------------------------- | ------------------------------------------------------------- |
-| `map.ts`                              | Where everything is, and the curve of the road                |
-| `Terrain.ts`, `landArt.ts`            | The land, and pictures of buildings, sites and icons          |
-| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                    |
-| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show             |
-| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house      |
-| `GathererView.ts`                     | Gatherers at work and walking                                 |
-| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                         |
-| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting      |
-| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                 |
-| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped |
+| File                                  | Role                                                               |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `map.ts`                              | Where everything is, and the curve of the road                     |
+| `Terrain.ts`, `landArt.ts`            | The land, and pictures of buildings, sites and icons               |
+| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                         |
+| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show                  |
+| `effects/`                            | Battle effects, their speed and flash limits, and the calm version |
+| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house           |
+| `GathererView.ts`                     | Gatherers at work and walking                                      |
+| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                              |
+| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting           |
+| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                      |
+| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped      |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 

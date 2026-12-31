@@ -11,6 +11,9 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Gatherers evolve.** After 100 seconds with one element, a gatherer glows. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
 - There are eight upgrades, two for each element. Each gatherer can bring one. Tap the great lodge to see them all.
 - The opponent's gatherers evolve too. You can't see that yet.
+- **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
+- **Heavy Strike and Rally are big moments:** the champion's beast rises as a giant spirit. Heavy Strike makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals.
+- **Calm effects:** a switch below the clock shows fewer, softer effects without flashes. It starts on if your device asks for reduced motion.
 
 **Changed**
 

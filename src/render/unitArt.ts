@@ -4,6 +4,8 @@ import { bake, frameKey } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, poseOf } from './drawings/poses';
 
+/** How large units are on the road. */
+export const UNIT_SCALE = 1.3;
 /** Makes an ordinary unit about 70 game pixels tall at scale 1. */
 const FIGURE_SCALE = 0.35;
 /** Texture pixels per game pixel at scale 1. As sharp as the largest units on the road. */

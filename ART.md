@@ -31,6 +31,18 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Gatherers** wear small hoods with round ears and no bone, because they don't fight. Their cloak is the colour of the element.
 - **The land** is calmer than the characters, so that they stand out. It is daylight for now. The colours at the top of `land.ts` change the time of day.
 
+## Effects
+
+- **Each element bursts in its own shape,** so nobody has to rely on colour: tongues of flame, a crown of water, breaking stone, a whirlwind.
+- **Each unit type strikes in its own way:** melee surrounds its target, ranged throws spinning blades, armored breaks the ground, anti-armor thrusts a spear of its element, and the champion uses all four.
+- **The recipe chooses the elements,** through `effects/recipes.ts`. A new recipe needs no new effects. A new unit type needs its own `strike` in `Effects.ts`, or it strikes like melee.
+- **Rare powers change the whole scene.** The champion's beast rises as a giant spirit, and the land behind the fighters darkens for Heavy Strike or warms for Rally. These pieces appear even when the budget is spent. Each ability is put together from the same parts in `effects/abilityShows.ts`.
+- **Flat colours, painted over the picture** instead of added as light, so they keep their colour in daylight.
+- **Health bars stay in front** of effects.
+- **Safety:** anything bright asks `FlashLimiter` first, which allows three flashes a second for the whole screen. The calm version has none, and no push back.
+
+`mockups/battle.html` shows duels and crowds, also in slow motion.
+
 ## Making changes
 
 The game draws everything in code when it starts, so there are no picture files.
@@ -44,6 +56,8 @@ The game draws everything in code when it starts, so there are no picture files.
 | `drawings/land.ts`                 | Ground, road, river, bridge and trees                    |
 | `drawings/icons.ts`                | Elements and Favor                                       |
 | `drawings/draw.ts`                 | Drawing tools and the shading                            |
+| `drawings/sparks.ts`               | The pieces that effects are made of                      |
+| `effects/`                         | When effects appear, and how they move                   |
 | `bake.ts`                          | Turns drawings into textures with a picture per movement |
 | `unitArt.ts`, `landArt.ts`         | Which pictures exist, and how large they are             |
 | `unitMotion.ts`, `GathererView.ts` | Which movement to show                                   |
@@ -57,4 +71,4 @@ To see the units large, at game size and as black shapes, run `npm run dev` and 
 
 ## Not drawn yet
 
-Effects for attacks, hits, deaths and abilities, and the look of menus, buttons and bars.
+The look of menus, buttons and bars.

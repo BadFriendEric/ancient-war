@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
 import { createLandArt } from './landArt';
 import { createUnitArt } from './unitArt';
@@ -13,6 +14,7 @@ export class PreloadScene extends Scene {
     createUnitArt(this);
     createGathererArt(this);
     createLandArt(this);
+    createEffectArt(this);
     this.scene.start('Match');
   }
 }

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ancient War: battle effects</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #14161c;
+        color: #f5ecdd;
+        font:
+          600 15px system-ui,
+          sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+      #game {
+        flex: 1;
+        min-height: 0;
+        touch-action: none;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 22px;
+        background: #37415a;
+        color: inherit;
+        font: inherit;
+      }
+      button[aria-pressed='true'] {
+        background: #8a3b32;
+      }
+      output {
+        min-width: 15em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <nav>
+      <span id="sizes"></span>
+      <button id="strike">Heavy Strike</button>
+      <button id="rally">Rally</button>
+      <button id="slow">Slow motion</button>
+      <button id="calm">Calm</button>
+      <output id="speed"></output>
+    </nav>
+    <script type="module">
+      // Throwaway. Runs the real game, but fills the road by hand and never ends the match.
+      import { Game } from 'phaser';
+      import { createGameConfig } from '/src/render/config';
+      import { isCalm, setCalm } from '/src/render/effects/calm';
+      import { MatchScene } from '/src/render/MatchScene';
+      import { combatStats, DEFAULT_RULES as rules, UNIT_TYPES } from '/src/sim';
+
+      const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Extreme: 60 };
+      const DUEL = [
+        ['melee', 'ranged'],
+        ['armored', 'antiArmor'],
+        ['champion', 'champion'],
+        ['ranged', 'armored'],
+        ['antiArmor', 'melee'],
+      ];
+      let size = SIZES[decodeURIComponent(location.hash.slice(1))] ?? SIZES.Skirmish;
+      let round = Number(new URLSearchParams(location.search).get('round') ?? 0);
+      const match = new MatchScene();
+      const game = (window.game = new Game(createGameConfig('game', match)));
+
+      function add(player, type, progress) {
+        const { health } = combatStats(type, player.champion.levels, rules);
+        const id = player.nextUnitId++;
+        player.units.push({ id, type, health, progress, ticksUntilAttack: id % 20 });
+      }
+
+      function fill(state) {
+        if (state.clock < 3001 || state.clock > 5000) state.clock = 3001;
+        for (const player of state.players)
+          for (const ability of player.champion.abilities) ability.ticksUntilReady = 0;
+        const duelOver = size === 1 && state.players.some(({ units }) => units.length === 0);
+        if (duelOver) round += 1;
+        state.players.forEach((player, p) => {
+          player.baseHealth = rules.baseHealth;
+          for (const building of player.buildings) if (building) building.ticksUntilDone = 60;
+          if (size === 1) {
+            if (!duelOver) return;
+            player.units.length = 0;
+            add(player, DUEL[round % DUEL.length][p], 46000);
+            return;
+          }
+          while (player.units.length < size) {
+            const start = state.tick < 5 ? 47000 - player.units.length * 500 : 30000;
+            const wantsChampion = !player.units.some(({ type }) => type === 'champion');
+            const type = wantsChampion ? 'champion' : UNIT_TYPES[(player.nextUnitId * 7 + p) % 4];
+            add(player, type, Math.max(0, start - (player.nextUnitId % 9) * 900));
+          }
+        });
+      }
+
+      function begin() {
+        const { state } = match.runner;
+        const types = [...UNIT_TYPES, ...UNIT_TYPES];
+        state.players.forEach((player) => {
+          player.units.length = 0;
+          player.champion.ticksUntilReturn = null;
+          player.champion.abilities = ['heavyStrike', 'rally'].map((type) => ({
+            type,
+            ticksUntilReady: 0,
+            lastUsed: null,
+          }));
+          player.buildings = types.map((type) => ({ type, ticksUntilDone: 60 }));
+        });
+        fill(state);
+      }
+
+      game.events.once('ready', () => {
+        const waiting = setInterval(() => {
+          if (!match.scene.isActive()) return;
+          clearInterval(waiting);
+          match.input.emit('pointerdown');
+          match.opponent = () => null;
+          const { runner } = match;
+          const step = runner.stepOnce.bind(runner);
+          runner.stepOnce = (onTick) => {
+            step(onTick);
+            fill(runner.state);
+          };
+          begin();
+        }, 50);
+      });
+
+      const sizes = document.querySelector('#sizes');
+      const mark = () => {
+        for (const button of sizes.children)
+          button.setAttribute('aria-pressed', SIZES[button.textContent] === size);
+        calm.setAttribute('aria-pressed', isCalm());
+        slow.setAttribute('aria-pressed', match.speed < 1);
+      };
+      const [slow, calm] = [document.querySelector('#slow'), document.querySelector('#calm')];
+      for (const name of Object.keys(SIZES)) {
+        const button = document.createElement('button');
+        button.textContent = name;
+        button.onclick = () => {
+          size = SIZES[name];
+          begin();
+          mark();
+        };
+        sizes.append(button, ' ');
+      }
+      // Taps take turns between you and the enemy.
+      let user = 0;
+      const use = (ability) => () => {
+        match.runner.send(user, { type: 'useAbility', ability });
+        user = 1 - user;
+      };
+      document.querySelector('#strike').onclick = use('heavyStrike');
+      document.querySelector('#rally').onclick = use('rally');
+      slow.onclick = () => {
+        match.speed = match.speed < 1 ? 1 : 0.25;
+        mark();
+      };
+      calm.onclick = () => {
+        setCalm(!isCalm());
+        mark();
+      };
+      mark();
+
+      let frames = [];
+      let last = performance.now();
+      const measure = (now) => {
+        frames.push(now - last);
+        last = now;
+        requestAnimationFrame(measure);
+      };
+      requestAnimationFrame(measure);
+      setInterval(() => {
+        const sorted = frames.sort((a, b) => a - b);
+        frames = [];
+        const average = sorted.reduce((sum, ms) => sum + ms, 0) / sorted.length;
+        const slowest = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+        const { pieces, budget } = match.road?.effects.status ?? { pieces: 0, budget: 0 };
+        window.measured = { fps: 1000 / average, slowest, pieces, budget };
+        document.querySelector('#speed').textContent =
+          `${Math.round(1000 / average)} fps, slow frames ${Math.round(slowest)} ms, ` +
+          `${pieces}/${Math.round(budget)} pieces`;
+      }, 1000);
+    </script>
+  </body>
+</html>

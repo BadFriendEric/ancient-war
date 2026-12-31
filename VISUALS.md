@@ -128,17 +128,50 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 ## Suggested order
 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
-2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
-3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes in the rules.
-4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
+2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
+3. **Done.** Ordinary attacks, hits and deaths, using the recipes in the rules.
+4. **Done.** Heavy Strike and Rally as big moments. More abilities are coming: each only needs an entry in `effects/abilityShows.ts`. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
+8. **Chosen, not in the game yet.** The owner picked these from `mockups/evolving.html`. The gameplay for the first three is in `main` now, with stand-ins to replace. The last three wait for theirs:
 
-Before step 3 is done, test it with a crowded late game and on the owner's phone. Aim for 60 frames per second there, with a simpler version for slower ones.
+   | What               | Chosen                    | How it looks                                                                                     |
+   | ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
+   | Ready to evolve    | C. Hatching seed          | A seed of its element floats above its head, in two colours for two elements                     |
+   | Evolved gatherers  | C. Carried signs          | On its back: a sun, a wave, a standing stone, a spiral, or a sun with a spiral for Fire with Air |
+   | The great lodge    | B. The sleeping beast     | An enormous skull. Its eyes open and burn in the element, and it roars the gatherer out          |
+   | Fortified building | C. Totem at the door      | A totem with a crest of the element, and the gatherer drumming beside it                         |
+   | The enemy's hint   | A. Pennants on the towers | The stronghold flares, then a pennant joins a line between the towers                            |
+   | The Stormcaller    | B. Cloud rider            | It rides a small thundercloud, and a bigger cloud drops one bolt on each enemy                   |
+
+   The finished drawings are in `src/render/drawings/evolving.ts`, and the mockup's "Chosen" page shows them together. Nothing in the game uses them yet. With five gatherers at most, draw them about a third larger than today.
+
+**Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
+
+| On the road | Processor slowed | Frames per second | Slowest 5% of frames |
+| ----------- | ---------------- | ----------------- | -------------------- |
+| 60 units    | no               | 144, the limit    | 7 ms                 |
+| 60 units    | 4 times          | 116               | 14 ms                |
+| 60 units    | 6 times          | 93                | 21 ms                |
+| 120 units   | 6 times          | 95                | 21 ms                |
+
+This does not slow the graphics chip, so it still has to be tested on a real phone. `mockups/battle.html` fills the road on demand and shows the speed.
+
+## Changes to the plan
+
+From the owner, on 30 December 2026:
+
+- Players start with one gatherer and can have five at most, so each can be more distinctive.
+- Shrines, Favor and War Chest are going away. Don't make effects or art for them.
+- **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose an ability. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
 
 ## Requests to the gameplay session
 
+- New abilities: tell this session what each does and who it reaches. Until it has an entry in `effects/abilityShows.ts`, the road shows its name and reach.
 - **Gatherers evolve now**, with simple stand-ins for you to replace: `greatLodge.ts` draws the great lodge, and `gathererMarks.ts` the glow and star of a gatherer who is ready, and the beads of one who has evolved. The bar at each site is there too.
 - `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
+- Fortified buildings: the view of your own land needs which gatherer fortifies which building.
+- The enemy's hint: the view needs which elements each finished evolution had, in order, for both players. `own.upgrades` has yours, but the enemy's are still hidden. The last one is enough to notice a new flare.
+- The Stormcaller: the view needs which enemies each attack hit, because the closest one is no longer the only target. Otherwise the lightning has to guess.
