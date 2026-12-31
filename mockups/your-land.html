@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: Your land mockups</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #0d0f13;
+        color: #e8e3d8;
+        font-family: system-ui, sans-serif;
+        overflow: hidden;
+      }
+      nav {
+        display: flex;
+        gap: 6px;
+        padding: 5px 8px;
+        overflow-x: auto;
+        background: #1a1d25;
+        flex: none;
+        align-items: center;
+      }
+      nav button {
+        font: inherit;
+        font-size: 14px;
+        white-space: nowrap;
+        color: inherit;
+        background: #323949;
+        border: 0;
+        border-radius: 5px;
+        padding: 7px 11px;
+        cursor: pointer;
+      }
+      nav button.on {
+        background: #c8963a;
+        color: #14161c;
+      }
+      nav i {
+        flex: none;
+        width: 12px;
+      }
+      svg {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: block;
+        user-select: none;
+      }
+      text {
+        fill: #f3eee2;
+        font-size: 24px;
+        pointer-events: none;
+      }
+      [data-act] {
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <nav></nav>
+    <svg viewBox="0 0 1280 720"></svg>
+    <script>
+      // A throwaway mockup. Nothing here is game code, and every number is made up.
+      const UNITS = {
+        melee: { name: 'Melee', food: 100, iron: 0, beats: 'anti-armor' },
+        ranged: { name: 'Ranged', food: 125, iron: 0, beats: 'melee' },
+        armored: { name: 'Armored', food: 100, iron: 100, beats: 'ranged' },
+        antiArmor: { name: 'Anti-armor', food: 50, iron: 50, beats: 'armored' },
+      };
+      const SHRINE = { food: 75, iron: 75 };
+      const FAVOR_COSTS = [20, 40, 60];
+      const BLUE = '#4f93e6';
+      const RED = '#e0604c';
+      const GOLD = '#f0c04a';
+      const FAVOR = '#b78cf0';
+      const INK = '#14161c';
+
+      const LAYOUTS = {
+        E1: 'E1: Valley',
+        E2: 'E2: Deep bends',
+        E3: 'E3: Climb',
+        E: 'E',
+        D: 'D',
+        A: 'A',
+        B: 'B',
+        C: 'C',
+      };
+      const MOMENTS = {
+        opening: 'Opening',
+        mid: 'Battle',
+        late: 'Late',
+        choice: 'Ability choice',
+      };
+
+      // [type, progress from own base in %, count]
+      const DATA = {
+        opening: {
+          clock: '4:52',
+          food: 124,
+          iron: 8,
+          favor: 0,
+          farm: 3,
+          mine: 1,
+          plots: ['melee', null, null, null, null, null],
+          champion: { fighter: 0, commander: 0, status: 'In 12 s' },
+          abilities: [null, null],
+          own: [['melee', 18, 1]],
+          enemy: [],
+          health: [2000, 2000],
+        },
+        mid: {
+          clock: '3:10',
+          food: 162,
+          iron: 74,
+          favor: 26,
+          farm: 5,
+          mine: 2,
+          plots: ['melee', 'ranged', 'shrine', 'antiArmor', null, null],
+          champion: { fighter: 1, commander: 0, status: 'Fighting' },
+          abilities: ['Heavy Strike', null],
+          own: [
+            ['melee', 57, 3],
+            ['champion', 50, 1],
+            ['ranged', 42, 2],
+            ['antiArmor', 22, 1],
+          ],
+          enemy: [
+            ['armored', 39, 2],
+            ['ranged', 31, 4],
+            ['melee', 12, 1],
+          ],
+          health: [2000, 1740],
+        },
+        late: {
+          clock: '0:48',
+          food: 340,
+          iron: 210,
+          favor: 61,
+          farm: 8,
+          mine: 4,
+          plots: ['melee', 'ranged', 'shrine', 'antiArmor', 'armored', 'shrine'],
+          champion: { fighter: 2, commander: 1, status: 'Back in 7 s' },
+          abilities: ['Heavy Strike', 'Rally'],
+          own: [
+            ['armored', 30, 4],
+            ['antiArmor', 23, 6],
+            ['ranged', 16, 5],
+            ['melee', 5, 2],
+          ],
+          enemy: [
+            ['champion', 67, 1],
+            ['armored', 60, 7],
+            ['ranged', 51, 12],
+            ['melee', 40, 6],
+            ['antiArmor', 26, 3],
+          ],
+          health: [860, 1320],
+        },
+      };
+      DATA.choice = structuredClone(DATA.mid);
+      Object.assign(DATA.choice, {
+        clock: '4:40',
+        food: 60,
+        iron: 20,
+        favor: 0,
+        farm: 3,
+        mine: 1,
+        health: [2000, 2000],
+        abilities: [null, null],
+        plots: ['melee', null, null, null, null, null],
+      });
+      DATA.choice.champion = { fighter: 0, commander: 0, status: 'Arriving' };
+      DATA.choice.own = [['melee', 45, 1]];
+      DATA.choice.enemy = [['ranged', 30, 1]];
+
+      // Where everything goes. This is the only real difference between the three layouts.
+      const PLACES = {
+        // Iterations on E. The road runs smoothly through the points of `route`.
+        E1: {
+          route: [
+            [140, 400],
+            [330, 335],
+            [560, 400],
+            [790, 455],
+            [1000, 380],
+            [1140, 330],
+          ],
+          river: {
+            above: [
+              [735, 40],
+              [672, 200],
+              [640, 320],
+            ],
+            below: [
+              [655, 520],
+              [700, 620],
+              [680, 740],
+            ],
+          },
+          keep: [90, 400],
+          champion: [105, 210],
+          farm: [100, 600],
+          mine: [240, 535],
+          plots: [
+            [270, 200],
+            [425, 225],
+            [555, 260],
+            [385, 510],
+            [535, 575],
+            [800, 315],
+          ],
+          tower: [945, 240],
+          wall: [815, 600],
+          enemyKeep: [1190, 320],
+          abilities: [
+            [900, 614, 180, 98],
+            [1090, 614, 180, 98],
+          ],
+        },
+        E2: {
+          route: [
+            [140, 235],
+            [300, 215],
+            [395, 330],
+            [410, 480],
+            [530, 575],
+            [655, 480],
+            [685, 310],
+            [800, 205],
+            [945, 260],
+            [1010, 390],
+            [1140, 410],
+          ],
+          keep: [90, 235],
+          champion: [240, 375],
+          farm: [85, 445],
+          mine: [85, 600],
+          plots: [
+            [230, 525],
+            [275, 650],
+            [530, 175],
+            [535, 310],
+            [535, 445],
+            [830, 385],
+          ],
+          tower: [830, 520],
+          wall: [720, 650],
+          enemyKeep: [1190, 400],
+          abilities: [
+            [900, 614, 180, 98],
+            [1090, 614, 180, 98],
+          ],
+        },
+        E3: {
+          route: [
+            [150, 560],
+            [330, 590],
+            [470, 510],
+            [515, 380],
+            [640, 285],
+            [800, 330],
+            [930, 390],
+            [1050, 330],
+            [1130, 230],
+          ],
+          river: {
+            above: [
+              [690, 40],
+              [655, 150],
+              [640, 230],
+            ],
+            below: [
+              [600, 420],
+              [575, 560],
+              [690, 740],
+            ],
+          },
+          keep: [90, 550],
+          champion: [90, 360],
+          farm: [90, 200],
+          mine: [240, 200],
+          plots: [
+            [240, 420],
+            [370, 330],
+            [390, 190],
+            [540, 180],
+            [695, 440],
+            [820, 200],
+          ],
+          tower: [970, 230],
+          wall: [820, 520],
+          enemyKeep: [1190, 200],
+          abilities: [
+            [900, 614, 180, 98],
+            [1090, 614, 180, 98],
+          ],
+        },
+        // D and E are one world: the road is the battlefield, and you build beside it.
+        D: {
+          roadY: () => 360,
+          keep: [90, 360],
+          champion: [240, 210],
+          farm: [90, 210],
+          mine: [90, 530],
+          plots: [
+            [390, 210],
+            [545, 210],
+            [700, 210],
+            [240, 530],
+            [390, 530],
+            [545, 530],
+          ],
+          tower: [855, 210],
+          wall: [700, 530],
+          enemyKeep: [1190, 360],
+          abilities: [
+            [900, 614, 180, 98],
+            [1090, 614, 180, 98],
+          ],
+        },
+        E: {
+          // Where the footpaths of the champion, farm, mine and plots lead.
+          paths: [
+            [90, 390],
+            [90, 390],
+            [235, 430],
+            [235, 280],
+            [385, 290],
+            [560, 400],
+            [385, 430],
+            [625, 470],
+            [710, 500],
+          ],
+          roadY: (x) => 390 - 120 * Math.sin((2.5 * Math.PI * (x - 90)) / 1100),
+          keep: [90, 390],
+          champion: [90, 205],
+          farm: [90, 575],
+          mine: [235, 590],
+          plots: [
+            [235, 430],
+            [385, 430],
+            [560, 225],
+            [385, 590],
+            [530, 590],
+            [710, 350],
+          ],
+          tower: [710, 185],
+          wall: [860, 320],
+          enemyKeep: [1190, 270],
+          abilities: [
+            [900, 614, 180, 98],
+            [1090, 614, 180, 98],
+          ],
+        },
+        A: {
+          lane: { x: 0, y: 92, w: 1280, h: 128 },
+          keep: [110, 340],
+          champion: [280, 340],
+          farm: [110, 560],
+          mine: [280, 560],
+          plots: [470, 640, 810]
+            .flatMap((x) => [[x, 340]])
+            .concat([470, 640, 810].map((x) => [x, 560])),
+          tower: [990, 340],
+          wall: [1160, 340],
+          abilities: [
+            [900, 595, 180, 110],
+            [1090, 595, 180, 110],
+          ],
+        },
+        B: {
+          lane: { x: 650, y: 210, w: 630, h: 190 },
+          keep: [500, 312],
+          champion: [330, 312],
+          farm: [80, 165],
+          mine: [80, 440],
+          plots: [230, 375, 520].map((x) => [x, 165]).concat([230, 375, 520].map((x) => [x, 440])),
+          tower: [740, 170],
+          wall: [740, 455],
+          abilities: [
+            [930, 560, 165, 150],
+            [1105, 560, 165, 150],
+          ],
+          panel: { x: 10, y: 560, w: 910, h: 150, vertical: false },
+        },
+        C: {
+          lane: { x: 0, y: 92, w: 930, h: 128 },
+          keep: [85, 340],
+          champion: [85, 560],
+          farm: [235, 340],
+          mine: [235, 560],
+          plots: [395, 545, 695].map((x) => [x, 340]).concat([395, 545, 695].map((x) => [x, 560])),
+          tower: [845, 340],
+          wall: [845, 560],
+          abilities: [
+            [945, 600, 157, 110],
+            [1113, 600, 157, 110],
+          ],
+          panel: { x: 945, y: 92, w: 325, h: 498, vertical: true },
+        },
+      };
+
+      const [hashLayout, hashMoment, hashSelected, hashFuture] = location.hash.slice(1).split(',');
+      let layout = LAYOUTS[hashLayout] ? hashLayout : 'E1';
+      let moment = MOMENTS[hashMoment] ? hashMoment : 'mid';
+      let selected = hashSelected || null;
+      let future = hashFuture === 'future';
+      let game = structuredClone(DATA[moment]);
+
+      const text = (x, y, value, attrs = '') =>
+        `<text x="${x}" y="${y}" text-anchor="middle" ${attrs}>${value}</text>`;
+      const box = (x, y, w, h, fill, attrs = '') =>
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${attrs}/>`;
+
+      function star(x, y, points, inner, outer, attrs) {
+        const at = Array.from({ length: points * 2 }, (_, i) => {
+          const radius = i % 2 ? inner : outer;
+          const angle = (Math.PI * i) / points - Math.PI / 2;
+          return `${x + radius * Math.cos(angle)},${y + radius * Math.sin(angle)}`;
+        });
+        return `<polygon points="${at.join(' ')}" ${attrs}/>`;
+      }
+
+      function unit(type, x, y, color, flip = 1, scale = 1) {
+        const line = `fill="${color}" stroke="${type === 'champion' ? GOLD : INK}" stroke-width="3"`;
+        const shapes = {
+          melee: `<circle r="14" ${line}/>`,
+          ranged: `<polygon points="${-14 * flip},-15 ${16 * flip},0 ${-14 * flip},15" ${line}/>`,
+          armored: `<rect x="-16" y="-16" width="32" height="32" ${line}/>`,
+          antiArmor: star(0, 0, 4, 8, 20, line),
+          champion: star(0, 0, 6, 18, 28, line),
+        };
+        return `<g transform="translate(${x} ${y}) scale(${scale})">${shapes[type]}</g>`;
+      }
+
+      const coin = {
+        food: (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#e2b04a"/>`,
+        iron: (x, y) => box(x - 10, y - 10, 20, 20, '#9fb0c4'),
+        favor: (x, y) => star(x, y, 4, 7, 14, `fill="${FAVOR}"`),
+      };
+
+      /** Icons with amounts, centred on x. */
+      function price(x, y, cost) {
+        const parts = Object.entries(cost).filter(([, amount]) => amount > 0);
+        const width = 78;
+        return parts
+          .map(([resource, amount], i) => {
+            const left = x + (i - parts.length / 2) * width + 6;
+            return (
+              coin[resource](left + 10, y - 8) + `<text x="${left + 26}" y="${y}">${amount}</text>`
+            );
+          })
+          .join('');
+      }
+
+      function hut(x, y, roof, emblem = '') {
+        return (
+          `<ellipse cx="${x}" cy="${y + 34}" rx="62" ry="16" fill="#0003"/>` +
+          box(x - 40, y - 12, 80, 46, '#c9b48c', `stroke="${INK}" stroke-width="2"`) +
+          `<polygon points="${x - 52},${y - 12} ${x},${y - 54} ${x + 52},${y - 12}" fill="${roof}" stroke="${INK}" stroke-width="2"/>` +
+          emblem
+        );
+      }
+
+      function drawing(kind, x, y) {
+        switch (kind) {
+          case 'keep':
+            return (
+              `<ellipse cx="${x}" cy="${y + 34}" rx="70" ry="17" fill="#0003"/>` +
+              [-52, 24]
+                .map((dx) =>
+                  box(x + dx, y - 56, 28, 90, '#8d93a3', `stroke="${INK}" stroke-width="2"`),
+                )
+                .join('') +
+              box(x - 34, y - 28, 68, 62, '#a9afbd', `stroke="${INK}" stroke-width="2"`) +
+              `<path d="M${x - 14} ${y + 34}v-22a14 14 0 0 1 28 0v22z" fill="#4a3626"/>` +
+              `<polygon points="${x},${y - 72} ${x + 30},${y - 62} ${x},${y - 52}" fill="${BLUE}"/>` +
+              box(x - 2, y - 72, 4, 46, INK)
+            );
+          case 'farm':
+            return [0, 1, 2, 3]
+              .map((i) =>
+                box(x - 56, y - 38 + i * 18, 112, 11, i % 2 ? '#c99b3c' : '#e2bd5c', 'rx="4"'),
+              )
+              .join('');
+          case 'mine':
+            return (
+              `<polygon points="${x - 62},${y + 34} ${x - 22},${y - 48} ${x + 10},${y - 16} ${x + 28},${y - 36} ${x + 62},${y + 34}" fill="#6d7686" stroke="${INK}" stroke-width="2"/>` +
+              `<path d="M${x - 20} ${y + 34}v-20a18 18 0 0 1 36 0v20z" fill="#1d1f26"/>`
+            );
+          case 'champion':
+            return hut(x, y, '#a37a22', unit('champion', x, y + 8, BLUE, 1, 0.8));
+          case 'shrine':
+            return (
+              `<ellipse cx="${x}" cy="${y + 34}" rx="58" ry="15" fill="#0003"/>` +
+              box(x - 40, y + 18, 80, 16, '#8f86a8', `stroke="${INK}" stroke-width="2"`) +
+              box(x - 8, y - 12, 16, 30, '#8f86a8', `stroke="${INK}" stroke-width="2"`) +
+              star(x, y - 28, 4, 12, 28, `fill="${FAVOR}" stroke="${INK}" stroke-width="2"`)
+            );
+          case 'tower':
+            return (
+              box(x - 16, y - 46, 32, 80, '#7d8494', `stroke="${INK}" stroke-width="2"`) +
+              box(x - 26, y - 60, 52, 20, '#7d8494', `stroke="${INK}" stroke-width="2"`)
+            );
+          case 'wall':
+            return [-54, -18, 18]
+              .map((dx) =>
+                box(x + dx, y - 26, 36, 60, '#7d8494', `stroke="${INK}" stroke-width="2"`),
+              )
+              .join('');
+          case null:
+            return (
+              `<ellipse cx="${x}" cy="${y + 14}" rx="56" ry="24" fill="#5b4a31" stroke="#8a744f" stroke-width="3" stroke-dasharray="9 7"/>` +
+              text(x, y + 25, '+', 'font-size="36"')
+            );
+          default:
+            return hut(x, y, '#3a6ea8', unit(kind, x, y + 11, BLUE, 1, 0.9));
+        }
+      }
+
+      /** Something on your land that can be tapped. */
+      function place(id, kind, [x, y], label, extra = '') {
+        const active = selected === id;
+        return (
+          `<g data-act="select:${id}">` +
+          box(
+            x - 66,
+            y - 76,
+            132,
+            158,
+            active ? '#fff3' : 'transparent',
+            `rx="12" ${active ? `stroke="${GOLD}" stroke-width="3"` : ''}`,
+          ) +
+          drawing(kind, x, y) +
+          extra +
+          text(x, y + 66, label, `stroke="#1b2417" stroke-width="5" paint-order="stroke"`) +
+          '</g>'
+        );
+      }
+
+      function battle({ x, y, w, h }) {
+        const inside =
+          layout === 'B' ? { left: x, right: x + w - 90 } : { left: x + 90, right: x + w - 90 };
+        const middle = y + h / 2;
+        const at = (progress) => inside.left + ((inside.right - inside.left) * progress) / 100;
+        const front = (units) => Math.max(0, ...units.map(([, progress]) => progress));
+        const side = (units, color, flip) =>
+          units
+            .map(([type, progress, count]) => {
+              const px = at(flip === 1 ? progress : 100 - progress);
+              return (
+                unit(type, px, middle, color, flip) +
+                (count > 1 ? text(px, middle - 28, `x${count}`) : '')
+              );
+            })
+            .join('');
+        const base = (bx, color) =>
+          box(bx, middle - 52, 80, 100, color, `stroke="${INK}" stroke-width="3"`) +
+          [0, 30, 60]
+            .map((dx) =>
+              box(bx + dx, middle - 66, 20, 16, color, `stroke="${INK}" stroke-width="3"`),
+            )
+            .join('');
+        const ownEnd = at(front(game.own));
+        const enemyStart = at(100 - front(game.enemy));
+        return (
+          (layout === 'B' ? '' : box(x, y, w, h, '#39492f')) +
+          box(x, middle - 30, w, 64, '#7a6548') +
+          box(inside.left, middle - 30, ownEnd - inside.left, 64, BLUE, 'opacity="0.35"') +
+          box(enemyStart, middle - 30, inside.right - enemyStart, 64, RED, 'opacity="0.35"') +
+          (layout === 'B' ? '' : base(x + 5, BLUE)) +
+          base(x + w - 85, RED) +
+          side(game.own, BLUE, 1) +
+          side(game.enemy, RED, -1)
+        );
+      }
+
+      function topBar() {
+        const health = (x, value, color, name) =>
+          `<text x="${x}" y="32">${name} ${value}</text>` +
+          box(x, 46, 210, 18, '#3a4256') +
+          box(x, 46, (210 * value) / 2000, 18, color);
+        const amount = (x, resource, value, rate) =>
+          coin[resource](x, 34) +
+          `<text x="${x + 22}" y="44" style="font-size:32px">${value}</text>` +
+          `<text x="${x + 88}" y="44" opacity="0.65">${rate}</text>`;
+        const shrines = game.plots.filter((plot) => plot === 'shrine').length;
+        return (
+          box(0, 0, 1280, 84, '#1a1d25') +
+          health(20, game.health[0], BLUE, 'You') +
+          health(1050, game.health[1], RED, 'Enemy') +
+          amount(290, 'food', game.food, `+${game.farm}/s`) +
+          amount(465, 'iron', game.iron, `+${game.mine}/s`) +
+          amount(640, 'favor', game.favor, shrines ? `+${shrines}/s` : '') +
+          text(930, 54, game.clock, 'style="font-size:40px"')
+        );
+      }
+
+      const canPay = (cost) =>
+        Object.entries(cost).every(([resource, amount]) => game[resource] >= amount);
+
+      /** What can be done with the selected place. */
+      function options() {
+        if (selected === null) return { title: 'Tap a place on your land', items: [] };
+        if (selected.startsWith('plot')) {
+          const index = Number(selected.slice(4));
+          const kind = game.plots[index];
+          if (kind !== null) {
+            const name = kind === 'shrine' ? 'Shrine' : UNITS[kind].name;
+            const about = kind === 'shrine' ? '+1 Favor/s' : `Beats ${UNITS[kind].beats}`;
+            return {
+              title: name,
+              items: [
+                { name: about, note: 'Working', kind },
+                { name: 'Sell', note: 'Half back', act: `sell:${index}` },
+              ],
+            };
+          }
+          return {
+            title: 'Build here',
+            items: [
+              ...Object.entries(UNITS).map(([type, { name, food, iron, beats }]) => ({
+                name,
+                kind: type,
+                note: `Beats ${beats}`,
+                cost: { food, iron },
+                act: `build:${index}:${type}`,
+              })),
+              {
+                name: 'Shrine',
+                kind: 'shrine',
+                note: 'Gives Favor',
+                cost: SHRINE,
+                act: `build:${index}:shrine`,
+              },
+            ],
+          };
+        }
+        if (selected === 'farm' || selected === 'mine') {
+          const other = selected === 'farm' ? 'mine' : 'farm';
+          return {
+            title: selected === 'farm' ? 'Farm' : 'Mine',
+            items: [
+              { name: 'Add worker', note: '+1/s', cost: { food: 50 }, act: `worker:${selected}` },
+              { name: 'Move here', note: `From ${other}`, act: `move:${selected}:${other}` },
+            ],
+          };
+        }
+        if (selected === 'champion') {
+          const upgrade = (path, name, note) => {
+            const level = game.champion[path];
+            const cost = FAVOR_COSTS[level];
+            return cost
+              ? { name: `${name} ${level}/3`, note, cost: { favor: cost }, act: `upgrade:${path}` }
+              : { name: `${name} 3/3`, note: 'Complete' };
+          };
+          return {
+            title: `Champion: ${game.champion.status.toLowerCase()}`,
+            items: [
+              upgrade('fighter', 'Fighter', 'Stronger self'),
+              upgrade('commander', 'Commander', 'Stronger army'),
+            ],
+          };
+        }
+        if (selected === 'tower')
+          return {
+            title: 'Watchtower (idea)',
+            items: [{ name: 'Scout', note: 'See their land', cost: { food: 60 } }],
+          };
+        if (selected === 'wall')
+          return {
+            title: 'Wall (idea)',
+            items: [{ name: 'Build wall', note: 'Protects base', cost: { iron: 80 } }],
+          };
+        return {
+          title: 'Your keep',
+          items: [{ name: `${game.health[0]} health`, note: 'Lose it, lose all' }],
+        };
+      }
+
+      function optionCard({ name, note, cost, act, kind }, x, y, w, h, wide) {
+        const enabled = act !== undefined && (!cost || canPay(cost));
+        const icon = !kind || kind === 'shrine' ? '' : unit(kind, 0, 0, BLUE, 1, 0.75);
+        const mark = kind === 'shrine' ? coin.favor(0, 0) : icon;
+        const body = wide
+          ? `<g transform="translate(${x + 28} ${y + 28})">${mark}</g>` +
+            `<text x="${x + (mark ? 54 : 16)}" y="${y + 36}">${name}</text>` +
+            `<text x="${x + 16}" y="${y + 70}" opacity="0.7" style="font-size:20px">${note}</text>` +
+            (cost
+              ? price(x + w - 40 * Object.values(cost).filter(Boolean).length, y + 70, cost)
+              : '')
+          : `<g transform="translate(${x + w / 2} ${y + 20})">${mark}</g>` +
+            text(x + w / 2, y + 60, name) +
+            text(x + w / 2, y + 88, note, 'opacity="0.7" style="font-size:20px"') +
+            (cost ? price(x + w / 2, y + h - 12, cost) : '');
+        return (
+          `<g ${enabled ? `data-act="${act}"` : ''} opacity="${enabled || !act ? 1 : 0.45}">` +
+          box(x, y, w, h, act ? '#37415a' : '#262c39', 'rx="8"') +
+          body +
+          '</g>'
+        );
+      }
+
+      function optionPanel() {
+        const { title, items } = options();
+        const { panel } = PLACES[layout];
+        if (panel?.vertical) {
+          const { x, y, w, h } = panel;
+          return (
+            box(x, y, w, h, '#1a1d25', 'rx="10"') +
+            text(x + w / 2, y + 34, title) +
+            items
+              .map((item, i) => optionCard(item, x + 8, y + 48 + i * 90, w - 16, 84, true))
+              .join('')
+          );
+        }
+        if (panel) {
+          const { x, y, w, h } = panel;
+          const width = items.length > 2 ? 174 : 230;
+          return (
+            box(0, 550, 1280, 170, '#1a1d25') +
+            (items.length
+              ? items
+                  .map((item, i) => optionCard(item, x + i * (width + 6), y, width, h, false))
+                  .join('')
+              : text(x + w / 2, y + h / 2 + 8, title, 'opacity="0.6"'))
+          );
+        }
+        if (selected === null) return '';
+        // Pops up next to the place that was tapped.
+        const width = items.length > 2 ? 172 : 210;
+        const total = Math.max(300, items.length * (width + 6) + 14);
+        const [px, py] = positionOf(selected);
+        const x = Math.max(8, Math.min(1272 - total, px - total / 2));
+        const below = py < 450;
+        const y = below ? py + 88 : py - 292;
+        return (
+          `<polygon points="${px - 14},${below ? y : y + 206} ${px + 14},${below ? y : y + 206} ${px},${below ? y - 14 : y + 220}" fill="${GOLD}"/>` +
+          box(x, y, total, 206, '#1a1d25', `rx="12" stroke="${GOLD}" stroke-width="3"`) +
+          text(x + total / 2, y + 34, title) +
+          `<g data-act="select:${selected}">` +
+          box(x + total - 56, y, 56, 48, 'transparent') +
+          text(x + total - 28, y + 35, '✕') +
+          '</g>' +
+          items
+            .map((item, i) => optionCard(item, x + 10 + i * (width + 6), y + 48, width, 148, false))
+            .join('')
+        );
+      }
+
+      function positionOf(id) {
+        const places = PLACES[layout];
+        return id.startsWith('plot') ? places.plots[Number(id.slice(4))] : places[id];
+      }
+
+      function land() {
+        const p = PLACES[layout];
+        const { fighter, commander, status } = game.champion;
+        const levels = text(
+          p.champion[0],
+          p.champion[1] - 62,
+          `F${fighter} C${commander}`,
+          `style="fill:${GOLD}" stroke="#1b2417" stroke-width="5" paint-order="stroke"`,
+        );
+        const progress = ([x, y], share) =>
+          box(x - 40, y + 36, 80, 8, INK) + box(x - 40, y + 36, 80 * share, 8, GOLD);
+        const ground =
+          layout === 'B'
+            ? box(0, 84, 1280, 466, '#4c6b3a') +
+              box(660, 84, 620, 466, '#39492f') +
+              `<path d="M0 312H1280" stroke="#7a6548" stroke-width="64"/>`
+            : box(0, p.lane.y + p.lane.h, p.lane.w, 720, '#4c6b3a') +
+              `<path d="M0 ${450}H${p.lane.w}" stroke="#7a6548" stroke-width="26" opacity="0.6"/>`;
+        return (
+          ground +
+          battle(p.lane) +
+          place('keep', 'keep', p.keep, 'Keep') +
+          place('champion', 'champion', p.champion, status, levels) +
+          place('farm', 'farm', p.farm, `Farm ${game.farm}`) +
+          place('mine', 'mine', p.mine, `Mine ${game.mine}`) +
+          game.plots
+            .map((kind, i) => {
+              const name =
+                kind === null ? 'Empty' : kind === 'shrine' ? 'Shrine' : UNITS[kind].name;
+              const share = ((i * 37 + 25) % 100) / 100;
+              return place(
+                `plot${i}`,
+                kind,
+                p.plots[i],
+                name,
+                kind ? progress(p.plots[i], share) : '',
+              );
+            })
+            .join('') +
+          (future
+            ? `<g opacity="0.8">${place('tower', 'tower', p.tower, 'Watchtower')}${place('wall', 'wall', p.wall, 'Wall')}</g>`
+            : '')
+        );
+      }
+
+      const inWorld = () => !PLACES[layout].lane;
+
+      /** Points along the road, evenly spaced, from your keep to the enemy's. */
+      function roadPoints() {
+        const { roadY, route, keep, enemyKeep } = PLACES[layout];
+        const raw = route ? smooth(route) : [];
+        for (let x = keep[0] + 50; roadY && x <= enemyKeep[0] - 50; x += 2) raw.push([x, roadY(x)]);
+        const points = [raw[0]];
+        for (const point of raw) {
+          const [x, y] = points.at(-1);
+          if (Math.hypot(point[0] - x, point[1] - y) >= 4) points.push(point);
+        }
+        return points;
+      }
+
+      /** A curve through every point (Catmull-Rom). */
+      function smooth(route) {
+        const curve = [];
+        for (let i = 0; i < route.length - 1; i++) {
+          const [a, b, c, d] = [
+            route[i - 1] ?? route[i],
+            route[i],
+            route[i + 1],
+            route[i + 2] ?? route[i + 1],
+          ];
+          for (let t = 0; t < 1; t += 0.01) {
+            curve.push(
+              [0, 1].map(
+                (axis) =>
+                  0.5 *
+                  (2 * b[axis] +
+                    (c[axis] - a[axis]) * t +
+                    (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t * t +
+                    (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t * t * t),
+              ),
+            );
+          }
+        }
+        return [...curve, route.at(-1)];
+      }
+
+      /** Marks the middle of the road: past it, someone is on enemy ground. */
+      function halfway(points) {
+        const middle = Math.floor(points.length / 2);
+        const [x, y] = points[middle];
+        const [dx, dy] = [
+          points[middle + 3][0] - points[middle - 3][0],
+          points[middle + 3][1] - points[middle - 3][1],
+        ];
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const { river } = PLACES[layout];
+        const inPlace = (drawn) =>
+          `<g transform="translate(${x} ${y}) rotate(${angle})">${drawn}</g>`;
+        if (!river) {
+          // Two standing stones, one on each side of the road.
+          const length = Math.hypot(dx, dy);
+          const stone = (side) => {
+            const [sx, sy] = [x - (dy / length) * 66 * side, y + (dx / length) * 66 * side];
+            return box(
+              sx - 11,
+              sy - 34,
+              22,
+              50,
+              '#b9bfcb',
+              `rx="9" stroke="${INK}" stroke-width="2"`,
+            );
+          };
+          const strip = inPlace(box(-3, -44, 6, 88, '#e8e3d866'));
+          return { under: '', over: strip + stone(1) + stone(-1) };
+        }
+        const water = smooth([...river.above, [x, y], ...river.below]);
+        const planks = Array.from({ length: 7 }, (_, i) =>
+          box(
+            -41 + i * 12,
+            -46,
+            10,
+            92,
+            i % 2 ? '#a5835a' : '#977650',
+            `stroke="${INK}" stroke-width="1"`,
+          ),
+        );
+        const rails =
+          box(-46, -52, 92, 9, '#6b4d30', `stroke="${INK}"`) +
+          box(-46, 43, 92, 9, '#6b4d30', `stroke="${INK}"`);
+        return {
+          under:
+            line(water, '#3c6f8c', 52) +
+            line(water, '#5593b3', 38) +
+            line(water, '#7fb4cc', 5, 'stroke-dasharray="26 40" opacity="0.7"'),
+          over: inPlace(planks.join('') + rails),
+          water,
+        };
+      }
+
+      /** The whole battle as one straight bar, so a winding road is still easy to judge. */
+      function frontBar(own, enemy) {
+        const [x, y, w] = [440, 27, 650];
+        const champions = [
+          [game.own, BLUE, (progress) => progress],
+          [game.enemy, RED, (progress) => 100 - progress],
+        ].flatMap(([units, color, from]) =>
+          units
+            .filter(([type]) => type === 'champion')
+            .map(([, progress]) =>
+              unit('champion', x + (w * from(progress)) / 100, y + 8, color, 1, 0.7),
+            ),
+        );
+        return (
+          box(x - 28, 8, w + 56, 54, '#14161ccc', 'rx="27"') +
+          box(x, y, w, 16, '#86704f') +
+          box(x, y, (w * own) / 100, 16, BLUE) +
+          box(x + w * (1 - enemy / 100), y, (w * enemy) / 100, 16, RED) +
+          box(x + w / 2 - 2, y - 7, 4, 30, '#f3eee2') +
+          champions.join('')
+        );
+      }
+
+      /** Puts the pop-up next to a place, wherever it hides the least of the battle. */
+      function popupPosition([px, py], w, h) {
+        const points = roadPoints();
+        const last = points.length - 1;
+        const fronts = [...game.own.map(([, at]) => at), ...game.enemy.map(([, at]) => 100 - at)];
+        const { abilities: buttons, keep } = PLACES[layout];
+        const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+        const options = [
+          [px + 74, py - h / 2],
+          [px - 74 - w, py - h / 2],
+          ...[0.5, 0.2, 0.8, 0.97].flatMap((share) => [
+            [px - w * share, py + 84],
+            [px - w * share, py - 82 - h],
+          ]),
+        ].map(([x, y]) => [clamp(x, 4, 1276 - w), clamp(y, 68, 716 - h)]);
+        const cost = ([x, y]) => {
+          const hides = ([ax, ay], margin) =>
+            ax > x - margin && ax < x + w + margin && ay > y - margin && ay < y + h + margin;
+          const units = fronts.filter((at) =>
+            hides(points[Math.round((last * at) / 100)], 30),
+          ).length;
+          const road = points.filter((point) => hides(point, 0)).length;
+          const covered = buttons.filter(
+            ([bx, by, bw, bh]) => bx < x + w && bx + bw > x && by < y + h && by + bh > y,
+          ).length;
+          return (
+            units * 100 +
+            road +
+            covered * 250 +
+            (hides([px, py], 40) ? 1000 : 0) +
+            (hides(keep, 40) ? 40 : 0)
+          );
+        };
+        return options.reduce((best, option) => (cost(option) < cost(best) ? option : best));
+      }
+
+      const line = (points, color, width, extra = '') =>
+        `<polyline points="${points.map((point) => point.join()).join(' ')}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" ${extra}/>`;
+
+      function castle([x, y], color, health) {
+        const stone = `stroke="${INK}" stroke-width="3"`;
+        const teeth = (from, top, count) =>
+          Array.from({ length: count }, (_, i) =>
+            box(from + i * 14, top - 9, 9, 12, '#a9afbd', stone),
+          ).join('');
+        return (
+          `<ellipse cx="${x}" cy="${y + 52}" rx="84" ry="20" fill="#0004"/>` +
+          box(x - 40, y - 36, 80, 86, '#a9afbd', stone) +
+          teeth(x - 32, y - 36, 5) +
+          [-66, 36].map((dx) => box(x + dx, y - 56, 30, 108, '#8d93a3', stone)).join('') +
+          [-66, 36]
+            .map(
+              (dx) =>
+                `<polygon points="${x + dx - 5},${y - 56} ${x + dx + 15},${y - 86} ${x + dx + 35},${y - 56}" fill="${color}" ${stone}/>`,
+            )
+            .join('') +
+          `<path d="M${x - 18} ${y + 50}v-30a18 18 0 0 1 36 0v30z" fill="#4a3626"/>` +
+          box(x - 50, y + 58, 100, 12, INK) +
+          box(x - 50, y + 58, (100 * health) / 2000, 12, color) +
+          text(x, y + 94, health, `stroke="#1b2417" stroke-width="5" paint-order="stroke"`)
+        );
+      }
+
+      /** An army marching in rows of three. The number only appears when it is hard to count. */
+      function crowd([type, progress, count], points, color, flip) {
+        const last = points.length - 1;
+        const front = Math.round((last * (flip === 1 ? progress : 100 - progress)) / 100);
+        const shown = Math.min(count, 9);
+        const rows = Math.min(3, shown);
+        let drawn = '';
+        for (let i = shown - 1; i >= 0; i--) {
+          const at = Math.max(1, Math.min(last - 1, front - flip * Math.floor(i / 3) * 6));
+          const [x, y] = points[at];
+          const [dx, dy] = [
+            points[at + 1][0] - points[at - 1][0],
+            points[at + 1][1] - points[at - 1][1],
+          ];
+          const length = Math.hypot(dx, dy);
+          const across = ((i % 3) - (rows - 1) / 2) * 25;
+          drawn += unit(
+            type,
+            x - (dy / length) * across,
+            y + (dx / length) * across,
+            color,
+            flip,
+            type === 'champion' ? 1.15 : 0.72,
+          );
+        }
+        const [x, y] = points[Math.max(0, Math.min(last, front))];
+        const label =
+          count > 6
+            ? text(
+                x - flip * 18,
+                y - 46,
+                count,
+                `stroke="${INK}" stroke-width="5" paint-order="stroke"`,
+              )
+            : '';
+        return drawn + label;
+      }
+
+      /** Trees, placed the same way every time and never on the road or a building. */
+      function trees(points, taken) {
+        let seed = 7;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const spots = [];
+        for (let i = 0; i < 420 && spots.length < 90; i++) {
+          const [x, y] = [random() * 1280, 100 + random() * 610];
+          const clear =
+            points.every(([px, py]) => Math.hypot(px - x, py - y + 14) > 70) &&
+            taken.every(([px, py]) => Math.abs(px - x) > 74 || Math.abs(py - y) > 84) &&
+            spots.every(([px, py]) => Math.hypot(px - x, py - y) > 26);
+          if (clear) spots.push([x, y]);
+        }
+        return spots
+          .sort((a, b) => a[1] - b[1])
+          .map(([x, y]) => {
+            const color = x > 900 ? '#26362a' : '#36562f';
+            return (
+              box(x - 3, y, 6, 12, '#4a3626') +
+              `<polygon points="${x - 16},${y + 4} ${x},${y - 32} ${x + 16},${y + 4}" fill="${color}" stroke="#1d2b1c" stroke-width="1.5"/>`
+            );
+          })
+          .join('');
+      }
+
+      /** Layouts D and E: everything is in one world, with no bars. */
+      function world() {
+        const p = PLACES[layout];
+        const points = roadPoints();
+        const last = points.length - 1;
+        const front = (units) => Math.max(0, ...units.map(([, progress]) => progress));
+        const ownEnd = Math.round((last * front(game.own)) / 100);
+        const enemyStart = Math.round((last * (100 - front(game.enemy))) / 100);
+        const ideas = future ? [p.tower, p.wall] : [];
+        const sites = [p.champion, p.farm, p.mine, ...p.plots, ...ideas];
+        const nearest = ([x, y]) =>
+          points.reduce(
+            (best, [px, py], i) =>
+              Math.hypot(px - x, py - y) < Math.hypot(points[best][0] - x, points[best][1] - y)
+                ? i
+                : best,
+            0,
+          );
+        const outline = `stroke="#1b2417" stroke-width="5" paint-order="stroke"`;
+        const middle = p.route ? halfway(points) : { under: '', over: '' };
+        const water = (middle.water ?? []).filter((_, i) => i % 6 === 0);
+        const { fighter, commander, status } = game.champion;
+        const away = status !== 'Fighting';
+        const workers = ([x, y], count) =>
+          Array.from({ length: Math.min(count, 8) }, (_, i) => {
+            const [wx, wy] = [x - 49 + i * 14, y + 42 + (i % 2) * 7];
+            return (
+              `<circle cx="${wx}" cy="${wy - 9}" r="4.5" fill="#f0d2ad" stroke="${INK}"/>` +
+              box(wx - 4, wy - 5, 8, 11, BLUE, `stroke="${INK}"`)
+            );
+          }).join('');
+        const plot = (kind, i) => {
+          const [x, y] = p.plots[i];
+          const share = ((i * 37 + 25) % 100) / 100;
+          const bar = kind
+            ? box(x - 36, y + 38, 72, 7, INK) + box(x - 36, y + 38, 72 * share, 7, GOLD)
+            : '';
+          const passed = p.route ? nearest([x, y]) > enemyStart : x > points[enemyStart][0];
+          const lost = future && kind && passed;
+          const fire = lost
+            ? [-22, 4, 26]
+                .map(
+                  (dx, n) =>
+                    `<path d="M${x + dx} ${y - 6 - n * 5}q-15-15 0-38q15 23 0 38z" fill="${n % 2 ? '#ffd057' : '#f0803c'}"/>`,
+                )
+                .join('')
+            : '';
+          return place(`plot${i}`, kind, [x, y], '', bar + fire);
+        };
+        return (
+          '<defs><linearGradient id="land"><stop offset="0.62" stop-color="#4c6b3a"/><stop offset="0.8" stop-color="#33442f"/></linearGradient></defs>' +
+          box(0, 0, 1280, 720, 'url(#land)') +
+          middle.under +
+          sites
+            .map((site, index) =>
+              line(
+                [site, p.paths?.[index] ?? points[nearest(site)]],
+                '#7a6548',
+                18,
+                'opacity="0.75"',
+              ),
+            )
+            .join('') +
+          line([p.keep, ...points, p.enemyKeep], '#5c4a33', 98) +
+          line([p.keep, ...points, p.enemyKeep], '#86704f', 88) +
+          middle.over +
+          line(points.slice(0, ownEnd + 1), BLUE, 88, 'opacity="0.22"') +
+          line(points.slice(enemyStart), RED, 88, 'opacity="0.22"') +
+          trees([...points, ...water], [...sites, p.keep, p.enemyKeep]) +
+          `<g data-act="select:keep">${castle(p.keep, BLUE, game.health[0])}</g>` +
+          castle(p.enemyKeep, RED, game.health[1]) +
+          place('farm', 'farm', p.farm, game.farm, workers(p.farm, game.farm)) +
+          place('mine', 'mine', p.mine, game.mine, workers(p.mine, game.mine)) +
+          place(
+            'champion',
+            'champion',
+            p.champion,
+            away ? status : '',
+            text(
+              p.champion[0],
+              p.champion[1] - 62,
+              `F${fighter} C${commander}`,
+              `style="fill:${GOLD}" ${outline}`,
+            ),
+          ) +
+          game.plots.map(plot).join('') +
+          (future ? place('tower', 'tower', p.tower, '') + place('wall', 'wall', p.wall, '') : '') +
+          [...game.own]
+            .reverse()
+            .map((group) => crowd(group, points, BLUE, 1))
+            .join('') +
+          [...game.enemy]
+            .reverse()
+            .map((group) => crowd(group, points, RED, -1))
+            .join('') +
+          floatingStatus() +
+          (p.route ? frontBar(front(game.own), front(game.enemy)) : '')
+        );
+      }
+
+      function floatingStatus() {
+        const amount = (x, resource, value) =>
+          coin[resource](x, 34) +
+          `<text x="${x + 20}" y="45" style="font-size:32px">${value}</text>`;
+        return (
+          box(12, 8, 370, 54, '#14161ccc', 'rx="27"') +
+          amount(42, 'food', game.food) +
+          amount(165, 'iron', game.iron) +
+          amount(285, 'favor', game.favor) +
+          box(1148, 8, 120, 54, '#14161ccc', 'rx="27"') +
+          text(1208, 46, game.clock, 'style="font-size:32px"')
+        );
+      }
+
+      function worldPopup() {
+        if (selected === null) return '';
+        const { items } = options();
+        const width = items.length > 2 ? 120 : 190;
+        const total = items.length * (width + 4) + 12;
+        const [x, y] = popupPosition(positionOf(selected), total, 160);
+        const card = ({ name, note, cost, act, kind }, i) => {
+          const cx = x + 8 + i * (width + 4) + width / 2;
+          const enabled = act !== undefined && (!cost || canPay(cost));
+          const counter = Object.values(UNITS).find((candidate) => candidate === UNITS[kind]);
+          const beaten =
+            counter &&
+            Object.keys(UNITS).find((type) => UNITS[type].name.toLowerCase() === counter.beats);
+          const picture = !act
+            ? ''
+            : beaten
+              ? unit(kind, cx - 28, y + 30, BLUE, 1, 0.85) +
+                text(cx + 2, y + 38, '›') +
+                unit(beaten, cx + 30, y + 30, RED, -1, 0.6)
+              : kind === 'shrine'
+                ? star(cx, y + 30, 4, 9, 20, `fill="${FAVOR}"`)
+                : '';
+          const prices = Object.entries(cost ?? {}).filter(([, value]) => value > 0);
+          const lines = prices
+            .map(([resource, value], n) => {
+              const at = (picture ? 102 : 118) + n * 32;
+              return (
+                coin[resource](cx - 24, y + at - 8) +
+                `<text x="${cx - 6}" y="${y + at}">${value}</text>`
+              );
+            })
+            .join('');
+          return (
+            `<g ${enabled ? `data-act="${act}"` : 'data-act="none"'} opacity="${enabled || !act ? 1 : 0.45}">` +
+            box(cx - width / 2, y + 8, width, 144, act ? '#37415a' : '#262c39', 'rx="8"') +
+            picture +
+            text(cx, y + (picture ? 70 : 46), name) +
+            (picture ? '' : text(cx, y + 78, note, 'opacity="0.7" style="font-size:20px"')) +
+            lines +
+            '</g>'
+          );
+        };
+        return (
+          box(x, y, total, 160, '#14161cee', `rx="12" stroke="${GOLD}" stroke-width="3"`) +
+          items.map(card).join('')
+        );
+      }
+
+      function abilities() {
+        return PLACES[layout].abilities
+          .map(([x, y, w, h], i) => {
+            const name = game.abilities[i];
+            const ready = name === 'Heavy Strike';
+            const status = name === null ? (i ? 'at 2:00' : 'at 0:20') : ready ? 'Ready' : '14 s';
+            return (
+              `<g ${ready ? 'data-act="ability"' : ''} opacity="${ready ? 1 : 0.6}">` +
+              box(
+                x,
+                y,
+                w,
+                h,
+                ready ? '#7a5a1a' : '#262c39',
+                `rx="10" stroke="${ready ? GOLD : '#4a5368'}" stroke-width="3"`,
+              ) +
+              text(x + w / 2, y + h / 2 - 6, name ?? 'Ability') +
+              text(x + w / 2, y + h / 2 + 26, status, 'opacity="0.8"') +
+              '</g>'
+            );
+          })
+          .join('');
+      }
+
+      function choice() {
+        const cards = [
+          [
+            'Heavy Strike',
+            '40 damage',
+            'Hits all enemies nearby',
+            '+ Grows with Fighter',
+            '− Needs enemies close',
+            '#f08a3c',
+          ],
+          [
+            'Rally',
+            'Heals 60%',
+            'Heals units nearby',
+            '+ Grows with Commander',
+            '− Not your champion',
+            '#5fc46b',
+          ],
+          [
+            'War Chest',
+            '+10 Food, +5 Iron',
+            'Resources at once',
+            '+ Always works',
+            '− No help in the fight',
+            GOLD,
+          ],
+        ];
+        return (
+          `<g data-act="none">${box(0, 0, 1280, 720, INK, 'opacity="0.55"')}</g>` +
+          (inWorld() ? '' : battle(PLACES[layout].lane)) +
+          box(0, 412, 1280, 308, INK) +
+          text(640, 446, 'Choose an ability', 'style="font-size:32px"') +
+          box(240, 458, 800, 8, GOLD) +
+          cards
+            .map(([name, effect, about, pro, con, color], i) => {
+              const x = 230 + i * 410;
+              return (
+                `<g data-act="picked">` +
+                box(
+                  x - 192,
+                  476,
+                  384,
+                  234,
+                  '#37415a',
+                  `rx="10" stroke="${color}" stroke-width="4"`,
+                ) +
+                text(x, 518, name, 'style="font-size:34px"') +
+                text(x, 554, effect, `style="fill:${GOLD};font-size:28px"`) +
+                text(x, 590, about) +
+                text(x, 638, pro, 'style="fill:#8fe39a"') +
+                text(x, 674, con, 'style="fill:#ff9c8a"') +
+                '</g>'
+              );
+            })
+            .join('')
+        );
+      }
+
+      const actions = {
+        select: (id) => (selected = selected === id ? null : id),
+        build: (index, type) => {
+          const cost = type === 'shrine' ? SHRINE : UNITS[type];
+          game.food -= cost.food;
+          game.iron -= cost.iron;
+          game.plots[index] = type;
+          selected = null;
+        },
+        sell: (index) => {
+          const cost = game.plots[index] === 'shrine' ? SHRINE : UNITS[game.plots[index]];
+          game.food += cost.food / 2;
+          game.iron += cost.iron / 2;
+          game.plots[index] = null;
+          selected = null;
+        },
+        worker: (where) => {
+          game.food -= 50;
+          game[where] += 1;
+        },
+        move: (to, from) => {
+          if (game[from] === 0) return;
+          game[from] -= 1;
+          game[to] += 1;
+        },
+        upgrade: (path) => {
+          game.favor -= FAVOR_COSTS[game.champion[path]];
+          game.champion[path] += 1;
+        },
+        picked: () => setMoment('mid'),
+        ability: () => {},
+        none: () => {},
+        layout: (value) => (layout = value),
+        moment: (value) => setMoment(value),
+        future: () => {
+          future = !future;
+          if (selected === 'tower' || selected === 'wall') selected = null;
+        },
+      };
+
+      function setMoment(value) {
+        moment = value;
+        game = structuredClone(DATA[value]);
+        selected = null;
+      }
+
+      function render() {
+        const tabs = (group, names, current) =>
+          Object.entries(names)
+            .map(
+              ([id, name]) =>
+                `<button data-act="${group}:${id}" class="${id === current ? 'on' : ''}">${name}</button>`,
+            )
+            .join('');
+        document.querySelector('nav').innerHTML =
+          `${tabs('layout', LAYOUTS, layout)}<i></i>${tabs('moment', MOMENTS, moment)}<i></i>` +
+          `<button data-act="future" class="${future ? 'on' : ''}">Ideas</button>`;
+        const screen = () =>
+          land() +
+          topBar() +
+          (PLACES[layout].panel ? optionPanel() + abilities() : abilities() + optionPanel());
+        document.querySelector('svg').innerHTML =
+          (inWorld() ? world() + abilities() + worldPopup() : screen()) +
+          (moment === 'choice' ? choice() : '');
+      }
+
+      document.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-act]');
+        if (target) {
+          const [name, ...args] = target.dataset.act.split(':');
+          actions[name](...args);
+        } else if (!PLACES[layout].panel) selected = null;
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
