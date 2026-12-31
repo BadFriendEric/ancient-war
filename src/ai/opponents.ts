@@ -1,6 +1,7 @@
 import {
   BEATS,
   buildingStats,
+  canBeFortified,
   canAfford,
   canApply,
   type Command,
@@ -18,6 +19,7 @@ import {
   isFlowing,
   isHealing,
   isTaken,
+  isLodge,
   isUnlocked,
   LANE_LENGTH,
   levelCost,
@@ -288,7 +290,10 @@ export function createOpponent(
     const help = fortifies ? nextHelper(view, rules) : null;
     if (help !== null) return help;
 
-    const levels = own.buildings.reduce((sum, one) => sum + (one === null ? 0 : one.level - 1), 0);
+    const levels = own.buildings.reduce(
+      (sum, one) => sum + (one === null || !isLodge(one) ? 0 : one.level - 1),
+      0,
+    );
     const noSlots = built === own.buildings.length;
     if (levels < built - lodgesFirst || (noSlots && lodgesFirst !== Infinity)) {
       const next = nextLevel(view, plan.adapts ? enemies : null, infusionFor, rules);
@@ -402,7 +407,7 @@ function nextReforge(
 ): Command | null {
   if (!hasWildCard(view.own.champion, 'reforge')) return null;
   const changes = view.own.buildings.flatMap((building, slot) =>
-    building === null
+    building === null || !isLodge(building)
       ? []
       : UNIT_TYPES.map((to) => ({
           command: { type: 'reforge', slot, to } as const,
@@ -423,7 +428,7 @@ function nextLevel(
   rules: DeepReadonly<Rules>,
 ): { command: Command; cost: Elements } | null {
   const possible = own.buildings.flatMap((building, slot) => {
-    if (building === null) return [];
+    if (building === null || !isLodge(building)) return [];
     const infusion = building.infusion === null ? infusionFor(building.type, slot, rules) : null;
     const cost = levelCost(building, infusion, own, rules);
     if (cost === null) return [];
@@ -462,7 +467,7 @@ function nextHelper(view: PlayerView, rules: DeepReadonly<Rules>): Command | nul
   );
   if (gatherer === undefined) return null;
   const free = own.buildings.flatMap((building, slot) =>
-    building === null || fortifierOf(own, slot) !== undefined
+    building === null || !canBeFortified(building, rules) || fortifierOf(own, slot) !== undefined
       ? []
       : [{ slot, worth: ELEMENTS.reduce((sum, element) => sum + building.paid[element], 0) }],
   );
@@ -654,7 +659,7 @@ function weakest(
   rules: DeepReadonly<Rules>,
 ): { slot: number; score: number } {
   const scores = own.buildings.map((building) =>
-    building === null || rules.units[building.type].needs !== null
+    building === null || !isLodge(building) || rules.units[building.type].needs !== null
       ? Infinity
       : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );

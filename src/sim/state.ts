@@ -1,6 +1,7 @@
 import type { PlayerId } from './commands';
 import { drawForms } from './ascension';
 import type { Form, Offer, Power, PowerKind } from './data/ascensions';
+import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
@@ -9,8 +10,9 @@ import { createGatherer } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
-export interface Building {
-  /** A building is named after the unit it sends out. */
+/** A building that sends out units. */
+export interface Lodge {
+  /** A lodge is named after the unit it sends out. */
   type: UnitType;
   /** From 1 up. The units it sends out have the same. */
   level: number;
@@ -23,6 +25,18 @@ export interface Building {
   /** How many times it has sent out units since a Twin Birth. */
   sent: number;
 }
+
+/** A building that does something else. `HUTS` has their numbers and `HUT_BEHAVIOUR` what they do. */
+export interface Hut {
+  type: HutType;
+  /** As for a lodge. */
+  paid: Elements;
+  /** Until it acts next. Always 0 for one without a timer. */
+  ticksUntilDone: number;
+}
+
+/** Tell them apart with `isLodge`. */
+export type Building = Lodge | Hut;
 
 export interface Unit {
   /** Unique per player, not across players. */

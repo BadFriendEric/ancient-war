@@ -2,6 +2,7 @@ import {
   BEATS,
   buildingStats,
   canApply,
+  canBeFortified,
   championStats,
   type Command,
   type DeepReadonly,
@@ -14,6 +15,7 @@ import {
   GIFTS,
   infusionsFor,
   isFortified,
+  isLodge,
   isReady,
   isTaken,
   isUnlocked,
@@ -37,12 +39,16 @@ import {
   UPGRADES,
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
+import { HUT_INFO } from './hutInfo';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { POWER_NAMES, powerElement, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
+type OwnBuilding = NonNullable<PlayerView['own']['buildings'][number]>;
+type OwnLodge = Extract<OwnBuilding, { readonly type: UnitType }>;
+type OwnHut = Exclude<OwnBuilding, { readonly type: UnitType }>;
 type OwnGatherer = PlayerView['own']['gatherers'][number];
 
 export type LodgeMenu = 'infuse' | 'reforge';
@@ -115,6 +121,7 @@ export function popupTitle(
   if (id === 'lodge') return 'The great lodge';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
+  if (!isLodge(building)) return HUT_INFO[building.type].name;
   const { type, level } = building;
   if (menu === 'infuse' && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
   const top = topLevel(type, rules);
@@ -156,6 +163,7 @@ export function placeOptions(
     default: {
       const building = view.own.buildings[id] ?? null;
       if (building === null) return buildOptions(id, view, rules);
+      if (!isLodge(building)) return hutOptions(id, building, view, rules);
       if (menu === 'infuse' && building.level === 1) {
         return infusionOptions(id, building, view, rules);
       }
@@ -368,7 +376,7 @@ function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>
 
 function buildingOptions(
   slot: number,
-  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  building: OwnLodge,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
@@ -386,18 +394,37 @@ function buildingOptions(
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     ...(canReforge(type, view, rules) ? [reforgeCard(slot, view, rules)] : []),
-    option(
-      view,
-      rules,
-      { type: 'sell', slot },
-      {
-        name: 'Sell',
-        lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
-        amounts: amounts(refund(building, rules), '+'),
-        closes: true,
-      },
-    ),
+    sellOption(slot, building, view, rules),
   ];
+}
+
+function hutOptions(
+  slot: number,
+  hut: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const help = canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : [];
+  return [...help, sellOption(slot, hut, view, rules)];
+}
+
+function sellOption(
+  slot: number,
+  building: OwnBuilding,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  return option(
+    view,
+    rules,
+    { type: 'sell', slot },
+    {
+      name: 'Sell',
+      lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
+      amounts: amounts(refund(building, rules), '+'),
+      closes: true,
+    },
+  );
 }
 
 /** Whether a lodge can turn into another type now, with the wild card Reforge. */
@@ -439,11 +466,7 @@ function reforgeOptions(
 }
 
 /** What the units of a lodge learn at a level: first the gift of its infusion, then a great trick. */
-function trickAt(
-  level: number,
-  building: NonNullable<PlayerView['own']['buildings'][number]>,
-  rules: DeepReadonly<Rules>,
-): Trick | null {
+function trickAt(level: number, building: OwnLodge, rules: DeepReadonly<Rules>): Trick | null {
   if (level === 2) return building.infusion && GIFTS[building.infusion];
   return level === 3 ? rules.units[building.type].greatTrick : null;
 }
@@ -451,7 +474,7 @@ function trickAt(
 /** The elements to infuse a lodge with, and the gift of each. */
 function infusionOptions(
   slot: number,
-  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  building: OwnLodge,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
@@ -475,7 +498,7 @@ function infusionOptions(
 /** The next level of a lodge, if there is one. For level 2, you choose an infusion first. */
 function levelOptions(
   slot: number,
-  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  building: OwnLodge,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {

@@ -9,6 +9,7 @@ import {
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
+import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { EVOLVING, type EvolvingRules } from './upgrades';
 import { LEVELS, type LevelRules } from './levels';
@@ -17,6 +18,8 @@ import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
   units: Record<UnitType, UnitStats>;
+  /** Buildings that don't send out units. */
+  huts: HutRules;
   champion: ChampionRules;
   ascensions: AscensionRules;
   devotions: DevotionRules;
@@ -61,6 +64,7 @@ export interface Rules {
 
 export const DEFAULT_RULES: Rules = {
   units: UNITS,
+  huts: HUTS,
   champion: CHAMPION,
   ascensions: ASCENSION_RULES,
   devotions: DEVOTIONS,

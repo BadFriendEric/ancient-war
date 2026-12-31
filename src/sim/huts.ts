@@ -1,0 +1,89 @@
+import { buildingStats, isFortified, isLodge } from './buildings';
+import { reduceByToughness, removeDead } from './combat';
+import { LANE_LENGTH, TICK_RATE } from './constants';
+import { PLOT_PLACES } from './data/plots';
+import type { Rules } from './data/rules';
+import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
+import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
+
+type ReadonlyRules = DeepReadonly<Rules>;
+
+/**
+ * Whether a defence works now. On your own half, it always does. Across the river, one of your
+ * units has to be further forward.
+ */
+export function isHeld(slot: number, own: readonly DeepReadonly<Unit>[]): boolean {
+  const at = PLOT_PLACES[slot] ?? 0;
+  return 2 * at <= LANE_LENGTH || own.some(({ progress }) => progress > at);
+}
+
+/** One tick of every hut of both players. */
+export function runHuts(
+  { players, clock }: DeepReadonly<Pick<SimState, 'clock'>> & Pick<SimState, 'players'>,
+  rules: ReadonlyRules,
+): void {
+  const [a, b] = players;
+  const turns = [...turnsOf(a, b, rules), ...turnsOf(b, a, rules)];
+  if (turns.length === 0) return;
+
+  const isSecond = (clock + 1) % TICK_RATE === 0;
+  const blows: { unit: Unit; damage: number; enemy: PlayerState }[] = [];
+  for (const { turn, enemy } of turns) {
+    const { hut } = turn;
+    turn.hurt = (unit, damage) => blows.push({ unit, damage, enemy });
+    const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
+    if (isSecond) everySecond?.(turn);
+    if (hut.ticksUntilDone > 0) hut.ticksUntilDone -= 1;
+    else if (act?.(turn) === true) {
+      const fortified = isFortified(turn.owner, turn.slot);
+      const { interval } = buildingStats(hut.type, turn.owner, rules, fortified);
+      // One less, because this tick already counts.
+      hut.ticksUntilDone = Math.max(0, interval - 1);
+    }
+  }
+
+  const damages = blows.map(({ unit, damage, enemy }) =>
+    reduceByToughness(damage, unit, enemy, rules),
+  );
+  blows.forEach(({ unit }, i) => (unit.health -= damages[i] ?? 0));
+  if (blows.length > 0) removeDead([a, b], rules);
+}
+
+function turnsOf(
+  owner: PlayerState,
+  enemy: PlayerState,
+  rules: ReadonlyRules,
+): { turn: HutTurn; enemy: PlayerState }[] {
+  return owner.buildings.flatMap((hut, slot) => {
+    if (hut === null || isLodge(hut)) return [];
+    const { fortify } = rules.huts[hut.type];
+    const helped = fortify === 'power' && isFortified(owner, slot);
+    const turn: HutTurn = {
+      hut,
+      slot,
+      at: PLOT_PLACES[slot] ?? 0,
+      owner,
+      enemy,
+      near: enemiesNear(hut, slot, owner, enemy, rules),
+      power: 100 + (helped ? rules.evolving.fortifyPercent : 0),
+      rules,
+      hurt: () => undefined,
+    };
+    return [{ turn, enemy }];
+  });
+}
+
+/** Enemies that a defence reaches now, closest to it first. */
+function enemiesNear(
+  { type }: DeepReadonly<Hut>,
+  slot: number,
+  owner: PlayerState,
+  enemy: PlayerState,
+  rules: ReadonlyRules,
+): Unit[] {
+  const { reach } = rules.huts[type];
+  if (reach === null || !isHeld(slot, owner.units)) return [];
+  const at = PLOT_PLACES[slot] ?? 0;
+  const away = ({ progress }: Unit) => Math.abs(LANE_LENGTH - progress - at);
+  return enemy.units.filter((unit) => away(unit) <= reach).sort((x, y) => away(x) - away(y));
+}

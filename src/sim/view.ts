@@ -1,5 +1,7 @@
 import type { PlayerId } from './commands';
+import { isLodge } from './buildings';
 import type { Offer, Power } from './data/ascensions';
+import { HUTS, type HutType } from './data/huts';
 import type {
   Champion,
   Choice,
@@ -41,8 +43,24 @@ export type PlayerView = DeepReadonly<{
     /** No secret, because every Ascension shows what both players chose. */
     champion: Pick<Champion, 'growth' | 'powers'>;
     spots: Spot[];
+    /** Only those with `seen` in `HUTS`. The slot is counted as for their owner. */
+    huts: SeenHut[];
   };
 }>;
+
+/** What everyone sees of a hut. Nothing about its price, timer or helper. */
+export interface SeenHut {
+  type: HutType;
+  slot: number;
+}
+
+function seenHuts(buildings: DeepReadonly<Economy['buildings']>): SeenHut[] {
+  return buildings.flatMap((building, slot) => {
+    if (building === null || isLodge(building)) return [];
+    const { type } = building;
+    return HUTS[type].seen ? [{ type, slot }] : [];
+  });
+}
 
 /** A live view: it changes with the state, so copy anything you need to keep. */
 export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): PlayerView {
@@ -94,6 +112,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
         powers: enemy.champion.powers,
       },
       spots: enemy.spots,
+      huts: seenHuts(enemy.buildings),
     },
   };
 }

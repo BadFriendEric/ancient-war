@@ -1,12 +1,14 @@
 import { advanceChoice, startAscension } from './ascension';
-import { burnUnits, fight, march, type UnitKind, unitStats } from './combat';
+import { burnUnits, fight, march } from './combat';
 import type { ScheduledCommand } from './commands';
-import { buildingStats, isFortified } from './buildings';
+import { buildingStats, isFortified, isLodge } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
+import { runHuts } from './huts';
 import { healAtSprings, resolveOrders } from './orders';
 import { isDevoted } from './powers';
+import { spawnUnit } from './spawn';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 import { applyTuning, currentRules } from './tuning';
 
@@ -53,13 +55,14 @@ export function step(
     for (const player of state.players) gainExperience(player, rules);
   }
   for (const player of state.players) {
-    runBuildings(player, rules);
+    runLodges(player, rules);
     returnChampion(player, rules);
   }
   for (const player of state.players) {
     healUnits(player, state.clock + 1, rules);
     healAtSprings(player, state.clock + 1, rules);
   }
+  runHuts(state, rules);
   resolveOrders(state, rules);
   burnUnits(state, rules);
   fight(state, rules);
@@ -70,9 +73,9 @@ export function step(
   if (state.result === null) startAscension(state, rules);
 }
 
-function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
+function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const [slot, building] of player.buildings.entries()) {
-    if (building === null) continue;
+    if (building === null || !isLodge(building)) continue;
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
       spawnUnit(player, building, rules);
@@ -85,27 +88,6 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
     }
     building.ticksUntilDone -= 1;
   }
-}
-
-function spawnUnit(
-  player: PlayerState,
-  { type, level, infusion }: UnitKind,
-  rules: DeepReadonly<Rules>,
-): void {
-  const { health } = unitStats({ type, level, infusion }, player, rules);
-  const id = player.nextUnitId;
-  player.units.push({
-    id,
-    type,
-    level,
-    infusion,
-    health,
-    progress: 0,
-    ticksUntilAttack: 0,
-    attacks: 0,
-    burning: null,
-  });
-  player.nextUnitId += 1;
 }
 
 function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {

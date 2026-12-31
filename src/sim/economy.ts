@@ -2,8 +2,11 @@ import type { Command, PlayerId } from './commands';
 import type { Rules } from './data/rules';
 import {
   buildingStats,
+  canBeFortified,
   fortifierOf,
   isFortified,
+  isHutType,
+  isLodge,
   isUnlocked,
   levelCost,
   reforge,
@@ -63,7 +66,8 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'levelUp': {
       const building = buildings[command.slot] ?? null;
-      const cost = building && levelCost(building, command.infusion, own, rules);
+      const cost =
+        building && isLodge(building) ? levelCost(building, command.infusion, own, rules) : null;
       return cost !== null && canAfford(resources, cost);
     }
     case 'sell':
@@ -79,10 +83,12 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'fortify': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      const building = buildings[command.slot] ?? null;
       return (
         gatherer !== undefined &&
         gatherer.evolved !== null &&
-        (buildings[command.slot] ?? null) !== null &&
+        building !== null &&
+        canBeFortified(building, rules) &&
         fortifierOf(own, command.slot) === undefined
       );
     }
@@ -111,6 +117,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       const building = buildings[command.slot] ?? null;
       return (
         building !== null &&
+        isLodge(building) &&
         hasWildCard(own.champion, 'reforge') &&
         own.reforged < rules.wildCards.reforges &&
         // Never a rare one, in either direction.
@@ -153,19 +160,17 @@ export function applyCommand(
     case 'build': {
       const { cost, interval } = buildingStats(command.building, player, rules);
       subtract(resources, cost);
-      buildings[command.slot] = {
-        type: command.building,
-        level: 1,
-        infusion: null,
-        paid: { ...cost },
-        ticksUntilDone: interval,
-        sent: 0,
-      };
+      const { building: type } = command;
+      const paid = { ...cost };
+      buildings[command.slot] = isHutType(type)
+        ? { type, paid, ticksUntilDone: interval }
+        : { type, level: 1, infusion: null, paid, ticksUntilDone: interval, sent: 0 };
       break;
     }
     case 'levelUp': {
       const building = buildings[command.slot];
-      const cost = building && levelCost(building, command.infusion, player, rules);
+      if (!building || !isLodge(building)) return;
+      const cost = levelCost(building, command.infusion, player, rules);
       if (!cost) return;
       subtract(resources, cost);
       add(building.paid, cost);
@@ -248,7 +253,7 @@ export function applyCommand(
       break;
     case 'reforge': {
       const building = buildings[command.slot];
-      if (!building) return;
+      if (!building || !isLodge(building)) return;
       reforge(building, command.to, player, isFortified(player, command.slot), rules);
       player.reforged += 1;
       break;

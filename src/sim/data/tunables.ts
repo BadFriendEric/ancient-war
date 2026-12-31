@@ -50,6 +50,10 @@ const ATTACK_INTERVAL = {
   unit: 'ticks',
 } as const;
 const COST = { min: 0, max: 600, step: 5 };
+/** How far a defence reaches, and how much it does each second. */
+const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
+const SHARE = { min: 0, max: 100, step: 1 };
+const GIANT = { label: 'How much of it champions take (%)', min: 0, max: 100, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
@@ -104,6 +108,12 @@ export const TUNABLES: readonly Tunable[] = [
   ...group('Lodges', '', {
     lodgePrice: { label: 'Price of level 1', ...COST },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
+  }),
+  ...group('Watchfire', 'huts.watchfire.', {
+    price: { label: 'Price', ...COST },
+    reach: REACH,
+    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },

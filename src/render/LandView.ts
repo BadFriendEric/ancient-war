@@ -9,6 +9,7 @@ import {
   type ElementType,
   fortifierOf,
   isFortified,
+  isLodge,
   leadingElements,
   learningShare,
   lodgeGuest,
@@ -305,7 +306,7 @@ export class LandView {
     rules: DeepReadonly<Rules>,
   ): void {
     const building = own.buildings[slot] ?? null;
-    this.#showBuilding(plot, slot, building);
+    this.#showBuilding(plot, slot, building !== null && isLodge(building) ? building : null);
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
@@ -314,10 +315,11 @@ export class LandView {
       return;
     }
     const { x, y } = placePosition(slot);
-    const { element } = rules.units[building.type];
-    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, building.infusion);
+    const lodge = isLodge(building) ? building : null;
+    const { element } = isLodge(building) ? rules.units[building.type] : rules.huts[building.type];
+    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, lodge?.infusion ?? null);
     const { interval } = buildingStats(building.type, own, rules, fortified);
-    plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
+    plot.progress.setScale(1 - building.ticksUntilDone / Math.max(1, interval), 1);
   }
 
   /** Draws the building again when its type or level changed, and celebrates a new level. */

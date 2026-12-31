@@ -25,6 +25,7 @@ import {
   unitStats,
   UNIT_TYPES,
   type UnitType,
+  isLodge,
   viewFor,
   workersAt,
 } from '../src/sim';
@@ -124,7 +125,9 @@ export function playMatch(
       if (upgrades.length > match.evolvedAt[player].length) {
         match.evolvedAt[player].push(state.clock);
       }
-      const highest = Math.max(...buildings.map((building) => building?.level ?? 0));
+      const highest = Math.max(
+        ...buildings.map((one) => (one !== null && isLodge(one) ? one.level : 0)),
+      );
       for (const [i, level] of [2, 3].entries()) {
         if (highest >= level) match.levelsAt[player][i] ??= state.clock;
       }

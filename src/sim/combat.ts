@@ -1,5 +1,5 @@
 import { LANE_LENGTH } from './constants';
-import { BEATS } from './data/elements';
+import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats, UnitType } from './data/units';
 import type { Strength } from './data/upgrades';
@@ -199,7 +199,17 @@ export function counterPercent(
   rules: ReadonlyRules,
 ): number {
   if (attacker === 'champion' || target === 'champion' || target === null) return 100;
-  const { element } = rules.units[attacker];
+  return counterFactor(rules.units[attacker].element, target, strength, rules);
+}
+
+/** The same for anything of this element, such as a hut. */
+export function counterFactor(
+  element: ElementType,
+  target: CombatantType,
+  strength: DeepReadonly<ChampionStrength>,
+  rules: ReadonlyRules,
+): number {
+  if (target === 'champion') return 100;
   const beaten = rules.units[target].element;
   if (BEATS[element] !== beaten || isDevoted(strength, 'unbowed', beaten)) return 100;
   return rules.counterPercent;
