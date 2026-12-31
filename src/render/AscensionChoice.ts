@@ -45,8 +45,8 @@ export class AscensionChoice {
 
   constructor(scene: Scene, send: (command: Command) => void) {
     this.#scene = scene;
-    // Interactive, so that taps do not reach the buttons underneath.
-    const shade = scene.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0.35).setInteractive();
+    // Unseen, because the scene behind it has its own light. Keeps taps from the buttons underneath.
+    const shade = scene.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0).setInteractive();
     this.#title = scene.add.text(640, 436, '', textStyle(34)).setOrigin(0.5);
     this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, 8, COLORS.highlight);
     this.#cards = POWER_KINDS.map(() => this.#createCard(send));

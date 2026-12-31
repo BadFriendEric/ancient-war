@@ -3,7 +3,7 @@ import { type Ascension, ASCENSIONS, type Power, type WildCard } from './data/as
 import { add, eachElement } from './data/elements';
 import type { Rules } from './data/rules';
 import { nextInt } from './rng';
-import type { DeepReadonly, PlayerState, SimState } from './state';
+import type { Choice, DeepReadonly, PlayerState, SimState } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -12,6 +12,12 @@ export function offeredPowers(ascension: number): Readonly<Ascension> {
   const offered = ASCENSIONS[ascension];
   if (offered === undefined) throw new Error(`There is no Ascension ${ascension}`);
   return offered;
+}
+
+/** How long a phase takes in full. */
+export function phaseTicks(phase: Choice['phase'], rules: ReadonlyRules): number {
+  const { choiceTicks, revealTicks } = rules.ascensions;
+  return { choosing: choiceTicks, reveal: revealTicks }[phase];
 }
 
 /** Stops the match if it is time for an Ascension. */
