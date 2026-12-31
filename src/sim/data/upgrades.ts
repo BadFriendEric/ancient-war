@@ -10,32 +10,41 @@ export const UPGRADE_IDS = [
   'health',
   'walking',
   'marching',
+  'twofold',
+  'stormcaller',
 ] as const;
 
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
 interface Upgrade {
-  /** The element a gatherer must have learned to be offered this. */
-  element: ElementType;
+  /** What a gatherer must have learned to be offered this. */
+  elements: readonly [ElementType] | readonly [ElementType, ElementType];
   kind: 'economy' | 'army';
 }
 
 export const UPGRADES: Readonly<Record<UpgradeId, Upgrade>> = {
-  gathering: { element: 'fire', kind: 'economy' },
-  damage: { element: 'fire', kind: 'army' },
-  learning: { element: 'water', kind: 'economy' },
-  healing: { element: 'water', kind: 'army' },
-  building: { element: 'earth', kind: 'economy' },
-  health: { element: 'earth', kind: 'army' },
-  walking: { element: 'air', kind: 'economy' },
-  marching: { element: 'air', kind: 'army' },
+  gathering: { elements: ['fire'], kind: 'economy' },
+  damage: { elements: ['fire'], kind: 'army' },
+  learning: { elements: ['water'], kind: 'economy' },
+  healing: { elements: ['water'], kind: 'army' },
+  building: { elements: ['earth'], kind: 'economy' },
+  health: { elements: ['earth'], kind: 'army' },
+  walking: { elements: ['air'], kind: 'economy' },
+  marching: { elements: ['air'], kind: 'army' },
+  twofold: { elements: ['fire', 'air'], kind: 'economy' },
+  stormcaller: { elements: ['fire', 'air'], kind: 'army' },
 };
+
+/** An upgrade that only unlocks something has no strength. */
+export type Strength = Exclude<UpgradeId, 'stormcaller'>;
 
 export interface EvolvingRules {
   /** How long a gatherer stays in the great lodge, after walking there. */
   lodgeTicks: number;
   /** How strong each upgrade is. "Your units" never includes the champion. */
-  percent: Record<UpgradeId, number>;
+  percent: Record<Strength, number>;
+  /** How much faster a building works while an evolved gatherer helps there. */
+  fortifyPercent: number;
 }
 
 export const EVOLVING: EvolvingRules = {
@@ -57,5 +66,8 @@ export const EVOLVING: EvolvingRules = {
     walking: 100,
     /** Your units march faster. */
     marching: 15,
+    /** At a site of one of its elements, this gatherer also collects this share of the other. */
+    twofold: 100,
   },
+  fortifyPercent: 50,
 };

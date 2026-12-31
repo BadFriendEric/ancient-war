@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createSim, viewFor } from '../../src/sim';
 import { makeUnit } from './helpers';
 
-it('shows only the units and base health of the enemy', () => {
+it('shows only what everyone may know about the enemy', () => {
   const state = createSim(1);
   state.players[1].units = [makeUnit('ranged')];
   state.players[1].baseHealth = 123;
@@ -10,6 +10,7 @@ it('shows only the units and base health of the enemy', () => {
   expect(view.enemy).toEqual({
     baseHealth: 123,
     units: state.players[1].units,
+    evolutions: [],
     champion: { growth: 0, passives: [], risenAt: null },
     abilities: [],
   });

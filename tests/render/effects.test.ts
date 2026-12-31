@@ -42,7 +42,7 @@ describe('battle moments', () => {
       ],
     );
     expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
-      { kind: 'attack', player: 0, id: 0, type: 'melee', target: 1 },
+      { kind: 'attack', player: 0, id: 0, type: 'melee', targets: [1] },
       { kind: 'hit', player: 1, id: 1, type: 'melee' },
     ]);
   });
@@ -51,7 +51,7 @@ describe('battle moments', () => {
     const before = battle([['ranged', 95_000]], []);
     const after = battle([['ranged', 95_000, 100, 20]], []);
     expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
-      { kind: 'attack', player: 0, id: 0, type: 'ranged', target: 'base' },
+      { kind: 'attack', player: 0, id: 0, type: 'ranged', targets: [] },
     ]);
   });
 
@@ -179,4 +179,17 @@ describe('flash limit', () => {
   it('allows none in the calm version', () => {
     expect(new FlashLimiter().allow(0, true)).toBe(false);
   });
+});
+
+it('sees everyone a Stormcaller hits', () => {
+  const enemies: Placed[] = [
+    ['melee', MIDDLE - 20_000],
+    ['melee', MIDDLE],
+    ['melee', MIDDLE - 1000],
+  ];
+  const before = battle([['stormcaller', MIDDLE]], enemies);
+  const after = battle([['stormcaller', MIDDLE, 100, 40]], enemies);
+  expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
+    { kind: 'attack', player: 0, id: 0, type: 'stormcaller', targets: [1, 2] },
+  ]);
 });

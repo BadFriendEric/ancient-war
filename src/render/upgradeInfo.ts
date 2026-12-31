@@ -9,10 +9,13 @@ export const UPGRADE_NAMES: Record<UpgradeId, string> = {
   health: 'Health',
   walking: 'Walking',
   marching: 'Marching',
+  twofold: 'Twofold',
+  stormcaller: 'Stormcaller',
 };
 
 /** What an upgrade does, in two short lines. */
 export function upgradeEffect(id: UpgradeId, { evolving }: DeepReadonly<Rules>): [string, string] {
+  if (id === 'stormcaller') return ['Unlocks a', 'new unit'];
   const percent = evolving.percent[id];
   switch (id) {
     case 'gathering':
@@ -31,5 +34,7 @@ export function upgradeEffect(id: UpgradeId, { evolving }: DeepReadonly<Rules>):
       return ['Gatherers', percent === 100 ? 'at once' : `+${percent}% fast`];
     case 'marching':
       return ['Your units', `+${percent}% fast`];
+    case 'twofold':
+      return ['Collects', 'Fire and Air'];
   }
 }

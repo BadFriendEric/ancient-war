@@ -68,8 +68,9 @@ There are four elements. They stand for what a thing is like, not what it is mad
 | Ranged     | 200 Air, 100 Fire   | 300   |
 | Armored    | 200 Earth, 120 Water | 320   |
 | Anti-armor | 140 Water, 100 Air  | 240   |
+| Stormcaller | 400 Air, 300 Fire  | 700   |
 
-- Each building sends out a unit every 16 seconds.
+- Each building sends out a unit every 16 seconds, and the Stormcaller's every 24 seconds. That one has to be [unlocked](#evolving).
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
@@ -98,13 +99,27 @@ Numbers in this section are first guesses. **(proposed)**
 | 100 Water  | Your other gatherers gain experience 50% faster | Your units heal 1% of their health per second |
 | 100 Earth  | Buildings cost 15% less                         | Your units have 10% more health               |
 | 100 Air    | Your gatherers walk between places at once      | Your units march 15% faster                   |
+| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once, at either site | Unlocks the Stormcaller |
 
 - The gatherer walks to the lodge for 5 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
 - Then the upgrade takes effect for the rest of the match, also for units already on the road. The gatherer walks back to its site. While it evolves, you can already choose another site for afterwards.
 - Each gatherer evolves once, and you can take each upgrade once.
-- With two elements learned, a gatherer is offered the upgrades of the site where it works. If it works at a third site, it is offered those of the element it learned last.
+- A gatherer with both Fire and Air is offered only the two mixed upgrades, until both are taken.
+- With any other two elements learned, a gatherer is offered the upgrades of the site where it works. If it works at a third site, it is offered those of the element it learned last.
 - "Your units" doesn't include the champion. Bonuses multiply each other.
-- The enemy can't see any of this yet.
+- When a gatherer finishes evolving, your castle flares in the elements it had learned, and a pennant with those elements stays between the towers. Both players see this on both castles. It doesn't say which upgrade was chosen, and nothing else about your gatherers can be seen.
+
+### Fortifying
+
+- Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 5 seconds.
+- The building works 50% faster. **(proposed)** The unit it is working on keeps its progress.
+- Each building has room for one. They gather and learn nothing there.
+- You can call them back or send them to another building at any time. If the building is sold, they walk back to their last site.
+
+### The Stormcaller
+
+- It attacks every 2 seconds from as far as a ranged unit, and each attack hits the three closest enemies in range. It has 100 health and does 50 damage to each. **(proposed)**
+- It counts as ranged: strong against melee, and weak against armored.
 
 ## Champion
 
@@ -136,12 +151,13 @@ Numbers in this section are first guesses. **(proposed)**
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the champion's house.
 - Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
-- A gatherer who is ready to evolve glows, with a star above its head. One who has evolved wears the colours of what it learned.
+- A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
 - The great lodge stands between your castle and the gathering grounds, and shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
+- After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want.
+- You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want. Where only someone evolved works, tap them twice.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house shows its health. Tapping it shows how strong your champion is and which powers it has.
@@ -152,12 +168,13 @@ Numbers in this section are first guesses. **(proposed)**
 - Visibility of the opponent is limited at the start.
 - Players can invest to see more, at the cost of economy or army.
 
-In v1, before scouting exists, a player sees the enemy's units on the lane and base health, but not their elements, gatherers or buildings.
+In v1, before scouting exists, a player sees the enemy's units on the lane, base health and pennants, but not their elements, gatherers or buildings.
 
 ## Player actions
 
 - Add gatherers, or move them between sites
 - Send a gatherer who is ready to evolve
+- Send an evolved gatherer to help in a building
 - Build or sell production buildings, on a plot of your choice
 - Build a defense
 - Invest in visibility

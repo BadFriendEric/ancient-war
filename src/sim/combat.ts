@@ -2,7 +2,7 @@ import { LANE_LENGTH } from './constants';
 import type { Passive } from './data/ascensions';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats } from './data/units';
-import type { UpgradeId } from './data/upgrades';
+import type { Strength } from './data/upgrades';
 import { nextInt, type RngState } from './rng';
 import type { ChampionStrength, DeepReadonly, Economy, PlayerState, SimState, Unit } from './state';
 import { bonus, type Owner } from './upgrades';
@@ -10,9 +10,8 @@ import { bonus, type Owner } from './upgrades';
 type ReadonlyRules = DeepReadonly<Rules>;
 
 interface Hits {
-  /** The closest enemy unit. All attacks on units land on it. */
-  target: Unit | undefined;
-  unitDamage: number;
+  /** What each enemy unit that was hit takes from all attacks together. */
+  damage: Map<Unit, number>;
   baseDamage: number;
 }
 
@@ -45,7 +44,7 @@ export function unitStats(
 ): CombatStats {
   const stats = combatStats(type, owner.champion, rules);
   if (type === 'champion' || owner.upgrades.length === 0) return stats;
-  const raise = (value: number, id: UpgradeId) =>
+  const raise = (value: number, id: Strength) =>
     Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
   return {
     ...stats,
@@ -74,6 +73,26 @@ export function march(players: readonly [PlayerState, PlayerState], rules: Reado
   marchUnits(b, frontA, rules);
 }
 
+/** Whom an attack hits, closest first. Empty if no enemy is in range. */
+export function targetsOf<U extends DeepReadonly<Unit>>(
+  { progress }: DeepReadonly<Pick<Unit, 'progress'>>,
+  { range, targets }: Pick<CombatStats, 'range' | 'targets'>,
+  /** From `closestFirst`. */
+  enemies: readonly U[],
+): U[] {
+  const chosen: U[] = [];
+  for (const enemy of enemies) {
+    if (chosen.length >= targets || LANE_LENGTH - progress - enemy.progress > range) break;
+    chosen.push(enemy);
+  }
+  return chosen;
+}
+
+/** Units in the order in which every enemy would reach them. */
+export function closestFirst<U extends DeepReadonly<Unit>>(units: readonly U[]): U[] {
+  return [...units].sort((a, b) => b.progress - a.progress);
+}
+
 /** The unit furthest along the lane, and so the closest one to every enemy. */
 function frontUnit(player: PlayerState): Unit | undefined {
   let front: Unit | undefined;
@@ -84,8 +103,8 @@ function frontUnit(player: PlayerState): Unit | undefined {
 }
 
 function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
-  const target = frontUnit(defender);
-  const hits: Hits = { target, unitDamage: 0, baseDamage: 0 };
+  const enemies = closestFirst(defender.units);
+  const hits: Hits = { damage: new Map(), baseDamage: 0 };
   const { passives } = attacker.champion;
   const champion = findChampion(attacker.units);
 
@@ -106,8 +125,11 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
         rules,
       );
 
-    if (target !== undefined && LANE_LENGTH - unit.progress - target.progress <= stats.range) {
-      hits.unitDamage += hit(target.type);
+    const targets = targetsOf(unit, stats, enemies);
+    if (targets.length > 0) {
+      for (const target of targets) {
+        hits.damage.set(target, (hits.damage.get(target) ?? 0) + hit(target.type));
+      }
     } else if (LANE_LENGTH - unit.progress <= stats.range) {
       hits.baseDamage += hit(null);
     } else {
@@ -140,8 +162,9 @@ export function counterPercent(
   target: CombatantType | null,
   rules: ReadonlyRules,
 ): number {
-  if (attacker === 'champion') return 100;
-  return rules.units[attacker].strongAgainst === target ? rules.counterPercent : 100;
+  if (attacker === 'champion' || target === 'champion' || target === null) return 100;
+  const { countsAs } = rules.units[target];
+  return rules.units[attacker].strongAgainst === countsAs ? rules.counterPercent : 100;
 }
 
 /** Damage of one hit, including luck. Every percentage multiplies it, and 100 changes nothing. */
@@ -159,9 +182,9 @@ export function rollDamage(
 
 function applyHits(defender: PlayerState, hits: Hits, clock: number, rules: ReadonlyRules): void {
   defender.baseHealth = Math.max(0, defender.baseHealth - hits.baseDamage);
-  const { target } = hits;
-  if (target === undefined) return;
-  target.health -= reduceByToughness(hits.unitDamage, target, defender, rules);
+  for (const [target, damage] of hits.damage) {
+    target.health -= reduceByToughness(damage, target, defender, rules);
+  }
   removeDead(defender, clock, rules);
 }
 

@@ -1,24 +1,30 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import {
   buildingStats,
+  canApply,
   combatStats,
+  type Command,
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  fortifierOf,
+  isFortified,
   learningShare,
   lodgeGuest,
   type PlayerView,
   type Rules,
   type UnitType,
+  UPGRADES,
   walkersTo,
   workersAt,
 } from '../sim';
+import { CastlePennants } from './CastlePennants';
 import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { GreatLodge } from './greatLodge';
-import { addIcon, addLandArt } from './landArt';
+import { addIcon, addLandArt, CASTLE_SCALE } from './landArt';
 import {
   CASTLES,
   isSite,
@@ -32,6 +38,7 @@ import {
   SITES,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { Totem } from './totems';
 
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
@@ -44,12 +51,19 @@ interface PlotView {
   plus: GameObjects.Text;
   bar: GameObjects.Rectangle;
   progress: GameObjects.Rectangle;
+  totem: Totem;
+  /** Shown while a selected gatherer can go and help here. */
+  destination: GameObjects.Rectangle;
 }
 
 /** Your castle and buildings, and the enemy's castle. Tapping a place selects it. */
 export class LandView {
   readonly #scene: Scene;
-  readonly #castles: { fill: GameObjects.Rectangle; health: GameObjects.Text }[];
+  readonly #castles: {
+    fill: GameObjects.Rectangle;
+    health: GameObjects.Text;
+    pennants: CastlePennants;
+  }[];
   readonly #selection: GameObjects.Rectangle;
   /** Around the sites to which a selected gatherer can go. */
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
@@ -70,11 +84,13 @@ export class LandView {
 
     this.#castles = CASTLES.map(({ x, y }, player) => {
       const color = PLAYER_COLORS[player] ?? COLORS.neutral;
-      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, y + 50);
+      const doorstep = { x, y: y + 50 };
+      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, doorstep.y);
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
         fill: scene.add.rectangle(x - 50, y + 64, 100, 12, color).setOrigin(0, 0.5),
         health: scene.add.text(x, y + 88, '', outlinedTextStyle(24)).setOrigin(0.5),
+        pennants: new CastlePennants(scene, player, doorstep, CASTLE_SCALE),
       };
     });
 
@@ -113,12 +129,14 @@ export class LandView {
       earth: createBar('earth'),
       air: createBar('air'),
     };
-    const createDestination = (element: ElementType) =>
+    const createHighlight = ({ x, y }: Point, width: number, height: number) =>
       scene.add
-        .rectangle(SITES[element].x, SITES[element].y, SITE_AREA.width - 8, SITE_AREA.height)
+        .rectangle(x, y, width, height)
         .setRounded(12)
         .setStrokeStyle(4, COLORS.highlight)
         .setFillStyle(COLORS.highlight, 0.12);
+    const createDestination = (element: ElementType) =>
+      createHighlight(SITES[element], SITE_AREA.width - 8, SITE_AREA.height);
     this.#destinations = {
       fire: createDestination('fire'),
       water: createDestination('water'),
@@ -135,6 +153,8 @@ export class LandView {
       progress: scene.add
         .rectangle(x - BAR_WIDTH / 2, y + 40, BAR_WIDTH, 8, COLORS.highlight)
         .setOrigin(0, 0.5),
+      totem: new Totem(scene, { x, y }),
+      destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
     }));
 
     const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
@@ -151,15 +171,17 @@ export class LandView {
   }
 
   update(
-    { clock, own, enemy }: PlayerView,
+    view: PlayerView,
     rules: DeepReadonly<Rules>,
     selected: PlaceId | null,
     /** The ID of the selected gatherer. */
     gatherer: number | null,
   ): void {
-    [own, enemy].forEach(({ baseHealth }, player) => {
+    const { clock, own, enemy } = view;
+    [own, enemy].forEach(({ baseHealth, evolutions }, player) => {
       this.#castles[player]?.fill.setScale(baseHealth / rules.baseHealth, 1);
       this.#castles[player]?.health.setText(String(baseHealth));
+      this.#castles[player]?.pennants.update(evolutions);
     });
 
     this.#selection.setVisible(selected !== null);
@@ -170,12 +192,15 @@ export class LandView {
 
     for (const element of ELEMENTS) this.#updateSite(element, own, rules);
     this.#gatherers.update(own, rules, gatherer);
-    const chosen = own.gatherers.find(({ id }) => id === gatherer);
-    for (const element of ELEMENTS) {
-      this.#destinations[element].setVisible(chosen !== undefined && chosen.at !== element);
+    const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
+    for (const to of ELEMENTS) {
+      const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
+      this.#destinations[to].setVisible(canGo(command));
     }
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own, rules);
+      const command = { type: 'fortify', gatherer: gatherer ?? -1, slot } as const;
+      plot.destination.setVisible(canGo(command));
     });
     this.#updateChampion(own, clock, rules);
     this.#updateLodge(own, rules);
@@ -237,8 +262,11 @@ export class LandView {
     const building = own.buildings[slot] ?? null;
     const type = building?.type ?? null;
     if (plot.shown !== type) this.#redrawPlot(plot, slot, type);
+    const fortified = isFortified(own, slot);
+    const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
+    plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
     if (building === null) return;
-    const { interval } = buildingStats(building.type, own, rules);
+    const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }
 

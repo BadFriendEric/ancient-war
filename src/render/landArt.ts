@@ -8,6 +8,7 @@ import {
   drawStronghold,
   LOOP_SECONDS,
 } from './drawings/buildings';
+import { drawStormLodge } from './drawings/evolving';
 import { drawIcon } from './drawings/icons';
 import { drawSite } from './drawings/sites';
 
@@ -22,6 +23,7 @@ const iconKey = (icon: ElementType) => `icon-${icon}`;
 const PLOT: Frame = { width: 160, height: 136, x: 74, y: 118 };
 const SITE: Frame = { width: 136, height: 122, x: 66, y: 100 };
 const CASTLE: Frame = { width: 190, height: 162, x: 95, y: 142 };
+export const CASTLE_SCALE = 0.4;
 const ICON: Frame = { width: 72, height: 72, x: 36, y: 36 };
 /** Texture pixels per game pixel, so that they stay sharp on large screens. */
 const ICON_SHARPNESS = 2;
@@ -55,13 +57,14 @@ export function createLandArt(scene: Scene): void {
 
   for (const type of UNIT_TYPES) {
     moving(type, PLOT, 0.35, (g, time) => {
-      drawLodge(g, type, time);
+      if (type === 'stormcaller') drawStormLodge(g, time);
+      else drawLodge(g, type, time);
     });
   }
   moving('championLodge', PLOT, 0.33, drawChampionLodge);
   moving('emptyPlot', PLOT, 0.35, drawEmptyPlot, 1);
   for (const player of [0, 1] as const) {
-    moving(`castle${player}`, CASTLE, 0.4, (g, time) => {
+    moving(`castle${player}`, CASTLE, CASTLE_SCALE, (g, time) => {
       drawStronghold(g, player, time);
     });
   }

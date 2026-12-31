@@ -154,7 +154,14 @@ export class RoadView {
       scene.add.text(0, 0, '', outlinedTextStyle(size)).setOrigin(0.5).setDepth(0.2);
     return {
       player,
-      pictures: { melee: [], ranged: [], armored: [], antiArmor: [], champion: [] },
+      pictures: {
+        melee: [],
+        ranged: [],
+        armored: [],
+        antiArmor: [],
+        stormcaller: [],
+        champion: [],
+      },
       counts: [],
       frontHealth: createHealth(36),
       championHealth: createHealth(60),
@@ -179,6 +186,7 @@ export class RoadView {
       ranged: 0,
       armored: 0,
       antiArmor: 0,
+      stormcaller: 0,
       champion: 0,
     };
     let numbers = 0;

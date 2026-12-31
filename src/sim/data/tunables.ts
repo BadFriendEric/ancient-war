@@ -40,6 +40,7 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
 const MAX_MARCHING = 20;
+const TARGETS = { label: 'Enemies hit at once', min: 1, max: 10, step: 1 };
 const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** Their limits must not overlap, so that they always come in order. */
@@ -50,6 +51,7 @@ const UNIT_NAMES = {
   ranged: 'Ranged',
   armored: 'Armored',
   antiArmor: 'Anti-armor',
+  stormcaller: 'Stormcaller',
 };
 
 /**
@@ -64,6 +66,7 @@ export const TUNABLES: readonly Tunable[] = [
       attackInterval: { label: 'Time between attacks', min: 2, max: 100, step: 1, unit: 'ticks' },
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
+      targets: TARGETS,
       spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
       ...perElement('buildingCost', 'Cost', COST),
     }),
@@ -103,6 +106,8 @@ export const TUNABLES: readonly Tunable[] = [
     'percent.health': { label: 'Earth: unit health (%)', ...PERCENT },
     'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
     'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
+    'percent.twofold': { label: 'Fire + Air: share of the other (%)', ...PERCENT },
+    fortifyPercent: { label: 'Fortified buildings faster by (%)', ...PERCENT },
   }),
   ...group('Champion', 'champion.', {
     'stats.health': { label: 'Health', min: 50, max: 3_000, step: 10 },
@@ -116,6 +121,7 @@ export const TUNABLES: readonly Tunable[] = [
     },
     'stats.range': { label: 'Range', ...RANGE },
     'stats.speed': { label: 'Speed', ...SPEED },
+    'stats.targets': TARGETS,
     returnTicks: { label: 'Time to return', min: 20, max: 2_400, step: 20, unit: 'ticks' },
     growthHealthPercent: { label: 'Health per Ascension (%)', ...PERCENT },
     growthAttackPercent: { label: 'Damage per Ascension (%)', ...PERCENT },

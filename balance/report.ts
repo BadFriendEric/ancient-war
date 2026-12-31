@@ -148,17 +148,29 @@ function ascensions(played: readonly Played[]): string[] {
 function evolvingPlans(matches: number): string[] {
   return [
     `EVOLVING: adapter against adapter, win rate of the row's favourite kind of upgrade (${2 * matches} matches per pair)`,
-    '"none" never evolves a gatherer.',
+    '"none" never evolves a gatherer, and "storm" trains one for the Stormcaller.',
     ...comparePreferences(EVOLVING_PLANS, (evolving) => ({ evolving }), matches),
+  ];
+}
+
+/** Whether helping in buildings is worth the lost income. */
+function fortifying(matches: number): string[] {
+  return [
+    `FORTIFYING: adapter against adapter, once every slot is full (${2 * matches} matches)`,
+    ...comparePreferences(['help', 'gather'], (does) => ({ fortifies: does === 'help' }), matches),
   ];
 }
 
 /** Which recipes work best together, and whether every element is worth gathering. */
 function recipes(matches: number, played: readonly Played[]): string[] {
+  // Those that everyone can build from the start.
+  const units = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
   const pairs = new Map<string, UnitType[]>(
-    UNIT_TYPES.flatMap((a, i) =>
-      UNIT_TYPES.slice(i + 1).map((b) => [`${a.slice(0, 4)}+${b.slice(0, 4)}`, [a, b]] as const),
-    ).map(([name, units]) => [name, [...units]]),
+    units
+      .flatMap((a, i) =>
+        units.slice(i + 1).map((b) => [`${a.slice(0, 4)}+${b.slice(0, 4)}`, [a, b]] as const),
+      )
+      .map(([name, units]) => [name, [...units]]),
   );
   const byAdapter = played.flatMap(({ names, match }) =>
     match.commands.flatMap(({ player, command }) =>
@@ -310,6 +322,7 @@ export function createReport(matches: number): string {
     powerPlans(perPair),
     ascensions(played),
     evolvingPlans(perPair),
+    fortifying(perPair),
     recipes(perPair, played),
     strategies(played, perPair),
     endings(played),

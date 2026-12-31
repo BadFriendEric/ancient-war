@@ -10,16 +10,16 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Progress
 
-**Built:** matches of about 10 minutes, gatherers who gain experience and evolve in a great lodge, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+**Built:** matches of about 10 minutes, gatherers who gain experience, evolve in a great lodge and fortify buildings, the first mixed upgrades with the Stormcaller, a hint of what the enemy pursues, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
 
 **Still planned:**
 
-| Today                            | v2                                                          |
-| -------------------------------- | ----------------------------------------------------------- |
-| Medieval castles and soldiers    | Elemental tribes in a fantasy world                         |
-| Four basic elements              | Rare elements to unlock as well                             |
-| Eight upgrades, one element each | Mixed upgrades, and evolved gatherers who fortify buildings |
-| Buildings only produce units     | Some buildings affect the fighting on the road beside them  |
+| Today                           | v2                                                         |
+| ------------------------------- | ---------------------------------------------------------- |
+| Medieval castles and soldiers   | Elemental tribes in a fantasy world                        |
+| Four basic elements             | Rare elements to unlock as well                            |
+| Mixed upgrades for Fire and Air | Something unique for every pair of elements                |
+| Buildings only produce units    | Some buildings affect the fighting on the road beside them |
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, shared moments where the match stops for a choice, and hidden enemy plans.
 
@@ -97,32 +97,7 @@ Built, and described in [DESIGN.md](DESIGN.md#ascensions). They replaced Favor, 
 
 The smallest version that can tell us whether raising gatherers is fun. All numbers are starting points to change in testing mode.
 
-**Training** is built, and described in [DESIGN.md](DESIGN.md#gatherers). With 100 experience in an element, a gatherer is ready. It can also keep working, or train in a second element first. Fortifying will give no experience.
-
-**Evolving** is built for single elements, and described in [DESIGN.md](DESIGN.md#evolving). Still to come are the mixed upgrades of Fire and Air:
-
-| Experience           | Economy upgrade                                  | Army upgrade            |
-| -------------------- | ------------------------------------------------ | ----------------------- |
-| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once | Unlocks the Stormcaller |
-
-- A gatherer with 100 in both Fire and Air is offered the mixed upgrades. Until they exist, it is offered those of the site where it works, like any other pair.
-
-**Fortifying**
-
-- An evolved gatherer can be sent to one of your buildings instead of a site, with the usual 5-second walk. It gathers nothing there.
-- The building works 50% faster, because one gatherer is a fifth of the income. **(proposed)** Each building has room for one gatherer.
-- You can move it away again at any time. If the building is sold, it walks back to its last site.
-
-**Stormcaller**
-
-- Its building costs 400 Air and 300 Fire, and sends out one every 24 seconds. There is no rare element yet.
-- It attacks slowly from Ranged distance, and each attack hits up to three enemies.
-- It counts as Ranged for counters: strong against Melee, weak against Armored.
-
-**What the enemy sees**
-
-- When a gatherer finishes evolving, your castle flares in the elements it learned, and a small mark stays there. The enemy isn't told which upgrade you chose.
-- They don't see experience, who is in the lodge, or which buildings are fortified.
+All of it is built, and described in [DESIGN.md](DESIGN.md#gatherers): training, evolving, fortifying, the Stormcaller, and what the enemy sees.
 
 **Left out for now:** the wild site, rare elements, other mixed upgrades, scouting and heroes. See [Later](#later).
 
@@ -135,7 +110,7 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 5. Is it still calm? Moving gatherers should never feel like a chore.
 6. Is fortifying worth the lost income?
 
-For the balance report, the scripted opponents need at least three plans: evolve early for the army, evolve early for the economy, and wait for the Stormcaller.
+The balance report has a scripted opponent for each of three plans: evolve early for the army, evolve early for the economy, and wait for the Stormcaller. You play against one of them at random.
 
 ## Screen
 

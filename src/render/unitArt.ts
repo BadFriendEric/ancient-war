@@ -2,6 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
 import { bake, frameKey } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
+import { drawStormcaller } from './drawings/evolving';
 import { type Action, poseOf } from './drawings/poses';
 
 /** How large units are on the road. */
@@ -17,6 +18,8 @@ const FRAMES: Record<Action, { count: number; seconds: number }> = {
   // Any more would make the sheet wider than the 4096 pixels that every phone supports.
   attack: { count: 14, seconds: 1 },
 };
+/** The cloud of a Stormcaller always takes this long to float up and down. */
+const CLOUD_SECONDS = 2;
 const ACTIONS = ['idle', 'walk', 'attack'] as const;
 
 const textureKey = (type: CombatantType) => `unit-${type}`;
@@ -28,6 +31,10 @@ export function createUnitArt(scene: Scene): void {
       name: action,
       count: FRAMES[action].count,
       paint: (g: CanvasRenderingContext2D, phase: number) => {
+        if (type === 'stormcaller') {
+          drawStormcaller(g, action === 'attack' ? phase : null, phase * CLOUD_SECONDS);
+          return;
+        }
         drawFigure(g, type, poseOf(type, action, phase, phase * FRAMES[action].seconds));
       },
     }));
@@ -66,7 +73,8 @@ export function showMovement(picture: GameObjects.Image, action: Action, phase: 
 
 /** How many game pixels one repeat of the walk covers. */
 export function walkLength(type: CombatantType, scale: number): number {
-  return strideOf(type) * FIGURE_SCALE * scale;
+  // It floats, so any length would do.
+  return strideOf(type === 'stormcaller' ? 'ranged' : type) * FIGURE_SCALE * scale;
 }
 
 /** Seconds that the idle movement takes. */

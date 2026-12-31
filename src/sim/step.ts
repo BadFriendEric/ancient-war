@@ -2,7 +2,7 @@ import { resolveAbilities } from './abilities';
 import { advanceChoice, startAscension } from './ascension';
 import { fight, march, unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
-import { buildingStats } from './buildings';
+import { buildingStats, isFortified } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { CombatantType } from './data/units';
 import { applyCommand } from './economy';
@@ -62,12 +62,13 @@ export function step(
 }
 
 function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
-  for (const building of player.buildings) {
+  for (const [slot, building] of player.buildings.entries()) {
     if (building === null) continue;
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
       spawnUnit(player, building.type, rules);
-      building.ticksUntilDone = buildingStats(building.type, player, rules).interval;
+      const fortified = isFortified(player, slot);
+      building.ticksUntilDone = buildingStats(building.type, player, rules, fortified).interval;
     }
     building.ticksUntilDone -= 1;
   }

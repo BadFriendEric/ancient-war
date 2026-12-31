@@ -4,6 +4,7 @@ import { BEAST_FRAMES, BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
 import type { AbilityShow } from './abilityShows';
 import { isCalm } from './calm';
+import { Bolts } from './Bolts';
 import { FlashLimiter } from './FlashLimiter';
 import { Pieces } from './Pieces';
 import { divide, EVERYTHING, type Mix } from './recipes';
@@ -21,6 +22,9 @@ const CHEST = 42;
 /** How long a thrown blade is in the air. Short, because the damage has already landed. */
 const FLIGHT_MS = 150;
 
+/** The cloud of a Stormcaller's attack, in pixels and milliseconds. */
+const CLOUD = { above: 92, ms: 620, spread: 62, between: 45 };
+
 /** How fast an ability spreads from the champion to the end of its reach. */
 const SPREAD_MS = 260;
 
@@ -37,6 +41,8 @@ export interface Strike {
   /** Feet of the attacker and of whatever it hits. */
   from: Point;
   to: Point;
+  /** Further enemies hit by the same attack. */
+  others: readonly Point[];
 }
 
 /** Somewhere an ability comes out of the ground. `share` is how far along its reach that is. */
@@ -53,6 +59,7 @@ export class Effects {
   readonly #pieces: Pieces;
   readonly #shade: GameObjects.Rectangle;
   #mood = { color: 0, alpha: 0, ms: 1, age: Infinity };
+  readonly #bolts: Bolts;
   readonly #flashes = new FlashLimiter();
   /** What starts later, in play time. */
   #later: { left: number; run: () => void }[] = [];
@@ -63,6 +70,7 @@ export class Effects {
   constructor(scene: Scene) {
     this.#scene = scene;
     this.#pieces = new Pieces(scene, DEPTHS);
+    this.#bolts = new Bolts(scene, DEPTHS.air);
     const { width, height } = scene.scale.gameSize;
     this.#shade = scene.add
       .rectangle(width / 2, height / 2, width, height)
@@ -80,6 +88,7 @@ export class Effects {
   update(elapsed: number): void {
     this.#review(this.#scene.game.loop.rawDelta);
     this.#pieces.update(elapsed);
+    this.#bolts.update(elapsed);
     for (const one of this.#later) one.left -= elapsed;
     const due = this.#later.filter(({ left }) => left <= 0);
     this.#later = this.#later.filter(({ left }) => left > 0);
@@ -94,11 +103,15 @@ export class Effects {
 
   // ---------- What happens in the battle ----------
 
-  strike({ type, mix, from, to }: Strike): void {
+  strike({ type, mix, from, to, others }: Strike): void {
     const main = mix[0]?.element ?? 'fire';
     const second = mix[1]?.element ?? main;
     const forward = Math.sign(to.x - from.x) || 1;
     const chest = { x: to.x, y: to.y - CHEST };
+    if (type === 'stormcaller') {
+      this.#storm(mix, [to, ...others]);
+      return;
+    }
     if (type === 'ranged') {
       this.#blades(mix, { x: from.x + forward * 26, y: from.y - CHEST - 14 }, chest, () => {
         this.#burst(chest, mix, 10, 1);
@@ -566,6 +579,36 @@ export class Effects {
       fadesAfter: 0.55,
     });
     return true;
+  }
+
+  /** A dark cloud gathers over the enemies, and drops one bolt on each. */
+  #storm(mix: Mix, enemies: readonly Point[]): void {
+    const calm = isCalm();
+    const x = enemies.reduce((sum, one) => sum + one.x, 0) / enemies.length;
+    const y = Math.min(...enemies.map((one) => one.y)) - CHEST - CLOUD.above;
+    const size = 0.55 + enemies.length * 0.17;
+    this.#pieces.add({
+      picture: 'storm-cloud',
+      x,
+      y,
+      life: CLOUD.ms,
+      from: size * 0.8,
+      to: size,
+      alpha: calm ? 0.6 : 0.95,
+      fadesAfter: 0.6,
+      vital: true,
+    });
+    enemies.forEach((feet, i) => {
+      const chest = { x: feet.x, y: feet.y - CHEST };
+      const from = { x: x + (i - (enemies.length - 1) / 2) * CLOUD.spread * size, y: y + 12 };
+      this.#bolts.add(from, chest, i * CLOUD.between, calm);
+      const main = mix[i % mix.length]?.element ?? 'fire';
+      this.#burst(chest, mix, 9, 1);
+      this.bloom(main, feet, 0.8, i * CLOUD.between);
+      this.#ring(feet, main, 0.8, 0.36, i * CLOUD.between);
+    });
+    const [first] = enemies;
+    if (first) this.#pop({ x: first.x, y: first.y - CHEST }, 'fire', 0.9);
   }
 
   #jet(element: ElementType, from: Point, to: Point, forward: number): void {

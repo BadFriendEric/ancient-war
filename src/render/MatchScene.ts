@@ -1,10 +1,11 @@
 import { type GameObjects, Input, Scene } from 'phaser';
-import { createOpponent, type Opponent } from '../ai/opponents';
+import { createOpponent, type EvolvingPlan, type Opponent } from '../ai/opponents';
 import {
   canApply,
   type Command,
   DEFAULT_RULES,
   type DeepReadonly,
+  fortifierOf,
   type PlayerView,
   type Rules,
   SimRunner,
@@ -14,7 +15,7 @@ import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
 import { addCalmSwitch } from './effects/CalmSwitch';
 import { LandView } from './LandView';
-import { tappedGatherer } from './gathererTaps';
+import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { isSite, type PlaceId, type Point } from './map';
 import { PlacePopup, type Selection } from './PlacePopup';
 import { RoadView } from './RoadView';
@@ -26,6 +27,8 @@ const YOU = 0;
 const OPPONENT = 1;
 /** Stops a tap meant for a button from skipping the result. */
 const RESULT_DELAY_MS = 1000;
+/** The seed decides which one the opponent follows. */
+const OPPONENT_PLANS: readonly EvolvingPlan[] = ['army', 'economy', 'storm'];
 
 /** One match against the scripted opponent. You are player 0, on the left. */
 export class MatchScene extends Scene {
@@ -58,7 +61,8 @@ export class MatchScene extends Scene {
     const seed = data.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
     this.seed = seed;
     this.runner = new SimRunner(seed, this.startRules);
-    this.opponent = createOpponent('adapter', seed);
+    const evolving = OPPONENT_PLANS[seed % OPPONENT_PLANS.length];
+    this.opponent = createOpponent('adapter', seed, { evolving });
     this.phase = 'ready';
     this.selected = null;
     this.lastTap = null;
@@ -145,13 +149,17 @@ export class MatchScene extends Scene {
     if (this.phase === 'playing') this.runner.send(YOU, command);
   }
 
-  /** Selects a gatherer or a place, or sends the selected gatherer to the tapped site. */
+  /** Selects a gatherer or a place, or sends the selected gatherer to the tapped site or building. */
   private tapLand(place: PlaceId | null, at: Point): void {
     const { selected, lastTap } = this;
     this.lastTap = at;
     const site = place !== null && isSite(place) ? place : null;
-    if (selected?.kind === 'gatherer' && site !== null) {
-      const command = { type: 'moveGatherer', gatherer: selected.id, to: site } as const;
+    if (selected?.kind === 'gatherer' && (site !== null || typeof place === 'number')) {
+      const gatherer = selected.id;
+      const command: Command =
+        site !== null
+          ? { type: 'moveGatherer', gatherer, to: site }
+          : { type: 'fortify', gatherer, slot: Number(place) };
       if (canApply(this.view(), command, this.runner.rules)) {
         this.send(command);
         this.selected = null;
@@ -162,8 +170,15 @@ export class MatchScene extends Scene {
     if (place === null || site !== null) {
       const current = selected?.kind === 'gatherer' ? selected.id : null;
       const id = tappedGatherer(at, site, this.land.standing, current, lastTap);
-      if (id !== null || current !== null) {
-        this.selected = id === null ? null : { kind: 'gatherer', id };
+      if (id !== null) {
+        this.selected = { kind: 'gatherer', id };
+        return;
+      }
+    } else if (typeof place === 'number') {
+      const helper = fortifierOf(this.view().own, place);
+      const standing = this.land.standing.find(({ id }) => id === helper?.id);
+      if (helper?.fortifying?.arrived && standing && tapsHelper(at, standing)) {
+        this.selected = { kind: 'gatherer', id: helper.id };
         return;
       }
     }
@@ -188,6 +203,7 @@ export class MatchScene extends Scene {
       'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
       'Tap a gatherer, then the site where they should work. You can also add more of them.',
       'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
+      'Then they can also help in a building, which makes it faster.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Ranged beats melee. Melee beats anti-armor.',

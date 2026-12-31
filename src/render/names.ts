@@ -6,6 +6,7 @@ export const BUILDING_NAMES: Record<UnitType, string> = {
   ranged: 'Ranged',
   armored: 'Armored',
   antiArmor: 'Anti-armor',
+  stormcaller: 'Stormcaller',
 };
 
 export const ELEMENT_NAMES: Record<ElementType, string> = {

@@ -7,9 +7,12 @@ import {
   ELEMENTS,
   type Elements,
   type ElementType,
+  fortifierOf,
   gathererPrice,
+  isFortified,
   isReady,
   isTaken,
+  isUnlocked,
   learningShare,
   lodgeGuest,
   offeredUpgrades,
@@ -22,6 +25,7 @@ import {
   UPGRADE_IDS,
   UPGRADES,
 } from '../sim';
+import { COMBINATIONS, learnedKey } from './evolutions';
 import type { PlaceId } from './map';
 import { BUILDING_NAMES, gathererName } from './names';
 import { POWER_INFO, powerLines } from './powerInfo';
@@ -66,6 +70,9 @@ export function popupTitle(id: PlaceId): string | null {
 /** Says what you can do with a selected gatherer. */
 export function gathererTitle(gatherer: OwnGatherer, own: PlayerView['own']): string {
   const name = gathererName(gatherer.id);
+  if (gatherer.evolved !== null) {
+    return `${name} (${UPGRADE_NAMES[gatherer.evolved]}): tap a site or a building`;
+  }
   if (gatherer.evolving !== null) return `Tap where ${name} goes afterwards`;
   if (!isReady(gatherer, own)) return `Tap where ${name} should go`;
   return lodgeGuest(own) ? `${name}: the lodge is busy` : `${name} can evolve, or go elsewhere`;
@@ -97,7 +104,8 @@ export function placeOptions(
 }
 
 /**
- * What a selected gatherer knows, its upgrades if it is ready, and adding another one beside it.
+ * Nothing for someone who has evolved, because the panel would hide the buildings to send them to.
+ * Otherwise: what a selected gatherer knows, its upgrades if it is ready, and adding another one beside it.
  * Moving has no option here, because you tap the site itself.
  */
 export function gathererOptions(
@@ -106,6 +114,7 @@ export function gathererOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { at, evolved, walking, evolving } = gatherer;
+  if (evolved !== null) return [];
   const experience = ELEMENTS.map((element) => ({
     element,
     // In steps, so that the panel is not drawn again every second.
@@ -116,10 +125,9 @@ export function gathererOptions(
   return [
     {
       ...EMPTY,
-      name: evolved === null ? 'Learned' : UPGRADE_NAMES[evolved],
+      name: 'Learned',
       lines: experience.length === 0 ? ['nothing', 'yet'] : [],
       experience,
-      evolved: evolved !== null,
       small: true,
     },
     ...evolveOptions(gatherer, view, rules),
@@ -192,7 +200,7 @@ function evolveOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  return offeredUpgrades(gatherer).map((upgrade) => {
+  return offeredUpgrades(gatherer, view.own).map((upgrade) => {
     const taken = isTaken(view.own, upgrade);
     return {
       ...option(
@@ -211,13 +219,14 @@ function evolveOptions(
   });
 }
 
-/** Every upgrade, one element per column: the economy above and the army below. */
+/** Every upgrade, one column for each element and for each mixture: the economy above and the army below. */
 function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   const guest = lodgeGuest(own);
   return (['economy', 'army'] as const).flatMap((kind) =>
-    ELEMENTS.flatMap((element) =>
+    COMBINATIONS.flatMap((elements) =>
       UPGRADE_IDS.filter(
-        (id) => UPGRADES[id].element === element && UPGRADES[id].kind === kind,
+        (id) =>
+          learnedKey(UPGRADES[id].elements) === learnedKey(elements) && UPGRADES[id].kind === kind,
       ).map((id) => {
         const evolving = guest?.evolving?.upgrade === id ? guest.evolving : null;
         const seconds =
@@ -227,7 +236,11 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
           ...EMPTY,
           name: UPGRADE_NAMES[id],
           lines: [upgradeEffect(id, rules)[1]],
-          amounts: [{ element, text: own.upgrades.includes(id) ? 'Yours' : status }],
+          // The status goes after the last symbol.
+          amounts: elements.map((element, i) => ({
+            element,
+            text: i < elements.length - 1 ? '' : own.upgrades.includes(id) ? 'Yours' : status,
+          })),
           // Shows who is evolving, and where they go afterwards.
           opens: evolving === null ? null : (guest?.id ?? null),
           evolved: own.upgrades.includes(id),
@@ -240,7 +253,7 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
 }
 
 function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  return UNIT_TYPES.map((building) =>
+  return UNIT_TYPES.filter((type) => isUnlocked(type, view.own, rules)).map((building) =>
     option(
       view,
       rules,
@@ -265,6 +278,7 @@ function buildingOptions(
   const lines = ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
   return [
     { ...EMPTY, name: BUILDING_NAMES[type], lines },
+    ...helpOptions(slot, view, rules),
     option(
       view,
       rules,
@@ -275,6 +289,31 @@ function buildingOptions(
         amounts: amounts(refund(building, rules), '+'),
         closes: true,
       },
+    ),
+  ];
+}
+
+/** Who helps in a building, or who could. */
+function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const { own } = view;
+  const faster = `+${rules.evolving.fortifyPercent}% speed`;
+  const helper = fortifierOf(own, slot);
+  if (helper !== undefined) {
+    const status = isFortified(own, slot) ? 'helps here' : 'on the way';
+    const name = gathererName(helper.id);
+    // Selects them, to send them elsewhere.
+    return [{ ...EMPTY, name, lines: [status, faster], opens: helper.id, evolved: true }];
+  }
+  const free = own.gatherers.find(
+    ({ evolved, fortifying }) => evolved !== null && fortifying === null,
+  );
+  if (free === undefined) return [];
+  return [
+    option(
+      view,
+      rules,
+      { type: 'fortify', gatherer: free.id, slot },
+      { name: 'Fortify', lines: [faster, `Send ${gathererName(free.id)}`], closes: true },
     ),
   ];
 }

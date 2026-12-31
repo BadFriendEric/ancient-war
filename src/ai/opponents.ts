@@ -11,7 +11,11 @@ import {
   ELEMENTS,
   type Elements,
   type ElementType,
+  fortifierOf,
+  type Gatherer,
   gathererPrice,
+  isTaken,
+  isUnlocked,
   nextInt,
   offeredUpgrades,
   type PlayerView,
@@ -39,9 +43,13 @@ export type OpponentName = (typeof OPPONENT_NAMES)[number];
  */
 export type Opponent = (view: PlayerView, rules: DeepReadonly<Rules>) => Command | null;
 
-export const EVOLVING_PLANS = ['none', 'army', 'economy'] as const;
+export const EVOLVING_PLANS = ['none', 'army', 'economy', 'storm'] as const;
 
-/** Which kind of upgrade a gatherer chooses if both are left, or `none` to never evolve. */
+/**
+ * Which kind of upgrade a gatherer chooses if both are left, or `none` to never evolve. With
+ * `storm`, the first gatherer learns two elements to unlock the Stormcaller, and the others prefer
+ * the army.
+ */
 export type EvolvingPlan = (typeof EVOLVING_PLANS)[number];
 
 /** Replaces parts of an opponent's normal plan. */
@@ -49,6 +57,8 @@ export interface Preferences {
   /** What to choose at every Ascension, instead of something random each time. */
   power?: PowerKind | undefined;
   evolving?: EvolvingPlan | undefined;
+  /** Whether evolved gatherers help in buildings once every slot is full. */
+  fortifies?: boolean | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
 }
@@ -117,6 +127,11 @@ const WORST_KEPT_MATCHUP = -3;
 const MIN_STRIKE_TARGETS = 3;
 const MIN_RALLY_HEALING = 100;
 
+/** What the storm plan trains its first gatherer for. */
+const STORM = 'stormcaller';
+/** How many of these to build once they are unlocked, before anything else. */
+const STORM_BUILDINGS = 3;
+
 const DECISION_TICKS = TICK_RATE;
 const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
 const TICKS_BETWEEN_MOVES = 5 * TICK_RATE;
@@ -137,6 +152,7 @@ export function createOpponent(
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
   const evolvingPlan = preferences.evolving ?? 'army';
+  const fortifies = preferences.fortifies ?? true;
   // Takes one to three seconds to choose, like a player would.
   const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
   const kinds = ASCENSIONS.map(
@@ -153,7 +169,7 @@ export function createOpponent(
     rules: DeepReadonly<Rules>,
   ): Command | null => {
     if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
-    const move = moveTowards(view, cost, rules);
+    const move = moveTowards(view, cost, rules, trainee(view.own, evolvingPlan));
     if (move !== null) lastMove = view.clock;
     return move;
   };
@@ -166,7 +182,7 @@ export function createOpponent(
       return ifPossible(view, { type: 'choosePower', power }, rules);
     }
     if (view.clock % DECISION_TICKS !== 0) return null;
-    const enemies = recentEnemies(view, sightings);
+    const enemies = recentEnemies(view, rules, sightings);
     const { own } = view;
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
@@ -184,6 +200,23 @@ export function createOpponent(
 
     const evolution = nextEvolution(view, evolvingPlan, rules);
     if (evolution !== null) return evolution;
+    const lesson = nextLesson(trainee(own, evolvingPlan));
+    if (lesson !== null) return lesson;
+
+    const storms = own.buildings.filter((building) => building?.type === STORM).length;
+    if (isUnlocked(STORM, own, rules) && storms < STORM_BUILDINGS) {
+      const { cost } = buildingStats(STORM, own, rules);
+      const slot = own.buildings.indexOf(null);
+      if (canAfford(own.resources, cost)) {
+        return slot === -1
+          ? { type: 'sell', slot: weakest(view, enemies, rules).slot }
+          : { type: 'build', building: STORM, slot };
+      }
+      return saveFor(view, cost, rules);
+    }
+
+    const help = fortifies ? nextHelper(view, rules) : null;
+    if (help !== null) return help;
 
     const planned =
       plan.opening[built + own.gatherersBought] ??
@@ -240,6 +273,44 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
     );
 }
 
+type Own = PlayerView['own'];
+
+/** Whoever learns two elements for the storm plan, until it goes to the great lodge. */
+function trainee(own: Own, plan: EvolvingPlan): DeepReadonly<Gatherer> | undefined {
+  if (plan !== 'storm' || isTaken(own, STORM)) return undefined;
+  return own.gatherers.find(({ id, evolved }) => id === 0 && evolved === null);
+}
+
+/** Sends it to the first element it still has to learn. */
+function nextLesson(gatherer: DeepReadonly<Gatherer> | undefined): Command | null {
+  if (gatherer === undefined) return null;
+  const { id, at, learned } = gatherer;
+  const to = UPGRADES[STORM].elements.find((element) => !learned.includes(element));
+  return to === undefined || to === at ? null : { type: 'moveGatherer', gatherer: id, to };
+}
+
+/** With every slot full there is little left to buy, so evolved gatherers help in buildings. */
+function nextHelper(view: PlayerView, rules: DeepReadonly<Rules>): Command | null {
+  const { own } = view;
+  if (own.buildings.includes(null)) return null;
+  const gatherer = own.gatherers.find(
+    ({ evolved, walking, fortifying }) =>
+      evolved !== null && walking === null && fortifying === null,
+  );
+  if (gatherer === undefined) return null;
+  const free = own.buildings.flatMap((building, slot) =>
+    building === null || fortifierOf(own, slot) !== undefined
+      ? []
+      : [{ slot, worth: ELEMENTS.reduce((sum, element) => sum + building.paid[element], 0) }],
+  );
+  const best = free.reduce<(typeof free)[number] | undefined>(
+    (top, one) => (top === undefined || one.worth > top.worth ? one : top),
+    undefined,
+  );
+  if (best === undefined) return null;
+  return ifPossible(view, { type: 'fortify', gatherer: gatherer.id, slot: best.slot }, rules);
+}
+
 /** Sends the first gatherer who is ready to the great lodge, as soon as it is free. */
 function nextEvolution(
   view: PlayerView,
@@ -247,11 +318,15 @@ function nextEvolution(
   rules: DeepReadonly<Rules>,
 ): Command | null {
   if (plan === 'none') return null;
+  const learning = trainee(view.own, plan);
+  const favourite = plan === 'storm' ? 'army' : plan;
   for (const gatherer of view.own.gatherers) {
-    const possible = offeredUpgrades(gatherer)
+    const possible = offeredUpgrades(gatherer, view.own)
+      // It waits for the one upgrade it is trained for.
+      .filter((upgrade) => gatherer.id !== learning?.id || upgrade === STORM)
       .map((upgrade) => ({ type: 'evolve', gatherer: gatherer.id, upgrade }) as const)
       .filter((command) => canApply(view, command, rules));
-    const preferred = possible.find(({ upgrade }) => UPGRADES[upgrade].kind === plan);
+    const preferred = possible.find(({ upgrade }) => UPGRADES[upgrade].kind === favourite);
     const command = preferred ?? possible[0];
     if (command !== undefined) return command;
   }
@@ -268,7 +343,10 @@ function ifPossible(
 
 /** Gatherers on each element, including those on their way. */
 function assigned({ gatherers }: PlayerView['own']): Elements {
-  return eachElement((element) => gatherers.filter(({ at }) => at === element).length);
+  return eachElement(
+    (element) =>
+      gatherers.filter(({ at, fortifying }) => at === element && fortifying === null).length,
+  );
 }
 
 function least<T>(items: readonly T[], value: (item: T) => number): T {
@@ -323,11 +401,13 @@ function moveTowards(
   { own }: PlayerView,
   cost: DeepReadonly<Elements>,
   rules: DeepReadonly<Rules>,
+  /** Stays where it is. */
+  except?: DeepReadonly<Gatherer>,
 ): Command | null {
   let best: Command | null = null;
   let shortest = secondsUntil(own, cost, rules) - WORTHWHILE_SECONDS;
   for (const from of ELEMENTS) {
-    const gatherer = workersAt(own.gatherers, from)[0];
+    const gatherer = workersAt(own.gatherers, from).find(({ id }) => id !== except?.id);
     if (gatherer === undefined) continue;
     for (const to of ELEMENTS) {
       if (from === to) continue;
@@ -340,17 +420,18 @@ function moveTowards(
   return best;
 }
 
-/** How many units of each type the enemy sent recently. Shows which buildings they have. */
+/** How many units the enemy sent recently, by the type they count as. */
 function recentEnemies(
   { clock, enemy }: PlayerView,
+  rules: DeepReadonly<Rules>,
   sightings: Map<number, Sighting>,
 ): Record<UnitType, number> {
   for (const { id, type } of enemy.units) {
     if (type !== 'champion' && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
   }
-  const counts = { melee: 0, ranged: 0, armored: 0, antiArmor: 0 };
+  const counts = { melee: 0, ranged: 0, armored: 0, antiArmor: 0, stormcaller: 0 };
   for (const sighting of sightings.values()) {
-    if (clock - sighting.seenAt <= MEMORY_TICKS) counts[sighting.type] += 1;
+    if (clock - sighting.seenAt <= MEMORY_TICKS) counts[rules.units[sighting.type].countsAs] += 1;
   }
   return counts;
 }
@@ -361,7 +442,8 @@ function matchup(
   enemies: Record<UnitType, number>,
   rules: DeepReadonly<Rules>,
 ): number {
-  const counter = UNIT_TYPES.find((type) => rules.units[type].strongAgainst === unit);
+  const { countsAs } = rules.units[unit];
+  const counter = UNIT_TYPES.find((type) => rules.units[type].strongAgainst === countsAs);
   return enemies[rules.units[unit].strongAgainst] - (counter ? enemies[counter] : 0);
 }
 
@@ -390,11 +472,23 @@ function sellWeakest(
 ): Command | null {
   const { buildings, resources } = view.own;
   if (buildings.includes(null)) return null;
-  const scores = buildings.map((building) =>
-    building === null ? Infinity : matchup(building.type, enemies, rules),
-  );
-  const worst = Math.min(...scores);
+  const { slot, score: worst } = weakest(view, enemies, rules);
   const affordable = canAfford(resources, buildingStats(replacement, view.own, rules).cost);
   if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
-  return { type: 'sell', slot: scores.indexOf(worst) };
+  return { type: 'sell', slot };
+}
+
+/** The building with the worst matchup. Never a rare one, which took a whole plan to unlock. */
+function weakest(
+  { own }: PlayerView,
+  enemies: Record<UnitType, number>,
+  rules: DeepReadonly<Rules>,
+): { slot: number; score: number } {
+  const scores = own.buildings.map((building) =>
+    building === null || rules.units[building.type].needs !== null
+      ? Infinity
+      : matchup(building.type, enemies, rules),
+  );
+  const score = Math.min(...scores);
+  return { slot: scores.indexOf(score), score };
 }

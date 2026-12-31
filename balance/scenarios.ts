@@ -125,13 +125,16 @@ export function playOpponents(
   return playMatch(createSim(seed, rules), createPlayers(names, seed), rules);
 }
 
-/** For testing combat between ordinary units on its own, without champions or Ascensions. */
+/** For testing combat between units on its own, without champions, Ascensions or unlocking. */
 export const FREE_BUILDINGS: Rules = {
   ...DEFAULT_RULES,
   champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
   ascensions: { ...DEFAULT_RULES.ascensions, times: [] },
   units: Object.fromEntries(
-    UNIT_TYPES.map((type) => [type, { ...DEFAULT_RULES.units[type], buildingCost: recipe({}) }]),
+    UNIT_TYPES.map((type) => [
+      type,
+      { ...DEFAULT_RULES.units[type], buildingCost: recipe({}), needs: null },
+    ]),
   ) as Rules['units'],
 };
 
