@@ -29,7 +29,7 @@ The state has two clocks. `tick` counts every step and is what commands and repl
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Collect income from harvesters, once per second, and the Favor everyone earns.
+2. Bring gatherers who have finished walking to their site. Then collect income, once per second, and the Favor everyone earns.
 3. Run buildings whose timer is up: each sends out a unit or, for a shrine, adds 1 Favor. Bring back champions.
 4. Resolve abilities used this tick: heals, then strikes.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
@@ -45,7 +45,11 @@ Each unit stores its distance from its own base, so the same code serves both si
 
 A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `combatStats`, which includes upgrades.
 
-`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost and timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Resources`, because harvesters cannot collect it.
+`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost and timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Elements`, because gatherers cannot collect it.
+
+`data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
+
+A gatherer on its way to another site is an entry in `economy.walking` with a countdown. It counts in match time, so walks also stop during an ability choice.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report uses for experiments. A replay needs the same rules as the original match.
 
@@ -74,7 +78,7 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path, number of shrines and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path, number of shrines and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The RECIPES section makes opponents use only two unit types, to compare every pair, and shows what the adapter builds and gathers. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -91,10 +95,11 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `map.ts`                              | Where everything is, and the curve of the road                |
 | `Terrain.ts`, `scenery.ts`            | The land, drawn once into a texture, and the building art     |
 | `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                    |
-| `LandView.ts`                         | Castles, plots, farm, mine and the champion's house           |
+| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house      |
+| `sites.ts`                            | Simple drawings of the gathering sites, until there is art    |
 | `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                         |
 | `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting      |
-| `StatusBar.ts`                        | Resources, the front line and the clock                       |
+| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                 |
 | `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.

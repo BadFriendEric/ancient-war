@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
-import { createSim, DEFAULT_RULES, LANE_LENGTH, type SimState, step, viewFor } from '../../src/sim';
+import {
+  createSim,
+  DEFAULT_RULES,
+  ELEMENTS,
+  LANE_LENGTH,
+  type SimState,
+  step,
+  viewFor,
+} from '../../src/sim';
 import { makeUnit, withUnits } from './helpers';
 
 const NAMES = ['adapter', 'economist'] as const;
@@ -42,8 +50,21 @@ describe('determinism', () => {
     }
     expect(state.tick).toBeGreaterThan(1000);
     expect(new Set(commands.map(({ command }) => command.type))).toContain('useAbility');
+    expect(new Set(commands.map(({ command }) => command.type))).toContain('moveGatherer');
     expect(state.players[0].buildings.map((building) => building?.type)).toContain('shrine');
     expect(replay).toEqual(state);
+  });
+
+  it('continues exactly after saving with a gatherer on its way', () => {
+    const state = createSim(1);
+    const command = { type: 'moveGatherer', from: 'fire', to: 'air' } as const;
+    step(state, [{ tick: 0, player: 0, command }]);
+    const copy = JSON.parse(JSON.stringify(state)) as SimState;
+    for (let i = 0; i < 200; i++) {
+      step(state, []);
+      step(copy, []);
+    }
+    expect(copy).toEqual(state);
   });
 
   it('gives the exact mirror image when the players swap places', () => {
@@ -68,7 +89,7 @@ describe('step', () => {
         closest = Math.min(closest, LANE_LENGTH - front(view.own.units) - front(view.enemy.units));
         for (const player of [0, 1] as const) {
           const { resources } = viewFor(state, player).own;
-          poorest = Math.min(poorest, resources.food, resources.iron);
+          poorest = Math.min(poorest, ...ELEMENTS.map((element) => resources[element]));
         }
         return first(view);
       };

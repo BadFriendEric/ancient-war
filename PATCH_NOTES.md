@@ -4,12 +4,33 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
-Nothing playable yet.
+**New**
 
-- **Design:** wrote the [plan for v2](DESIGN-V2.md): elemental tribes, four elements combined in recipes, rare elements to unlock, and a zoomed-out screen with separate war and gathering grounds.
-- **Effects lab:** a test page with elemental effects, from fire waves to chain lightning. Not part of the game yet.
-- **New art direction:** cartoon tribal with an edge will replace the mosaic style.
-- **Planned for later:** matches of 10, 20 and 30 minutes.
+- **Four elements:** Fire, Water, Earth and Air replace Food and Iron. Every building has a recipe that combines them. For example, a Ranged building takes 100 Air and 50 Fire.
+- **Gathering grounds:** a separate part of your land with a site for each element.
+- **A wider view:** everything is drawn smaller, so the whole battle and your land fit on one screen.
+- **Two more plots:** you now have eight.
+
+**Changed**
+
+- Harvesters are now called gatherers. You start with one at each site. A new one costs the element it will gather.
+- Moving a gatherer is still free, but it walks for 5 seconds first and gathers nothing on the way.
+- When you move a gatherer, you choose which site it comes from.
+- Melee and Armored buildings are cheaper. Ranged and Anti-armor cost a little more.
+- Shrines cost 30 of each element, and War Chest gives 4 of each.
+- The opponent plans which elements it needs and moves its gatherers to match.
+
+**Known issues**
+
+- The player who falls behind recovers even less often than before.
+- The gathering sites are simple stand-in drawings.
+
+**Behind the scenes**
+
+- Wrote the [plan for v2](DESIGN-V2.md): elemental tribes and rare elements to unlock.
+- Made a test page with elemental effects, from fire waves to chain lightning. It is not part of the game yet.
+- A cartoon tribal style with an edge will replace the mosaic style.
+- Matches of 10, 20 and 30 minutes are planned for later.
 
 ## 0.3: The valley (30 December 2026)
 

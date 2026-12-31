@@ -9,8 +9,12 @@ import {
   createSim,
   DEFAULT_RULES,
   type DeepReadonly,
+  eachElement,
+  ELEMENTS,
+  type Elements,
   nextUint32,
   type PlayerId,
+  recipe,
   type Rules,
   type ScheduledCommand,
   type SimState,
@@ -28,6 +32,10 @@ export interface Match {
   /** Match time when each player first had every building slot full. */
   slotsFullAt: [number | null, number | null];
   championDeaths: number;
+  /** Match time of each player's first building. */
+  firstBuildingAt: [number | null, number | null];
+  /** Everything both players gathered. */
+  gathered: Elements;
 }
 
 export type Players = readonly [Opponent, Opponent];
@@ -43,6 +51,8 @@ export function playMatch(
     hitFirst: null,
     slotsFullAt: [null, null],
     championDeaths: 0,
+    firstBuildingAt: [null, null],
+    gathered: eachElement(() => 0),
   };
   let someoneHit = false;
 
@@ -64,8 +74,14 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      if (!state.players[player].buildings.includes(null))
-        match.slotsFullAt[player] ??= state.clock;
+      const { buildings, gatherers } = state.players[player];
+      if (!buildings.includes(null)) match.slotsFullAt[player] ??= state.clock;
+      if (buildings.some((building) => building !== null)) {
+        match.firstBuildingAt[player] ??= state.clock;
+      }
+      if (state.choice === null && state.clock % rules.gatherInterval === 0) {
+        for (const element of ELEMENTS) match.gathered[element] += gatherers[element];
+      }
     }
   }
   return match;
@@ -99,10 +115,7 @@ export const FREE_BUILDINGS: Rules = {
   champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
   abilities: { ...DEFAULT_RULES.abilities, milestones: [] },
   units: Object.fromEntries(
-    UNIT_TYPES.map((type) => [
-      type,
-      { ...DEFAULT_RULES.units[type], buildingCost: { food: 0, iron: 0 } },
-    ]),
+    UNIT_TYPES.map((type) => [type, { ...DEFAULT_RULES.units[type], buildingCost: recipe({}) }]),
   ) as Rules['units'],
 };
 

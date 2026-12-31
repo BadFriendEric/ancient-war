@@ -6,7 +6,7 @@ import type { Choice, DeepReadonly, Economy, MatchResult, SimState, Unit } from 
 
 /**
  * Everything one player is allowed to know. The screen and the AI use this, never the full
- * state, so nobody sees the enemy's resources, Favor, gatherers or buildings.
+ * state, so nobody sees the enemy's elements, Favor, gatherers or buildings.
  */
 export type PlayerView = DeepReadonly<{
   player: PlayerId;
@@ -55,6 +55,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       resources: own.resources,
       favor: own.favor,
       gatherers: own.gatherers,
+      walking: own.walking,
       gatherersBought: own.gatherersBought,
       buildings: own.buildings,
       champion: own.champion,

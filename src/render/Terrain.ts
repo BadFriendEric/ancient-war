@@ -34,8 +34,11 @@ function paint(scene: Scene): void {
   strokeLine(g, RIVER, 52, 0x3c6f8c);
   strokeLine(g, RIVER, 38, 0x5593b3);
 
+  // The gathering grounds are a meadow of their own, away from the war grounds.
+  g.fillStyle(0x7f9a55, 0.45).fillRoundedRect(14, 520, 726, 190, 46);
+
   const sites = [...Object.values(PLACES), ...PLOTS];
-  for (const site of sites) strokeLine(g, [site, nearest(ROAD, site)], 18, 0x7a6548, 0.75);
+  for (const site of PLOTS) strokeLine(g, [site, nearest(ROAD, site)], 18, 0x7a6548, 0.75);
   const road = [CASTLES[0], ...ROAD.filter((_, i) => i % 10 === 0), CASTLES[1]];
   strokeLine(g, road, ROAD_WIDTH + 10, 0x5c4a33);
   strokeLine(g, road, ROAD_WIDTH, COLORS.road);
@@ -53,7 +56,7 @@ function nearest(points: readonly Point[], { x, y }: Point): Point {
   return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
 }
 
-/** Trees in the same places every time, away from the road, the river and buildings. */
+/** Trees in the same places every time, away from the road, river, buildings and meadow. */
 function forest(buildings: readonly Point[]): Point[] {
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
@@ -62,6 +65,7 @@ function forest(buildings: readonly Point[]): Point[] {
   for (let i = 0; i < 420 && trees.length < 90; i++) {
     const [x, y] = [random() * 1280, 100 + random() * 610];
     const clear =
+      (x > 760 || y < 510) &&
       paths.every((point) => Math.hypot(point.x - x, point.y - y + 14) > 70) &&
       buildings.every((point) => Math.abs(point.x - x) > 78 || Math.abs(point.y - y) > 92) &&
       trees.every((tree) => Math.hypot(tree.x - x, tree.y - y) > 26);

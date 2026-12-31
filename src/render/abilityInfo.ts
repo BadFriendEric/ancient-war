@@ -6,7 +6,6 @@ import {
   type PlayerView,
   rallyPercent,
 } from '../sim';
-import { formatResources } from './format';
 
 interface AbilityInfo {
   name: string;
@@ -39,7 +38,7 @@ export const ABILITY_INFO: Record<Ability, AbilityInfo> = {
   warChest: {
     name: 'War Chest',
     color: 0xf0c04a,
-    summary: 'Gives Food and Iron at once',
+    summary: 'Gives elements at once',
     pro: 'Works without your champion',
     con: 'No help in the fight right now',
     unusable: '',
@@ -54,7 +53,7 @@ export function abilityEffect(ability: Ability, own: PlayerView['own']): string 
     case 'rally':
       return `Heals ${rallyPercent(own, DEFAULT_RULES)}%`;
     case 'warChest':
-      return `+${formatResources(DEFAULT_RULES.abilities.warChest, ', +')}`;
+      return `+${DEFAULT_RULES.abilities.warChest.fire} of each element`;
   }
 }
 

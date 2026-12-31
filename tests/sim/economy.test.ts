@@ -5,13 +5,17 @@ import {
   type Command,
   createSim,
   DEFAULT_RULES,
+  eachElement,
+  ELEMENTS,
+  type Elements,
   type PlayerId,
   type SimState,
   step,
   viewFor,
 } from '../../src/sim';
 
-const { startingResources, startingGatherers, gatherInterval, units } = DEFAULT_RULES;
+const { startingResources, startingGatherers, gatherInterval, gathererWalkTicks } = DEFAULT_RULES;
+const melee = DEFAULT_RULES.units.melee.buildingCost;
 
 function send(state: SimState, commands: Command[], player: PlayerId = 0): void {
   step(
@@ -20,18 +24,19 @@ function send(state: SimState, commands: Command[], player: PlayerId = 0): void 
   );
 }
 
-function rich(food = 1000, iron = 1000): SimState {
+function rich(resources: Partial<Elements> = {}): SimState {
   const state = createSim(1);
-  state.players[0].resources = { food, iron };
+  state.players[0].resources = { ...eachElement(() => 1000), ...resources };
   return state;
 }
 
 /** Everything a command could change. */
 const economy = (state: SimState) => {
-  const { resources, gatherers, gatherersBought, buildings, champion } = state.players[0];
+  const { resources, gatherers, walking, gatherersBought, buildings, champion } = state.players[0];
   return structuredClone({
     resources,
     gatherers,
+    walking,
     gatherersBought,
     buildings,
     levels: champion.levels,
@@ -45,26 +50,24 @@ describe('income', () => {
     for (let i = 1; i < gatherInterval; i++) step(state, []);
     expect(resources).toEqual(startingResources);
     step(state, []);
-    expect(resources).toEqual({
-      food: startingResources.food + startingGatherers.food,
-      iron: startingResources.iron + startingGatherers.iron,
-    });
+    expect(resources).toEqual(
+      eachElement((element) => startingResources[element] + startingGatherers[element]),
+    );
   });
 });
 
 describe('buildings', () => {
   it.each(BUILDING_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
-    const { food, iron } = buildingStats(building, DEFAULT_RULES).cost;
-    const state = rich(food, iron);
+    const { cost } = buildingStats(building, DEFAULT_RULES);
+    const state = rich(cost);
     send(state, [{ type: 'build', building, slot: 0 }]);
-    expect(state.players[0].resources).toEqual({ food: 0, iron: 0 });
+    expect(state.players[0].resources).toEqual(eachElement(() => 0));
     expect(state.players[0].buildings[0]?.type).toBe(building);
 
     send(state, [{ type: 'sell', slot: 0 }]);
-    expect(state.players[0].resources).toEqual({
-      food: Math.floor(food / 2),
-      iron: Math.floor(iron / 2),
-    });
+    expect(state.players[0].resources).toEqual(
+      eachElement((element) => Math.floor(cost[element] / 2)),
+    );
     expect(state.players[0].buildings[0]).toBeNull();
   });
 
@@ -130,49 +133,73 @@ describe('Favor', () => {
 });
 
 describe('gatherers', () => {
-  it('cost more each time', () => {
+  it('are paid for with their own element, and cost more each time', () => {
     const state = rich();
     send(state, [
-      { type: 'buyGatherer', resource: 'food' },
-      { type: 'buyGatherer', resource: 'iron' },
+      { type: 'buyGatherer', element: 'fire' },
+      { type: 'buyGatherer', element: 'air' },
     ]);
     const { gathererPrice: price, gathererPriceIncrease: increase } = DEFAULT_RULES;
-    expect(state.players[0].resources.food).toBe(1000 - price - (price + increase));
+    expect(state.players[0].resources).toEqual({
+      ...eachElement(() => 1000),
+      fire: 1000 - price,
+      air: 1000 - price - increase,
+    });
     expect(state.players[0].gatherers).toEqual({
-      food: startingGatherers.food + 1,
-      iron: startingGatherers.iron + 1,
+      ...startingGatherers,
+      fire: startingGatherers.fire + 1,
+      air: startingGatherers.air + 1,
     });
   });
 
-  it('move between resources for free', () => {
+  it('move for free, and bring in nothing until they have walked the full time', () => {
     const state = rich();
-    send(state, [{ type: 'moveGatherer', to: 'iron' }]);
-    expect(state.players[0].resources).toEqual({ food: 1000, iron: 1000 });
-    expect(state.players[0].gatherers).toEqual({
-      food: startingGatherers.food - 1,
-      iron: startingGatherers.iron + 1,
-    });
+    const [player] = state.players;
+    send(state, [{ type: 'moveGatherer', from: 'fire', to: 'water' }]);
+    expect(player.resources).toEqual(eachElement(() => 1000));
+    expect(player.gatherers).toEqual({ ...startingGatherers, fire: startingGatherers.fire - 1 });
+
+    while (state.clock < gathererWalkTicks) {
+      expect(player.walking).toHaveLength(1);
+      step(state, []);
+    }
+    expect(player.gatherers.water).toBe(startingGatherers.water);
+    step(state, []);
+    expect(player.walking).toEqual([]);
+    expect(player.gatherers.water).toBe(startingGatherers.water + 1);
+    // Exactly the income of the walking time is lost.
+    const incomes = Math.floor(state.clock / gatherInterval);
+    const total = ELEMENTS.reduce((sum, element) => sum + player.resources[element] - 1000, 0);
+    expect(total).toBe(4 * incomes - gathererWalkTicks / gatherInterval);
+  });
+
+  it('stop walking while players choose an ability', () => {
+    const state = rich();
+    while (state.clock < 399) step(state, []);
+    send(state, [{ type: 'moveGatherer', from: 'fire', to: 'water' }]);
+    expect(state.choice?.phase).toBe('choosing');
+    const before = structuredClone(state.players[0].walking);
+    expect(before).toHaveLength(1);
+    while (state.choice?.phase === 'choosing') step(state, []);
+    expect(state.players[0].walking).toEqual(before);
+  });
+
+  it('are hidden from the enemy, like their elements', () => {
+    const { enemy } = viewFor(rich(), 1);
+    for (const secret of ['resources', 'gatherers', 'walking', 'gatherersBought']) {
+      expect(enemy).not.toHaveProperty(secret);
+    }
   });
 });
 
 describe('impossible commands', () => {
   it.each<[string, Command, () => SimState]>([
     [
-      'a building without enough food',
-      { type: 'build', building: 'melee', slot: 0 },
-      () => rich(99, 1000),
+      'a gatherer without enough of its element',
+      { type: 'buyGatherer', element: 'fire' },
+      () => rich({ fire: 39 }),
     ],
-    [
-      'a building without enough iron',
-      { type: 'build', building: 'armored', slot: 0 },
-      () => rich(1000, 99),
-    ],
-    ['a gatherer without enough food', { type: 'buyGatherer', resource: 'food' }, () => rich(39)],
-    [
-      'an upgrade without enough Favor',
-      { type: 'upgradeChampion', path: 'fighter' },
-      () => rich(1000, 1000),
-    ],
+    ['an upgrade without enough Favor', { type: 'upgradeChampion', path: 'fighter' }, () => rich()],
     [
       'a building on a slot that does not exist',
       { type: 'build', building: 'melee', slot: DEFAULT_RULES.buildingSlots },
@@ -182,12 +209,17 @@ describe('impossible commands', () => {
     ['selling a slot that does not exist', { type: 'sell', slot: 99 }, () => rich()],
     [
       'moving a gatherer that is not there',
-      { type: 'moveGatherer', to: 'food' },
+      { type: 'moveGatherer', from: 'fire', to: 'water' },
       () => {
         const state = rich();
-        state.players[0].gatherers = { food: 4, iron: 0 };
+        state.players[0].gatherers = { ...eachElement(() => 1), fire: 0 };
         return state;
       },
+    ],
+    [
+      'moving a gatherer to where it already is',
+      { type: 'moveGatherer', from: 'fire', to: 'fire' },
+      () => rich(),
     ],
   ])('ignores %s', (_, command, setup) => {
     const state = setup();
@@ -196,23 +228,33 @@ describe('impossible commands', () => {
     expect(economy(state)).toEqual(before);
   });
 
+  it.each(BUILDING_TYPES)('ignores a %s building if any one element is short', (building) => {
+    const { cost } = buildingStats(building, DEFAULT_RULES);
+    for (const element of ELEMENTS.filter((used) => cost[used] > 0)) {
+      const state = rich({ [element]: cost[element] - 1 });
+      const before = economy(state);
+      send(state, [{ type: 'build', building, slot: 0 }]);
+      expect(economy(state), element).toEqual(before);
+    }
+  });
+
   it('ignores a building on a slot that is taken', () => {
     const state = rich();
     send(state, [
       { type: 'build', building: 'melee', slot: 0 },
       { type: 'build', building: 'ranged', slot: 0 },
     ]);
-    expect(state.players[0].resources.food).toBe(1000 - units.melee.buildingCost.food);
+    expect(state.players[0].resources.fire).toBe(1000 - melee.fire);
     expect(state.players[0].buildings[0]?.type).toBe('melee');
   });
 
   it('cannot spend the same resources twice in one tick', () => {
-    const state = rich(units.melee.buildingCost.food);
+    const state = rich(melee);
     send(state, [
       { type: 'build', building: 'melee', slot: 0 },
       { type: 'build', building: 'melee', slot: 1 },
     ]);
-    expect(state.players[0].resources.food).toBe(0);
+    expect(state.players[0].resources.fire).toBe(0);
     expect(state.players[0].buildings.filter((building) => building !== null)).toHaveLength(1);
   });
 });

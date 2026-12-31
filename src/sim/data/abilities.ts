@@ -1,4 +1,4 @@
-import type { Resources } from './units';
+import { eachElement, type Elements } from './elements';
 
 export const ABILITIES = ['heavyStrike', 'rally', 'warChest'] as const;
 
@@ -18,7 +18,7 @@ export interface AbilityRules {
   /** Healing for every own unit in range, as a percentage of its full health. */
   rallyPercent: number;
   rallyPercentPerCommanderLevel: number;
-  warChest: Resources;
+  warChest: Elements;
 }
 
 export const ABILITY_RULES: AbilityRules = {
@@ -30,5 +30,5 @@ export const ABILITY_RULES: AbilityRules = {
   heavyStrikePercent: 200,
   rallyPercent: 60,
   rallyPercentPerCommanderLevel: 20,
-  warChest: { food: 10, iron: 5 },
+  warChest: eachElement(() => 4),
 };
