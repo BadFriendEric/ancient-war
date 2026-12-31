@@ -50,7 +50,7 @@ function battlefield() {
       const { x, y } = roadPosition(player, 46_000 - i * 4600, i % 2 ? 16 : -14);
       at(g, x, y, 0.455, () => {
         if (player) g.scale(-1, 1);
-        if (i === 1) drawFigure(g, 'champion', poseOf('champion', 'attack', 0.4, 0.4));
+        if (i === 1) drawFigure(g, 'champion', poseOf('champion', 'attack', 0.4, 0.4), undefined, player);
         else drawUnit(g, type, 1 + (i % 3), 'attack', (i * 0.17) % 1, 0.3);
       });
     });
@@ -93,7 +93,7 @@ function hero(g, player, design, x, y, scale, pose, time, { wind = 0, turn = 0, 
   g.restore();
 }
 
-function dusk(g, alpha, color = '#0b0713') {
+export function dusk(g, alpha, color = '#0b0713') {
   g.save();
   g.globalAlpha *= clamp(alpha);
   g.fillStyle = color;
@@ -102,7 +102,7 @@ function dusk(g, alpha, color = '#0b0713') {
 }
 
 /** Blue light on your side and red light on the other. */
-function sides(g, alpha, reach = 520) {
+export function sides(g, alpha, reach = 520) {
   g.save();
   g.globalAlpha *= clamp(alpha);
   for (const player of [0, 1]) {
@@ -117,7 +117,7 @@ function sides(g, alpha, reach = 520) {
 }
 
 /** One flash, and the shapes that fly out of a blow. */
-function blow(g, x, y, t, size = 1, flat = 1) {
+export function blow(g, x, y, t, size = 1, flat = 1) {
   if (t < 0 || t > 1.1) return;
   const pen = new Pen(g);
   g.save();
@@ -145,12 +145,12 @@ function blow(g, x, y, t, size = 1, flat = 1) {
     g.ellipse(x, y, size * (60 + 760 * ease(k)), size * flat * (60 + 760 * ease(k)), 0, i * (TAU / 4) + 0.5 + k, (i + 1) * (TAU / 4) + 0.44 + k);
     g.stroke();
     g.restore();
-    burst(g, name, x, y, 9, 330 * size, part(t, 0, 1));
+    at(g, x, y, 1, () => burst(g, name, 0, 0, 8, 360 * size, part(t, 0, 1)), i * 0.62);
   });
 }
 
 /** Where the weapons or antlers touch: a hot point that spits sparks. */
-function contact(g, x, y, time, heat, size = 1) {
+export function contact(g, x, y, time, heat, size = 1) {
   const pen = new Pen(g);
   const pulse = 1 + Math.sin(time * 9) * 0.08;
   const light = g.createRadialGradient(x, y, 0, x, y, 130 * size);

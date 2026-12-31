@@ -66,6 +66,20 @@ export function drawElement(pen, name, x, y, r, time) {
   }
 }
 
+/** A tube with many more steps, so that it stays round in a close-up. */
+function fine(points, widths, steps = 3) {
+  const [path, wide] = [[], []];
+  const smooth = curve(points, steps);
+  smooth.forEach((point, i) => {
+    // Where two pieces meet, the same point comes twice.
+    if (i > 0 && i % (steps + 1) === 0) return;
+    const segment = Math.floor(i / (steps + 1));
+    path.push(point);
+    wide.push(lerp(widths[segment], widths[segment + 1], (i % (steps + 1)) / steps));
+  });
+  return tube(path, wide);
+}
+
 function curve(points, steps = 8) {
   const out = [];
   const at = (i) => points[clamp(i, 0, points.length - 1)];
@@ -100,7 +114,7 @@ function spots(pen, player, points, r) {
 
 // ---------- Head ----------
 
-function antlers(pen, player, time, burning) {
+function antlers(pen, player, time, burning, power = 0) {
   const tines = [
     [[[13, -58], [34, -76], [47, -94], [38, -120], [54, -146]], [17, 17, 14, 11, 3]],
     [[[44, -90], [66, -96], [80, -122]], [13, 10, 2]],
@@ -109,12 +123,17 @@ function antlers(pen, player, time, burning) {
   ];
   for (const side of [-1, 1]) {
     const flip = ([x, y]) => [4 + side * x, y];
-    for (const [points, widths] of tines.slice(1)) pen.fill(tube(points.map(flip), widths), BONE, bright);
-    pen.fill(tube(tines[0][0].map(flip), tines[0][1]), BONE, bright);
+    for (const [points, widths] of tines.slice(1)) pen.fill(fine(points.map(flip), widths), BONE, bright);
+    pen.fill(fine(tines[0][0].map(flip), tines[0][1]), BONE, bright);
     // Grooves, and a wrapped cord.
     pen.stroke([[24, -68], [38, -82], [42, -96], [37, -112]].map(flip), '#cdb594', 1.6);
     pen.stroke([[21, -61], [33, -72], [39, -80]].map(flip), '#cdb594', 1.4);
     for (const k of [0, 1, 2]) pen.stroke([[24 + k * 5, -75 - k * 5], [36 + k * 5, -68 - k * 6]].map(flip), k === 1 ? LIGHT[player].warm : HIDE, 3.4);
+    if (power > 0) {
+      // Light rises through the grooves.
+      for (const [width, color] of [[7 * power, LIGHT[player].deep], [3.4 * power, LIGHT[player].hot]]) pen.stroke(curve([[22, -65], [38, -82], [43, -97], [39, -114], [46, -132]].map(flip)), color, width);
+      pen.stroke(curve([[46, -90], [62, -95], [73, -108]].map(flip)), LIGHT[player].warm, 3 * power);
+    }
     // Something of each tribe hangs from it.
     const [hx, hy] = flip([62, -92]);
     const swing = Math.sin(time * 3 + side) * 2;
@@ -126,12 +145,74 @@ function antlers(pen, player, time, burning) {
   });
 }
 
-function eyes(pen, g, player, points, size, flare) {
+/** A second, larger crown of antlers, made of light. Smooth for you, jagged for the enemy. */
+function crownOfLight(c, power) {
+  if (power <= 0) return;
+  const { g, pen, player, time } = c;
+  const base = g.globalAlpha;
+  const beams = [
+    [[10, -56], [44, -80], [70, -104], [62, -142], [88, -186]],
+    [[62, -98], [96, -108], [122, -150]],
+    [[64, -132], [92, -142], [106, -176]],
+    [[30, -70], [70, -70], [98, -92]],
+  ];
+  g.save();
+  for (const side of [-1, 1]) {
+    beams.forEach((beam, b) => {
+      const grown = beam.map(([x, y], i) => {
+        const k = 0.45 + 0.55 * power;
+        const wobble = (player === 0 ? Math.sin(time * 4 + i * 1.3 + b) * 3 : (i % 2 ? 7 : -7) + Math.sin(time * 9 + i + b) * 1.5) * (i > 0 ? 1 : 0);
+        return [4 + side * (x * k + wobble), -56 + (y + 56) * k];
+      });
+      const path = player === 0 ? curve(grown) : grown;
+      const thick = b === 0 ? 1 : 0.7;
+      for (const [width, color, alpha] of [[24, LIGHT[player].deep, 0.35], [13, LIGHT[player].warm, 0.6], [4.5, LIGHT[player].hot, 0.95]]) {
+        g.globalAlpha = base * alpha * power;
+        pen.stroke(path, color, width * thick);
+      }
+    });
+  }
+  g.restore();
+}
+
+/** A mane of spirit fire that streams back from the head. Long smooth tongues, or jagged ones. */
+function blaze(c, power) {
+  if (power <= 0) return;
+  const { g, pen, player, time, wind } = c;
   const { hot, warm, deep } = LIGHT[player];
+  halo(g, -20, -34, 150, warm, 0.45 * power);
+  const base = g.globalAlpha;
+  g.save();
+  [[1, deep, 0.9], [0.74, warm, 0.95], [0.42, hot, 0.95]].forEach(([size, color, alpha], layer) => {
+    g.globalAlpha = base * alpha * Math.min(1, power * 1.5);
+    for (let i = 0; i < 10; i++) {
+      const a = 2 + i * 0.27;
+      const flicker = 1 + 0.16 * Math.sin(time * (7 + (i % 3)) + i * 2.1 + layer);
+      const long = (92 + ((i * 47) % 46)) * size * power * flicker * (1 + wind * 0.35);
+      const [dx, dy] = [Math.cos(a), Math.sin(a)];
+      const root = [-6 + dx * 18, -32 + dy * 18];
+      // Everything bends back and up, like fire in the wind.
+      const at = (k, off) => [root[0] + dx * long * k - k * k * 26 - dy * off, root[1] + dy * long * k - k * k * 40 + dx * off];
+      const w = 27 * (0.55 + 0.45 * size);
+      if (player === 0) {
+        const s = (k) => Math.sin(time * 8 + i * 1.9 - k * 4) * 9 * k;
+        pen.fill(fine([at(0, 0), at(0.36, s(0.4)), at(0.7, s(0.7)), at(1, s(1))], [w, w * 0.95, w * 0.5, 1]), color, lit);
+      } else {
+        const s = Math.sin(time * 10 + i * 1.9) * 4;
+        pen.fill(poly([at(0, w * 0.5), at(0.34, w * 0.62 + s), at(0.42, w * 0.18), at(0.72, w * 0.42 - s), at(1, s), at(0.62, -w * 0.18), at(0.54, -w * 0.46), at(0.24, -w * 0.3), at(0, -w * 0.5)]), color, lit);
+      }
+    }
+  });
+  g.restore();
+}
+
+function eyes(pen, g, player, points, size, flare, lid = 1) {
+  const { hot, warm, deep } = LIGHT[player];
+  if (lid <= 0) return;
   for (const [x, y, side] of points) {
     halo(g, x, y, size * (2.2 + flare * 1.6), warm, 0.2 + flare * 0.3);
     pen.at([x, y], side * 0.3, () => {
-      const [w, h] = [size * (1 + flare * 0.18) * side, size * (0.62 + flare * 0.3)];
+      const [w, h] = [size * (1 + flare * 0.18) * side, size * (0.62 + flare * 0.3) * lid];
       [[1.18, deep], [0.8, warm], [0.42, hot]].forEach(([k, color]) => pen.fill(poly([[-w * k, -h * 0.6 * k], [w * k, h * 0.15 * k], [w * 0.45 * k, h * k], [-w * 0.8 * k, h * 0.7 * k]]), color, lit));
     });
     // Light streams off when it flares.
@@ -229,7 +310,10 @@ function headFace(c) {
 function headBeast(c) {
   const { pen, g, player, look, time, roar, flare } = c;
   const { hot, warm, deep } = LIGHT[player];
-  pen.at([-2, 4], 0, () => antlers(pen, player, time, 0.4 + flare * 0.6), 1.1);
+  const { power = 0, lid = 1 } = c.pose;
+  pen.at([-2, 4], 0, () => crownOfLight(c, power), 1.1);
+  blaze(c, power);
+  pen.at([-2, 4], 0, () => antlers(pen, player, time, 0.4 + flare * 0.6, power), 1.1);
   // A wild mane instead of a hood.
   for (let i = 0; i < 9; i++) {
     const a = 1.75 + i * 0.3;
@@ -251,8 +335,15 @@ function headBeast(c) {
   // Heavy brow over a deep, burning socket.
   pen.fill(blob([[6, -44], [22, -50], [38, -40], [30, -31], [14, -32]], 6), HOLLOW, lit);
   pen.fill(blob([[45, -48], [54, -42], [50, -37], [44, -40]], 6), HOLLOW, lit);
-  eyes(pen, g, player, [[21, -39, 1]], 9, 0.3 + flare * 0.7);
-  pen.fill(disc(49, -42, 2.6), warm, lit);
+  eyes(pen, g, player, [[21, -39, 1]], 9 + power * 1.5, 0.3 + flare * 0.7, lid);
+  if (lid > 0.3) pen.fill(disc(49, -42, 2.6), warm, lit);
+  if (power > 0) {
+    // Its eye burns over the brow.
+    for (const [long, wide, color] of [[1, 9, deep], [0.72, 5.5, warm], [0.4, 2.6, hot]]) {
+      const s = Math.sin(time * 9) * 3;
+      pen.fill(fine([[17, -42], [2, -54 + s * 0.4], [-20 * long - 8, -62 * (0.7 + long * 0.35) + s], [-44 * long - 8, -72 * (0.6 + long * 0.5) - s]], [wide * power, wide * power, wide * 0.55 * power, 0.5]), color, lit);
+    }
+  }
   pen.fill(poly([[0, -52], [22, -57], [44, -42], [38, -39], [20, -48], [4, -46]]), '#fffaf0', bright);
   pen.fill(blob([[64, -30], [74, -26], [70, -21], [63, -24]], 6), HOLLOW, lit);
   // Cracks with light in them.
@@ -288,6 +379,11 @@ function drawLeg(c, foot, isFar) {
   const color = mix(look.deep, '#120a18', isFar ? 0.55 : 0.2);
   pen.fill(tube([[isFar ? 12 : -10, 0], joint, end], [30, 24, 15]), color);
   pen.fill(tube([joint, [lerp(joint[0], end[0], 0.5), lerp(joint[1], end[1], 0.5)], [lerp(joint[0], end[0], 0.85), lerp(joint[1], end[1], 0.85)]], [20, 21, 17]), isFar ? HIDE : BONE, isFar ? {} : bright);
+  if (c.pose.power > 0) {
+    const crack = [[lerp(isFar ? 12 : -10, joint[0], 0.3), joint[1] * 0.3], [lerp(isFar ? 12 : -10, joint[0], 0.5) + 6, joint[1] * 0.5], [lerp(isFar ? 12 : -10, joint[0], 0.7) - 3, joint[1] * 0.7], [joint[0] + 2, joint[1] - 4]];
+    pen.stroke(crack, LIGHT[player].warm, 4 * c.pose.power);
+    pen.stroke(crack, LIGHT[player].hot, 1.5 * c.pose.power);
+  }
   if (!isFar) mark(pen, player, [[joint[0] - 7, joint[1] + 14], [joint[0] + 8, joint[1] + 13]], 3);
   const [x, y] = end;
   pen.fill(blob([[x - 11, y + 7], [x - 12, y - 8], [x + 4, y - 9], [x + 22, y], [x + 23, y + 7]]), HIDE);
@@ -310,6 +406,13 @@ function drawArm(c, { from, joint, end }, isFar) {
       for (const x of [-8, 0, 8]) pen.fill(poly([[x - 4, -10], [x + 4, -10], [x, -20]]), BONE, bright);
     }
   });
+  if (c.pose.power > 0) {
+    const { warm, hot } = LIGHT[player];
+    const between = (p, q, k, off) => [lerp(p[0], q[0], k) + off, lerp(p[1], q[1], k) + off * 0.6];
+    const crack = [between(from, joint, 0.15, -4), between(from, joint, 0.35, 4), between(from, joint, 0.55, -3), between(from, joint, 0.9, 3)];
+    pen.stroke(crack, warm, 4 * c.pose.power);
+    pen.stroke(crack, hot, 1.6 * c.pose.power);
+  }
   const upper = [lerp(from[0], joint[0], 0.62), lerp(from[1], joint[1], 0.62)];
   pen.at(upper, Math.atan2(joint[1] - from[1], joint[0] - from[0]), () => mark(pen, player, [[0, -11], [1.5, 0], [0, 11]], 3));
 }

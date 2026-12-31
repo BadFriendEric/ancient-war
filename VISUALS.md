@@ -211,9 +211,30 @@ The last row includes a single stall of 2.6 seconds, so only compare its last co
 
 ## The clash
 
-The cinematic of [ASCENSION.md](ASCENSION.md). **Step 1 of 4: rough options, waiting for the owner to choose.** Nothing is in the game yet.
+The cinematic of [ASCENSION.md](ASCENSION.md). **Step 2 of 4: the first clash as a mockup, waiting for the owner.** The scene is not in the game yet, but the champion's new look is.
 
-Open <http://localhost:5173/ancient-war/mockups/clash.html>. The code is `mockups/clash/`, all throwaway. It can be replayed, slowed down and stepped through, also with the arrow keys.
+### "They meet"
+
+<http://localhost:5173/ancient-war/mockups/first-clash.html> plays the whole first Ascension. `clash/first.js` draws it and gets the same input as `AscensionCinematic.update`. `clash/champion.js` is the champion up close.
+
+| Time         | What happens                                                                          |
+| ------------ | ------------------------------------------------------------------------------------- |
+| 0.0 - 0.95 s | The battle goes dark. Two strips show only their empty eyes, which catch fire         |
+| 0.95 - 1.3 s | They face each other in front of a red moon, look as on the road, and then **awaken** |
+| 1.3 - 1.9 s  | Both leap, hang in the air for a moment, and strike                                   |
+| 1.9 - 2.36 s | The blow, with the only flash. It cracks the moon, and they fall with weapons locked  |
+| 2.36 - 3.0 s | They crash into the ground. The camera pulls back, and the choices rise               |
+| Choosing     | They push back and forth evenly. In the last 2 seconds they shake and the cracks glow |
+| Reveal       | They throw each other back, and each shows its choice. Their light flies to the road  |
+
+- **Awakened** is a form that only the clash shows: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. It is smooth and blue, or jagged and red.
+- **The calm version** has the same length: a slow face-off that fades into the lock, without flash, shaking or leap.
+- **Later clashes** can add to this: giant spirits behind them, then all four elements.
+- **Speed of the mockup** on the owner's computer: about 145 frames per second, and 43 to 70 with the processor slowed 4 times, although it draws everything anew each frame. The game will use prepared pictures. No real phone was measured.
+
+### The options before it
+
+The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and made the Living Beast the champion's look everywhere. The rest stays at <http://localhost:5173/ancient-war/mockups/clash.html>. It can be replayed, slowed down and stepped through, also with the arrow keys.
 
 | Design of the champion | Idea                                                         |
 | ---------------------- | ------------------------------------------------------------ |
@@ -230,7 +251,6 @@ Open <http://localhost:5173/ancient-war/mockups/clash.html>. The code is `mockup
 - All designs, stagings and locks can be combined, because they share one figure and its poses in `champion.js`.
 - Both tribes wear the same things. Yours has round shells, dots and smooth lines in blue, and the enemy's has spikes, triangles and zigzags in red.
 - Everything follows from the time it is given, so it can start anywhere.
-- Not done yet: the calm version, the reveal, and measuring on a phone.
 
 ## Changes to the plan
 
@@ -248,7 +268,10 @@ From the owner, on 30 December 2026:
 
 Open:
 
-- **The clash:** `AscensionChoice.ts` lays a dark shade over the whole screen. Please leave out the part above the panel while `AscensionCinematic` shows something, or the champions look dull. The shade must still catch taps. The scene uses the area above `PANEL_TOP` (412), so tell me if that changes.
+- **The clash,** once the owner likes the mockup. All of these are in `AscensionChoice.ts`, except the last:
+  - Let the panel rise during the last half second of the clash, instead of appearing at once. Let it sink during the last 0.45 seconds of the reveal, so that the road comes back.
+  - At the reveal, put each card below its champion: 300 to the left and right of the middle.
+  - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end.
 
 What changed in your files:
 
