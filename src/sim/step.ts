@@ -1,10 +1,12 @@
 import { fight, march } from './combat';
 import type { ScheduledCommand } from './commands';
 import { DEFAULT_RULES, type Rules } from './data/rules';
+import { applyCommand, collectIncome } from './economy';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 
 /**
  * Advances the state by exactly one tick, in place. Commands apply in array order.
+ * Commands that are not possible, such as unaffordable ones, are ignored.
  * Does nothing once the match has a result.
  */
 export function step(
@@ -18,8 +20,9 @@ export function step(
     if (scheduled.tick !== state.tick) {
       throw new Error(`Command for tick ${scheduled.tick} applied at tick ${state.tick}`);
     }
-    applyCommand(state, scheduled, rules);
+    applyCommand(state.players[scheduled.player], scheduled.command, rules);
   }
+  if ((state.tick + 1) % rules.harvestInterval === 0) state.players.forEach(collectIncome);
   for (const player of state.players) spawnUnits(player, rules);
   fight(state.players, rules);
   march(state.players, rules);
@@ -27,21 +30,9 @@ export function step(
   state.result = findResult(state, rules);
 }
 
-function applyCommand(
-  state: SimState,
-  { player, command }: ScheduledCommand,
-  rules: DeepReadonly<Rules>,
-): void {
-  // Turn this into a switch on command.type once there is more than one command.
-  command.type satisfies 'build';
-  state.players[player].buildings.push({
-    unit: command.unit,
-    ticksUntilSpawn: rules.units[command.unit].spawnInterval,
-  });
-}
-
 function spawnUnits(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const building of player.buildings) {
+    if (building === null) continue;
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilSpawn === 0) {
       const stats = rules.units[building.unit];

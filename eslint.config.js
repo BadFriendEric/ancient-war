@@ -63,12 +63,28 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/render/**/*.ts', 'src/demo/**/*.ts', 'src/main.ts', 'balance/**/*.ts'],
+    files: ['src/render/**/*.ts', 'src/main.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [{ regex: '/sim/', message: 'Import from the src/sim entry point only.' }],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/ai/**/*.ts', 'balance/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '/sim/|/render/|^phaser$',
+              message: 'Use the src/sim entry point, and run without a browser.',
+            },
+          ],
         },
       ],
     },

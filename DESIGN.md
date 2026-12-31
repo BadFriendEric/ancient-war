@@ -30,7 +30,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 
 ## Combat and pacing
 
-- One lane, fully automated.
+- One lane, fully automated. Units move along a single line, and only their distance along it matters.
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
 - Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
 - Each unit type counters one other, doing double damage to it: ranged beats melee, melee beats anti-armor, anti-armor beats armored, armored beats ranged.
@@ -38,20 +38,26 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 - In v1, only units and bases can be damaged or destroyed. Other buildings cannot.
 - **(proposed)** Late-game escalation so that every match ends.
 
-## Economy **(proposed)**
+## Economy
 
-- Two resources: Food (basic units, harvesters) and Iron (advanced units, upgrades).
-- The player assigns harvesters between them and can reassign at any time.
+- Two resources: Food and Iron. Melee and ranged buildings cost only Food. Armored and anti-armor also need Iron.
+- Harvesters bring in resources steadily. The player assigns them to Food or Iron and can move them at any time for free.
+- More harvesters can be bought with Food. Each one costs more than the last.
+- You pay for production buildings only. Their units are then free. This may change after v1.
+- Each player has six building slots in v1.
+- Buildings can be sold for half their cost. Units already on the lane stay.
 
 ## Information
 
 - Visibility of the opponent is limited at the start.
 - Players can invest to see more, at the cost of economy or army.
 
+In v1, before scouting exists, a player sees the enemy's units on the lane and base health, but not their resources, harvesters or buildings.
+
 ## Player actions
 
 - Build or reassign harvesters
-- Build production buildings
+- Build or sell production buildings
 - Build a defense
 - Invest in visibility
 - Use an active ability (cooldown)
@@ -75,6 +81,14 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 ### Damage to other buildings
 
 Let units damage and destroy buildings other than the base, such as production buildings and defenses.
+
+### One powerful fighter
+
+Instead of deploying many units, the player buys upgrades for a single, very powerful fighter who is always in battle with the opponent's. This would replace the unit and counter system, not add to it. The economy could stay.
+
+### A screen about your own land
+
+The screen should feel like looking at your own land, base and resources. You see threats approaching, and the enemy base only after enough scouting. Everything else about the enemy stays hidden unless you invest in scouting.
 
 ### Luck as a stat
 

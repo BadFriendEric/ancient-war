@@ -1,8 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { PlayerId, UnitType } from '../sim';
 
-export const PLAYER_COLORS = [0x4f93e6, 0xe0604c] as const;
-
 export const UNIT_NAMES: Record<UnitType, string> = {
   melee: 'Melee',
   ranged: 'Ranged',

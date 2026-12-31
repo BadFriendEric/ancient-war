@@ -1,135 +1,173 @@
-import { randomBuildOrder } from '../src/demo/buildOrders';
-import { createRng, DEFAULT_RULES, type SimState, TICK_RATE, UNIT_TYPES } from '../src/sim';
-import { delay, type Orders, playMatch } from './scenarios';
+import { OPPONENT_NAMES, type OpponentName } from '../src/ai/opponents';
+import { createSim, DEFAULT_RULES, type PlayerId, TICK_RATE, UNIT_TYPES } from '../src/sim';
+import {
+  buildOnly,
+  createPlayers,
+  FREE_BUILDINGS,
+  type Match,
+  playMatch,
+  playOpponents,
+} from './scenarios';
 
 const percent = (part: number, whole: number): string =>
   whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
 
 const seconds = (ticks: number): string => `${Math.round(ticks / TICK_RATE)}s`;
 
-const swap = ([a, b]: Orders): Orders => [b, a];
-
 const count = <T>(items: readonly T[], test: (item: T) => boolean): number =>
   items.filter(test).length;
 
-function randomPairs(matches: number): Orders[] {
-  const rng = createRng(2024);
-  return Array.from({ length: matches }, () => [randomBuildOrder(rng), randomBuildOrder(rng)]);
+const median = (values: readonly number[]): number =>
+  [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] ?? 0;
+
+/** Alternates sides so that neither side is favoured. */
+const sideFor = (seed: number): PlayerId => (seed % 2 === 0 ? 0 : 1);
+
+const winRate = (wins: number, draws: number, matches: number): string =>
+  percent(wins + draws / 2, matches);
+
+function table(names: readonly string[], cell: (row: number, column: number) => string): string[] {
+  return [
+    ' '.repeat(11) + names.map((name) => name.padStart(11)).join(''),
+    ...names.map(
+      (name, row) =>
+        name.padEnd(11) + names.map((_, column) => cell(row, column).padStart(11)).join(''),
+    ),
+  ];
 }
 
-/** Every unit type against every other, two buildings each, half the matches on each side. */
+/** Two free buildings each, and no economy. */
 function counters(matches: number): string[] {
-  const order = (unit: (typeof UNIT_TYPES)[number]) => [
-    { tick: 0, unit },
-    { tick: 0, unit },
-  ];
-  const rows = UNIT_TYPES.map((row) => {
-    const cells = UNIT_TYPES.map((column) => {
-      if (row === column) return '-'.padStart(11);
+  return [
+    `COUNTERS: win rate of the row unit, buildings free (${matches} matches per pair)`,
+    ...table(UNIT_TYPES, (row, column) => {
+      const [a, b] = [UNIT_TYPES[row], UNIT_TYPES[column]];
+      if (a === undefined || b === undefined || a === b) return '-';
       let wins = 0;
       for (let seed = 0; seed < matches; seed++) {
-        const side = seed % 2 === 0 ? 0 : 1;
-        const orders: Orders = [order(row), order(column)];
-        const { result } = playMatch(seed, side === 0 ? orders : swap(orders));
-        if (result?.winner === side) wins += 1;
+        const side = sideFor(seed);
+        const [left, right] = side === 0 ? [a, b] : [b, a];
+        const { state } = playMatch(
+          createSim(seed, FREE_BUILDINGS),
+          [buildOnly(left, 2), buildOnly(right, 2)],
+          FREE_BUILDINGS,
+        );
+        if (state.result?.winner === side) wins += 1;
       }
-      return percent(wins, matches).padStart(11);
-    });
-    return row.padEnd(11) + cells.join('');
-  });
-  return [
-    `COUNTERS: win rate of the row unit (${matches} matches per pair)`,
-    ' '.repeat(11) + UNIT_TYPES.map((unit) => unit.padStart(11)).join(''),
-    ...rows,
+      return percent(wins, matches);
+    }),
   ];
 }
 
-function endings(pairs: readonly Orders[]): string[] {
-  const states = pairs.flatMap((orders, seed) => [
-    playMatch(seed, orders),
-    playMatch(seed, swap(orders)),
-  ]);
-  const total = states.length;
-  const onTime = states.filter((state) => state.result?.reason === 'time');
-  const untouched = (state: SimState): boolean =>
-    state.players.every((player) => player.baseHealth === DEFAULT_RULES.baseHealth);
-  const decided = states.filter((state) => state.result?.winner !== null);
-  const flawless = (state: SimState): boolean =>
+interface Played {
+  names: readonly [OpponentName, OpponentName];
+  match: Match;
+}
+
+function playAllPairs(matches: number): Played[] {
+  return OPPONENT_NAMES.flatMap((a) =>
+    OPPONENT_NAMES.flatMap((b) =>
+      Array.from({ length: matches }, (_, seed) => {
+        const names = [a, b] as const;
+        return { names, match: playOpponents(seed, names) };
+      }),
+    ),
+  );
+}
+
+function strategies(played: readonly Played[], matches: number): string[] {
+  return [
+    `STRATEGIES: win rate of the row, draws count as half (${2 * matches} matches per pair)`,
+    ...table(OPPONENT_NAMES, (row, column) => {
+      if (row === column) return '-';
+      let wins = 0;
+      let draws = 0;
+      for (const { names, match } of played) {
+        const rowSide = names[0] === OPPONENT_NAMES[row] ? 0 : 1;
+        if (names[rowSide] !== OPPONENT_NAMES[row]) continue;
+        if (names[rowSide === 0 ? 1 : 0] !== OPPONENT_NAMES[column]) continue;
+        const winner = match.state.result?.winner ?? null;
+        if (winner === rowSide) wins += 1;
+        if (winner === null) draws += 1;
+      }
+      return winRate(wins, draws, 2 * matches);
+    }),
+  ];
+}
+
+function endings(played: readonly Played[]): string[] {
+  const results = played.map(({ match }) => match);
+  const decided = results.filter(({ state }) => state.result?.winner !== null);
+  const lengths = results.map(({ state }) => state.tick);
+  const untouched = ({ state }: Match): boolean =>
     state.players.some((player) => player.baseHealth === DEFAULT_RULES.baseHealth);
-  const lengths = states.map((state) => state.tick).sort((a, b) => a - b);
-  const lengthAt = (fraction: number): string =>
-    seconds(lengths[Math.floor(fraction * (total - 1))] ?? 0);
+  const comeback = ({ state, hitFirst }: Match): boolean =>
+    hitFirst !== null && state.result?.winner === hitFirst;
+  const full = results.flatMap(({ slotsFullAt }) => slotsFullAt.filter((tick) => tick !== null));
+  const unspent = results.flatMap(({ state }) =>
+    state.players.map(({ resources }) => resources.food + resources.iron),
+  );
+  const total = results.length;
 
   return [
-    `RANDOM BUILD ORDERS: four buildings each (${total} matches)`,
-    `Ended by base loss     ${percent(total - onTime.length, total)}`,
-    `Ran out of time        ${percent(onTime.length, total)}`,
-    `  both bases untouched ${percent(count(onTime, untouched), onTime.length)} of those`,
-    `Draws                  ${percent(
-      count(states, (state) => state.result?.winner === null),
+    `ALL STRATEGY MATCHES (${total} matches)`,
+    `Ended by base loss       ${percent(
+      count(results, ({ state }) => state.result?.reason === 'base'),
       total,
     )}`,
-    `Winner's base untouched ${percent(count(decided, flawless), decided.length)} of decided matches`,
-    `Length                 median ${lengthAt(0.5)}, middle half ${lengthAt(0.25)} to ${lengthAt(0.75)}`,
-    `Left side wins         ${percent(
-      count(states, (state) => state.result?.winner === 0),
-      count(states, (state) => state.result?.winner !== null),
+    `Draws                    ${percent(total - decided.length, total)}`,
+    `Median length            ${seconds(median(lengths))}`,
+    `Winner's base untouched  ${percent(count(decided, untouched), decided.length)} of decided matches`,
+    `Comebacks                ${percent(count(decided, comeback), decided.length)} won by the player whose base was hit first`,
+    `Left side wins           ${percent(
+      count(decided, ({ state }) => state.result?.winner === 0),
+      decided.length,
     )} of decided matches (should be near 50%)`,
+    `All slots full           ${percent(full.length, 2 * total)} of players, median ${seconds(median(full))}`,
+    `Unspent at the end       median ${median(unspent)} resources`,
   ];
 }
 
-function headStarts(pairs: readonly Orders[]): string[] {
-  const rows = [0, 5, 10, 20].map((lead) => {
+function earlyLeads(matches: number): string[] {
+  const advantages = {
+    'No advantage': { harvesters: 0, delay: 0 },
+    '1 harvester': { harvesters: 1, delay: 0 },
+    '2 harvesters': { harvesters: 2, delay: 0 },
+    '10s head start': { harvesters: 0, delay: 10 * TICK_RATE },
+  };
+  const rows = Object.entries(advantages).map(([label, { harvesters, delay }]) => {
     let wins = 0;
     let draws = 0;
-    let timeouts = 0;
-    pairs.forEach(([order], seed) => {
-      const side = seed % 2 === 0 ? 0 : 1;
-      const orders: Orders = [order, delay(order, lead * TICK_RATE)];
-      const { result } = playMatch(seed, side === 0 ? orders : swap(orders));
-      if (result?.winner === side) wins += 1;
-      if (result?.winner === null) draws += 1;
-      if (result?.reason === 'time') timeouts += 1;
-    });
-    return (
-      `${lead}s earlier`.padEnd(14) +
-      percent(wins, pairs.length - draws).padStart(10) +
-      percent(timeouts, pairs.length).padStart(14)
-    );
+    for (let seed = 0; seed < matches; seed++) {
+      const side = sideFor(seed);
+      const state = createSim(seed);
+      state.players[side].harvesters.food += harvesters;
+      const [left, right] = createPlayers(['adapter', 'adapter'], seed);
+      const late = (player: typeof left): typeof left => {
+        return (view) => (view.tick < delay ? null : player(view));
+      };
+      playMatch(state, side === 0 ? [left, late(right)] : [late(left), right]);
+      if (state.result?.winner === side) wins += 1;
+      if (state.result?.winner === null) draws += 1;
+    }
+    return label.padEnd(16) + winRate(wins, draws, matches).padStart(8);
   });
   return [
-    `HEAD START: same builds, one side earlier (${pairs.length} matches per row)`,
-    'Win rate is for the earlier side, ignoring draws',
-    ' '.repeat(14) + 'Win rate'.padStart(10) + 'Out of time'.padStart(14),
-    ...rows,
-  ];
-}
-
-/** The better build is the one that wins when luck is turned off. */
-function luck(pairs: readonly Orders[]): string[] {
-  const winners = (damageVariancePercent: number) =>
-    pairs.map(
-      (orders, seed) =>
-        playMatch(seed, orders, { ...DEFAULT_RULES, damageVariancePercent }).result?.winner ?? null,
-    );
-  const withoutLuck = winners(0);
-  const decided = count(withoutLuck, (winner) => winner !== null);
-  const rows = [10, 30].map((variance) => {
-    const upsets = winners(variance).filter(
-      (winner, i) => withoutLuck[i] !== null && winner !== withoutLuck[i],
-    ).length;
-    return `+/-${variance}% damage`.padEnd(14) + percent(upsets, decided).padStart(8);
-  });
-  return [
-    `LUCK: how often the better build fails to win (${decided} matches per row)`,
-    'The better build is the one that wins with luck turned off',
+    `EARLY LEAD: adapter against adapter (${matches} matches per row)`,
+    'Win rate of the side with the advantage, draws count as half',
     ...rows,
   ];
 }
 
 export function createReport(matches: number): string {
-  const pairs = randomPairs(matches);
-  return [counters(Math.ceil(matches / 10)), endings(pairs), headStarts(pairs), luck(pairs)]
+  const perPair = Math.ceil(matches / 5);
+  const played = playAllPairs(perPair);
+  return [
+    counters(Math.ceil(matches / 10)),
+    strategies(played, perPair),
+    endings(played),
+    earlyLeads(matches),
+  ]
     .map((section) => section.join('\n'))
     .join('\n\n');
 }

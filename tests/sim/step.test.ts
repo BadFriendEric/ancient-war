@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { commandsAt, randomBuildOrder } from '../../src/demo/buildOrders';
-import {
-  createRng,
-  createSim,
-  DEFAULT_RULES,
-  LANE_LENGTH,
-  type SimState,
-  step,
-} from '../../src/sim';
+import { createPlayers, playMatch } from '../../balance/scenarios';
+import { createSim, DEFAULT_RULES, LANE_LENGTH, type SimState, step, viewFor } from '../../src/sim';
 import { makeUnit, withUnits } from './helpers';
 
-const rng = createRng(11);
-const orders = [randomBuildOrder(rng), randomBuildOrder(rng)] as const;
+const NAMES = ['adapter', 'economist'] as const;
 
-function run(state: SimState, untilTick: number, builds: typeof orders = orders): SimState {
-  while (state.tick < untilTick && state.result === null) {
-    step(state, commandsAt(state.tick, builds));
-  }
-  return state;
-}
+const play = (seed: number) => playMatch(createSim(seed), createPlayers(NAMES, seed));
 
 function mirrored({ tick, players: [a, b], result }: SimState): SimState {
   const winner = result?.winner;
@@ -30,46 +17,60 @@ function mirrored({ tick, players: [a, b], result }: SimState): SimState {
 }
 
 describe('determinism', () => {
-  it('gives identical state for the same seed and commands', () => {
-    const state = run(createSim(7), 2000);
+  it('gives identical state for the same seed and opponents', () => {
+    const { state } = play(7);
     expect(state.players[0].nextUnitId).toBeGreaterThan(5);
-    expect(state).toEqual(run(createSim(7), 2000));
+    expect(state).toEqual(play(7).state);
   });
 
   it('gives different results for different seeds', () => {
-    expect(run(createSim(7), 2000)).not.toEqual(run(createSim(8), 2000));
+    expect(play(7).state).not.toEqual(play(8).state);
   });
 
-  it('continues identically after a JSON round trip', () => {
-    const halfway = run(createSim(7), 1000);
-    const restored = JSON.parse(JSON.stringify(halfway)) as SimState;
-    expect(restored).toEqual(halfway);
-    expect(run(restored, Infinity)).toEqual(run(createSim(7), Infinity));
+  it('replays from the command log, even through a JSON round trip', () => {
+    const { state, commands } = play(7);
+    let replay = createSim(7);
+    while (replay.result === null) {
+      if (replay.tick === 1000) replay = JSON.parse(JSON.stringify(replay)) as SimState;
+      const { tick } = replay;
+      step(
+        replay,
+        commands.filter((command) => command.tick === tick),
+      );
+    }
+    expect(state.tick).toBeGreaterThan(1000);
+    expect(replay).toEqual(state);
   });
 
   it('gives the exact mirror image when the players swap places', () => {
     for (let seed = 0; seed < 20; seed++) {
-      const swapped = run(mirrored(createSim(seed)), Infinity, [orders[1], orders[0]]);
-      expect(mirrored(swapped)).toEqual(run(createSim(seed), Infinity));
+      const [first, second] = createPlayers(NAMES, seed);
+      const { state } = playMatch(mirrored(createSim(seed)), [second, first]);
+      expect(mirrored(state)).toEqual(play(seed).state);
     }
   });
 });
 
 describe('step', () => {
-  it('never lets enemies pass each other', () => {
+  it('never lets enemies pass each other, or resources go below zero', () => {
     for (let seed = 0; seed < 20; seed++) {
-      const random = createRng(seed);
-      const builds = [randomBuildOrder(random), randomBuildOrder(random)] as const;
       const state = createSim(seed);
+      const [first, second] = createPlayers(NAMES, seed);
       let closest = LANE_LENGTH;
-      while (state.result === null) {
-        run(state, state.tick + 1, builds);
-        const [a, b] = state.players.map((player) =>
-          Math.max(0, ...player.units.map((unit) => unit.progress)),
-        );
-        closest = Math.min(closest, LANE_LENGTH - (a ?? 0) - (b ?? 0));
-      }
+      let poorest = Infinity;
+      const observed: typeof first = (view) => {
+        const front = (units: typeof view.own.units) =>
+          Math.max(0, ...units.map((unit) => unit.progress));
+        closest = Math.min(closest, LANE_LENGTH - front(view.own.units) - front(view.enemy.units));
+        for (const player of [0, 1] as const) {
+          const { resources } = viewFor(state, player).own;
+          poorest = Math.min(poorest, resources.food, resources.iron);
+        }
+        return first(view);
+      };
+      playMatch(state, [observed, second]);
       expect(closest).toBeGreaterThan(0);
+      expect(poorest).toBeGreaterThanOrEqual(0);
     }
   });
 

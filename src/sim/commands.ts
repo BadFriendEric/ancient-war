@@ -1,15 +1,16 @@
-import type { UnitType } from './data/units';
+import type { Resource, UnitType } from './data/units';
 
 export type PlayerId = 0 | 1;
 
-/** Adds a production building. Free for now; the economy will add costs. */
-export interface BuildCommand {
-  type: 'build';
-  unit: UnitType;
-}
-
-/** Everything a player can do. Must stay plain JSON data. */
-export type Command = BuildCommand;
+/** Everything a player can do. Must stay plain JSON data. Impossible commands are ignored. */
+export type Command =
+  /** Puts a production building in the first empty slot. */
+  | { type: 'build'; unit: UnitType }
+  /** Removes a building for a partial refund. */
+  | { type: 'sell'; slot: number }
+  | { type: 'buyHarvester'; resource: Resource }
+  /** Moves one harvester to `to` from the other resource. */
+  | { type: 'moveHarvester'; to: Resource };
 
 export interface ScheduledCommand {
   /** The value of `state.tick` when the command is applied. */

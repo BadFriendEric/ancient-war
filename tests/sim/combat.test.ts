@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { playMatch } from '../../balance/scenarios';
-import {
-  createRng,
-  DEFAULT_RULES,
-  LANE_LENGTH,
-  step,
-  UNIT_TYPES,
-  type UnitType,
-} from '../../src/sim';
+import { buildOnly, FREE_BUILDINGS, playMatch } from '../../balance/scenarios';
+import { createRng, createSim, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
 import { rollDamage } from '../../src/sim/combat';
 import { duel, makeUnit, withUnits } from './helpers';
 
@@ -19,10 +12,12 @@ describe('counters', () => {
     const { strongAgainst } = DEFAULT_RULES.units[type];
     for (const seed of seeds) expect(duel(type, strongAgainst, seed)).toBe(0);
     for (const buildings of [1, 2, 3, 4, 5]) {
-      const order = (unit: UnitType) =>
-        Array.from({ length: buildings }, () => ({ tick: 0, unit }));
       for (const seed of seeds.slice(0, 10)) {
-        const { result } = playMatch(seed, [order(type), order(strongAgainst)]);
+        const { result } = playMatch(
+          createSim(seed, FREE_BUILDINGS),
+          [buildOnly(type, buildings), buildOnly(strongAgainst, buildings)],
+          FREE_BUILDINGS,
+        ).state;
         expect(result).toEqual({ winner: 0, reason: 'base' });
       }
     }

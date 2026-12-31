@@ -2,6 +2,10 @@ export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor'] as const;
 
 export type UnitType = (typeof UNIT_TYPES)[number];
 
+export type Resource = 'food' | 'iron';
+
+export type Resources = Record<Resource, number>;
+
 /** Times are in ticks (20 per second) and distances in lane units (100,000 per lane). */
 export interface UnitStats {
   health: number;
@@ -13,6 +17,8 @@ export interface UnitStats {
   speed: number;
   /** Time a production building needs per unit. */
   spawnInterval: number;
+  /** Price of the production building. Units are then free. */
+  buildingCost: Resources;
   /** The unit type this one counters. */
   strongAgainst: UnitType;
 }
@@ -25,6 +31,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 3_000,
     speed: 200,
     spawnInterval: 160,
+    buildingCost: { food: 100, iron: 0 },
     strongAgainst: 'antiArmor',
   },
   ranged: {
@@ -34,6 +41,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 10_000,
     speed: 180,
     spawnInterval: 160,
+    buildingCost: { food: 125, iron: 0 },
     strongAgainst: 'melee',
   },
   armored: {
@@ -43,6 +51,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 3_000,
     speed: 120,
     spawnInterval: 160,
+    buildingCost: { food: 100, iron: 100 },
     strongAgainst: 'ranged',
   },
   antiArmor: {
@@ -52,6 +61,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 5_000,
     speed: 160,
     spawnInterval: 160,
+    buildingCost: { food: 50, iron: 50 },
     strongAgainst: 'armored',
   },
 };

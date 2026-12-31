@@ -1,6 +1,6 @@
 import type { PlayerId } from './commands';
 import { DEFAULT_RULES, type Rules } from './data/rules';
-import type { UnitType } from './data/units';
+import type { Resources, UnitType } from './data/units';
 import { createRng, nextUint32, type RngState } from './rng';
 
 export interface Building {
@@ -18,9 +18,18 @@ export interface Unit {
   ticksUntilAttack: number;
 }
 
-export interface PlayerState {
+/** What a player owns besides units. */
+export interface Economy {
+  resources: Resources;
+  /** Harvesters working on each resource. */
+  harvesters: Resources;
+  harvestersBought: number;
+  /** A fixed number of slots. `null` is empty. */
+  buildings: (Building | null)[];
+}
+
+export interface PlayerState extends Economy {
   baseHealth: number;
-  buildings: Building[];
   /** In spawn order. */
   units: Unit[];
   nextUnitId: number;
@@ -51,7 +60,10 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const seeds = createRng(seed);
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
-    buildings: [],
+    resources: { ...rules.startingResources },
+    harvesters: { ...rules.startingHarvesters },
+    harvestersBought: 0,
+    buildings: Array.from({ length: rules.buildingSlots }, () => null),
     units: [],
     nextUnitId: 0,
     rng: createRng(nextUint32(seeds)),

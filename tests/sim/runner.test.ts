@@ -28,9 +28,9 @@ describe('SimRunner', () => {
   it('applies a command once, on the next tick', () => {
     const runner = new SimRunner(1);
     runner.send(0, { type: 'build', unit: 'melee' });
-    expect(runner.state.players[0].buildings).toHaveLength(0);
+    expect(runner.state.players[0].buildings[0]).toBeNull();
     runner.advance(TICK_MS * 3);
-    expect(runner.state.players[0].buildings).toHaveLength(1);
+    expect(runner.state.players[0].buildings.filter(Boolean)).toHaveLength(1);
   });
 
   it('stops when the match has a result', () => {
@@ -44,7 +44,8 @@ describe('SimRunner', () => {
   it('can be replayed from its seed and command log', () => {
     const runner = new SimRunner(5);
     for (let i = 0; i < 1000; i++) {
-      if (i % 70 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'build', unit: 'ranged' });
+      if (i % 70 === 0)
+        runner.send(i % 2 === 0 ? 0 : 1, { type: 'buyHarvester', resource: 'food' });
       runner.advance(33);
     }
 
