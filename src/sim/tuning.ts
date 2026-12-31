@@ -81,7 +81,7 @@ export function applyTuning(
  * it needs them.
  */
 function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRules): void {
-  for (const { units, buildings, walking, champion } of state.players) {
+  for (const { units, buildings, gatherers, champion } of state.players) {
     for (const unit of units) {
       const { health: oldFull } = combatStats(unit.type, champion.levels, before);
       const { health: full, attackInterval } = combatStats(unit.type, champion.levels, after);
@@ -93,8 +93,9 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { interval } = buildingStats(building.type, after);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
     }
-    for (const walker of walking) {
-      walker.ticksLeft = Math.min(walker.ticksLeft, after.gathererWalkTicks);
+    for (const { walking } of gatherers) {
+      if (walking === null) continue;
+      walking.ticksLeft = Math.min(walking.ticksLeft, after.gathererWalkTicks);
     }
     for (const ability of champion.abilities) {
       ability.ticksUntilReady = Math.min(ability.ticksUntilReady, after.abilities.cooldownTicks);

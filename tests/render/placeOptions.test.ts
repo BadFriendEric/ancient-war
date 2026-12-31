@@ -64,13 +64,15 @@ describe('placeOptions', () => {
 
   it('offers to add a gatherer, or to move one from each other site', () => {
     const { own, view } = start();
-    own.gatherers = { fire: 0, water: 2, earth: 1, air: 1 };
+    own.gatherers = (['water', 'water', 'earth', 'air'] as const).map((at, i) => {
+      return { id: i + 5, at, walking: null };
+    });
     const options = placeOptions('air', view(), DEFAULT_RULES);
     expect(options.map(({ command }) => command)).toEqual([
       { type: 'buyGatherer', element: 'air' },
-      { type: 'moveGatherer', from: 'fire', to: 'air' },
-      { type: 'moveGatherer', from: 'water', to: 'air' },
-      { type: 'moveGatherer', from: 'earth', to: 'air' },
+      { type: 'moveGatherer', gatherer: -1, to: 'air' },
+      { type: 'moveGatherer', gatherer: 5, to: 'air' },
+      { type: 'moveGatherer', gatherer: 7, to: 'air' },
     ]);
     expect(options.map(({ possible }) => possible)).toEqual([true, false, true, true]);
   });

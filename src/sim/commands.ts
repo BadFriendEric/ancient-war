@@ -13,7 +13,7 @@ export type Command =
   | { type: 'sell'; slot: number }
   | { type: 'buyGatherer'; element: ElementType }
   /** Sends one gatherer walking to another element. */
-  | { type: 'moveGatherer'; from: ElementType; to: ElementType }
+  | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Buys the next level of a path. */
   | { type: 'upgradeChampion'; path: ChampionPath }
   /** Picks one of the offered abilities during a choice. It cannot be changed. */

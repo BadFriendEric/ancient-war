@@ -12,6 +12,8 @@ import {
   type SimState,
   step,
   viewFor,
+  walkersTo,
+  workersAt,
 } from '../../src/sim';
 
 const { startingResources, startingGatherers, gatherInterval, gathererWalkTicks } = DEFAULT_RULES;
@@ -30,13 +32,16 @@ function rich(resources: Partial<Elements> = {}): SimState {
   return state;
 }
 
+/** How many gatherers work on each element. */
+const working = (state: SimState) =>
+  eachElement((element) => workersAt(state.players[0].gatherers, element).length);
+
 /** Everything a command could change. */
 const economy = (state: SimState) => {
-  const { resources, gatherers, walking, gatherersBought, buildings, champion } = state.players[0];
+  const { resources, gatherers, gatherersBought, buildings, champion } = state.players[0];
   return structuredClone({
     resources,
     gatherers,
-    walking,
     gatherersBought,
     buildings,
     levels: champion.levels,
@@ -145,28 +150,47 @@ describe('gatherers', () => {
       fire: 1000 - price,
       air: 1000 - price - increase,
     });
-    expect(state.players[0].gatherers).toEqual({
+    expect(working(state)).toEqual({
       ...startingGatherers,
       fire: startingGatherers.fire + 1,
       air: startingGatherers.air + 1,
     });
   });
 
+  it('each have their own ID, which they keep wherever they go', () => {
+    const state = rich();
+    const [player] = state.players;
+    send(state, [
+      { type: 'buyGatherer', element: 'fire' },
+      { type: 'moveGatherer', gatherer: 0, to: 'air' },
+    ]);
+    expect(player.gatherers.map(({ id }) => id).sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(player.gatherers.find(({ id }) => id === 0)).toEqual({
+      id: 0,
+      at: 'air',
+      walking: { from: 'fire', ticksLeft: gathererWalkTicks - 1 },
+    });
+    expect(workersAt(player.gatherers, 'fire').map(({ id }) => id)).toEqual([4]);
+    while (walkersTo(player.gatherers, 'air').length > 0) step(state, []);
+    // The one who has been there longest comes first.
+    expect(workersAt(player.gatherers, 'air').map(({ id }) => id)).toEqual([3, 0]);
+  });
+
   it('move for free, and bring in nothing until they have walked the full time', () => {
     const state = rich();
     const [player] = state.players;
-    send(state, [{ type: 'moveGatherer', from: 'fire', to: 'water' }]);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
     expect(player.resources).toEqual(eachElement(() => 1000));
-    expect(player.gatherers).toEqual({ ...startingGatherers, fire: startingGatherers.fire - 1 });
+    expect(working(state)).toEqual({ ...startingGatherers, fire: startingGatherers.fire - 1 });
 
     while (state.clock < gathererWalkTicks) {
-      expect(player.walking).toHaveLength(1);
+      expect(walkersTo(player.gatherers, 'water')).toHaveLength(1);
       step(state, []);
     }
-    expect(player.gatherers.water).toBe(startingGatherers.water);
+    expect(working(state).water).toBe(startingGatherers.water);
     step(state, []);
-    expect(player.walking).toEqual([]);
-    expect(player.gatherers.water).toBe(startingGatherers.water + 1);
+    expect(walkersTo(player.gatherers, 'water')).toEqual([]);
+    expect(working(state).water).toBe(startingGatherers.water + 1);
     // Exactly the income of the walking time is lost.
     const incomes = Math.floor(state.clock / gatherInterval);
     const total = ELEMENTS.reduce((sum, element) => sum + player.resources[element] - 1000, 0);
@@ -176,17 +200,17 @@ describe('gatherers', () => {
   it('stop walking while players choose an ability', () => {
     const state = rich();
     while (state.clock < 399) step(state, []);
-    send(state, [{ type: 'moveGatherer', from: 'fire', to: 'water' }]);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
     expect(state.choice?.phase).toBe('choosing');
-    const before = structuredClone(state.players[0].walking);
-    expect(before).toHaveLength(1);
+    const before = structuredClone(state.players[0].gatherers);
+    expect(walkersTo(before, 'water')).toHaveLength(1);
     while (state.choice?.phase === 'choosing') step(state, []);
-    expect(state.players[0].walking).toEqual(before);
+    expect(state.players[0].gatherers).toEqual(before);
   });
 
   it('are hidden from the enemy, like their elements', () => {
     const { enemy } = viewFor(rich(), 1);
-    for (const secret of ['resources', 'gatherers', 'walking', 'gatherersBought']) {
+    for (const secret of ['resources', 'gatherers', 'gatherersBought']) {
       expect(enemy).not.toHaveProperty(secret);
     }
   });
@@ -208,17 +232,24 @@ describe('impossible commands', () => {
     ['selling an empty slot', { type: 'sell', slot: 0 }, () => rich()],
     ['selling a slot that does not exist', { type: 'sell', slot: 99 }, () => rich()],
     [
-      'moving a gatherer that is not there',
-      { type: 'moveGatherer', from: 'fire', to: 'water' },
+      'moving a gatherer that does not exist',
+      { type: 'moveGatherer', gatherer: 99, to: 'water' },
+      () => rich(),
+    ],
+    [
+      'moving a gatherer that is already walking',
+      { type: 'moveGatherer', gatherer: 0, to: 'air' },
       () => {
         const state = rich();
-        state.players[0].gatherers = { ...eachElement(() => 1), fire: 0 };
+        const [gatherer] = state.players[0].gatherers;
+        // Longer than the test, so that it does not arrive meanwhile.
+        if (gatherer) gatherer.walking = { from: 'water', ticksLeft: Infinity };
         return state;
       },
     ],
     [
       'moving a gatherer to where it already is',
-      { type: 'moveGatherer', from: 'fire', to: 'fire' },
+      { type: 'moveGatherer', gatherer: 0, to: 'fire' },
       () => rich(),
     ],
   ])('ignores %s', (_, command, setup) => {

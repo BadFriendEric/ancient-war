@@ -15,6 +15,7 @@ import {
   refund,
   type Rules,
   TICK_RATE,
+  workersAt,
 } from '../sim';
 import type { PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES } from './names';
@@ -128,18 +129,20 @@ function gathererOptions(
         amounts: [{ currency: element, text: String(price) }],
       },
     ),
-    ...ELEMENTS.filter((from) => from !== element).map((from) =>
-      option(
+    ...ELEMENTS.filter((from) => from !== element).map((from) => {
+      const workers = workersAt(view.own.gatherers, from);
+      return option(
         view,
         rules,
-        { type: 'moveGatherer', from, to: element },
+        // Without anyone there, no gatherer has this ID, so it is not possible.
+        { type: 'moveGatherer', gatherer: workers[0]?.id ?? -1, to: element },
         {
           name: 'Move 1',
           lines: [`from ${ELEMENT_NAMES[from]}`],
-          amounts: [{ currency: from, text: `${view.own.gatherers[from]} left` }],
+          amounts: [{ currency: from, text: `${workers.length} left` }],
         },
-      ),
-    ),
+      );
+    }),
   ];
 }
 

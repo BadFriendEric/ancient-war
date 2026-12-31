@@ -22,6 +22,7 @@ import {
   UNIT_TYPES,
   type UnitType,
   viewFor,
+  workersAt,
 } from '../src/sim';
 
 export interface Match {
@@ -80,7 +81,8 @@ export function playMatch(
         match.firstBuildingAt[player] ??= state.clock;
       }
       if (state.choice === null && state.clock % rules.gatherInterval === 0) {
-        for (const element of ELEMENTS) match.gathered[element] += gatherers[element];
+        for (const element of ELEMENTS)
+          match.gathered[element] += workersAt(gatherers, element).length;
       }
     }
   }
