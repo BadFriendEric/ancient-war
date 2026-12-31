@@ -12,17 +12,26 @@ Three times per match, the battle stops and the two champions clash in a full-sc
 
 What players choose from, and what the powers do, stays the same.
 
+## What is agreed
+
+- **A fixed sequence:** 3 seconds of clash, 7 seconds to choose, and then the reveal of 1.5 seconds on top.
+- **You can change your choice** until time runs out.
+- **Nobody wins the clash.** Both champions grow equally, and the scene looks even.
+- **Each clash is bigger than the last:** first the two warriors, then the spirits of their beasts, then all four elements breaking loose. The first is built and played on its own before the others.
+
+The sections below explain each of these.
+
 ## The sequence
 
-| Phase        | Length                               | What happens                                                    |
-| ------------ | ------------------------------------ | --------------------------------------------------------------- |
-| **Clash**    | 3 seconds                            | A full-screen scene. Nothing can be tapped                      |
-| **Choosing** | 7 seconds                            | The champions strain against each other above the three choices |
-| **Reveal**   | 1.5 seconds, as today **(proposed)** | They break apart, and both choices are shown                    |
+| Phase        | Length                | What happens                                                    |
+| ------------ | --------------------- | --------------------------------------------------------------- |
+| **Clash**    | 3 seconds             | A full-screen scene. Nothing can be tapped                      |
+| **Choosing** | 7 seconds             | The champions strain against each other above the three choices |
+| **Reveal**   | 1.5 seconds, as today | They break apart, and both choices are shown                    |
 
-- The first two are the 10 seconds we agreed on. The reveal comes on top, because it is where the clash pays off. If it feels too long, take the time from choosing.
+- The whole sequence takes 11.5 seconds. The reveal comes on top of the first 10, because it is where the clash pays off. If it feels too long, take the time from choosing.
 - Choosing never ends early, even when both have chosen.
-- Until time runs out, you can still change your choice. **(proposed)** This gives the wait a purpose.
+- Until time runs out, you can still change your choice. This gives the wait a purpose.
 - Someone who doesn't choose gets a random power, as today.
 - The enemy's choice stays hidden until the reveal. The screen doesn't show whether they have chosen.
 - Match time stands still throughout, as today.
@@ -33,9 +42,11 @@ Both champions grow equally, so the scene must look even. It says nothing about 
 
 It is a vision, not something that happens on the road. It also plays when a champion hasn't arrived yet or has fallen, and nobody on the road is moved or hurt by it.
 
-## The scene **(proposed)**
+## The scene
 
 ### Clash: 3 seconds
+
+The beats and their times are a starting point for the mockups. **(proposed)**
 
 | Time        | Beat         | What you see                                                                           |
 | ----------- | ------------ | -------------------------------------------------------------------------------------- |
@@ -45,13 +56,13 @@ It is a vision, not something that happens on the road. It also plays when a cha
 | 1.9 - 2.2 s | **Impact**   | They collide. The picture holds for a moment, with one flash and one shockwave         |
 | 2.2 - 3.0 s | **Lock**     | Weapon against weapon, they push. The view pulls back, and the choices rise from below |
 
-### Choosing: 7 seconds
+### Choosing: 7 seconds **(proposed)**
 
 - The champions stay locked in the upper part of the screen, in a movement that repeats. The choices keep the lower part, as today.
 - **Reading comes first.** The scene is calm enough here that all three choices can be read easily.
 - In the last 2 seconds, the tension rises: they shake, and the elements swirl faster.
 
-### Reveal: 1.5 seconds
+### Reveal: 1.5 seconds **(proposed)**
 
 - The champions throw each other back. Each glows in a way that fits the chosen power, and the choice is named beside them.
 - The view returns to the road, where both champions grow.
@@ -64,9 +75,9 @@ It is a vision, not something that happens on the road. It also plays when a cha
 | 3:00 | **The beasts wake**          | The spirits of their beasts rise behind them and roar |
 | 6:00 | **The elements break loose** | Fire, water, earth and air tear the scene apart       |
 
-The first can be built alone. The others add to it.
+Build and play the first one alone. The others add to it, and only start once the first is fun.
 
-### The two champions
+### The two champions **(proposed)**
 
 - They stay equal and without an element of their own, as agreed earlier.
 - Up close they still need to look like two tribes. Yours has smooth, round war paint and pale blue light. The enemy's has jagged paint and red light. Shape matters as much as colour.
