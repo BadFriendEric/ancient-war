@@ -228,9 +228,9 @@ Agreed, but not part of the next steps:
 
 - [ ] **Longer formats: 10, 20 and 30 minutes.** The game should be more fun with time to build towards meaningful upgrades. This needs more than a longer clock: most automated matches end with a destroyed base well before five minutes, so defence, costs and the shared ability choices must also scale with the format.
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
+- [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
+- [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
 
 ## Questions for you
 
 1. **First longer format:** when we get to it, should 10 minutes replace the 5-minute match or be added beside it?
-2. **Tribes:** do both players have the same units, as now, or should each tribe eventually favour an element? This document assumes the same.
-3. **Champion:** should yours be tied to an element you choose, or stay neutral? This document assumes neutral.
