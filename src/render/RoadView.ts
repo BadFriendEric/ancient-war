@@ -21,7 +21,6 @@ import { COLORS, PLAYER_COLORS } from './style';
 import {
   addUnitArt,
   IDLE_SECONDS,
-  PICTURE_SCALE,
   prepareUnitArt,
   showUnit,
   UNIT_SCALE,
@@ -287,9 +286,9 @@ export class RoadView {
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] = [movement?.action ?? 'idle', movement?.phase ?? breath] as const;
-    showUnit(picture, type, level, action, phase);
+    const size = showUnit(picture, type, level, action, phase);
     const { stretch, tilt } = swayOf(action, phase);
-    picture.setScale(PICTURE_SCALE, PICTURE_SCALE * (isCalm() ? 1 : stretch));
+    picture.setScale(size, size * (isCalm() ? 1 : stretch));
     return tilt;
   }
 

@@ -4,7 +4,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
-Nothing yet.
+**Changed**
+
+- Units that had just appeared stood too low, sometimes below the road. Now their feet are where they belong, also in the building menu and on the front line bar.
+
+**Behind the scenes**
+
+- Units can be shown with other pictures in testing mode, to compare art styles.
 
 ## 0.5: Ascension (31 December 2026)
 

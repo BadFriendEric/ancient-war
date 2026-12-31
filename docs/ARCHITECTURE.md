@@ -118,6 +118,8 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
+**Units can also come from picture files.** `src/dev/artFiles.ts` loads an art set before the game starts, only in testing mode. `sheetOf` in `unitArt.ts` then takes the pictures from the set, or from the drawings if the set doesn't have that unit. Both are put into the same kind of sheet, so nothing else has to know the difference. See [ART-SETS.md](art/ART-SETS.md).
+
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
 
 Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. `effects/trickMoments.ts` then adds the units' tricks, some of which replace an ordinary attack or death. The next frame plays them at the places where the units were drawn. What lasts, such as burning and Living Walls, is read from the view in every frame. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow. `MatchScene` creates one `FlashLimiter` for everything on screen.
@@ -134,6 +136,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `Terrain.ts`, `landArt.ts`             | The land, and pictures of buildings, sites and icons               |
 | `RoadView.ts`, `stacks.ts`, `steps.ts` | The battle, with units grouped into crowds                         |
 | `unitArt.ts`, `unitMotion.ts`          | Pictures of the units, and which movement to show                  |
+| `artSets.ts`                           | Finds the pictures of an art set, which replace drawn units        |
 | `effects/`                             | Battle effects, their speed and flash limits, and the calm version |
 | `LandView.ts`                          | Castles, plots, gathering sites and the champion's house           |
 | `lodgeChanges.ts`                      | When a building reaches its next level                             |
