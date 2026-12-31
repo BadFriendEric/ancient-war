@@ -161,6 +161,21 @@ function fortifying(matches: number): string[] {
   ];
 }
 
+/** When to buy levels: never, from the second lodge on, or as opponents usually do. */
+const LODGES_FIRST = { never: Infinity, early: 1, usual: undefined } as const;
+
+function levelPlans(matches: number): string[] {
+  return [
+    `LEVELS: adapter against adapter, win rate of when the row buys levels (${2 * matches} matches per pair)`,
+    '"never" only buys new lodges, and "early" also buys levels from the second lodge on',
+    ...comparePreferences(
+      ['never', 'early', 'usual'],
+      (when) => ({ lodgesFirst: LODGES_FIRST[when] }),
+      matches,
+    ),
+  ];
+}
+
 /** Which recipes work best together, and whether every element is worth gathering. */
 function recipes(matches: number, played: readonly Played[]): string[] {
   // Those that everyone can build from the start.
@@ -248,6 +263,21 @@ function endings(played: readonly Played[]): string[] {
     ),
   );
   const evolved = results.flatMap(({ evolvedAt }) => evolvedAt);
+  const levels = results.flatMap(({ state }) =>
+    state.players.flatMap(({ buildings }) => buildings.flatMap((lodge) => lodge?.level ?? [])),
+  );
+  const levelRows = [1, 2, 3].map((level) => {
+    const share = percent(
+      count(levels, (one) => one === level),
+      levels.length,
+    );
+    const times = results.flatMap(({ levelsAt }) =>
+      levelsAt.flatMap((first) => first[level - 2] ?? []),
+    );
+    const reached = `reached by ${percent(times.length, 2 * results.length)} of players, median ${seconds(median(times))}`;
+    return `Level ${level}                  ${share} of lodges at the end${level === 1 ? '' : `, ${reached}`}`;
+  });
+  const mostUnits = results.map((match) => match.mostUnits);
   const deaths = results.reduce((sum, { championDeaths }) => sum + championDeaths, 0);
   const first = results.flatMap(({ firstBuildingAt }) =>
     firstBuildingAt.filter((tick) => tick !== null),
@@ -270,6 +300,8 @@ function endings(played: readonly Played[]): string[] {
     )} of decided matches (should be near 50%)`,
     `First building           median ${seconds(median(first))}`,
     `All slots full           ${percent(full.length, 2 * total)} of players, median ${seconds(median(full))}`,
+    ...levelRows,
+    `Most units on the road   median ${median(mostUnits)}, at most ${Math.max(...mostUnits)}`,
     `Unspent at the end       median ${median(unspent)} elements`,
     `Evolved gatherers        median ${median(evolved.map((times) => times.length))} per player, the first at ${seconds(
       median(evolved.flatMap(([first]) => (first === undefined ? [] : [first]))),
@@ -323,6 +355,7 @@ export function createReport(matches: number): string {
     ascensions(played),
     evolvingPlans(perPair),
     fortifying(perPair),
+    levelPlans(perPair),
     recipes(perPair, played),
     strategies(played, perPair),
     endings(played),

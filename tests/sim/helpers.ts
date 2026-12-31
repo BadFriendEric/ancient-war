@@ -14,10 +14,12 @@ import {
 const NEW = { growth: 0, passives: [] };
 
 export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
+  const { level = 1 } = overrides;
   return {
     id: 0,
     type,
-    health: combatStats(type, NEW, DEFAULT_RULES).health,
+    level,
+    health: combatStats({ type, level }, NEW, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
     ...overrides,

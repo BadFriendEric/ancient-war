@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { gathererOptions, gathererTitle, placeOptions } from '../../src/render/placeOptions';
+import {
+  gathererOptions,
+  gathererTitle,
+  placeOptions,
+  popupTitle,
+} from '../../src/render/placeOptions';
 import {
   createGatherer,
   createSim,
@@ -42,11 +47,24 @@ describe('placeOptions', () => {
   it('offers to sell a building for half of what was paid', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', paid, ticksUntilDone: 10 };
-    const [about, sell] = placeOptions(2, view(), DEFAULT_RULES);
+    own.buildings[2] = { type: 'melee', level: 1, paid, ticksUntilDone: 10 };
+    const [about, , sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
     expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
+  });
+
+  it('names the level of a lodge and offers the next one, until the last', () => {
+    const { own, view } = start();
+    own.resources = eachElement(() => 1000);
+    own.buildings[2] = { type: 'melee', level: 2, paid: eachElement(() => 60), ticksUntilDone: 10 };
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Melee, level 2 of 3');
+    const command = { type: 'levelUp', slot: 2 };
+    expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
+    own.buildings[2].level = 3;
+    expect(placeOptions(2, view(), DEFAULT_RULES)).not.toContainEqual(
+      expect.objectContaining({ command }),
+    );
   });
 
   it('offers the Stormcaller only once it is unlocked', () => {
@@ -57,17 +75,17 @@ describe('placeOptions', () => {
 
   it('offers to fortify a building, and then selects whoever helps there', () => {
     const { own, view } = start();
-    own.buildings[2] = { type: 'melee', paid: eachElement(() => 60), ticksUntilDone: 10 };
+    own.buildings[2] = { type: 'melee', level: 1, paid: eachElement(() => 60), ticksUntilDone: 10 };
     const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
     own.gatherers = [createGatherer(0, 'fire'), evolved];
-    const [, fortify] = placeOptions(2, view(), DEFAULT_RULES);
+    const [, , fortify] = placeOptions(2, view(), DEFAULT_RULES);
     expect(fortify).toMatchObject({
       command: { type: 'fortify', gatherer: 3, slot: 2 },
       possible: true,
     });
     const fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
     own.gatherers = [createGatherer(0, 'fire'), { ...evolved, fortifying }];
-    expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command: null, opens: 3 });
+    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({ command: null, opens: 3 });
   });
 
   it('shows how strong your champion is, and the powers it keeps', () => {

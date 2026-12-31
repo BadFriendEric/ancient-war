@@ -61,6 +61,7 @@ Use named imports: `import { Scene } from 'phaser'`.
 - The owner does all pushing, pulling, opening and merging of pull requests. Never do these yourself.
 - Whenever one is needed, ask for it clearly in your reply, with the exact commands in order and what to do on GitHub.
 - Local branches and commits are yours to make.
+- Start branches from `dev`, and ask for pull requests into `dev`. `main` is only for larger releases, because it updates the live page.
 
 ## Other conventions
 

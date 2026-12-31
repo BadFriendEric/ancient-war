@@ -45,7 +45,7 @@ function tune(state: SimState, changes: Tuning, rules = DEFAULT_RULES): void {
 const CHANGES: Record<number, Tuning> = {
   150: { 'units.melee.speed': 400, 'units.ranged.buildingCost.air': 40 },
   410: { 'ascensions.choiceTicks': 60 },
-  700: { 'units.melee.health': 250, 'units.armored.attackInterval': 7 },
+  700: { 'units.melee.health': 250, 'units.armored.attackInterval': 18 },
   900: { 'champion.stats.health': 300, 'units.antiArmor.spawnInterval': 40, gatherInterval: 10 },
   1300: { 'units.melee.health': 60, gathererWalkTicks: 10, 'abilities.cooldownTicks': 100 },
 };
@@ -248,15 +248,15 @@ describe('changing a value during a match', () => {
   });
 
   it('cuts running timers to a shorter length, but does not extend them', () => {
-    const state = withUnits([makeUnit('melee', { ticksUntilAttack: 20 })], []);
+    const state = withUnits([makeUnit('melee', { ticksUntilAttack: 25 })], []);
     const { buildings, gatherers, champion } = state.players[0];
-    buildings[0] = { type: 'melee', paid: recipe({}), ticksUntilDone: 150 };
+    buildings[0] = { type: 'melee', level: 1, paid: recipe({}), ticksUntilDone: 150 };
     // After the first arrival.
     state.clock = 1_000;
     gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
     champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
     tune(state, {
-      'units.melee.attackInterval': 5,
+      'units.melee.attackInterval': 18,
       'units.melee.spawnInterval': 40,
       gathererWalkTicks: 30,
       'abilities.cooldownTicks': 100,
@@ -273,9 +273,9 @@ describe('changing a value during a match', () => {
         enemy.champion.ticksUntilReturn,
       ];
     };
-    expect(timers()).toEqual([4, 39, 29, 99, 59]);
+    expect(timers()).toEqual([17, 39, 29, 99, 59]);
     tune(state, { 'units.melee.spawnInterval': 600, 'champion.returnTicks': 2_000 });
-    expect(timers()).toEqual([3, 38, 28, 98, 58]);
+    expect(timers()).toEqual([16, 38, 28, 98, 58]);
   });
 
   it('leaves the first arrival of a champion alone', () => {
@@ -294,7 +294,7 @@ describe('changing a value during a match', () => {
   it('refunds a share of what was paid, whatever the price is now', () => {
     const state = createSim(1);
     const paid = recipe({ fire: 100 });
-    state.players[0].buildings[0] = { type: 'melee', paid, ticksUntilDone: 100 };
+    state.players[0].buildings[0] = { type: 'melee', level: 1, paid, ticksUntilDone: 100 };
     tune(state, { 'units.melee.buildingCost.fire': 300, refundPercent: 100 });
     const { fire } = state.players[0].resources;
     step(state, [{ tick: 1, player: 0, command: { type: 'sell', slot: 0 } }]);

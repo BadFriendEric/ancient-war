@@ -205,12 +205,12 @@ describe('upgrades', () => {
     const state = village([], ['building']);
     const [player] = state.players;
     const { cost } = buildingStats('melee', player, DEFAULT_RULES);
-    expect(cost).toEqual(recipe({ fire: 76, earth: 34 }));
+    expect(cost).toEqual(recipe({ fire: 34, earth: 17 }));
     player.resources = { ...cost };
     send(state, { type: 'build', building: 'melee', slot: 0 });
     expect(player.resources).toEqual(recipe({}));
     send(state, { type: 'sell', slot: 0 });
-    expect(player.resources).toEqual(recipe({ fire: 38, earth: 17 }));
+    expect(player.resources).toEqual(recipe({ fire: 17, earth: 8 }));
   });
 
   it('let gatherers arrive at once, even those already walking', () => {
@@ -240,7 +240,9 @@ describe('upgrades', () => {
       Math.floor((health * 55) / 100),
       makeUnit('champion').health,
     ]);
-    expect(unitStats('melee', player, DEFAULT_RULES).health).toBe((health * 110) / 100);
+    expect(unitStats({ type: 'melee', level: 1 }, player, DEFAULT_RULES).health).toBe(
+      (health * 110) / 100,
+    );
   });
 
   it('heal units slowly, never beyond full health, and not the champion', () => {
@@ -265,8 +267,10 @@ describe('upgrades', () => {
     const state = village([], ['marching']);
     const [player] = state.players;
     const { speed } = DEFAULT_RULES.units.melee;
-    expect(unitStats('melee', player, DEFAULT_RULES).speed).toBe((speed * 115) / 100);
-    expect(unitStats('champion', player, DEFAULT_RULES).speed).toBe(
+    expect(unitStats({ type: 'melee', level: 1 }, player, DEFAULT_RULES).speed).toBe(
+      (speed * 115) / 100,
+    );
+    expect(unitStats({ type: 'champion', level: 1 }, player, DEFAULT_RULES).speed).toBe(
       DEFAULT_RULES.champion.stats.speed,
     );
   });

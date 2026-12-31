@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  combatStats,
+  championStats,
   createSim,
   DEFAULT_RULES,
   LANE_LENGTH,
@@ -46,13 +46,13 @@ describe('arrival', () => {
     expect(championOf(state)).toBeUndefined();
     step(state, []);
     expect(state.players[0].champion).toMatchObject(strength);
-    expect(championOf(state)?.health).toBe(combatStats('champion', strength, DEFAULT_RULES).health);
+    expect(championOf(state)?.health).toBe(championStats(strength, DEFAULT_RULES).health);
   });
 });
 
 describe('strength', () => {
   const strength = (growth: number, passives: Passive[]) =>
-    combatStats('champion', { growth, passives }, DEFAULT_RULES);
+    championStats({ growth, passives }, DEFAULT_RULES);
 
   it('grows by the same amount each time, and might adds to that', () => {
     const { health, attack } = rules.stats;
@@ -83,7 +83,7 @@ describe('unbroken', () => {
     champion.passives = ['unbroken'];
     champion.growth = 1;
     fall(state);
-    const { health: full } = combatStats('champion', champion, DEFAULT_RULES);
+    const { health: full } = championStats(champion, DEFAULT_RULES);
     expect(championOf(state)?.health).toBe((full * rules.unbrokenHealthPercent) / 100);
     expect(champion.risenAt).toBe(0);
     fall(state);

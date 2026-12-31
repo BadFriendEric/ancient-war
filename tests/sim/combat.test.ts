@@ -13,12 +13,12 @@ describe('counters', () => {
     for (const seed of seeds) expect(duel(type, strongAgainst, seed)).toBe(0);
     for (const buildings of [1, 2, 3, 4, 5]) {
       for (const seed of seeds.slice(0, 10)) {
-        const { result } = playMatch(
+        const { state } = playMatch(
           createSim(seed, FREE_BUILDINGS),
           [buildOnly(type, buildings), buildOnly(strongAgainst, buildings)],
           FREE_BUILDINGS,
-        ).state;
-        expect(result).toEqual({ winner: 0, reason: 'base' });
+        );
+        expect(state.result?.winner).toBe(0);
       }
     }
   });

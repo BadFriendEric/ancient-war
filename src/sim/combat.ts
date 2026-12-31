@@ -9,6 +9,9 @@ import { bonus, type Owner } from './upgrades';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
+/** What decides the stats of a unit, besides its owner. */
+export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level'>>;
+
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
   damage: Map<Unit, number>;
@@ -20,11 +23,11 @@ interface Hits {
  * That only matters for the champion itself. The rules use `unitStats`, which adds the owner's hidden upgrades.
  */
 export function combatStats(
-  type: CombatantType,
+  { type, level }: UnitKind,
   { growth, passives }: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): CombatStats {
-  if (type !== 'champion') return rules.units[type];
+  if (type !== 'champion') return atLevel(rules.units[type], level, rules);
   const { stats, ...added } = rules.champion;
   const might = passives.includes('might') ? 1 : 0;
   const raise = (value: number, growthPercent: number, mightPercent: number) =>
@@ -36,14 +39,29 @@ export function combatStats(
   };
 }
 
+/** Every level multiplies health and damage again. */
+function atLevel(stats: DeepReadonly<CombatStats>, level: number, rules: ReadonlyRules) {
+  if (level === 1) return stats;
+  let { health, attack } = stats;
+  for (let reached = 1; reached < level; reached++) {
+    health = Math.floor((health * rules.levels.strengthPercent) / 100);
+    attack = Math.floor((attack * rules.levels.strengthPercent) / 100);
+  }
+  return { ...stats, health, attack };
+}
+
+export function championStats(strength: DeepReadonly<ChampionStrength>, rules: ReadonlyRules) {
+  return combatStats({ type: 'champion', level: 1 }, strength, rules);
+}
+
 /** Health and speed as they really are, including what the owner's gatherers brought. */
 export function unitStats(
-  type: CombatantType,
+  unit: UnitKind,
   owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
   rules: ReadonlyRules,
 ): CombatStats {
-  const stats = combatStats(type, owner.champion, rules);
-  if (type === 'champion' || owner.upgrades.length === 0) return stats;
+  const stats = combatStats(unit, owner.champion, rules);
+  if (unit.type === 'champion' || owner.upgrades.length === 0) return stats;
   const raise = (value: number, id: Strength) =>
     Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
   return {
@@ -112,7 +130,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0) continue;
 
-    const stats = unitStats(unit.type, attacker, rules);
+    const stats = unitStats(unit, attacker, rules);
     const led = isLed(unit, champion, passives, rules)
       ? 100 + rules.champion.warleaderDamagePercent
       : 100;
@@ -209,7 +227,7 @@ export function removeDead(player: PlayerState, clock: number, rules: ReadonlyRu
   const fallen = findChampion(player.units);
   if (fallen !== undefined && fallen.health <= 0) {
     if (champion.passives.includes('unbroken') && champion.risenAt === null) {
-      const { health: full } = combatStats('champion', champion, rules);
+      const { health: full } = championStats(champion, rules);
       fallen.health = Math.max(1, Math.floor((full * rules.champion.unbrokenHealthPercent) / 100));
       champion.risenAt = clock;
     } else {
@@ -228,7 +246,7 @@ function marchUnits(
   // With no enemy units, the closest obstacle is the enemy base at progress 0.
   const obstacle = LANE_LENGTH - (enemyFront ?? 0);
   for (const unit of player.units) {
-    const { range, speed } = unitStats(unit.type, player, rules);
+    const { range, speed } = unitStats(unit, player, rules);
     if (obstacle - unit.progress > range) unit.progress += speed;
   }
 }

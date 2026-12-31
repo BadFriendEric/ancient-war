@@ -114,6 +114,8 @@ The balance report has a scripted opponent for each of three plans: evolve early
 
 ## Lodges that grow
 
+**Built so far:** the recipes and the three levels, without tricks. [DESIGN.md](DESIGN.md#levels) describes them. For now every lodge sends out a unit every 24 seconds, because the match ended too soon at 16. The stats and tricks below come next.
+
 Playtests showed that spending is not interesting enough yet. Openings are slow, the road is flooded at the end, and the units feel alike. Every normal lodge sends out one unit every 16 seconds whatever it costs, and 80% of automated players fill all eight plots, half of them by about 6:00. After that, elements have little use.
 
 ### What is agreed
@@ -124,16 +126,6 @@ Playtests showed that spending is not interesting enough yet. Openings are slow,
 - The four units become more different from each other: in reach, pace, toughness and movement.
 - The eight plots stay equal for now, until it is clearer what they should become.
 - Levels and distinct units are built and playtested before any new kind of building.
-
-### Levels **(proposed)**
-
-- There are three levels. Level 1 costs the recipe, level 2 costs the recipe again, and level 3 costs twice the recipe.
-- Each level multiplies a unit's health and damage by 1.4. A unit is then worth about twice as much at level 2, and four times as much at level 3.
-- So an element buys about as much strength in a new lodge as in a level. New lodges give variety and more units. Levels give tricks and save plots.
-- Upgrading takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
-- Selling returns half of everything paid. The Earth upgrade that makes buildings cheaper also applies to levels. Fortifying works as before.
-- The enemy can tell a unit's level by its look, but doesn't see your lodges.
-- The Stormcaller has no levels yet.
 
 ### Units at level 1 **(proposed)**
 

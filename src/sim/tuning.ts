@@ -85,8 +85,8 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
   for (const player of state.players) {
     const { units, buildings, champion } = player;
     for (const unit of units) {
-      const { health: oldFull } = unitStats(unit.type, player, before);
-      const { health: full, attackInterval } = unitStats(unit.type, player, after);
+      const { health: oldFull } = unitStats(unit, player, before);
+      const { health: full, attackInterval } = unitStats(unit, player, after);
       unit.health = keepShare(unit.health, oldFull, full);
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
     }

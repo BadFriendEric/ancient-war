@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { STRIKE } from '../../src/render/drawings/poses';
 import { type Motion, movementOf, recordMotion, slideOf } from '../../src/render/unitMotion';
 
-const unit = { id: 1, type: 'melee', health: 10, progress: 100, ticksUntilAttack: 0 } as const;
+const unit = {
+  id: 1,
+  type: 'melee',
+  level: 1,
+  health: 10,
+  progress: 100,
+  ticksUntilAttack: 0,
+} as const;
 const STRIDE = 1000;
 
 /** Plays one tick for each countdown to the next attack, standing still. */

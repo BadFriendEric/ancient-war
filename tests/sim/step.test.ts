@@ -105,6 +105,8 @@ describe('step', () => {
     const { spawnInterval } = DEFAULT_RULES.units.melee;
     const state = createSim(1);
     state.players[0].resources = eachElement(() => 1000);
+    // Keep champions out of it.
+    for (const { champion } of state.players) champion.ticksUntilReturn = Infinity;
     const units = () => state.players[0].units.filter(({ type }) => type === 'melee').length;
     step(state, [{ tick: 0, player: 0, command: { type: 'build', building: 'melee', slot: 0 } }]);
     while (state.clock < spawnInterval) step(state, []);

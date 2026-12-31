@@ -2,7 +2,7 @@ import { type GameObjects, Input, type Scene } from 'phaser';
 import {
   buildingStats,
   canApply,
-  combatStats,
+  championStats,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -24,6 +24,7 @@ import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { GreatLodge } from './greatLodge';
+import { LevelMarks } from './LevelMarks';
 import { addIcon, addLandArt, CASTLE_SCALE } from './landArt';
 import {
   CASTLES,
@@ -43,6 +44,8 @@ import { Totem } from './totems';
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
 const BAR_WIDTH = 64;
+/** From the middle of a plot to the marks for its level, above units that walk past. */
+const MARKS = -58;
 
 interface PlotView {
   /** What is drawn now. `undefined` before the first update. */
@@ -68,6 +71,7 @@ export class LandView {
   /** Around the sites to which a selected gatherer can go. */
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
   readonly #plots: PlotView[];
+  readonly #levels: LevelMarks;
   readonly #sites: Record<ElementType, GameObjects.Text>;
   readonly #lodge: GreatLodge;
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
@@ -157,6 +161,8 @@ export class LandView {
       destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
     }));
 
+    this.#levels = new LevelMarks(scene, 0.001);
+
     const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
       const { x, y } = placePosition(id);
@@ -197,6 +203,7 @@ export class LandView {
       const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
       this.#destinations[to].setVisible(canGo(command));
     }
+    this.#levels.clear();
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own, rules);
       const command = { type: 'fortify', gatherer: gatherer ?? -1, slot } as const;
@@ -229,7 +236,7 @@ export class LandView {
     const status = this.#championStatus;
     if (ticksUntilReturn === null) {
       const health = own.units.find(({ type }) => type === 'champion')?.health ?? 0;
-      const { health: full } = combatStats('champion', own.champion, rules);
+      const { health: full } = championStats(own.champion, rules);
       status.setText(`${health}/${full}`);
     } else {
       const first = clock <= (rules.ascensions.times[0] ?? 0);
@@ -266,6 +273,8 @@ export class LandView {
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
     if (building === null) return;
+    const { x, y } = placePosition(slot);
+    this.#levels.draw({ x, y: y + MARKS }, building.level);
     const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }

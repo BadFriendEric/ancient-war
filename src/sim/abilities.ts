@@ -1,4 +1,4 @@
-import { combatStats, findChampion, reduceByToughness, removeDead, unitStats } from './combat';
+import { championStats, findChampion, reduceByToughness, removeDead, unitStats } from './combat';
 import { LANE_LENGTH } from './constants';
 import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
@@ -20,7 +20,7 @@ export function strikeDamage(
   champion: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): number {
-  const { attack } = combatStats('champion', champion, rules);
+  const { attack } = championStats(champion, rules);
   const { heavyStrikePercent, stampedePercent } = rules.abilities;
   return Math.floor(
     (attack * (strike === 'stampede' ? stampedePercent : heavyStrikePercent)) / 100,
@@ -49,7 +49,7 @@ export function rallyHealing(
   const champion = findChampion(own.units);
   if (champion === undefined || unit.type === 'champion') return 0;
   if (Math.abs(unit.progress - champion.progress) > rules.abilities.range) return 0;
-  const { health: full } = unitStats(unit.type, own, rules);
+  const { health: full } = unitStats(unit, own, rules);
   return Math.min(full - unit.health, Math.floor((full * rules.abilities.rallyPercent) / 100));
 }
 

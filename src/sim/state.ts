@@ -11,6 +11,8 @@ import type { Tuning } from './tuning';
 export interface Building {
   /** A building is named after the unit it sends out. */
   type: UnitType;
+  /** From 1 up. The units it sends out have the same. */
+  level: number;
   /** Selling returns a share of this, so a cheaper price can never be turned into a profit. */
   paid: Elements;
   /** Until its next unit. */
@@ -21,6 +23,8 @@ export interface Unit {
   /** Unique per player, not across players. */
   id: number;
   type: CombatantType;
+  /** That of its lodge when it was sent out. Always 1 for a champion. */
+  level: number;
   health: number;
   /** Distance travelled from the unit's own base. */
   progress: number;

@@ -1,5 +1,5 @@
 export { rallyHealing, strikeDamage, strikeTargets } from './abilities';
-export { closestFirst, combatStats, targetsOf, unitStats } from './combat';
+export { championStats, closestFirst, combatStats, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
@@ -12,7 +12,14 @@ export {
   type PowerKind,
   type WildCard,
 } from './data/ascensions';
-export { buildingStats, fortifierOf, isFortified, isUnlocked } from './buildings';
+export {
+  buildingStats,
+  fortifierOf,
+  isFortified,
+  isUnlocked,
+  levelCost,
+  topLevel,
+} from './buildings';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   canAfford,

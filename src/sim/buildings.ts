@@ -1,4 +1,4 @@
-import type { DeepReadonly, Economy, Gatherer, PlayerState } from './state';
+import type { Building, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import type { Rules } from './data/rules';
 import { eachElement, type Elements } from './data/elements';
 import type { UnitType } from './data/units';
@@ -68,10 +68,34 @@ export function buildingStats(
   const interval = fortified
     ? Math.floor((spawnInterval * 100) / (100 + rules.evolving.fortifyPercent))
     : spawnInterval;
+  return { cost: priceOf(buildingCost, 100, owner, rules), interval };
+}
+
+/** What the next level of a lodge costs its owner, or `null` if there is none. */
+export function levelCost(
+  { type, level }: DeepReadonly<Pick<Building, 'type' | 'level'>>,
+  owner: Owner,
+  rules: DeepReadonly<Rules>,
+): Elements | null {
+  const { buildingCost, grows } = rules.units[type];
+  const percent = grows ? rules.levels.costPercents[level - 1] : undefined;
+  return percent === undefined ? null : priceOf(buildingCost, percent, owner, rules);
+}
+
+/** The highest level a lodge can reach. */
+export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
+  return rules.units[type].grows ? rules.levels.costPercents.length + 1 : 1;
+}
+
+/** A share of a recipe, with what the owner's upgrades take off. */
+function priceOf(
+  recipe: DeepReadonly<Elements>,
+  percent: number,
+  owner: Owner,
+  rules: DeepReadonly<Rules>,
+): Elements {
   const discount = bonus(owner, 'building', rules);
-  if (discount === 0) return { cost: buildingCost, interval };
-  const cost = eachElement((element) =>
-    Math.floor((buildingCost[element] * (100 - discount)) / 100),
+  return eachElement((element) =>
+    Math.floor((recipe[element] * percent * (100 - discount)) / 10_000),
   );
-  return { cost, interval };
 }

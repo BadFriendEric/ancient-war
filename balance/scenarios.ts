@@ -38,6 +38,10 @@ export interface Match {
   firstBuildingAt: [number | null, number | null];
   /** Match time at which each upgrade arrived, for each player. */
   evolvedAt: [number[], number[]];
+  /** Match time when each player's first lodge reached level 2, and then level 3. */
+  levelsAt: [(number | null)[], (number | null)[]];
+  /** The most units on the road at once, of both players together. */
+  mostUnits: number;
   /** What both players chose at each Ascension. */
   picks: [Power, Power][];
   /** Everything both players gathered. */
@@ -59,6 +63,11 @@ export function playMatch(
     championDeaths: 0,
     firstBuildingAt: [null, null],
     evolvedAt: [[], []],
+    levelsAt: [
+      [null, null],
+      [null, null],
+    ],
+    mostUnits: 0,
     picks: [],
     gathered: eachElement(() => 0),
   };
@@ -81,6 +90,8 @@ export function playMatch(
       if (a !== null && b !== null) match.picks[state.choice.ascension] = [a, b];
     }
 
+    const [left, right] = state.players;
+    match.mostUnits = Math.max(match.mostUnits, left.units.length + right.units.length);
     if (!someoneHit) {
       const [a, b] = state.players.map((player) => player.baseHealth < rules.baseHealth);
       someoneHit = a === true || b === true;
@@ -90,6 +101,10 @@ export function playMatch(
       const { buildings, gatherers, upgrades } = state.players[player];
       if (upgrades.length > match.evolvedAt[player].length) {
         match.evolvedAt[player].push(state.clock);
+      }
+      const highest = Math.max(...buildings.map((building) => building?.level ?? 0));
+      for (const [i, level] of [2, 3].entries()) {
+        if (highest >= level) match.levelsAt[player][i] ??= state.clock;
       }
       if (!buildings.includes(null)) match.slotsFullAt[player] ??= state.clock;
       if (buildings.some((building) => building !== null)) {

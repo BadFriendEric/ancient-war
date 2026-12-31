@@ -1,4 +1,4 @@
-import { combatStats, findChampion } from './combat';
+import { championStats, findChampion } from './combat';
 import { type Ascension, ASCENSIONS, type Power, type WildCard } from './data/ascensions';
 import { add, eachElement } from './data/elements';
 import type { Rules } from './data/rules';
@@ -53,7 +53,7 @@ function ascend(
 ): void {
   const { champion, units } = player;
   const { active, passive, wildCard } = offeredPowers(ascension);
-  const before = combatStats('champion', champion, rules).health;
+  const before = championStats(champion, rules).health;
   // The first one is when it arrives.
   if (ascension > 0) champion.growth += 1;
   if (power === active)
@@ -62,7 +62,7 @@ function ascend(
   if (power === wildCard) useWildCard(player, wildCard, rules);
   // On the road, it gains the added health at once.
   const onRoad = findChampion(units);
-  if (onRoad) onRoad.health += combatStats('champion', champion, rules).health - before;
+  if (onRoad) onRoad.health += championStats(champion, rules).health - before;
 }
 
 /** To swap a wild card, change its name and numbers in `data/ascensions.ts` and its effect here. */

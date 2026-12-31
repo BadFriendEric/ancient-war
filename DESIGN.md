@@ -64,17 +64,26 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 | Building   | Recipe              | Total |
 | ---------- | ------------------- | ----- |
-| Melee      | 90 Fire, 40 Earth   | 130   |
-| Ranged     | 200 Air, 100 Fire   | 300   |
-| Armored    | 200 Earth, 120 Water | 320   |
-| Anti-armor | 140 Water, 100 Air  | 240   |
-| Stormcaller | 400 Air, 300 Fire  | 700   |
+| Melee      | 40 Fire, 20 Earth   | 60    |
+| Ranged     | 80 Air, 40 Fire     | 120   |
+| Armored    | 90 Earth, 50 Water  | 140   |
+| Anti-armor | 60 Water, 40 Air    | 100   |
+| Stormcaller | 240 Air, 180 Fire  | 420   |
 
-- Each building sends out a unit every 16 seconds, and the Stormcaller's every 24 seconds. That one has to be [unlocked](#evolving).
+- Each building sends out a unit every 24 seconds, and the Stormcaller's every 32 seconds. That one has to be [unlocked](#evolving).
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
+
+### Levels
+
+- Every building except the Stormcaller's has three levels. You start with cheap units early, and raise their buildings during the match.
+- Level 2 costs the recipe again, and level 3 twice the recipe. **(proposed)**
+- Each level multiplies the health and damage of its units by 1.4. **(proposed)**
+- A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
+- Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
+- Both players see the level of every unit, but not of the enemy's buildings.
 
 ### Gatherers
 
@@ -159,6 +168,8 @@ Numbers in this section are first guesses. **(proposed)**
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want. Where only someone evolved works, tap them twice.
 - Tapping a place on your land opens its options next to it.
+- Gold marks show levels above 1: two or three on a building and above its units. Units of different levels stand in separate groups. The marks are stand-ins, until each level has its own look.
+- Tapping a building shows its level, the price of the next one, and what it can do.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
@@ -176,6 +187,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane, base
 - Send a gatherer who is ready to evolve
 - Send an evolved gatherer to help in a building
 - Build or sell production buildings, on a plot of your choice
+- Raise the level of a building
 - Build a defense
 - Invest in visibility
 - Choose a power at each Ascension
