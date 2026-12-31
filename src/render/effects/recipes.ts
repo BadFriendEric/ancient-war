@@ -1,11 +1,4 @@
-import {
-  buildingStats,
-  type CombatantType,
-  type DeepReadonly,
-  ELEMENTS,
-  type ElementType,
-  type Rules,
-} from '../../sim';
+import { type CombatantType, ELEMENTS, type ElementType } from '../../sim';
 
 /** The elements something is made of, largest first. The shares add up to 1. */
 export type Mix = readonly { element: ElementType; share: number }[];
@@ -13,18 +6,25 @@ export type Mix = readonly { element: ElementType; share: number }[];
 /** All four in equal parts, like the champion. */
 export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
-/**
- * Read from the building's cost, so effects follow when a recipe changes. Upgrades are left out:
- * they only make it cheaper, and the enemy's are hidden.
- */
-export function mixOf(type: CombatantType, rules: DeepReadonly<Rules>): Mix {
-  if (type === 'champion') return EVERYTHING;
-  const { cost } = buildingStats(type, { upgrades: [] }, rules);
-  const total = ELEMENTS.reduce((sum, element) => sum + cost[element], 0);
-  if (total === 0) return EVERYTHING;
-  return ELEMENTS.filter((element) => cost[element] > 0)
-    .map((element) => ({ element, share: cost[element] / total }))
-    .sort((a, b) => b.share - a.share);
+/** Their looks still show the two elements that lodges cost before the experiment in ELEMENTS.md. */
+const MIXES: Readonly<Record<Exclude<CombatantType, 'champion'>, Mix>> = {
+  melee: mix('fire', 40, 'earth', 20),
+  ranged: mix('air', 80, 'fire', 40),
+  armored: mix('earth', 90, 'water', 50),
+  antiArmor: mix('water', 60, 'air', 40),
+  stormcaller: mix('air', 240, 'fire', 180),
+};
+
+function mix(main: ElementType, more: number, second: ElementType, less: number): Mix {
+  const total = more + less;
+  return [
+    { element: main, share: more / total },
+    { element: second, share: less / total },
+  ];
+}
+
+export function mixOf(type: CombatantType): Mix {
+  return type === 'champion' ? EVERYTHING : MIXES[type];
 }
 
 /** Divides pieces of an effect between the elements, as close to their shares as possible. */

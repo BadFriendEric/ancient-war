@@ -6,7 +6,7 @@ import { divide, mixOf } from '../../src/render/effects/recipes';
 
 type Placed = [type: CombatantType, progress: number, health?: number, wait?: number];
 
-const FRESH = { attacks: 0, burning: null };
+const FRESH = { infusion: null, attacks: 0, burning: null };
 
 /** A match with these units on the road. Their ids count up from 0 for each player. */
 function battle(own: Placed[], enemy: Placed[]) {
@@ -169,14 +169,14 @@ describe('abilities', () => {
 
 describe('recipes', () => {
   it('puts the main element first', () => {
-    const mix = mixOf('ranged', DEFAULT_RULES);
+    const mix = mixOf('ranged');
     expect(mix.map(({ element }) => element)).toEqual(['air', 'fire']);
     expect(mix[0]?.share).toBeCloseTo(2 / 3);
-    expect(mixOf('champion', DEFAULT_RULES)).toHaveLength(4);
+    expect(mixOf('champion')).toHaveLength(4);
   });
 
   it('divides pieces by share, and includes every element of a small effect', () => {
-    const mix = mixOf('ranged', DEFAULT_RULES);
+    const mix = mixOf('ranged');
     const pieces = divide(mix, 9);
     expect(pieces.filter((element) => element === 'air')).toHaveLength(6);
     expect(new Set(divide(mix, 2)).size).toBe(2);

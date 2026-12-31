@@ -11,7 +11,9 @@ import {
   type DeepReadonly,
   eachElement,
   ELEMENTS,
+  gathererCost,
   type Elements,
+  type ElementType,
   nextUint32,
   type PlayerCommand,
   type PlayerId,
@@ -20,6 +22,7 @@ import {
   type Rules,
   type SimState,
   step,
+  unitStats,
   UNIT_TYPES,
   type UnitType,
   viewFor,
@@ -36,6 +39,10 @@ export interface Match {
   championDeaths: number;
   /** Match time of each player's first building. */
   firstBuildingAt: [number | null, number | null];
+  /** Match time at which each player called each gatherer. */
+  calledAt: [number[], number[]];
+  /** For each of those, how many ticks before it only one element was missing. */
+  heldUpBy: [number[], number[]];
   /** Match time at which each upgrade arrived, for each player. */
   evolvedAt: [number[], number[]];
   /** Match time when each player's first lodge reached level 2, and then level 3. */
@@ -62,6 +69,8 @@ export function playMatch(
     slotsFullAt: [null, null],
     championDeaths: 0,
     firstBuildingAt: [null, null],
+    calledAt: [[], []],
+    heldUpBy: [[], []],
     evolvedAt: [[], []],
     levelsAt: [
       [null, null],
@@ -72,6 +81,7 @@ export function playMatch(
     gathered: eachElement(() => 0),
   };
   let someoneHit = false;
+  const heldUp: [number, number] = [0, 0];
 
   while (state.result === null) {
     const commands = ([0, 1] as const).flatMap((player) => {
@@ -98,7 +108,17 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      const { buildings, gatherers, upgrades } = state.players[player];
+      const { buildings, gatherers, upgrades, resources, gatherersBought } = state.players[player];
+      if (gatherersBought > match.calledAt[player].length) {
+        match.calledAt[player].push(state.clock);
+        match.heldUpBy[player].push(heldUp[player]);
+        heldUp[player] = 0;
+      }
+      const cost = gathererCost(gatherersBought, rules);
+      const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
+      if (missing.length === 1 && state.choice === null && state.countdown === 0) {
+        heldUp[player] += 1;
+      }
       if (upgrades.length > match.evolvedAt[player].length) {
         match.evolvedAt[player].push(state.clock);
       }
@@ -110,7 +130,11 @@ export function playMatch(
       if (buildings.some((building) => building !== null)) {
         match.firstBuildingAt[player] ??= state.clock;
       }
-      if (state.choice === null && state.clock % rules.gatherInterval === 0) {
+      if (
+        state.choice === null &&
+        state.countdown === 0 &&
+        state.clock % rules.gatherInterval === 0
+      ) {
         for (const element of ELEMENTS)
           match.gathered[element] += workersAt(gatherers, element).length;
       }
@@ -148,10 +172,57 @@ export const FREE_BUILDINGS: Rules = {
   units: Object.fromEntries(
     UNIT_TYPES.map((type) => [
       type,
-      { ...DEFAULT_RULES.units[type], buildingCost: recipe({}), needs: null },
+      { ...DEFAULT_RULES.units[type], specialCost: recipe({}), needs: null },
     ]),
   ) as Rules['units'],
 };
+
+/** How many units the same amount of elements brings in the same time, for a usual lodge of 100. */
+export function unitsFor(type: UnitType, ticks: number): number {
+  const { specialCost, spawnInterval } = DEFAULT_RULES.units[type];
+  const price =
+    specialCost === null
+      ? DEFAULT_RULES.lodgePrice
+      : ELEMENTS.reduce((sum, element) => sum + specialCost[element], 0);
+  const share = DEFAULT_RULES.lodgePrice / price;
+  return Math.max(1, Math.round((share * ticks) / spawnInterval));
+}
+
+/** Two groups walk into each other, all at once. Returns who is left, or `null` if nobody is. */
+export function groupFight(
+  groups: readonly [Group, Group],
+  seed: number,
+  rules: DeepReadonly<Rules> = FREE_BUILDINGS,
+): PlayerId | null {
+  const state = createSim(seed, rules);
+  groups.forEach(({ type, count, level = 1, infusion = null }, side) => {
+    const player = state.players[side === 0 ? 0 : 1];
+    const { health } = unitStats({ type, level, infusion }, player, rules);
+    player.units = Array.from({ length: count }, (_, id) => ({
+      id,
+      type,
+      level,
+      infusion,
+      health,
+      // Close behind each other, about as they march.
+      progress: 30_000 - id * 1_200,
+      ticksUntilAttack: 0,
+      attacks: 0,
+      burning: null,
+    }));
+  });
+  const [a, b] = state.players;
+  while (a.units.length > 0 && b.units.length > 0 && state.result === null) step(state, [], rules);
+  if (a.units.length > 0 === b.units.length > 0) return null;
+  return a.units.length > 0 ? 0 : 1;
+}
+
+export interface Group {
+  type: UnitType;
+  count: number;
+  level?: number;
+  infusion?: ElementType | null;
+}
 
 /** One building of the same type per tick, and nothing else. */
 export function buildOnly(unit: UnitType, buildings: number): Opponent {

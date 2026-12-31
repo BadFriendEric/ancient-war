@@ -1,5 +1,5 @@
-import { type Elements, recipe } from './elements';
-import type { Trick } from './tricks';
+import { type Elements, type ElementType, recipe } from './elements';
+import type { GreatTrick } from './tricks';
 import type { UpgradeId } from './upgrades';
 
 export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor', 'stormcaller'] as const;
@@ -26,60 +26,55 @@ export interface CombatStats {
 export interface UnitStats extends CombatStats {
   /** Time a production building needs per unit. */
   spawnInterval: number;
-  /** Price of the production building. Units are then free. */
-  buildingCost: Elements;
-  /** The unit type this one counters. */
-  strongAgainst: UnitType;
-  /** The unit type it counts as when others attack it. */
-  countsAs: UnitType;
+  /** Its type. `BEATS` says which units it does more damage to. */
+  element: ElementType;
+  /** Price of its lodge, or `null` for the usual one in its element. Units are then free. */
+  specialCost: Elements | null;
   /** The upgrade its building needs, or `null`. */
   needs: UpgradeId | null;
-  /** What it learns at level 2, level 3 and so on. Without any, its lodge has no levels. */
-  tricks: readonly Trick[];
+  /** What it learns at level 3. Without one, its lodge has no levels. */
+  greatTrick: GreatTrick | null;
 }
 
 export const UNITS: Record<UnitType, UnitStats> = {
   melee: {
-    health: 85,
+    health: 60,
     attack: 10,
     attackInterval: 20,
     range: 3_000,
     speed: 260,
     targets: 1,
-    spawnInterval: 360,
-    buildingCost: recipe({ fire: 40, earth: 20 }),
-    strongAgainst: 'antiArmor',
-    countsAs: 'melee',
+    spawnInterval: 220,
+    element: 'fire',
+    specialCost: null,
     needs: null,
-    tricks: ['kindle', 'lastBlaze'],
+    greatTrick: 'lastBlaze',
   },
   ranged: {
     health: 55,
-    attack: 7,
+    attack: 11,
     attackInterval: 22,
     range: 16_000,
     speed: 170,
     targets: 1,
-    spawnInterval: 480,
-    buildingCost: recipe({ air: 80, fire: 40 }),
-    strongAgainst: 'melee',
-    countsAs: 'ranged',
+    spawnInterval: 640,
+    element: 'air',
+    specialCost: null,
     needs: null,
-    tricks: ['twinBlades', 'whirlwind'],
+    greatTrick: 'whirlwind',
   },
   armored: {
-    health: 350,
-    attack: 10,
+    health: 240,
+    attack: 12,
     attackInterval: 30,
     range: 3_000,
     speed: 100,
     targets: 1,
-    spawnInterval: 720,
-    buildingCost: recipe({ earth: 90, water: 50 }),
-    strongAgainst: 'ranged',
-    countsAs: 'armored',
+    spawnInterval: 480,
+    element: 'earth',
+    specialCost: null,
     needs: null,
-    tricks: ['stoneSkin', 'livingWall'],
+    greatTrick: 'livingWall',
   },
   antiArmor: {
     health: 100,
@@ -89,11 +84,10 @@ export const UNITS: Record<UnitType, UnitStats> = {
     speed: 150,
     targets: 1,
     spawnInterval: 480,
-    buildingCost: recipe({ water: 60, air: 40 }),
-    strongAgainst: 'armored',
-    countsAs: 'antiArmor',
+    element: 'water',
+    specialCost: null,
     needs: null,
-    tricks: ['undertow', 'riptide'],
+    greatTrick: 'riptide',
   },
   stormcaller: {
     health: 200,
@@ -103,10 +97,9 @@ export const UNITS: Record<UnitType, UnitStats> = {
     speed: 160,
     targets: 3,
     spawnInterval: 640,
-    buildingCost: recipe({ air: 240, fire: 180 }),
-    strongAgainst: 'melee',
-    countsAs: 'ranged',
+    element: 'air',
+    specialCost: recipe({ air: 240, fire: 180 }),
     needs: 'stormcaller',
-    tricks: [],
+    greatTrick: null,
   },
 };

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   championStats,
-  createSim,
   DEFAULT_RULES,
   LANE_LENGTH,
   type Passive,
@@ -10,7 +9,7 @@ import {
   UNIT_TYPES,
 } from '../../src/sim';
 import { counterPercent } from '../../src/sim/combat';
-import { makeUnit, withUnits } from './helpers';
+import { createSim, makeUnit, withUnits } from './helpers';
 
 const { champion: rules } = DEFAULT_RULES;
 const NO_LUCK = { ...DEFAULT_RULES, damageVariancePercent: 0 };

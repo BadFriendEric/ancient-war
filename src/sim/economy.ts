@@ -18,8 +18,9 @@ import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-export function gathererPrice(bought: number, rules: ReadonlyRules): number {
-  return rules.gathererPrice + bought * rules.gathererPriceIncrease;
+/** What the next gatherer costs, after this many were bought. */
+export function gathererCost(bought: number, rules: ReadonlyRules): Elements {
+  return eachElement(() => rules.gathererPrice + bought * rules.gathererPriceIncrease);
 }
 
 /** What selling a building returns. */
@@ -39,6 +40,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   }
   // Nothing else is possible while the match is stopped.
   if (choice !== null) return false;
+  if (view.countdown > 0 && command.type !== 'moveGatherer') return false;
 
   const { resources, gatherers, gatherersBought, buildings, champion } = own;
   switch (command.type) {
@@ -49,7 +51,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'levelUp': {
       const building = buildings[command.slot] ?? null;
-      const cost = building && levelCost(building, own, rules);
+      const cost = building && levelCost(building, command.infusion, own, rules);
       return cost !== null && canAfford(resources, cost);
     }
     case 'sell':
@@ -57,7 +59,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     case 'buyGatherer':
       return (
         gatherers.length < rules.gatherers.most &&
-        resources[command.element] >= gathererPrice(gatherersBought, rules)
+        canAfford(resources, gathererCost(gatherersBought, rules))
       );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -99,7 +101,10 @@ function hasEffect({ own, enemy }: PlayerView, ability: Ability, rules: Readonly
   }
 }
 
-/** To a site. Whoever is still walking turns around, and needs the full time again. */
+/**
+ * To a site. Whoever is still walking turns around, and needs the full time again. Only the very
+ * first way of someone who was waiting takes no time.
+ */
 function sendWalking(
   player: PlayerState,
   gatherer: Gatherer,
@@ -108,7 +113,7 @@ function sendWalking(
 ): void {
   const from = gatherer.fortifying !== null ? 'building' : (gatherer.walking?.from ?? gatherer.at);
   leaveBuilding(player, gatherer, rules);
-  gatherer.walking = { from, ticksLeft: walkTicks(player, rules) };
+  gatherer.walking = from === null ? null : { from, ticksLeft: walkTicks(player, rules) };
   gatherer.at = to;
   moveToEnd(player.gatherers, gatherer);
 }
@@ -131,6 +136,7 @@ export function applyCommand(
       buildings[command.slot] = {
         type: command.building,
         level: 1,
+        infusion: null,
         paid: { ...cost },
         ticksUntilDone: interval,
       };
@@ -138,10 +144,11 @@ export function applyCommand(
     }
     case 'levelUp': {
       const building = buildings[command.slot];
-      const cost = building && levelCost(building, player, rules);
+      const cost = building && levelCost(building, command.infusion, player, rules);
       if (!cost) return;
       subtract(resources, cost);
       add(building.paid, cost);
+      building.infusion ??= command.infusion;
       building.level += 1;
       break;
     }
@@ -151,14 +158,14 @@ export function applyCommand(
       add(resources, refund(building, rules));
       buildings[command.slot] = null;
       const helper = fortifierOf(player, command.slot);
-      if (helper) sendWalking(player, helper, helper.at, rules);
+      if (helper?.at) sendWalking(player, helper, helper.at, rules);
       break;
     }
     case 'buyGatherer':
-      resources[command.element] -= gathererPrice(player.gatherersBought, rules);
+      subtract(resources, gathererCost(player.gatherersBought, rules));
       player.gatherersBought += 1;
       // Nobody ever leaves the village, so this ID is new.
-      gatherers.push(createGatherer(gatherers.length, command.element));
+      gatherers.push(createGatherer(gatherers.length, null));
       break;
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -167,7 +174,8 @@ export function applyCommand(
         gatherer.at = command.to;
         return;
       }
-      sendWalking(player, gatherer, command.to, rules);
+      if (state.countdown > 0) gatherer.at = command.to;
+      else sendWalking(player, gatherer, command.to, rules);
       break;
     }
     case 'fortify': {

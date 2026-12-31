@@ -5,6 +5,7 @@ import {
   type CombatantType,
   createSim,
   DEFAULT_RULES as rules,
+  type ElementType,
   LANE_LENGTH,
   viewFor,
 } from '../../src/sim';
@@ -15,6 +16,7 @@ const { nearby, whirlwindEvery } = rules.tricks;
 interface Placed {
   type: CombatantType;
   level?: number;
+  infusion?: ElementType | null;
   progress?: number;
   health?: number;
   ticksUntilAttack?: number;
@@ -30,6 +32,7 @@ function look(sides: Sides) {
     if (side === undefined) throw new Error('No such player');
     side.units = Object.entries(units).map(([id, unit]) => ({
       level: 1,
+      infusion: null,
       progress: MIDDLE,
       health: 100,
       ticksUntilAttack: 0,
@@ -67,41 +70,41 @@ describe('the moments of tricks', () => {
     ]);
   });
 
-  it('replaces the shot of a slinger with two blades, and every few throws with a whirlwind', () => {
+  it('replaces every few throws of a slinger with a whirlwind', () => {
     const slinger = { type: 'ranged', level: 3 } as const;
-    const blades = { player: 0, id: 0, targets: [1, 2] };
-    expect(attack(slinger, three, 1)).toEqual([{ kind: 'twinBlades', ...blades }]);
-    expect(attack(slinger, three, whirlwindEvery)).toEqual([{ kind: 'whirlwind', ...blades }]);
-    expect(attack({ ...slinger, level: 2 }, three, whirlwindEvery)).toEqual([
-      { kind: 'twinBlades', ...blades },
+    const whirl = { kind: 'whirlwind', player: 0, id: 0, targets: [1] };
+    expect(attack(slinger, three, whirlwindEvery)).toEqual([whirl]);
+    const kinds = (unit: Placed, attacks: number) =>
+      attack(unit, three, attacks).map(({ kind }) => kind);
+    expect(kinds(slinger, 1)).toEqual(['attack']);
+    expect(kinds({ ...slinger, level: 2 }, whirlwindEvery)).toEqual(['attack']);
+  });
+
+  it('adds a blade to the enemy that Twin Blades adds, for every unit', () => {
+    const blade = { kind: 'twinBlades', player: 0, id: 0 };
+    for (const type of ['melee', 'armored', 'antiArmor'] as const) {
+      const [usual, added] = attack({ type, level: 2, infusion: 'air' }, three);
+      expect(usual).toMatchObject({ kind: 'attack', targets: [1, 2] });
+      expect(added).toEqual({ ...blade, targets: [2] });
+    }
+    // Nobody else is close enough.
+    expect(attack({ type: 'melee', level: 2, infusion: 'air' }, { 1: { type: 'melee' } })).toEqual([
+      { kind: 'attack', player: 0, id: 0, type: 'melee', targets: [1] },
     ]);
   });
 
-  it('adds an undertow under every target of a spear, and a wave through them at level 3', () => {
+  it('adds a wave through the targets of a spear at level 3', () => {
     const kinds = (level: number) =>
-      attack({ type: 'antiArmor', level }, three).map(({ kind, player, id }) => [kind, player, id]);
-    expect(kinds(1)).toEqual([['attack', 0, 0]]);
-    expect(kinds(2)).toEqual([
-      ['attack', 0, 0],
-      ['undertow', 1, 1],
-    ]);
-    expect(kinds(3)).toEqual([
-      ['attack', 0, 0],
-      ['riptide', 0, 0],
-      ['undertow', 1, 1],
-      ['undertow', 1, 2],
-      ['undertow', 1, 3],
-    ]);
+      attack({ type: 'antiArmor', level }, three).map(({ kind }) => kind);
+    expect(kinds(2)).toEqual(['attack']);
+    expect(kinds(3)).toEqual(['attack', 'riptide']);
   });
 
-  it('shows stone skin only against those who count as ranged', () => {
-    const bearer: Record<number, Placed> = { 5: { type: 'armored', level: 2 } };
-    const hasSlabs = (type: CombatantType) =>
-      attack({ type }, bearer).some(({ kind }) => kind === 'stoneSkin');
-    expect(hasSlabs('ranged')).toBe(true);
-    expect(hasSlabs('stormcaller')).toBe(true);
-    expect(hasSlabs('melee')).toBe(false);
-    expect(hasSlabs('champion')).toBe(false);
+  it('shows stone skin against everyone', () => {
+    const skin: Record<number, Placed> = { 5: { type: 'melee', level: 2, infusion: 'earth' } };
+    for (const type of ['ranged', 'melee', 'antiArmor'] as const) {
+      expect(attack({ type }, skin).map(({ kind }) => kind)).toEqual(['attack', 'stoneSkin']);
+    }
   });
 
   it('keeps ordinary attacks on the castle', () => {

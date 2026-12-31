@@ -4,8 +4,8 @@ import {
   canApply,
   type Command,
   createGatherer,
-  createSim,
   DEFAULT_RULES,
+  eachElement,
   type ElementType,
   type Gatherer,
   gatherPercent,
@@ -20,7 +20,7 @@ import {
   viewFor,
   walkTicks,
 } from '../../src/sim';
-import { stepWithoutGifts, makeUnit } from './helpers';
+import { createSim, freeIncome, makeUnit, stepWithoutGifts } from './helpers';
 
 const { gathererWalkTicks, evolving } = DEFAULT_RULES;
 
@@ -104,7 +104,8 @@ describe('evolving', () => {
     expect(player.upgrades).toEqual(['damage']);
     expect(find(state, 0)).toMatchObject({ at: 'fire', evolving: null, evolved: 'damage' });
     expect(find(state, 0)?.walking?.from).toBe('lodge');
-    expect(player.resources.fire).toBe(fire);
+    // Only what comes in by itself.
+    expect(player.resources.fire).toBe(fire + freeIncome(state.clock));
     run(state, gathererWalkTicks + 1);
     expect(find(state, 0)?.walking).toBeNull();
     run(state, TICK_RATE);
@@ -167,10 +168,11 @@ describe('upgrades', () => {
     const before = { ...player.resources };
     const gathered = (10 * TICK_RATE) / DEFAULT_RULES.gatherInterval;
     run(state, 10 * TICK_RATE);
+    const free = eachElement((element) => before[element] + freeIncome(10 * TICK_RATE));
     expect(player.resources).toEqual({
-      ...before,
-      fire: before.fire + gathered * 1.2,
-      air: before.air + gathered * 1.2,
+      ...free,
+      fire: free.fire + gathered * 1.2,
+      air: free.air + gathered * 1.2,
     });
     expect(gatherPercent({ ...both, at: 'water' }, DEFAULT_RULES, 'fire')).toBe(0);
     expect(gatherPercent(both, DEFAULT_RULES, 'water')).toBe(0);
@@ -179,7 +181,7 @@ describe('upgrades', () => {
   it('unlock the Stormcaller', () => {
     const state = village([]);
     const [player] = state.players;
-    player.resources = { ...DEFAULT_RULES.units.stormcaller.buildingCost };
+    player.resources = recipe({ ...DEFAULT_RULES.units.stormcaller.specialCost });
     const build: Command = { type: 'build', building: 'stormcaller', slot: 0 };
     expect(possible(state, build)).toBe(false);
     player.upgrades.push('stormcaller');
@@ -188,9 +190,9 @@ describe('upgrades', () => {
 
   it('let the gatherer who learned Fire collect twice as much of it, and only that one', () => {
     const evolved = { ...learned(0, 'fire', ['fire']), evolved: 'gathering' as const };
-    expect(gatherPercent(evolved, DEFAULT_RULES)).toBe(240);
-    expect(gatherPercent({ ...evolved, at: 'air' }, DEFAULT_RULES)).toBe(100);
-    expect(gatherPercent(learned(1, 'fire', ['fire']), DEFAULT_RULES)).toBe(120);
+    expect(gatherPercent(evolved, DEFAULT_RULES, 'fire')).toBe(240);
+    expect(gatherPercent({ ...evolved, at: 'air' }, DEFAULT_RULES, 'air')).toBe(100);
+    expect(gatherPercent(learned(1, 'fire', ['fire']), DEFAULT_RULES, 'fire')).toBe(120);
   });
 
   it('teach the other gatherers faster', () => {
@@ -205,12 +207,12 @@ describe('upgrades', () => {
     const state = village([], ['building']);
     const [player] = state.players;
     const { cost } = buildingStats('melee', player, DEFAULT_RULES);
-    expect(cost).toEqual(recipe({ fire: 34, earth: 17 }));
+    expect(cost).toEqual(recipe({ fire: 85 }));
     player.resources = { ...cost };
     send(state, { type: 'build', building: 'melee', slot: 0 });
     expect(player.resources).toEqual(recipe({}));
     send(state, { type: 'sell', slot: 0 });
-    expect(player.resources).toEqual(recipe({ fire: 17, earth: 8 }));
+    expect(player.resources).toEqual(recipe({ fire: 42 }));
   });
 
   it('let gatherers arrive at once, even those already walking', () => {
@@ -240,9 +242,9 @@ describe('upgrades', () => {
       Math.floor((health * 55) / 100),
       makeUnit('champion').health,
     ]);
-    expect(unitStats({ type: 'melee', level: 1 }, player, DEFAULT_RULES).health).toBe(
-      Math.floor((health * 110) / 100),
-    );
+    expect(
+      unitStats({ type: 'melee', level: 1, infusion: null }, player, DEFAULT_RULES).health,
+    ).toBe(Math.floor((health * 110) / 100));
   });
 
   it('heal units slowly, never beyond full health, and not the champion', () => {
@@ -267,12 +269,12 @@ describe('upgrades', () => {
     const state = village([], ['marching']);
     const [player] = state.players;
     const { speed } = DEFAULT_RULES.units.melee;
-    expect(unitStats({ type: 'melee', level: 1 }, player, DEFAULT_RULES).speed).toBe(
-      (speed * 115) / 100,
-    );
-    expect(unitStats({ type: 'champion', level: 1 }, player, DEFAULT_RULES).speed).toBe(
-      DEFAULT_RULES.champion.stats.speed,
-    );
+    expect(
+      unitStats({ type: 'melee', level: 1, infusion: null }, player, DEFAULT_RULES).speed,
+    ).toBe((speed * 115) / 100);
+    expect(
+      unitStats({ type: 'champion', level: 1, infusion: null }, player, DEFAULT_RULES).speed,
+    ).toBe(DEFAULT_RULES.champion.stats.speed);
   });
 
   it('make units hit harder', () => {

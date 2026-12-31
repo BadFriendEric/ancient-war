@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, LANE_LENGTH, UNIT_TYPES } from '../../src/sim';
+import {
+  BEATS,
+  DEFAULT_RULES,
+  ELEMENTS,
+  type ElementType,
+  LANE_LENGTH,
+  losesTo,
+} from '../../src/sim';
 
 const stats = Object.values(DEFAULT_RULES.units);
 
@@ -18,10 +25,15 @@ describe('unit data', () => {
     expect(Math.max(...stats.map((unit) => unit.range))).toBeLessThan(LANE_LENGTH);
   });
 
-  it('gives every unit type that is there from the start exactly one counter', () => {
-    const start = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
-    expect(start.map((type) => DEFAULT_RULES.units[type].strongAgainst).sort()).toEqual(
-      start.sort(),
-    );
+  it('has one unit of each element from the start', () => {
+    const start = stats.filter(({ needs }) => needs === null);
+    expect(start.map(({ element }) => element).sort()).toEqual([...ELEMENTS].sort());
+  });
+
+  it('makes the elements one circle, in which each beats one and loses to one', () => {
+    let element: ElementType = 'water';
+    const circle = ELEMENTS.map(() => (element = BEATS[element]));
+    expect(circle).toEqual(['fire', 'air', 'earth', 'water']);
+    for (const one of ELEMENTS) expect(BEATS[losesTo(one)]).toBe(one);
   });
 });

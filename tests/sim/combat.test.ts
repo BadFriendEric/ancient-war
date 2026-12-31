@@ -1,21 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { buildOnly, FREE_BUILDINGS, playMatch } from '../../balance/scenarios';
-import { createRng, createSim, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
+import {
+  buildOnly,
+  FREE_BUILDINGS,
+  groupFight,
+  playMatch,
+  unitsFor,
+} from '../../balance/scenarios';
+import { createRng, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
 import { counterPercent, rollDamage } from '../../src/sim/combat';
-import { duel, makeUnit, withUnits } from './helpers';
+import { createSim, beatenBy, duel, makeUnit, withUnits } from './helpers';
 
 const seeds = Array.from({ length: 50 }, (_, seed) => seed);
 const middle = LANE_LENGTH / 2;
 
-describe('counters', () => {
-  it.each(UNIT_TYPES)('%s beats the unit it counters, alone and in streams', (type) => {
-    const { strongAgainst } = DEFAULT_RULES.units[type];
-    for (const seed of seeds) expect(duel(type, strongAgainst, seed)).toBe(0);
+describe('the wheel', () => {
+  it.each(UNIT_TYPES)('%s beats the unit of the element it beats, alone and in groups', (type) => {
+    const other = beatenBy(type);
+    for (const seed of seeds) expect(duel(type, other, seed)).toBe(0);
+    // As many as the same amount of elements brings in 150 seconds.
+    const count = (unit: typeof type) => unitsFor(unit, 3_000);
+    for (const seed of seeds.slice(0, 20)) {
+      const groups = [
+        { type, count: count(type) },
+        { type: other, count: count(other) },
+      ] as const;
+      expect(groupFight(groups, seed)).toBe(0);
+    }
     for (const buildings of [1, 2, 3, 4, 5]) {
       for (const seed of seeds.slice(0, 10)) {
         const { state } = playMatch(
           createSim(seed, FREE_BUILDINGS),
-          [buildOnly(type, buildings), buildOnly(strongAgainst, buildings)],
+          [buildOnly(type, buildings), buildOnly(other, buildings)],
           FREE_BUILDINGS,
         );
         expect(state.result?.winner).toBe(0);
@@ -34,12 +49,12 @@ describe('damage', () => {
     expect(Math.max(...rolls)).toBe(1100);
   });
 
-  it('is doubled against a countered unit', () => {
+  it('is doubled against a unit of the element it beats', () => {
     const rules = { ...DEFAULT_RULES, damageVariancePercent: 0 };
     const damage = (target: 'antiArmor' | 'ranged' | 'champion' | null) =>
       rollDamage(createRng(1), 10, [counterPercent('melee', target, rules), 100, 100], rules);
-    expect(damage('antiArmor')).toBe(20);
-    expect([damage('ranged'), damage('champion'), damage(null)]).toEqual([10, 10, 10]);
+    expect(damage('ranged')).toBe(20);
+    expect([damage('antiArmor'), damage('champion'), damage(null)]).toEqual([10, 10, 10]);
   });
 });
 
@@ -108,9 +123,9 @@ describe('the Stormcaller', () => {
     expect(strike([enemy(0, 0), enemy(1, range + 1)])[1]).toBe(0);
   });
 
-  it('counts as ranged', () => {
-    expect(counterPercent('stormcaller', 'melee', DEFAULT_RULES)).toBe(200);
-    expect(counterPercent('armored', 'stormcaller', DEFAULT_RULES)).toBe(200);
-    expect(counterPercent('melee', 'stormcaller', DEFAULT_RULES)).toBe(100);
+  it('counts like any other Air unit', () => {
+    expect(counterPercent('stormcaller', 'armored', DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('melee', 'stormcaller', DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('armored', 'stormcaller', DEFAULT_RULES)).toBe(100);
   });
 });

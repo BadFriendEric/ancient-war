@@ -1,5 +1,6 @@
 import { LANE_LENGTH } from './constants';
 import type { Passive } from './data/ascensions';
+import { BEATS } from './data/elements';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats } from './data/units';
 import type { Strength } from './data/upgrades';
@@ -11,7 +12,7 @@ import { bonus, type Owner } from './upgrades';
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** What decides the stats of a unit, besides its owner. */
-export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level'>>;
+export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>;
 
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
@@ -28,11 +29,11 @@ interface Hits {
  * That only matters for the champion itself. The rules use `unitStats`, which adds the owner's hidden upgrades.
  */
 export function combatStats(
-  { type, level }: UnitKind,
+  unit: UnitKind,
   { growth, passives }: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): CombatStats {
-  if (type !== 'champion') return atLevel(rules.units[type], { type, level }, rules);
+  if (unit.type !== 'champion') return atLevel(rules.units[unit.type], unit, rules);
   const { stats, ...added } = rules.champion;
   const might = passives.includes('might') ? 1 : 0;
   const raise = (value: number, growthPercent: number, mightPercent: number) =>
@@ -51,10 +52,10 @@ function atLevel(
   rules: ReadonlyRules,
 ): DeepReadonly<CombatStats> {
   if (unit.level === 1) return stats;
-  const { twinBladesTargets, riptideTargets } = rules.tricks;
+  const { twinBladesExtra, riptideTargets } = rules.tricks;
   let targets = stats.targets;
-  if (hasTrick(unit, 'twinBlades', rules)) targets = Math.max(targets, twinBladesTargets);
   if (hasTrick(unit, 'riptide', rules)) targets = Math.max(targets, riptideTargets);
+  if (hasTrick(unit, 'twinBlades', rules)) targets += twinBladesExtra;
   let { health, attack } = stats;
   for (let reached = 1; reached < unit.level; reached++) {
     health = Math.floor((health * rules.levels.strengthPercent) / 100);
@@ -64,7 +65,7 @@ function atLevel(
 }
 
 export function championStats(strength: DeepReadonly<ChampionStrength>, rules: ReadonlyRules) {
-  return combatStats({ type: 'champion', level: 1 }, strength, rules);
+  return combatStats({ type: 'champion', level: 1, infusion: null }, strength, rules);
 }
 
 /** Health and speed as they really are, including what the owner's gatherers brought. */
@@ -172,11 +173,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
         hasTrick(unit, 'whirlwind', rules) &&
         (unit.attacks + 1) % rules.tricks.whirlwindEvery === 0;
       for (const target of targets) {
-        let damage = hit(targetPercent(unit.type, target, rules));
-        if (hasTrick(unit, 'undertow', rules)) {
-          const { health } = unitStats(target, defender, rules);
-          damage += Math.floor((health * rules.tricks.undertowPercent) / 100);
-        }
+        const damage = hit(counterPercent(unit.type, target.type, rules));
         hits.damage.set(target, (hits.damage.get(target) ?? 0) + damage);
         if (hasTrick(unit, 'kindle', rules)) {
           hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
@@ -220,20 +217,8 @@ export function counterPercent(
   rules: ReadonlyRules,
 ): number {
   if (attacker === 'champion' || target === 'champion' || target === null) return 100;
-  const { countsAs } = rules.units[target];
-  return rules.units[attacker].strongAgainst === countsAs ? rules.counterPercent : 100;
-}
-
-/** Damage against a unit, including its own tricks. */
-function targetPercent(
-  attacker: CombatantType,
-  target: DeepReadonly<Unit>,
-  rules: ReadonlyRules,
-): number {
-  const percent = counterPercent(attacker, target.type, rules);
-  const isRanged = attacker !== 'champion' && rules.units[attacker].countsAs === 'ranged';
-  if (!isRanged || !hasTrick(target, 'stoneSkin', rules)) return percent;
-  return Math.floor((percent * (100 - rules.tricks.stoneSkinPercent)) / 100);
+  const { element } = rules.units[attacker];
+  return BEATS[element] === rules.units[target].element ? rules.counterPercent : 100;
 }
 
 /** Damage of one hit, including luck. Every percentage multiplies it, and 100 changes nothing. */
@@ -262,16 +247,17 @@ function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): voi
   }
 }
 
-/** What is left of the damage to a unit near a Living Wall or a Warleader. */
+/** What is left of the damage to a unit with Stone Skin, or near a Living Wall or a Warleader. */
 export function reduceByToughness(
   damage: number,
   unit: Unit,
   { units, champion }: PlayerState,
   rules: ReadonlyRules,
 ): number {
-  const walled = isWalled(unit, units, rules)
-    ? Math.ceil((damage * (100 - rules.tricks.livingWallPercent)) / 100)
-    : damage;
+  const { stoneSkinPercent, livingWallPercent } = rules.tricks;
+  const less = (amount: number, percent: number) => Math.ceil((amount * (100 - percent)) / 100);
+  const own = hasTrick(unit, 'stoneSkin', rules) ? less(damage, stoneSkinPercent) : damage;
+  const walled = isWalled(unit, units, rules) ? less(own, livingWallPercent) : own;
   if (!isLed(unit, findChampion(units), champion.passives, rules)) return walled;
   return Math.ceil((walled * 100) / (100 + rules.champion.warleaderToughnessPercent));
 }

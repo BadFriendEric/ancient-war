@@ -4,7 +4,6 @@ import {
   ASCENSIONS,
   canApply,
   type Command,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   type PlayerId,
@@ -14,7 +13,7 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
-import { makeUnit } from './helpers';
+import { createSim, makeUnit } from './helpers';
 
 const { ascensions: rules, wildCards, baseHealth, champion } = DEFAULT_RULES;
 const FIRST = 0;

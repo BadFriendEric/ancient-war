@@ -21,6 +21,8 @@ export type PlayerView = DeepReadonly<{
   tick: number;
   /** Match time, which stops during a choice. */
   clock: number;
+  /** Ticks until match time begins. */
+  countdown: number;
   choice:
     | (Omit<Choice, 'picks'> & {
         offered: Ascension;
@@ -52,6 +54,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
     player,
     tick: state.tick,
     clock: state.clock,
+    countdown: state.countdown,
     choice: choice && {
       ascension: choice.ascension,
       phase: choice.phase,

@@ -1,19 +1,22 @@
 import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
-import type { Trick } from './data/tricks';
+import { GIFTS, type Trick } from './data/tricks';
 import type { DeepReadonly, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-/** Whether a unit has learned a trick. It learns one with each level after the first. */
+/** The level at which units learn the great trick of their type. */
+export const GREAT_LEVEL = 3;
+
+/** Whether a unit has a trick: the gift of its infusion, or the great trick of its type. */
 export function hasTrick(
-  { type, level }: DeepReadonly<Pick<Unit, 'type' | 'level'>>,
+  { type, level, infusion }: DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>,
   trick: Trick,
   rules: ReadonlyRules,
 ): boolean {
   if (type === 'champion') return false;
-  const learned = rules.units[type].tricks.indexOf(trick);
-  return learned !== -1 && learned < level - 1;
+  if (infusion !== null && GIFTS[infusion] === trick) return true;
+  return level >= GREAT_LEVEL && rules.units[type].greatTrick === trick;
 }
 
 /** Whether another of these units stands close enough to protect this one. */

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   checkStat,
+  createSim as createWithCountdown,
   createGatherer,
   recipe,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   LANE_LENGTH,
@@ -19,7 +19,7 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
-import { makeUnit, withUnits } from './helpers';
+import { createSim, makeUnit, withUnits } from './helpers';
 
 /** Numbers in the rules that testing mode leaves alone, because the screen layout fixes them. */
 const NOT_TUNABLE = ['buildingSlots'];
@@ -43,7 +43,7 @@ function tune(state: SimState, changes: Tuning, rules = DEFAULT_RULES): void {
 
 /** Changes made during a match, by tick. Every kind of effect on living things is in here. */
 const CHANGES: Record<number, Tuning> = {
-  150: { 'units.melee.speed': 400, 'units.ranged.buildingCost.air': 40 },
+  150: { 'units.melee.speed': 400, lodgePrice: 40 },
   410: { 'ascensions.clashTicks': 30, 'ascensions.choiceTicks': 100 },
   450: { 'ascensions.choiceTicks': 60 },
   700: { 'units.melee.health': 250, 'units.armored.attackInterval': 18 },
@@ -68,7 +68,7 @@ function tunedMatch(seed: number, frameMs: number, speed: number) {
 }
 
 function replay(seed: number, log: readonly ScheduledCommand[], saveAt = -1): SimState {
-  let state = createSim(seed);
+  let state = createWithCountdown(seed);
   while (state.result === null) {
     const { tick } = state;
     if (tick === saveAt) state = JSON.parse(JSON.stringify(state)) as SimState;
@@ -154,7 +154,10 @@ describe('a match tuned while it runs', () => {
   const { state, log } = tunedMatch(4, 50, 1);
 
   it('differs from the untuned match', () => {
-    const { state: untuned } = playMatch(createSim(4), createPlayers(['adapter', 'economist'], 4));
+    const { state: untuned } = playMatch(
+      createWithCountdown(4),
+      createPlayers(['adapter', 'economist'], 4),
+    );
     expect(Object.keys(state.tuning)).toHaveLength(11);
     expect(state.players).not.toEqual(untuned.players);
   });
@@ -175,7 +178,7 @@ describe('a match tuned while it runs', () => {
   });
 
   it('gives the exact mirror image when the players swap places', () => {
-    const swapped = createSim(4);
+    const swapped = createWithCountdown(4);
     swapped.players.reverse();
     while (swapped.result === null) {
       const commands = log
@@ -191,7 +194,7 @@ describe('a match tuned while it runs', () => {
   });
 
   it('starts a new match with tuned rules that replay too', () => {
-    const rules = withStats(DEFAULT_RULES, { baseHealth: 500, 'startingResources.fire': 200 });
+    const rules = withStats(DEFAULT_RULES, { baseHealth: 500, startingAmount: 200 });
     const runner = new SimRunner(2, rules);
     expect(runner.state.players[1].baseHealth).toBe(500);
     expect(runner.state.players[0].resources.fire).toBe(200);
@@ -209,7 +212,7 @@ describe('changing a value during a match', () => {
     const cheaper: ScheduledCommand = {
       tick: 0,
       player: null,
-      command: { type: 'tune', stat: 'units.ranged.buildingCost.air', value: 10 },
+      command: { type: 'tune', stat: 'lodgePrice', value: 10 },
     };
     step(state, [build(0), cheaper, build(1)]);
     for (const { buildings } of state.players) expect(buildings[0]?.type).toBe('ranged');
@@ -255,7 +258,13 @@ describe('changing a value during a match', () => {
   it('cuts running timers to a shorter length, but does not extend them', () => {
     const state = withUnits([makeUnit('melee', { ticksUntilAttack: 25 })], []);
     const { buildings, gatherers, champion } = state.players[0];
-    buildings[0] = { type: 'melee', level: 1, paid: recipe({}), ticksUntilDone: 150 };
+    buildings[0] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid: recipe({}),
+      ticksUntilDone: 150,
+    };
     // After the first arrival.
     state.clock = 1_000;
     gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
@@ -316,8 +325,14 @@ describe('changing a value during a match', () => {
   it('refunds a share of what was paid, whatever the price is now', () => {
     const state = createSim(1);
     const paid = recipe({ fire: 100 });
-    state.players[0].buildings[0] = { type: 'melee', level: 1, paid, ticksUntilDone: 100 };
-    tune(state, { 'units.melee.buildingCost.fire': 300, refundPercent: 100 });
+    state.players[0].buildings[0] = {
+      type: 'melee',
+      level: 1,
+      infusion: null,
+      paid,
+      ticksUntilDone: 100,
+    };
+    tune(state, { lodgePrice: 300, refundPercent: 100 });
     const { fire } = state.players[0].resources;
     step(state, [{ tick: 1, player: 0, command: { type: 'sell', slot: 0 } }]);
     expect(state.players[0].resources.fire).toBe(fire + 100);
@@ -332,7 +347,7 @@ describe('changing a value during a match', () => {
 
   it('ignores values that only count at the start', () => {
     const state = createSim(1);
-    tune(state, { baseHealth: 100, 'startingGatherers.fire': 3 });
+    tune(state, { baseHealth: 100, startingGatherers: 3 });
     expect(state.tuning).toEqual({});
   });
 
@@ -355,16 +370,15 @@ describe('SimRunner', () => {
   });
 
   it('runs one tick at a time, with the commands that waited', () => {
-    const runner = new SimRunner(1);
-    runner.tune('units.melee.buildingCost.earth', 0);
-    runner.tune('units.melee.buildingCost.fire', 10);
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, countdownTicks: 0 });
+    runner.tune('lodgePrice', 10);
     runner.send(0, { type: 'build', building: 'melee', slot: 3 });
     expect(runner.state.tick).toBe(0);
     runner.stepOnce();
     expect(runner.state.tick).toBe(1);
     expect(runner.state.players[0].buildings[3]?.type).toBe('melee');
     expect(runner.state.players[0].resources.fire).toBe(50);
-    expect(runner.rules.units.melee.buildingCost.fire).toBe(10);
+    expect(runner.rules.lodgePrice).toBe(10);
     expect(runner.alpha).toBe(0);
   });
 });

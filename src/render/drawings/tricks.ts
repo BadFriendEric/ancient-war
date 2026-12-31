@@ -92,37 +92,6 @@ const guard: Paint = (g) => {
 /** A small standing stone at the edge of a Living Wall. Stands on 0,22. */
 const menhir: Paint = (g) => { monolith(new Pen(g), [0, 22], 22, 42, 2, { crack: EARTH.glow[1] }); };
 
-/** A whirlpool, already lying flat. */
-const whirl: Film = (t) => (g) => {
-  const pen = new Pen(g);
-  pen.fill(disc(0, 0, 58, 21), WATER.glow[2], lit);
-  for (let arm = 0; arm < 3; arm++) {
-    const points = Array.from({ length: 9 }, (_, i): Point => {
-      const a = (arm / 3) * TAU + i * 0.42 + (t * TAU) / 3;
-      const r = 54 * (1 - i / 9.5);
-      return [Math.cos(a) * r, Math.sin(a) * r * 0.36];
-    });
-    pen.fill(tube(points, points.map((_, i) => 8 * Math.sin(((i + 1) / 10) * Math.PI))), arm ? WATER.glow[1] : AIR.glow[0], lit);
-  }
-  pen.fill(disc(0, 1, 13, 5), WATER.deep, lit);
-};
-
-/** Arms of water reach up, close, and pull down. Stands on 0,46. */
-const grasp: Film = (t) => (g) => {
-  const pen = new Pen(g);
-  const rise = Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5) * (t > 0.62 ? 1 - (t - 0.62) / 0.42 : 1);
-  const close = Math.min(1, t * 1.6);
-  for (const [side, tall] of [[-1, 78], [1, 66]] as const) {
-    const top = 46 - tall * rise;
-    const wrist: Point = [side * (34 - close * 20), top];
-    const points: Point[] = [[side * 34, 46], [side * (42 - close * 6), 46 - tall * rise * 0.55], wrist, [side * (18 - close * 26), top + 12 * rise]];
-    pen.fill(tube(points, [20, 16, 11, 3]), WATER.glow[2], lit);
-    pen.fill(tube(points, [10, 8, 5, 1]), WATER.glow[1], lit);
-    // Fingers.
-    for (const k of [0, 1]) pen.fill(tube([wrist, [wrist[0] - side * 12, top - 6 + k * 14], [wrist[0] - side * 22, top + 3 + k * 16]], [8, 6, 1]), WATER.glow[k ? 1 : 2], lit);
-  }
-};
-
 /** A low wave that runs along the road to the right. Stands on 0,34. */
 const breaker: Film = (t) => (g) => {
   const pen = new Pen(g);
@@ -145,7 +114,5 @@ export const TRICK_PICTURES: readonly Picture[] = [
   { name: 'slab', width: 70, height: 110, paint: slab },
   { name: 'guard', width: 60, height: 90, paint: guard },
   { name: 'menhir', width: 34, height: 54, paint: menhir },
-  ...film('whirl', 124, 50, whirl),
-  ...film('grasp', 110, 110, grasp),
   ...film('breaker', 190, 116, breaker),
 ];

@@ -4,7 +4,6 @@ import {
   canApply,
   type Command,
   createGatherer,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   type Gatherer,
@@ -14,9 +13,10 @@ import {
   type UpgradeId,
   viewFor,
 } from '../../src/sim';
-import { stepWithoutGifts } from './helpers';
+import { createSim, freeIncome, stepWithoutGifts } from './helpers';
 
 const { gathererWalkTicks: walk, units, refundPercent } = DEFAULT_RULES;
+const { cost } = buildingStats('melee', { upgrades: [] }, DEFAULT_RULES);
 
 const evolved = (id: number, upgrade: UpgradeId): Gatherer => ({
   ...createGatherer(id, 'fire'),
@@ -33,7 +33,8 @@ function village(): SimState {
     player.buildings[slot] = {
       type: 'melee',
       level: 1,
-      paid: { ...units.melee.buildingCost },
+      infusion: null,
+      paid: { ...cost },
       ticksUntilDone: units.melee.spawnInterval,
     };
   }
@@ -77,9 +78,10 @@ describe('fortifying', () => {
     expect(ticks(0) / ticks(1)).toBeCloseTo(2 / 3, 1);
 
     const { interval } = buildingStats('melee', player, DEFAULT_RULES, true);
-    expect(interval).toBe(240);
+    const normal = units.melee.spawnInterval;
+    expect(interval).toBe(Math.floor((normal * 2) / 3));
     const before = player.nextUnitId;
-    run(state, 1500);
+    run(state, 6 * interval);
     // Six from the fortified building and four from the other, with the champion.
     expect(player.nextUnitId - before).toBe(6 + 4 + 1);
   });
@@ -92,7 +94,8 @@ describe('fortifying', () => {
     const { resources } = player;
     const before = { ...resources };
     run(state, 380);
-    expect(resources).toEqual(before);
+    // Only what comes in by itself.
+    expect(resources).toEqual(eachElement((element) => before[element] + freeIncome(380)));
     expect(find(state, 0)?.experience.water).toBe(0);
   });
 
@@ -131,9 +134,7 @@ describe('fortifying', () => {
     run(state, walk + 1);
     const { fire } = player.resources;
     send(state, { type: 'sell', slot: 0 });
-    expect(player.resources.fire - fire).toBeGreaterThanOrEqual(
-      (units.melee.buildingCost.fire * refundPercent) / 100,
-    );
+    expect(player.resources.fire - fire).toBeGreaterThanOrEqual((cost.fire * refundPercent) / 100);
     expect(find(state, 0)).toMatchObject({
       at: 'fire',
       fortifying: null,

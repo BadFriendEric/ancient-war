@@ -1,6 +1,6 @@
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import type { Rules } from './data/rules';
-import { eachElement, type Elements } from './data/elements';
+import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
 import type { UnitType } from './data/units';
 import { bonus, type Owner } from './upgrades';
 
@@ -64,38 +64,69 @@ export function buildingStats(
   rules: DeepReadonly<Rules>,
   fortified = false,
 ): DeepReadonly<BuildingStats> {
-  const { buildingCost, spawnInterval } = rules.units[type];
+  const { element, specialCost, spawnInterval } = rules.units[type];
   const interval = fortified
     ? Math.floor((spawnInterval * 100) / (100 + rules.evolving.fortifyPercent))
     : spawnInterval;
-  return { cost: priceOf(buildingCost, 100, owner, rules), interval };
+  const cost =
+    specialCost === null
+      ? priceIn([element], 100, owner, rules)
+      : reduced(specialCost, owner, rules);
+  return { cost, interval };
 }
 
-/** What the next level of a lodge costs its owner, or `null` if there is none. */
+/** The elements a lodge can be infused with at level 2: all but its own, if it has levels. */
+export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): ElementType[] {
+  if (topLevel(type, rules) === 1) return [];
+  return ELEMENTS.filter((element) => element !== rules.units[type].element);
+}
+
+/**
+ * What the next level of a lodge costs its owner, or `null` if it is not possible. The infusion
+ * pays for level 2, and must be chosen then and only then. Both elements pay for level 3.
+ */
 export function levelCost(
-  { type, level }: DeepReadonly<Pick<Building, 'type' | 'level'>>,
+  { type, level, infusion }: DeepReadonly<Pick<Building, 'type' | 'level' | 'infusion'>>,
+  chosen: ElementType | null,
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements | null {
-  const { buildingCost } = rules.units[type];
   const percent = level < topLevel(type, rules) ? rules.levels.costPercents[level - 1] : undefined;
-  return percent === undefined ? null : priceOf(buildingCost, percent, owner, rules);
+  if (percent === undefined) return null;
+  if (infusion === null) {
+    if (chosen === null || !infusionsFor(type, rules).includes(chosen)) return null;
+    return priceIn([chosen], percent, owner, rules);
+  }
+  if (chosen !== null) return null;
+  return priceIn([rules.units[type].element, infusion], percent, owner, rules);
 }
 
 /** The highest level a lodge can reach. */
 export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
-  return rules.units[type].tricks.length + 1;
+  return rules.units[type].greatTrick === null ? 1 : rules.levels.costPercents.length + 1;
 }
 
-/** A share of a recipe, with what the owner's upgrades take off. */
-function priceOf(
-  recipe: DeepReadonly<Elements>,
+/** A share of the usual price of a lodge, in each of these elements. */
+function priceIn(
+  elements: readonly ElementType[],
   percent: number,
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements {
-  const discount = bonus(owner, 'building', rules);
-  return eachElement((element) =>
-    Math.floor((recipe[element] * percent * (100 - discount)) / 10_000),
+  const price = Math.floor((rules.lodgePrice * percent) / 100);
+  return reduced(
+    eachElement((element) => (elements.includes(element) ? price : 0)),
+    owner,
+    rules,
   );
+}
+
+/** A price with what the owner's upgrades take off. */
+function reduced(
+  price: DeepReadonly<Elements>,
+  owner: Owner,
+  rules: DeepReadonly<Rules>,
+): Elements {
+  const discount = bonus(owner, 'building', rules);
+  return eachElement((element) => Math.floor((price[element] * (100 - discount)) / 100));
 }

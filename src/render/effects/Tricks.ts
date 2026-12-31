@@ -180,7 +180,7 @@ export class Tricks {
 
   // ---------- Wind Slinger ----------
 
-  /** Twin Blades: one blade of air goes over the units and one of fire goes under. Each leaves a cut. */
+  /** Twin Blades: a blade flies to the enemy it adds, and leaves a cut. */
   twinBlades(player: PlayerId, from: Point, targets: readonly Point[], forward: number): void {
     if (!this.#turn('twinBlades', player, 330)) {
       for (const { x, y } of targets) {
@@ -338,39 +338,6 @@ export class Tricks {
   }
 
   // ---------- Tide Spear ----------
-
-  /** Undertow: a whirlpool opens under the target, and arms of water pull it down. */
-  undertow({ key, x, y, big }: Standing): void {
-    if (!this.#turn('undertow', key, 700)) return;
-    const size = big ? 1.05 : 0.8;
-    const alpha = isCalm() ? 0.6 : 1;
-    this.#add({
-      picture: 'whirl',
-      frames: TRICK_FRAMES,
-      repeats: isCalm() ? 1 : 2,
-      x,
-      y: y + 2,
-      life: 760,
-      from: size * 0.5,
-      to: size,
-      alpha,
-      fadesAfter: 0.65,
-      ground: true,
-      vital: true,
-    });
-    this.#add({
-      picture: 'grasp',
-      frames: TRICK_FRAMES,
-      x,
-      y: y - 40 * size,
-      life: 620,
-      from: size,
-      to: size,
-      alpha,
-      fadesAfter: 0.85,
-      vital: true,
-    });
-  }
 
   /** Riptide: a low wave runs along the road and breaks over everyone it hits. */
   riptide(player: PlayerId, from: Point, targets: readonly Point[], forward: number): void {

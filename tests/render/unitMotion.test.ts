@@ -13,6 +13,7 @@ const unit = {
   id: 1,
   type: 'melee',
   level: 1,
+  infusion: null,
   health: 10,
   progress: 100,
   ticksUntilAttack: 0,
