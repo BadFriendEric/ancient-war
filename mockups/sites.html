@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: gathering sites</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        background: #6f9a48;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-width: 1280px;
+        margin: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The four gathering sites of the game, large, and as large as in the game. -->
+    <canvas width="1280" height="560"></canvas>
+    <script type="module">
+      import { drawFigure } from '/src/render/drawings/drawFigure';
+      import { poseOf } from '/src/render/drawings/poses';
+      import { drawSite } from '/src/render/drawings/sites';
+
+      const g = document.querySelector('canvas').getContext('2d');
+      const asked = new URLSearchParams(location.search).get('t');
+      const PLACES = [
+        [-57, 4],
+        [57, 4],
+        [-31, 21],
+        [31, 21],
+        [0, 34],
+      ];
+      function at(x, y, scale, paint) {
+        g.save();
+        g.translate(x, y);
+        g.scale(scale, scale);
+        paint();
+        g.restore();
+      }
+      function draw(now) {
+        const time = asked === null ? (now / 1000) % 2 : Number(asked);
+        g.fillStyle = '#86b055';
+        g.fillRect(0, 0, 1280, 560);
+        ['fire', 'water', 'earth', 'air'].forEach((element, i) => {
+          at(162 + i * 318, 300, 1.3, () => drawSite(g, element, time));
+          const [x, y] = [420 + i * 145, 490];
+          at(x, y + 4, 0.52, () => drawSite(g, element, time));
+          // With as many gatherers as fit, so that they don't hide what matters.
+          PLACES.slice(0, i + 1).forEach(([dx, dy], k) =>
+            at(x + dx, y + dy, 0.36, () => {
+              if (dx > 0) g.scale(-1, 1);
+              const phase = (time / 2 + k * 0.37) % 1;
+              drawFigure(g, 'gatherer', poseOf('gatherer', 'attack', phase, phase * 2), element);
+            }),
+          );
+        });
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>
