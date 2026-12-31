@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. Build it after the owner has played the new powers (`POWERS.md` on `feature/ascension-powers`), because both change the same code.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers (`POWERS.md` on `feature/ascension-powers`), so it starts once their development is finished.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -80,6 +80,19 @@ Two for each element: one that is easy to understand, and one that is a little m
 - **The fun:** Stone Bearers falling from the sky. Slow units suddenly arrive at once.
 - Without any unit on the road, they start at the castle as usual.
 
+### Details
+
+First answers, so that nobody has to guess. Change them if another one is more fun.
+
+- **Neighbours** are the plots next to each other in the same row, also across the river. Each row has four plots.
+- **Several of the same add up.** Two Healing Pools in reach of each other heal 4%, and a lodge between two War Drums is 50% faster. Each Watchfire, nest, pool and giant works on its own.
+- **Fortified,** a Watchfire, Healing Pool, War Drums or Sleeping Giant has 50% more effect. A Wind Market, Beast Nest or Mirror Pool works 50% faster. A Sky Sling can't be fortified.
+- **Champions and beasts** only take a fifth of the damage of a Watchfire or a Sleeping Giant, because they have so much health.
+- **The beast** has the health and damage your champion has when it hatches, without any powers. It walks and fights like a champion, but doesn't return when it falls.
+- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
+- **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked.
+- **Sky Sling:** your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
+
 ## More ideas to draw from
 
 Not for the first round. Swap one in when another turns out to be dull.
@@ -139,7 +152,7 @@ Tapping an empty plot opens three tabs:
 ## How we test it
 
 - Build the easy ones first, then the mad ones one by one. Each can be played as soon as it is ready.
-- **A sandbox in testing mode:** everything is free and unlocked, and a building works at once instead of building up. This way, one short match is enough to try an idea.
+- **A sandbox in testing mode:** everything is free and unlocked, and a building works at once instead of building up. Anything with a timer starts ready. This way, one short match is enough to try an idea.
 - The balance report only has to run without errors. Its numbers are for later.
 - After playing, note a verdict for each:
 
