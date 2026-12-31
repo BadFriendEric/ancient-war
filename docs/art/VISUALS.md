@@ -287,6 +287,33 @@ Decided while porting them, please look them over:
 
 The lightning of Sky's Wrath is blue-white. The Stormcaller's is orange because it is made of Fire as well, and would look like a power of Fire here.
 
+## Other styles (an exploration)
+
+Nothing here is decided, and none of it is in the game. [mockups/styles.html](../../mockups/styles.html) plays the same strike and spell in five styles. The owner asked for awe at ancient magic, a night setting and something like anime, for desktop first. They don't want much new art before the gameplay is more polished.
+
+| Style                                                              | Reads when small                  | Effort                       | Fit with particles                                             |
+| ------------------------------------------------------------------ | --------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| A1 Moonlit: today's characters in cold moonlight                   | Good                              | Low: light and backgrounds   | Good: fire is the brightest thing                              |
+| A2 Spirit World: aurora, runes, a beast of light                   | Good, but magic can hide units    | Medium: also new spells      | Very good, but the purple light hides the colour of an element |
+| B1 Anime fighters: new inked warriors                              | Very good                         | High: every unit again       | Good: hard shapes more than glow                               |
+| B2 Anime effects: today's characters with ink, slashes and freezes | Very good                         | Medium: outlines and effects | Good, and it has the strongest hits                            |
+| C Living Carvings: black stone with glowing lines                  | Fair: units look alike when small | High: everything again       | Best: only magic shines                                        |
+
+The scripts are in `mockups/styles`. They use the game's drawings but don't change them.
+
+### Second round: anime
+
+The owner likes the effects of A2 and the art of B1, and not C for now. They want to go further into anime, compare several kinds, and see women and men in costumes up to PG-13. [mockups/anime.html](../../mockups/anime.html) shows four, with the effects of A2 in the colour of each element:
+
+| Style                                                     | Reads when small          | Effort                |
+| --------------------------------------------------------- | ------------------------- | --------------------- |
+| 1 Battle anime: bold ink, hard tones, sharp hair          | Very good                 | High                  |
+| 2 Painted fantasy: fine lines, soft shading, flowing hair | Fair: fine lines get lost | Highest               |
+| 3 Small heroes: big heads and eyes                        | Best for faces, but cute  | Medium: simple bodies |
+| 4 Dark ink: black shadows, colour only in magic           | Fair: units look alike    | High                  |
+
+All four use one skeleton and the same four warriors: a woman of Fire, a man of Earth, a woman of Air and a man of Water. A style is only a set of values and a few rules in `mockups/anime/people.js`, so mixes are easy to try.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
