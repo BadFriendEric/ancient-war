@@ -239,6 +239,8 @@ export class MatchScene extends Scene {
     ]);
     this.input.once(Input.Events.POINTER_DOWN, () => {
       card.destroy();
+      // This tap also reached the land behind the card.
+      this.selected = null;
       this.start();
     });
   }
