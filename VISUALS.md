@@ -268,12 +268,14 @@ The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and m
 
 ## The new powers
 
-Options for the look of the powers in `POWERS.md`, waiting for the owner's choice. Nothing is in the game yet. Open `mockups/powers.html`. It has four pages, each with a calm version and a phone size:
+Chosen by the owner on 31 December 2026, from the options in `mockups/powers.html`. Not in the game yet: that waits for the first step of `feature/ascension-powers`.
 
-- **Cards:** A Relics, B Windows, C Medals. Below or above the champions, or all 13 at once. Recommended: A, below. Each kind has its own outline: a standing stone, a horned war drum, a torn hide. Above the champions, the cards cover the switch for calm effects and the tips of the champions' crowns.
-- **Commands:** A Hunting circles, B Falling totems, C The beast answers. What lands is the same in all three. "I tap the road" lets you try it. Recommended: C, with the banner of A for the first Command of a match.
-- **Units with a Devotion:** A Sacred ground, B Crown of light, C War banner. Recommended: A. It is the only one that stays clear of the head, the level and the symbol of the infusion.
-- **Your element:** A Altar, B Hide banner, C Burning eyes. Recommended: A.
+- **Cards: Relics,** below the champions. Each kind has its own outline: a standing stone for a Devotion, a horned war drum for a Command, a torn hide for a wild card.
+- **Commands: The beast answers.** The spirit of your champion rises over your castle with one charge for each spot left, and hurls one at every spot you tap. A bar below it shows the time left, and a banner says what to do until the first tap.
+- **Units with a Devotion: Sacred ground.** Their element wakes up under their feet inside a golden ring, with one more ring for each further Devotion. The head, the level and the symbol of the infusion stay clear.
+- **Your element: Altar.** The element burns, splashes, grows or whirls in a bowl of stone beside the champion's house.
+
+Still to improve on the way into the game: Sacred Springs are hard to see under a dense army.
 
 The lightning of Sky's Wrath is blue-white. The Stormcaller's is orange because it is made of Fire as well, and would look like a power of Fire here.
 
