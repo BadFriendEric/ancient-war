@@ -4,8 +4,9 @@ import { formation, MOST_SHOWN, stackUnits } from '../../src/render/stacks';
 describe('stackUnits', () => {
   it('groups units of one type at the same spot', () => {
     const melee = { type: 'melee', progress: 50 } as const;
-    expect(stackUnits([melee, { ...melee, progress: 45 }, melee], 10)).toEqual([
-      { type: 'melee', count: 3, progress: 50 },
+    const behind = { ...melee, progress: 45 };
+    expect(stackUnits([melee, behind, melee], 10)).toEqual([
+      { type: 'melee', count: 3, units: [melee, melee, behind], progress: 50 },
     ]);
   });
 
@@ -28,7 +29,7 @@ describe('stackUnits', () => {
       ],
       10,
     );
-    expect(stacks).toEqual([
+    expect(stacks).toMatchObject([
       { type: 'melee', count: 4, progress: 90 },
       { type: 'armored', count: 1, progress: 70 },
       { type: 'champion', count: 1, progress: 60 },

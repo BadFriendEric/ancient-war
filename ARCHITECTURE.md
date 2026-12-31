@@ -13,7 +13,6 @@ input or AI -> Command -> SimRunner -> step() -> SimState -> PlayerView -> scree
 | `src/main.ts` | Starts the game                          | `src/render`                         |
 | `src/ai`      | Scripted opponents                       | `src/sim/index.ts`                   |
 | `balance`     | Automated matches and the balance report | `src/ai`, `src/sim/index.ts`         |
-| `art`         | Script that draws the SVGs               | Only itself                          |
 | `tests`       | Tests, run in Node                       | Anything that does not import Phaser |
 
 Keeping the simulation separate lets it run without a browser for balance testing, and makes replays and PvP possible later.
@@ -80,7 +79,9 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-`PreloadScene` loads the unit pictures once, then starts `MatchScene`. They are SVGs that `npm run art` writes to `src/render/assets`, and they are committed so that a build does not need the script.
+`PreloadScene` draws every movement of every unit into textures once, then starts `MatchScene`. The drawing code is in `figures/`. This takes a fraction of a second, needs no picture files, and keeps drawing a unit as cheap as any other picture.
+
+The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then.
 
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
@@ -91,6 +92,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `map.ts`                              | Where everything is, and the curve of the road                |
 | `Terrain.ts`, `scenery.ts`            | The land, drawn once into a texture, and the building art     |
 | `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                    |
+| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show             |
 | `LandView.ts`                         | Castles, plots, farm, mine and the champion's house           |
 | `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                         |
 | `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting      |

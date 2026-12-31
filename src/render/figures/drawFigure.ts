@@ -1,0 +1,404 @@
+// The characters: lean hunters under the hides of invented beasts. A unit's colours are shared out
+// like its recipe, and the bone on its head shows what it is good at.
+// Feet stand at 0,0 and everyone faces right. An ordinary unit is about 200 units tall.
+import type { CombatantType } from '../../sim';
+import { blob, clamp, type Color, disc, type Limb, mix, Pen, type Point, poly, reach, tube } from './draw';
+import type { Pose } from './poses';
+
+type Element = 'fire' | 'air' | 'earth' | 'water';
+type Glow = readonly [hot: string, warm: string, deep: string];
+
+const ELEMENTS: Record<Element, { main: string; soft: string; deep: string; glow: Glow }> = {
+  fire: { main: '#e4482a', soft: '#ff9b35', deep: '#7c1f22', glow: ['#fff0b0', '#ffb02c', '#ff5410'] },
+  water: { main: '#2f86dc', soft: '#7bdcf5', deep: '#1b3f86', glow: ['#e8feff', '#62d4ff', '#1f7ff0'] },
+  earth: { main: '#719f3c', soft: '#bbdb62', deep: '#3a5230', glow: ['#f4ffc8', '#b4e84e', '#5f9c2c'] },
+  air: { main: '#bfe9de', soft: '#f6fffa', deep: '#67a5a5', glow: ['#ffffff', '#d6fff5', '#86dccd'] },
+};
+const FOUR = ['fire', 'air', 'earth', 'water'] as const;
+const GOLD: Glow = ['#ffffff', '#fff0b8', '#ffa928'];
+
+const WOOD = '#8f5a34';
+const BONE = '#f7ead0';
+const HIDE = '#9a6240';
+const ROCK = '#8d8c78';
+const LEGS = '#4a3a4c';
+const NIGHT = '#201028';
+const HOLLOW = '#0b0713';
+
+interface Build {
+  /** The larger share of the recipe, then the smaller one. */
+  main: Element;
+  second: Element;
+  eyes: Glow;
+  leg: number;
+  torso: number;
+  shoulders: number;
+  hips: number;
+  limb: number;
+  arm: number;
+  hand: number;
+  foot: number;
+  scale: number;
+}
+
+const LEAN = { torso: 54, shoulders: 46, hips: 24, limb: 12, arm: 64, hand: 9, foot: 16, scale: 1 };
+const BUILDS: Record<CombatantType, Build> = {
+  // Ember Dancer: 75 Fire, 25 Earth
+  melee: { ...LEAN, main: 'fire', second: 'earth', eyes: ELEMENTS.fire.glow, leg: 66 },
+  // Wind Slinger: 100 Air, 50 Fire
+  ranged: { ...LEAN, main: 'air', second: 'fire', eyes: ELEMENTS.fire.glow, leg: 74, torso: 50, shoulders: 40, hips: 21, limb: 10, hand: 8 },
+  // Stone Bearer: 125 Earth, 75 Water
+  armored: { main: 'earth', second: 'water', eyes: ELEMENTS.water.glow, leg: 46, torso: 74, shoulders: 104, hips: 60, limb: 24, arm: 84, hand: 20, foot: 24, scale: 1 },
+  // Tide Spear: 60 Water, 40 Air
+  antiArmor: { ...LEAN, main: 'water', second: 'air', eyes: ELEMENTS.water.glow, leg: 70 },
+  // All four
+  champion: { main: 'fire', second: 'air', eyes: GOLD, leg: 78, torso: 64, shoulders: 64, hips: 32, limb: 15, arm: 74, hand: 11, foot: 18, scale: 1.06 },
+};
+
+/** How far one repeat of the walk carries a unit, so that its feet do not slide. */
+export function strideOf(type: CombatantType): number {
+  const { leg, scale } = BUILDS[type];
+  return leg * scale * 0.72 * 0.62 * 4;
+}
+
+interface Context {
+  pen: Pen;
+  type: CombatantType;
+  b: Build;
+  main: (typeof ELEMENTS)[Element];
+  second: (typeof ELEMENTS)[Element];
+  pose: Pose;
+  chest: Point;
+  near: Limb;
+  far: Limb;
+  /** Cloth and feathers, by how far along they are. Repeats every second. */
+  sway: (k: number) => number;
+}
+
+export function drawFigure(g: CanvasRenderingContext2D, type: CombatantType, pose: Pose): void {
+  const pen = new Pen(g);
+  const b = BUILDS[type];
+  const { lean } = pose;
+  const hip: Point = [pose.x * b.leg * 0.9, -b.leg * pose.crouch - b.foot * 0.35];
+  const local = (x: number, y: number): Point => [hip[0] + x * Math.cos(lean) - y * Math.sin(lean), hip[1] + x * Math.sin(lean) + y * Math.cos(lean)];
+  const chest = local(0, -b.torso * 0.84);
+  const arm = (side: number, [x, y]: Point, bend: number) =>
+    reach(local(side * b.shoulders * 0.42, -b.torso * 0.84), [chest[0] + x * b.arm, chest[1] + y * b.arm], b.arm * 0.5, bend);
+  const leg = (side: number, foot: number, lift: number) =>
+    reach(local(side * b.hips * 0.26, -2), [hip[0] * 0.55 + foot * b.leg * 0.72, lift * b.leg - b.foot * 0.35], b.leg * 0.52, -1);
+  const raised = pose.far[1] < -0.5;
+  const c: Context = {
+    pen,
+    type,
+    b,
+    main: ELEMENTS[b.main],
+    second: ELEMENTS[b.second],
+    pose,
+    chest,
+    near: arm(-1, pose.near, pose.near[1] < -0.3 ? -1 : 1),
+    far: arm(1, pose.far, raised === (type === 'armored') ? 1 : -1),
+    sway: (k) => Math.sin(pose.time * Math.PI * 2 + k) * 4,
+  };
+
+  pen.at([0, 0], 0, () => {
+    if (pose.action === 'attack') smear(c);
+    pen.at(hip, lean, () => {
+      behind(c);
+    });
+    weapon(c, 'far');
+    if (type !== 'armored') drawArm(c, c.far, true);
+    drawLeg(c, leg(1, pose.feet[1], pose.lift[1]), true);
+    drawLeg(c, leg(-1, pose.feet[0], pose.lift[0]), false);
+    pen.at(hip, lean, () => {
+      torso(c);
+    });
+    pen.at(local(b.shoulders * 0.05, -b.torso * 0.95), lean * 0.45 + pose.head, () => {
+      head(c);
+    }, 1.26);
+    weapon(c, 'near');
+    if (type === 'armored') drawArm(c, c.far, true);
+    drawArm(c, c.near, false);
+    if (type === 'antiArmor') pen.fill(disc(...c.far.end, b.hand * 0.95), c.main.deep);
+  }, b.scale);
+}
+
+// ---------- Body ----------
+
+function drawLeg({ pen, b, type, main, second }: Context, { from, joint, end }: Limb, isFar: boolean): void {
+  const dark = (color: Color) => (isFar ? mix(color, NIGHT, 0.28) : color);
+  const { foot, limb } = b;
+  pen.fill(tube([from, joint, end], [limb * 1.35, limb * 1.1, limb * 0.85]), dark(LEGS));
+  const [x, y] = end;
+  pen.fill(blob([[x - foot * 0.5, y + foot * 0.35], [x - foot * 0.52, y - foot * 0.35], [x + foot * 0.1, y - foot * 0.42], [x + foot * 0.85, y], [x + foot * 0.85, y + foot * 0.35]]), dark(type === 'armored' ? ROCK : HIDE));
+  const shin: Point = [(joint[0] + end[0] * 2) / 3, (joint[1] + end[1] * 2) / 3];
+  pen.stroke([[shin[0] - limb * 0.42, shin[1] - 3], [shin[0] + limb * 0.42, shin[1] - 1]], isFar ? main.main : second.soft, 5);
+}
+
+function drawArm({ pen, b, type, main, second }: Context, { from, joint, end }: Limb, isFar: boolean): void {
+  const color = isFar ? mix(main.deep, NIGHT, 0.25) : main.deep;
+  const { limb } = b;
+  pen.fill(tube([from, joint, end], [limb * 1.2, limb * 1.05, limb * 0.8]), color);
+  if (type === 'armored') {
+    rockFist(b.hand, pen, second.glow[1], end, joint);
+    if (!isFar) boulder(pen, [from[0] - 2, from[1] - 4], b.shoulders * 0.3, main.main, second.glow[1]);
+    return;
+  }
+  const at = (k: number): Point => [joint[0] + (end[0] - joint[0]) * k, joint[1] + (end[1] - joint[1]) * k];
+  pen.fill(tube([at(0.3), at(0.55), at(0.82)], [limb * 1.15, limb * 1.2, limb * 1.05]), isFar ? main.deep : type === 'champion' ? BONE : main.main);
+  pen.fill(disc(...end, b.hand), color);
+}
+
+function rockFist(r: number, pen: Pen, water: string, end: Point, joint: Point): void {
+  pen.at(end, Math.atan2(end[1] - joint[1], end[0] - joint[0]), () => {
+    pen.fill(poly([[-r * 1.15, -r * 0.7], [-r * 0.4, -r * 1.1], [r * 0.7, -r * 0.95], [r * 1.2, -r * 0.15], [r * 0.95, r * 0.8], [-r * 0.1, r * 1.1], [-r * 1.05, r * 0.7]]), ROCK);
+    // Water runs through the cracks.
+    pen.stroke([[-r * 0.7, r * 0.25], [-r * 0.05, -r * 0.1], [r * 0.25, r * 0.4], [r * 0.85, r * 0.05]], water, r * 0.3);
+  });
+}
+
+function boulder(pen: Pen, [x, y]: Point, r: number, moss: string, water: string): void {
+  pen.fill(poly([[x - r, y + r * 0.45], [x - r * 0.9, y - r * 0.55], [x - r * 0.15, y - r], [x + r * 0.75, y - r * 0.65], [x + r, y + r * 0.3], [x + r * 0.2, y + r * 0.85]]), ROCK);
+  pen.fill(blob([[x - r * 0.95, y - r * 0.4], [x - r * 0.45, y - r * 1.05], [x + r * 0.4, y - r], [x + r * 0.9, y - r * 0.4], [x + r * 0.35, y - r * 0.45], [x, y - r * 0.15], [x - r * 0.45, y - r * 0.4]]), moss);
+  pen.stroke([[x - r * 0.5, y + r * 0.35], [x - r * 0.05, y + r * 0.1], [x + r * 0.3, y + r * 0.5]], water, r * 0.2);
+}
+
+/** Cloaks and scarves, behind the body. Origin at the hips. */
+function behind({ pen, b, type, main, second, sway }: Context): void {
+  const top = -b.torso;
+  if (type === 'ranged') {
+    // Long scarves that always find a wind.
+    ([[main.soft, 0, 0], [second.main, 1.4, 12], [main.main, 2.6, 22]] as const).forEach(([color, k, drop]) => {
+      pen.fill(tube([[-4, top + 6], [-34, top + 2 + drop + sway(k)], [-66, top + 14 + drop - sway(k + 1)], [-98 + drop, top + 4 + drop * 1.4 + sway(k + 2) * 1.6]], [10, 13, 11, 3]), color);
+    });
+  } else if (type === 'champion') {
+    // A cape in four strips, one for each element.
+    FOUR.forEach((name, i) => {
+      const x = b.shoulders * (-0.42 + i * 0.2);
+      pen.fill(tube([[x * 0.6, top + 8], [x - 22 + sway(i), top * 0.35], [x - 34 + i * 3 + sway(i + 1), b.leg * 0.35], [x - 48 + i * 6 + sway(i + 2) * 1.8, b.leg * 0.72 + (i % 2) * 8]], [15, 20, 21, 5]), ELEMENTS[name].main);
+    });
+  } else if (type === 'armored') {
+    // It carries a whole hillside.
+    const w = b.shoulders * 0.62;
+    pen.fill(poly([[-w, 4], [-w * 1.18, top * 0.7], [-w * 0.75, top * 1.34], [-w * 0.1, top * 1.5], [w * 0.5, top * 1.2], [w * 0.5, 0]]), mix(ROCK, '#3c3a38', 0.35));
+    pen.fill(blob([[-w * 1.12, top * 0.78], [-w * 0.78, top * 1.38], [-w * 0.1, top * 1.55], [w * 0.5, top * 1.22], [w * 0.05, top * 1.2], [-w * 0.4, top * 1.12], [-w * 0.75, top * 0.8]]), main.main);
+  } else if (type === 'antiArmor') {
+    ([[main.main, 0, 0], [second.main, 1.5, 1]] as const).forEach(([color, k, i]) => {
+      pen.fill(tube([[-8, top + 6], [-24 + sway(k), top * 0.5], [-28 - i * 9 + sway(k + 1), 14 - i * 12]], [15, 17, 4]), color);
+    });
+  } else {
+    pen.fill(tube([[-6, top + 4], [-26 + sway(0), top * 0.45], [-40 + sway(1), 10]], [20, 22, 4]), main.main);
+  }
+}
+
+/** Origin at the hips, so everything leans together. */
+function torso({ pen, b, type, main, second, sway, pose }: Context): void {
+  const { torso: h, shoulders: sw, hips: hw } = b;
+  pen.fill(blob([[-hw * 0.5, 2], [-hw * 0.5, -h * 0.32], [-sw * 0.5, -h * 0.8], [-sw * 0.26, -h * 1.02], [sw * 0.26, -h * 1.02], [sw * 0.5, -h * 0.8], [hw * 0.5, -h * 0.32], [hw * 0.5, 2]], 7), main.deep);
+  if (type === 'armored') {
+    // Slabs roped across a broad chest.
+    pen.fill(poly([[-sw * 0.36, -h * 0.9], [sw * 0.02, -h * 0.96], [sw * 0.06, -h * 0.5], [-sw * 0.3, -h * 0.44]]), ROCK);
+    pen.fill(poly([[sw * 0.09, -h * 0.95], [sw * 0.42, -h * 0.86], [sw * 0.36, -h * 0.46], [sw * 0.12, -h * 0.5]]), mix(ROCK, '#ffffff', 0.14));
+  }
+
+  // The skirt: five strips, about shared out like the recipe.
+  const long = b.leg * 0.6;
+  const walking = pose.action === 'walk' ? 5 : 0;
+  for (const i of [0, 4, 1, 3, 2]) {
+    const x = hw * (-0.46 + i * 0.23);
+    const w = hw * 0.31;
+    const swing = sway(i * 0.9) * 0.6 + Math.sin(pose.phase * Math.PI * 2 + i) * walking - pose.lean * 14;
+    const down = long * (i === 2 ? 1.12 : 0.9);
+    const element = type === 'champion' ? ELEMENTS[FOUR[(i % 4) as 0 | 1 | 2 | 3]] : i % 2 === 0 ? main : second;
+    pen.fill(poly([[x - w * 0.42, -3], [x + w * 0.42, -3], [x + w * 0.52 + swing, down * 0.72], [x + swing * 1.2, down], [x - w * 0.52 + swing, down * 0.72]]), element.main);
+  }
+  pen.fill(tube([[-hw * 0.52, -4], [0, -1], [hw * 0.52, -4]], [9, 10, 9]), HIDE);
+  pen.fill(disc(hw * 0.12, -3, type === 'armored' ? 10 : 7), type === 'champion' ? '#f2c14a' : second.soft, { bright: true });
+  if (type === 'armored') return;
+  // The mantle, with a ragged edge.
+  const spread = sw * 0.72;
+  const tuft = (k: number) => sway(k) * 0.5;
+  pen.fill(poly([[-spread, -h * 0.5 + tuft(0)], [-spread * 0.98, -h * 0.86], [-sw * 0.3, -h * 1.12], [sw * 0.3, -h * 1.12], [spread * 0.9, -h * 0.86], [spread * 0.86, -h * 0.56 + tuft(1)], [spread * 0.5, -h * 0.68], [spread * 0.3, -h * 0.42 + tuft(2)], [0, -h * 0.62], [-spread * 0.3, -h * 0.34 + tuft(3)], [-spread * 0.55, -h * 0.62]]), main.main);
+  pen.stroke([[-spread * 0.75, -h * 0.74], [-spread * 0.3, -h * 0.66], [spread * 0.1, -h * 0.78], [spread * 0.5, -h * 0.74]], second.glow[1], 4);
+}
+
+// ---------- Weapons ----------
+
+function weapon(c: Context, which: 'near' | 'far'): void {
+  const { pen, b, type, main, second, pose, near, far, sway } = c;
+  const { end } = which === 'near' ? near : far;
+  const [x, y] = end;
+  const turn = which === 'near' ? pose.nearTurn : pose.farTurn;
+  if (type === 'melee') {
+    pen.at(end, turn, () => {
+      pen.fill(tube([[-12, 0], [18, 0], [44, 0]], [7, 8, 15]), WOOD);
+      pen.fill(tube([[16, 0], [22, 0], [27, 0]], [12, 13, 13]), second.main);
+    });
+    const lean = pose.action === 'attack' ? -Math.cos(turn) * 24 : -10;
+    pen.flame([x + Math.cos(turn) * 44, y + Math.sin(turn) * 44 + 11], 38, 58, pose.time + (which === 'near' ? 0 : 0.4), main.glow, lean);
+  } else if (type === 'ranged' && which === 'near') {
+    // Two blades of air and one of fire. It is out flying just after the throw.
+    if (pose.action === 'attack' && pose.phase > 0.45 && pose.phase < 0.86) return;
+    const r = 36;
+    [main.glow[1], second.glow[1], main.glow[1]].forEach((color, i) => {
+      // A third of a turn looks the same apart from the fire, so whole turns repeat cleanly.
+      pen.at([x - 3, y - 6], (pose.time + i / 3) * Math.PI * 2, () => {
+        pen.fill(blob([[4, -5], [r * 0.7, -r * 0.62], [r * 1.2, 0], [r * 1.1, r * 0.55], [r * 0.72, -r * 0.08]]), color, { glow: true });
+      });
+    });
+    pen.fill(disc(x - 3, y - 6, 7), WOOD);
+  } else if (type === 'antiArmor' && which === 'near') {
+    pen.at(end, Math.atan2(far.end[1] - y, far.end[0] - x), () => {
+      const tip = b.arm * 1.75;
+      pen.fill(tube([[-52, 0], [20, 0], [tip, 0]], [7, 7.5, 7]), WOOD);
+      // Ribbons of air, then a blade of rushing water.
+      [0, 1].forEach((k) => {
+        pen.fill(tube([[tip - 8, 0], [tip - 26, 10 + sway(k)], [tip - 46, 14 + k * 9 + sway(k + 1) * 1.6]], [7, 8, 2]), second.soft);
+      });
+      const w = sway(0) * 0.6;
+      pen.fill(blob([[tip - 7, -2], [tip + 3, -17 + w], [tip + 22, -16 - w], [tip + 60, -3 + w], [tip + 26, 7], [tip + 14, 16 - w], [tip - 2, 11]]), main.glow[2], { glow: true });
+      pen.fill(blob([[tip + 2, -2], [tip + 10, -11 + w], [tip + 46, -3 + w], [tip + 14, 6]]), main.glow[1], { glow: true });
+      pen.fill(tube([[tip - 12, 0], [tip - 7, 0], [tip - 3, 0]], [12, 14, 12]), BONE, { bright: true });
+    });
+  } else if (type === 'champion' && which === 'near') {
+    pen.at(end, turn, () => {
+      pen.fill(tube([[-62, 0], [0, 0], [66, 0]], [8, 9, 9]), WOOD);
+      pen.fill(blob([[60, -5], [74, -30], [106, -36], [90, -18], [84, 0], [90, 18], [106, 36], [74, 30], [60, 5]]), BONE, { bright: true });
+      FOUR.forEach((name, i) => {
+        const a = (pose.time + i / 4) * Math.PI * 2;
+        pen.fill(disc(102 + Math.cos(a) * 12, Math.sin(a) * 14, 9), ELEMENTS[name].glow[1], { glow: true });
+      });
+    });
+  }
+}
+
+/** The cartoon streak that a fast weapon leaves behind. */
+function smear({ pen, type, pose, chest: [x, y], b, main, second }: Context): void {
+  const p = clamp((pose.phase - 0.38) / 0.24);
+  if (p <= 0 || p >= 1) return;
+  const fade = Math.sin(p * Math.PI);
+  const arc = (r: number, from: number, to: number, width: number, color: string) => {
+    const outer: Point[] = [];
+    const inner: Point[] = [];
+    for (let i = 0; i <= 9; i++) {
+      const a = from + ((to - from) * i) / 9;
+      const w = width * Math.sin((i / 9) * Math.PI * 0.86 + 0.42) * fade;
+      outer.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+      inner.unshift([x + Math.cos(a) * (r - w), y + Math.sin(a) * (r - w)]);
+    }
+    pen.fill(blob([...outer, ...inner]), color, { glow: true });
+  };
+  if (type === 'melee') {
+    arc(b.arm * 1.95, -2.3, 0.55, 34, main.glow[2]);
+    arc(b.arm * 1.85, -2, 0.5, 19, main.glow[1]);
+    arc(b.arm * 1.45, -1.8, 0.4, 9, second.glow[1]);
+  } else if (type === 'armored') {
+    arc(b.arm * 1.35, -1.7, 0.9, 26, main.glow[2]);
+    arc(b.arm * 1.28, -1.5, 0.85, 10, second.glow[1]);
+  } else if (type === 'ranged') {
+    arc(b.arm * 1.3, -2.6, -0.1, 20, main.glow[1]);
+    arc(b.arm * 1.1, -2.3, -0.1, 8, second.glow[1]);
+  } else if (type === 'champion') {
+    FOUR.forEach((name, i) => {
+      arc(b.arm * (2 - i * 0.17), -2.2 + i * 0.1, 0.15, 13, ELEMENTS[name].glow[1]);
+    });
+  } else {
+    for (const k of [-1, 0, 1]) {
+      pen.fill(tube([[x - 30, y + 16 + k * 13], [x + 60, y + 8 + k * 12], [x + 60 + 125 * p, y + 4 + k * 7]], [2, 9 * fade + 1, 2]), k === 0 ? main.glow[1] : second.glow[1], { glow: true });
+    }
+  }
+}
+
+// ---------- Headwear: tells the types apart, even as a black shape ----------
+
+/** Cloth in the main element with the skull of a beast on top. Only the eyes show underneath. */
+function head(c: Context): void {
+  const { pen, type, b, main, second, sway, pose } = c;
+  const gape = pose.angry ? 7 : 0;
+  const bone = (path: Path2D) => {
+    pen.fill(path, BONE, { bright: true });
+  };
+  const fangs = (size: number, ...points: Point[]) => {
+    for (const [x, y] of points) bone(poly([[x - size * 0.5, y], [x + size * 0.5, y], [x - size * 0.1, y + size * 1.4]]));
+  };
+  /** The beast's own eye, high on the skull. */
+  const socket = (x: number, y: number, r: number) => {
+    pen.fill(blob([[x - r, y - r * 0.5], [x + r * 0.5, y - r * 0.6], [x + r * 1.1, y + r * 0.6], [x - r * 0.4, y + r * 0.8]]), HOLLOW, { glow: true });
+  };
+  const cloth = (points: Point[], color: string = main.main) => {
+    pen.fill(blob(points, 7), color);
+  };
+  const face = () => {
+    pen.fill(blob([[-16, -4], [-14, -30], [6, -40], [28, -34], [30, -12 + gape * 0.5], [14, 4]], 7), HOLLOW, { glow: true });
+    const tall = pose.angry ? 9 : 7.5;
+    for (const [x, w] of [[2, 9], [21, -8]] as const) {
+      pen.at([x, -18], Math.sign(w) * 0.32, () => {
+        ([[1, b.eyes[2]], [0.68, b.eyes[1]], [0.34, b.eyes[0]]] as const).forEach(([k, color]) => {
+          pen.fill(poly([[-w * k, -tall * 0.55 * k], [w * k, tall * 0.1 * k], [w * 0.5 * k, tall * 0.8 * k], [-w * 0.75 * k, tall * 0.6 * k]]), color, { glow: true });
+        });
+      });
+    }
+  };
+
+  if (type === 'melee') {
+    // A fanged hunter with a burning mane: it bites whatever is in front of it.
+    pen.flame([-20, -36], 54, 62, pose.time, main.glow, -30);
+    cloth([[-26, 2], [-34, -34], [-20, -58], [8, -62], [30, -48], [24, -32], [-6, -36], [-10, 2]]);
+    ([[-14, -54, -30, -94, main.deep], [8, -60, 6, -102, main.main]] as const).forEach(([x, y, tx, ty, color], i) => {
+      pen.fill(poly([[x - 11, y + 6], [tx + sway(i) * 0.4, ty], [x + 14, y]]), color);
+    });
+    face();
+    bone(blob([[-10, -46], [0, -64], [22, -66], [44, -54 - gape * 0.5], [66, -44 - gape], [62, -33 - gape], [38, -33 - gape * 0.6], [12, -38]], 8));
+    socket(20, -52, 8);
+    fangs(12, [28, -35 - gape * 0.4], [42, -35 - gape * 0.7], [57, -36 - gape]);
+  } else if (type === 'ranged') {
+    // A long beak that points at what is far away, and wind-swept feathers.
+    [0, 1, 2, 3].forEach((i) => {
+      pen.fill(tube([[-10, -56 + i * 7], [-42, -82 + i * 15 + sway(i)], [-78 + i * 6, -96 + i * 25 + sway(i + 1) * 1.6]], [14, 16, 2]), i % 2 === 1 ? second.main : main.main);
+    });
+    cloth([[-24, 2], [-32, -34], [-18, -58], [8, -60], [26, -48], [26, -36], [-6, -36], [-10, 2]]);
+    face();
+    if (pose.angry) bone(poly([[24, -30], [74, -16], [28, -20]]));
+    bone(blob([[-8, -44], [0, -66], [22, -68], [42, -58], [80, -44 - gape], [112, -24 - gape], [72, -34 - gape * 0.6], [38, -37], [12, -38]], 9));
+    pen.fill(poly([[78, -43 - gape], [112, -24 - gape], [74, -34 - gape * 0.6]]), second.soft, { bright: true });
+    socket(20, -53, 9);
+  } else if (type === 'armored') {
+    // A helmet of bone with horns as wide as its shoulders: nothing small gets through.
+    for (const side of [-1, 1]) {
+      bone(tube([[4 + side * 20, -56], [4 + side * 58, -60], [4 + side * 78, -82], [4 + side * 66, -108]], [24, 21, 14, 3]));
+      pen.fill(tube([[4 + side * 36, -59], [4 + side * 42, -60], [4 + side * 47, -61]], [23, 23, 22]), second.main);
+    }
+    cloth([[-38, 4], [-42, -36], [-26, -64], [4, -70], [36, -62], [46, -38], [34, -30], [-10, -36], [-20, 4]]);
+    face();
+    bone(poly([[-24, -44], [-18, -68], [6, -78], [32, -70], [42, -46], [46, -26 - gape], [34, -20 - gape], [30, -34], [10, -40], [-10, -34], [-20, -28]]));
+    socket(-4, -52, 8);
+    socket(24, -52, 8);
+    pen.stroke([[10, -74], [6, -64], [13, -58], [9, -48]], second.glow[1], 5);
+  } else if (type === 'antiArmor') {
+    // One long horn, as sharp as the spear, to pierce armour.
+    pen.fill(blob([[-20, -26], [-50, -58 + sway(0)], [-28, -70], [-26, -104 + sway(1)], [0, -82], [12, -60]], 9), second.main);
+    cloth([[-24, 2], [-32, -34], [-18, -60], [8, -66], [32, -54], [26, -34], [-6, -36], [-10, 2]]);
+    face();
+    bone(poly([[12, -66], [34, -56], [112, -112]]));
+    ([[46, -83, 53, -67], [66, -92, 72, -81]] as const).forEach(([ax, ay, bx, by]) => {
+      pen.stroke([[ax, ay - 1], [bx, by - 2]], main.main, 5);
+    });
+    bone(blob([[-10, -44], [0, -64], [22, -68], [42, -56], [58, -40 - gape], [40, -33 - gape * 0.5], [12, -38]], 8));
+    socket(24, -51, 7.5);
+    fangs(9, [30, -36 - gape * 0.3], [43, -37 - gape * 0.7]);
+  } else {
+    // A crown of antlers that carries all four elements.
+    ([[-1, 'earth', 'fire'], [1, 'water', 'air']] as const).forEach(([side, low, high]) => {
+      const at = (x: number, y: number): Point => [4 + side * x, y];
+      bone(tube([at(14, -60), at(42, -86), at(34, -118), at(50, -138)], [19, 16, 12, 4]));
+      bone(tube([at(38, -90), at(66, -96), at(76, -118)], [13, 11, 3]));
+      pen.fill(disc(...at(50, -139), 10), ELEMENTS[high].glow[1], { glow: true });
+      pen.fill(disc(...at(77, -119), 9), ELEMENTS[low].glow[1], { glow: true });
+    });
+    cloth([[-28, 4], [-36, -34], [-24, -62], [6, -70], [36, -56], [28, -34], [-6, -37], [-12, 4]], '#b23a5a');
+    face();
+    bone(blob([[-12, -46], [-2, -70], [24, -72], [46, -58], [66, -42 - gape], [60, -32 - gape], [36, -34 - gape * 0.4], [12, -40]], 8));
+    socket(22, -55, 8);
+    pen.fill(disc(23, -55, 3.5), GOLD[2], { glow: true });
+    fangs(11, [30, -36 - gape * 0.3], [44, -35 - gape * 0.6], [56, -35 - gape]);
+  }
+}

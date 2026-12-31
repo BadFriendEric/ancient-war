@@ -2,3 +2,5 @@ dist/
 package-lock.json
 DESIGN.md
 mockups/tribal/
+src/render/figures/drawFigure.ts
+src/render/figures/poses.ts

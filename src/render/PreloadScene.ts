@@ -1,17 +1,14 @@
 import { Scene } from 'phaser';
-import { loadUnitArt } from './unitArt';
+import { createUnitArt } from './unitArt';
 
-/** Loads the art once, so that restarting a match does not load it again. */
+/** Draws the art once, so that restarting a match does not draw it again. */
 export class PreloadScene extends Scene {
   constructor() {
     super('Preload');
   }
 
-  preload(): void {
-    loadUnitArt(this);
-  }
-
   create(): void {
+    createUnitArt(this);
     this.scene.start('Match');
   }
 }

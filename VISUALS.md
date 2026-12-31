@@ -9,7 +9,7 @@ The owner wants visual effects to be **the most impressive part of the game**: f
 What they have decided:
 
 - **Theme:** elemental tribal fantasy with fire, water, earth and air. _Avatar: The Last Airbender_ and tribal warfare are the inspiration. Create our own characters and symbols. Don't copy the show or _Moana_, or sacred symbols, tattoos and dress from real peoples.
-- **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, so don't feel bound by it or by `ART.md`.
+- **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, and `ART.md` now describes the result.
 - **Recipes decide looks:** a unit made of 100 Air and 50 Fire is about two thirds Air and one third Fire in colour and theme. This applies to everything.
 - **Gatherers** are animated characters working at natural sites, not buildings.
 - **The screen** gets zoomed out, with separate war grounds and gathering grounds.
@@ -49,7 +49,7 @@ Weak spots to improve:
 
 ## The style mockup
 
-Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It began as three takes on the cartoon tribal style. The owner likes Beast Cloaks the most, so the page now compares it with four variations. They have not chosen the final one yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
+Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It began as three takes on the cartoon tribal style. The owner likes Beast Cloaks the most, so the page now compares it with four variations. **They chose Beast Cloaks with its lean bodies, and bone headwear that shows each unit's type.** That version is in the game: see [ART.md](ART.md). The mockup still holds the lodge, the gatherer, the lighting and the new effects, which are not in the game yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
 
 The first three takes. Add `#carved` or `#wild` to the address to see the two that are no longer on the buttons:
 
@@ -86,8 +86,8 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 | Visuals session                                                                         | Gameplay session                                                                 |
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `art/`, `ART.md`, `VISUALS.md`, `mockups/`                                              | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
-| `src/render/effects/` (new), `src/render/assets/`                                       | `DESIGN.md`, `DESIGN-V2.md`                                                      |
+| `ART.md`, `VISUALS.md`, `mockups/`, `src/render/figures/`, `unitMotion.ts`              | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
+| `src/render/effects/` (new)                                                             | `DESIGN.md`, `DESIGN-V2.md`                                                      |
 | `RoadView.ts`, `Terrain.ts`, `scenery.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `currencyIcons.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
@@ -121,11 +121,11 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 ## Suggested order
 
-1. Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
+1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
 3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes planned in `DESIGN-V2.md`.
 4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
-5. New units, villages, lodges and land in the chosen style, then update `ART.md`.
+5. Villages, lodges and land in the chosen style, then update `ART.md`. The units are done.
 6. Animated gatherers, once the new screen exists.
 7. Lightning and the other rare elements, as the rules add them.
 
@@ -133,4 +133,4 @@ Before step 3 is done, test it with a crowded late game and on the owner's phone
 
 ## Requests to the gameplay session
 
-None yet.
+- `DESIGN.md` still calls the art mosaic-style in two places. It is now Beast Cloaks, described in `ART.md`.

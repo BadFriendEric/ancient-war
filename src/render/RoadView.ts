@@ -1,4 +1,4 @@
-import type { GameObjects, Scene } from 'phaser';
+import { type GameObjects, Math as PhaserMath, type Scene } from 'phaser';
 import {
   type Ability,
   type ChampionLevels,
@@ -15,7 +15,8 @@ import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map
 import { strokeLine } from './scenery';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
-import { addUnitArt } from './unitArt';
+import { addUnitArt, IDLE_SECONDS, showMovement, walkLength } from './unitArt';
+import { type Motion, movementOf, recordMotion } from './unitMotion';
 
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 /** Distance between units in a group, in pixels. */
@@ -27,10 +28,16 @@ const FEET = 20;
 /** Up to this many units are easy to count without a number. */
 const EASY_TO_COUNT = 6;
 const FLASH_MS = 900;
+/** Half the width and height of the ring at a unit's feet. */
+const RING = { width: 15, height: 6 };
+/** The champion and the armored unit need a wider ring. */
+const WIDE = 1.5;
+const SPIKES = 9;
 
 const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
 
 type Units = PlayerView['own']['units'];
+type MovingUnit = Pick<Units[number], 'id' | 'type' | 'progress'>;
 type Levels = Readonly<ChampionLevels> | null;
 
 interface HealthBar {
@@ -52,8 +59,8 @@ interface Side {
   flash: GameObjects.Graphics;
   flashName: GameObjects.Text;
   lastUses: Map<Ability, number>;
-  /** Each unit's position on the last two ticks, for smooth movement. */
-  positions: Map<number, { previous: number; current: number }>;
+  /** What each unit did on the last two ticks, for smooth movement. */
+  motions: Map<number, Motion>;
 }
 
 /** Draws the battle on the road. A unit's distance from its castle is all that matters. */
@@ -72,12 +79,9 @@ export class RoadView {
   /** Call after every simulation tick. */
   recordTick(view: PlayerView): void {
     for (const [side, { units }] of this.#withUnits(view)) {
-      const positions = new Map<number, { previous: number; current: number }>();
-      for (const { id, progress } of units) {
-        const previous = side.positions.get(id)?.current ?? progress;
-        positions.set(id, { previous, current: progress });
-      }
-      side.positions = positions;
+      side.motions = new Map(
+        units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
+      );
     }
   }
 
@@ -89,11 +93,11 @@ export class RoadView {
     this.#ground.clear();
     return this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, progress }) => {
-        const { previous, current } = side.positions.get(id) ?? {
+        const { previous, current } = side.motions.get(id) ?? {
           previous: progress,
           current: progress,
         };
-        return { type, progress: previous + (current - previous) * alpha };
+        return { id, type, progress: previous + (current - previous) * alpha };
       });
       const stacks = stackUnits(moving, ROW);
       const isOwn = side.player === 0;
@@ -101,7 +105,7 @@ export class RoadView {
 
       const front = Math.max(0, ...moving.map(({ progress }) => progress));
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
-      this.#drawStacks(side, stacks);
+      this.#drawStacks(side, stacks, alpha);
       this.#drawFrontHealth(side, units, stacks, levels);
       this.#drawChampion(side, units, stacks, levels);
       this.#flashNewUses(side, isOwn ? view.own.champion.abilities : view.enemy.abilities);
@@ -138,7 +142,7 @@ export class RoadView {
       flash: scene.add.graphics({ lineJoin: 'round' }).setAlpha(0).setDepth(0.3),
       flashName: label(32).setAlpha(0).setDepth(0.4),
       lastUses: new Map(),
-      positions: new Map(),
+      motions: new Map(),
     };
   }
 
@@ -147,7 +151,7 @@ export class RoadView {
     strokeLine(this.#ground, roadSection(player, from, to), ROAD_WIDTH, color, alpha);
   }
 
-  #drawStacks(side: Side, stacks: readonly Stack[]): void {
+  #drawStacks(side: Side, stacks: readonly Stack<MovingUnit>[], alpha: number): void {
     const { player, pictures } = side;
     const used: Record<CombatantType, number> = {
       melee: 0,
@@ -158,8 +162,8 @@ export class RoadView {
     };
     let numbers = 0;
     for (const stack of stacks) {
-      const { type, count, progress } = stack;
-      for (const { back, across } of formation(count)) {
+      const { type, count, progress, units } = stack;
+      for (const [i, { back, across }] of formation(count).entries()) {
         const picture = (pictures[type][used[type]] ??= addUnitArt(
           this.#scene,
           type,
@@ -175,6 +179,8 @@ export class RoadView {
           .setPosition(x, y + FEET)
           .setDepth(y / 10_000)
           .setVisible(true);
+        this.#animate(picture, side, units[i], alpha);
+        this.#drawRing(player, { x, y: y + FEET }, type);
       }
       if (count <= EASY_TO_COUNT) continue;
       const number = (side.counts[numbers] ??= this.#scene.add
@@ -194,6 +200,42 @@ export class RoadView {
       for (const picture of pictures[type].slice(used[type])) picture.setVisible(false);
     }
     for (const number of side.counts.slice(numbers)) number.setVisible(false);
+  }
+
+  #animate(
+    picture: GameObjects.Image,
+    side: Side,
+    unit: MovingUnit | undefined,
+    alpha: number,
+  ): void {
+    if (unit === undefined) return;
+    const { id, type } = unit;
+    const motion = side.motions.get(id);
+    const stride = toLane(walkLength(type, UNIT_SCALE));
+    const movement = motion && movementOf(motion, alpha, stride);
+    // Neighbours breathe at different moments.
+    const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
+    showMovement(picture, movement?.action ?? 'idle', movement?.phase ?? breath);
+  }
+
+  /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
+  #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
+    const wide = type === 'champion' || type === 'armored' ? WIDE : 1;
+    const [width, height] = [RING.width * wide, RING.height * wide];
+    const ground = this.#ground.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
+    if (player === 0) {
+      ground.fillEllipse(x, y, width * 2, height * 2).strokeEllipse(x, y, width * 2, height * 2);
+      return;
+    }
+    const points = Array.from({ length: SPIKES * 2 }, (_, i) => {
+      const angle = (i * Math.PI) / SPIKES;
+      const size = i % 2 === 0 ? 1.25 : 0.85;
+      return new PhaserMath.Vector2(
+        x + Math.cos(angle) * width * size,
+        y + Math.sin(angle) * height * size,
+      );
+    });
+    ground.fillPoints(points, true).strokePoints(points, true, true);
   }
 
   /** Everyone attacks the unit in front, so it is the one whose health matters. */

@@ -4,11 +4,17 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
-Nothing playable yet.
+**New**
+
+- **New characters:** units and champions are now cartoon hunters under the cloaks of invented beasts, in the colours of their elements.
+- **Headwear shows the type:** a fanged skull for melee, a long beak for ranged, a wide-horned helmet for armored, one sharp horn for anti-armor, and antlers for the champion.
+- **Movement:** units now walk, breathe and strike.
+- **Rings** show whose unit it is: smooth and blue for you, jagged and red for the enemy.
+
+**In the works**
 
 - **Design:** wrote the [plan for v2](DESIGN-V2.md): elemental tribes, four elements combined in recipes, rare elements to unlock, and a zoomed-out screen with separate war and gathering grounds.
 - **Effects lab:** a test page with elemental effects, from fire waves to chain lightning. Not part of the game yet.
-- **New art direction:** cartoon tribal with an edge will replace the mosaic style.
 - **Planned for later:** matches of 10, 20 and 30 minutes.
 
 ## 0.3: The valley (30 December 2026)
