@@ -13,7 +13,7 @@ export {
   UNIT_TYPES,
   type UnitType,
 } from './data/units';
-export { canApply, harvesterPrice, refund } from './economy';
+export { canApply, gathererPrice, refund } from './economy';
 export { createRng, nextInt, nextUint32, type RngState } from './rng';
 export { SimRunner } from './runner';
 export {

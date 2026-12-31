@@ -40,11 +40,11 @@ export interface Champion {
 /** What a player owns besides units. */
 export interface Economy {
   resources: Resources;
-  /** Pays for champion upgrades. Separate, because harvesters cannot collect it. */
+  /** Pays for champion upgrades. Separate, because gatherers cannot collect it. */
   favor: number;
-  /** Harvesters working on each resource. */
-  harvesters: Resources;
-  harvestersBought: number;
+  /** Gatherers working on each resource. */
+  gatherers: Resources;
+  gatherersBought: number;
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
   champion: Champion;
@@ -95,8 +95,8 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     baseHealth: rules.baseHealth,
     resources: { ...rules.startingResources },
     favor: 0,
-    harvesters: { ...rules.startingHarvesters },
-    harvestersBought: 0,
+    gatherers: { ...rules.startingGatherers },
+    gatherersBought: 0,
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
       levels: { fighter: 0, commander: 0 },

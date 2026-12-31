@@ -33,7 +33,7 @@ export function step(
     return;
   }
 
-  if ((state.clock + 1) % rules.harvestInterval === 0) state.players.forEach(collectIncome);
+  if ((state.clock + 1) % rules.gatherInterval === 0) state.players.forEach(collectIncome);
   if ((state.clock + 1) % rules.favor.trickleInterval === 0) {
     for (const player of state.players) player.favor += 1;
   }

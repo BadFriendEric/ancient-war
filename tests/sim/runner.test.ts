@@ -44,8 +44,7 @@ describe('SimRunner', () => {
   it('can be replayed from its seed and command log', () => {
     const runner = new SimRunner(5);
     for (let i = 0; i < 1000; i++) {
-      if (i % 70 === 0)
-        runner.send(i % 2 === 0 ? 0 : 1, { type: 'buyHarvester', resource: 'food' });
+      if (i % 70 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'buyGatherer', resource: 'food' });
       runner.advance(33);
     }
 

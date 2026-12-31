@@ -10,8 +10,8 @@ import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-export function harvesterPrice(bought: number, rules: ReadonlyRules): number {
-  return rules.harvesterPrice + bought * rules.harvesterPriceIncrease;
+export function gathererPrice(bought: number, rules: ReadonlyRules): number {
+  return rules.gathererPrice + bought * rules.gathererPriceIncrease;
 }
 
 /** What selling a building of this type returns. */
@@ -34,7 +34,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   // Nothing else is possible while the match is stopped.
   if (choice !== null) return false;
 
-  const { resources, favor, harvesters, harvestersBought, buildings, champion } = own;
+  const { resources, favor, gatherers, gatherersBought, buildings, champion } = own;
   switch (command.type) {
     case 'build': {
       const { cost } = buildingStats(command.building, rules);
@@ -43,10 +43,10 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
-    case 'buyHarvester':
-      return resources.food >= harvesterPrice(harvestersBought, rules);
-    case 'moveHarvester':
-      return harvesters[otherResource(command.to)] > 0;
+    case 'buyGatherer':
+      return resources.food >= gathererPrice(gatherersBought, rules);
+    case 'moveGatherer':
+      return gatherers[otherResource(command.to)] > 0;
     case 'upgradeChampion': {
       // No cost means the path is already at its last level.
       const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
@@ -81,7 +81,7 @@ export function applyCommand(
   if (!canApply(viewFor(state, playerId), command, rules)) return;
 
   const player = state.players[playerId];
-  const { resources, harvesters, buildings, champion } = player;
+  const { resources, gatherers, buildings, champion } = player;
   switch (command.type) {
     case 'build': {
       const { cost, interval } = buildingStats(command.building, rules);
@@ -99,14 +99,14 @@ export function applyCommand(
       buildings[command.slot] = null;
       break;
     }
-    case 'buyHarvester':
-      resources.food -= harvesterPrice(player.harvestersBought, rules);
-      player.harvestersBought += 1;
-      harvesters[command.resource] += 1;
+    case 'buyGatherer':
+      resources.food -= gathererPrice(player.gatherersBought, rules);
+      player.gatherersBought += 1;
+      gatherers[command.resource] += 1;
       break;
-    case 'moveHarvester':
-      harvesters[otherResource(command.to)] -= 1;
-      harvesters[command.to] += 1;
+    case 'moveGatherer':
+      gatherers[otherResource(command.to)] -= 1;
+      gatherers[command.to] += 1;
       break;
     case 'upgradeChampion': {
       const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
@@ -137,9 +137,9 @@ export function applyCommand(
   }
 }
 
-export function collectIncome({ resources, harvesters }: Economy): void {
-  resources.food += harvesters.food;
-  resources.iron += harvesters.iron;
+export function collectIncome({ resources, gatherers }: Economy): void {
+  resources.food += gatherers.food;
+  resources.iron += gatherers.iron;
 }
 
 function otherResource(resource: Resource): Resource {

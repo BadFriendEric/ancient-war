@@ -118,8 +118,8 @@ export class LandView {
       this.#selection.setPosition(x, y);
     }
 
-    this.#updateWorkplace('farm', own.harvesters.food);
-    this.#updateWorkplace('mine', own.harvesters.iron);
+    this.#updateWorkplace('farm', own.gatherers.food);
+    this.#updateWorkplace('mine', own.gatherers.iron);
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own.buildings[slot] ?? null);
     });

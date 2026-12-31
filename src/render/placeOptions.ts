@@ -7,7 +7,7 @@ import {
   type ChampionPath,
   type Command,
   DEFAULT_RULES,
-  harvesterPrice,
+  gathererPrice,
   type PlayerView,
   refund,
   type Resource,
@@ -97,13 +97,13 @@ function upgradeOption(path: ChampionPath, view: PlayerView): PlaceOption {
 }
 
 function workerOptions(resource: Resource, view: PlayerView): PlaceOption[] {
-  const perSecond = TICK_RATE / DEFAULT_RULES.harvestInterval;
-  const price = harvesterPrice(view.own.harvestersBought, DEFAULT_RULES);
+  const perSecond = TICK_RATE / DEFAULT_RULES.gatherInterval;
+  const price = gathererPrice(view.own.gatherersBought, DEFAULT_RULES);
   const from = resource === 'food' ? 'mine' : 'farm';
   return [
     option(
       view,
-      { type: 'buyHarvester', resource },
+      { type: 'buyGatherer', resource },
       {
         name: 'Add worker',
         lines: [`+${perSecond} ${RESOURCE_NAMES[resource]}/s`],
@@ -112,7 +112,7 @@ function workerOptions(resource: Resource, view: PlayerView): PlaceOption[] {
     ),
     option(
       view,
-      { type: 'moveHarvester', to: resource },
+      { type: 'moveGatherer', to: resource },
       { name: 'Move worker', lines: [`From the ${from}`, 'Free'] },
     ),
   ];

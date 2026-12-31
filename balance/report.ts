@@ -198,18 +198,18 @@ function endings(played: readonly Played[]): string[] {
 
 function earlyLeads(matches: number): string[] {
   const advantages = {
-    'No advantage': { harvesters: 0, delay: 0 },
-    '1 harvester': { harvesters: 1, delay: 0 },
-    '2 harvesters': { harvesters: 2, delay: 0 },
-    '10s head start': { harvesters: 0, delay: 10 * TICK_RATE },
+    'No advantage': { gatherers: 0, delay: 0 },
+    '1 gatherer': { gatherers: 1, delay: 0 },
+    '2 gatherers': { gatherers: 2, delay: 0 },
+    '10s head start': { gatherers: 0, delay: 10 * TICK_RATE },
   };
-  const rows = Object.entries(advantages).map(([label, { harvesters, delay }]) => {
+  const rows = Object.entries(advantages).map(([label, { gatherers, delay }]) => {
     let wins = 0;
     let draws = 0;
     for (let seed = 0; seed < matches; seed++) {
       const side = sideFor(seed);
       const state = createSim(seed);
-      state.players[side].harvesters.food += harvesters;
+      state.players[side].gatherers.food += gatherers;
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {
         return (view) => (view.clock < delay ? null : player(view));

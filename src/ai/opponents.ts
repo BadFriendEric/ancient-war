@@ -42,14 +42,14 @@ export interface Preferences {
   shrines?: number | undefined;
 }
 
-type Purchase = 'harvester' | 'building';
+type Purchase = 'gatherer' | 'building';
 
 interface Plan {
-  /** What to buy first. After this, fill the building slots, then buy harvesters. */
+  /** What to buy first. After this, fill the building slots, then buy gatherers. */
   opening: readonly Purchase[];
   /** Buildings to rotate through. */
   units: readonly UnitType[];
-  maxHarvestersBought: number;
+  maxGatherersBought: number;
   adapts: boolean;
   champion: ChampionPlan;
   /** How many shrines to build in total, spread between the unit buildings. */
@@ -59,24 +59,24 @@ interface Plan {
 const BALANCED: Omit<Plan, 'adapts'> = {
   champion: 'mixed',
   shrines: 1,
-  opening: ['building', 'harvester', 'building', 'harvester', 'building', 'harvester'],
+  opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'gatherer'],
   units: ['melee', 'antiArmor', 'ranged', 'armored'],
-  maxHarvestersBought: 6,
+  maxGatherersBought: 6,
 };
 
 const PLANS: Record<OpponentName, Plan> = {
   rusher: {
     opening: ['building', 'building', 'building', 'building'],
     units: ['melee', 'ranged'],
-    maxHarvestersBought: 3,
+    maxGatherersBought: 3,
     adapts: false,
     champion: 'fighter',
     shrines: 0,
   },
   economist: {
-    opening: ['harvester', 'harvester', 'harvester', 'harvester'],
+    opening: ['gatherer', 'gatherer', 'gatherer', 'gatherer'],
     units: ['armored', 'antiArmor', 'ranged', 'melee'],
-    maxHarvestersBought: 8,
+    maxGatherersBought: 8,
     adapts: false,
     champion: 'commander',
     shrines: 2,
@@ -161,13 +161,13 @@ export function createOpponent(
     if (upgrade !== null) return upgrade;
 
     const purchase =
-      plan.opening[built + own.harvestersBought] ??
-      (built < own.buildings.length ? 'building' : 'harvester');
+      plan.opening[built + own.gatherersBought] ??
+      (built < own.buildings.length ? 'building' : 'gatherer');
 
-    if (purchase === 'harvester') {
-      if (own.harvestersBought >= plan.maxHarvestersBought) return null;
-      const resource = own.harvesters.iron * 2 < own.harvesters.food ? 'iron' : 'food';
-      return ifPossible(view, { type: 'buyHarvester', resource }, rules);
+    if (purchase === 'gatherer') {
+      if (own.gatherersBought >= plan.maxGatherersBought) return null;
+      const resource = own.gatherers.iron * 2 < own.gatherers.food ? 'iron' : 'food';
+      return ifPossible(view, { type: 'buyGatherer', resource }, rules);
     }
     const shrines = own.buildings.filter((building) => building?.type === 'shrine').length;
     const empty = own.buildings.length - built;
@@ -260,15 +260,15 @@ function ifPossible(
   return canApply(view, command, rules) ? command : null;
 }
 
-/** Moves a harvester if one resource is ready and the other is still missing. */
+/** Moves a gatherer if one resource is ready and the other is still missing. */
 function moveTowards({ own }: PlayerView, cost: DeepReadonly<Record<Resource, number>>) {
   const missingFood = own.resources.food < cost.food;
   const missingIron = own.resources.iron < cost.iron;
-  if (missingIron && !missingFood && own.harvesters.food > 1) {
-    return { type: 'moveHarvester', to: 'iron' } as const;
+  if (missingIron && !missingFood && own.gatherers.food > 1) {
+    return { type: 'moveGatherer', to: 'iron' } as const;
   }
-  if (missingFood && !missingIron && own.harvesters.iron > 0) {
-    return { type: 'moveHarvester', to: 'food' } as const;
+  if (missingFood && !missingIron && own.gatherers.iron > 0) {
+    return { type: 'moveGatherer', to: 'food' } as const;
   }
   return null;
 }

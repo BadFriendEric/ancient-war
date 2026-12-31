@@ -11,7 +11,7 @@ import {
   viewFor,
 } from '../../src/sim';
 
-const { startingResources, startingHarvesters, harvestInterval, units } = DEFAULT_RULES;
+const { startingResources, startingGatherers, gatherInterval, units } = DEFAULT_RULES;
 
 function send(state: SimState, commands: Command[], player: PlayerId = 0): void {
   step(
@@ -28,26 +28,26 @@ function rich(food = 1000, iron = 1000): SimState {
 
 /** Everything a command could change. */
 const economy = (state: SimState) => {
-  const { resources, harvesters, harvestersBought, buildings, champion } = state.players[0];
+  const { resources, gatherers, gatherersBought, buildings, champion } = state.players[0];
   return structuredClone({
     resources,
-    harvesters,
-    harvestersBought,
+    gatherers,
+    gatherersBought,
     buildings,
     levels: champion.levels,
   });
 };
 
 describe('income', () => {
-  it('adds one per harvester every interval', () => {
+  it('adds one per gatherer every interval', () => {
     const state = createSim(1);
     const { resources } = state.players[0];
-    for (let i = 1; i < harvestInterval; i++) step(state, []);
+    for (let i = 1; i < gatherInterval; i++) step(state, []);
     expect(resources).toEqual(startingResources);
     step(state, []);
     expect(resources).toEqual({
-      food: startingResources.food + startingHarvesters.food,
-      iron: startingResources.iron + startingHarvesters.iron,
+      food: startingResources.food + startingGatherers.food,
+      iron: startingResources.iron + startingGatherers.iron,
     });
   });
 });
@@ -129,28 +129,28 @@ describe('Favor', () => {
   });
 });
 
-describe('harvesters', () => {
+describe('gatherers', () => {
   it('cost more each time', () => {
     const state = rich();
     send(state, [
-      { type: 'buyHarvester', resource: 'food' },
-      { type: 'buyHarvester', resource: 'iron' },
+      { type: 'buyGatherer', resource: 'food' },
+      { type: 'buyGatherer', resource: 'iron' },
     ]);
-    const { harvesterPrice: price, harvesterPriceIncrease: increase } = DEFAULT_RULES;
+    const { gathererPrice: price, gathererPriceIncrease: increase } = DEFAULT_RULES;
     expect(state.players[0].resources.food).toBe(1000 - price - (price + increase));
-    expect(state.players[0].harvesters).toEqual({
-      food: startingHarvesters.food + 1,
-      iron: startingHarvesters.iron + 1,
+    expect(state.players[0].gatherers).toEqual({
+      food: startingGatherers.food + 1,
+      iron: startingGatherers.iron + 1,
     });
   });
 
   it('move between resources for free', () => {
     const state = rich();
-    send(state, [{ type: 'moveHarvester', to: 'iron' }]);
+    send(state, [{ type: 'moveGatherer', to: 'iron' }]);
     expect(state.players[0].resources).toEqual({ food: 1000, iron: 1000 });
-    expect(state.players[0].harvesters).toEqual({
-      food: startingHarvesters.food - 1,
-      iron: startingHarvesters.iron + 1,
+    expect(state.players[0].gatherers).toEqual({
+      food: startingGatherers.food - 1,
+      iron: startingGatherers.iron + 1,
     });
   });
 });
@@ -167,7 +167,7 @@ describe('impossible commands', () => {
       { type: 'build', building: 'armored', slot: 0 },
       () => rich(1000, 99),
     ],
-    ['a harvester without enough food', { type: 'buyHarvester', resource: 'food' }, () => rich(39)],
+    ['a gatherer without enough food', { type: 'buyGatherer', resource: 'food' }, () => rich(39)],
     [
       'an upgrade without enough Favor',
       { type: 'upgradeChampion', path: 'fighter' },
@@ -181,11 +181,11 @@ describe('impossible commands', () => {
     ['selling an empty slot', { type: 'sell', slot: 0 }, () => rich()],
     ['selling a slot that does not exist', { type: 'sell', slot: 99 }, () => rich()],
     [
-      'moving a harvester that is not there',
-      { type: 'moveHarvester', to: 'food' },
+      'moving a gatherer that is not there',
+      { type: 'moveGatherer', to: 'food' },
       () => {
         const state = rich();
-        state.players[0].harvesters = { food: 4, iron: 0 };
+        state.players[0].gatherers = { food: 4, iron: 0 };
         return state;
       },
     ],
