@@ -57,7 +57,7 @@ Both have the same cause: the price depends on where the gatherer starts.
 
 ## The countdown
 
-- The match opens with a countdown of **5 seconds**. **(proposed)** The owner suggested 3, which may be short for a new player on a phone. Try both.
+- The match opens with a countdown of **5 seconds**. The owner playtested this and it is long enough.
 - Only your first gatherer can be sent. You can change your mind until it ends.
 - Match time stands still, and nothing comes in. So nobody gains anything by being quick.
 - It always lasts equally long. The enemy's choice isn't shown.
@@ -87,6 +87,14 @@ Both have the same cause: the price depends on where the gatherer starts.
 - **Harvest** gives 25 of each element, which now helps both to grow and to fight.
 
 ## What the test should answer
+
+After the first playtest, the owner likes the changes:
+
+- **Calling a gatherer** feels good, like a meaningful investment in future resources, and not like a tax.
+- **The countdown** of 5 seconds is long enough.
+- **Waiting for one last element** is fine for now, but still open.
+
+The questions:
 
 1. Does calling a gatherer feel good, and is it clear what it costs?
 2. Do you sometimes build first and sometimes grow first?
