@@ -67,7 +67,7 @@ describe('income', () => {
 
 describe('buildings', () => {
   it.each(BUILDING_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
-    const { cost } = buildingStats(building, DEFAULT_RULES);
+    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     const state = rich(cost);
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));
@@ -277,7 +277,7 @@ describe('impossible commands', () => {
   });
 
   it.each(BUILDING_TYPES)('ignores a %s building if any one element is short', (building) => {
-    const { cost } = buildingStats(building, DEFAULT_RULES);
+    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     for (const element of ELEMENTS.filter((used) => cost[used] > 0)) {
       const state = rich({ [element]: cost[element] - 1 });
       const before = economy(state);

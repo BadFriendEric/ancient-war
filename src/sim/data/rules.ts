@@ -3,6 +3,7 @@ import { CHAMPION, type ChampionRules } from './champion';
 import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { FAVOR, type FavorRules } from './shrine';
+import { EVOLVING, type EvolvingRules } from './upgrades';
 import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
@@ -11,6 +12,7 @@ export interface Rules {
   abilities: AbilityRules;
   favor: FavorRules;
   gatherers: GathererRules;
+  evolving: EvolvingRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -31,7 +33,7 @@ export interface Rules {
    */
   gathererPrice: number;
   gathererPriceIncrease: number;
-  /** Share of a building's cost returned when it is sold. */
+  /** Share of what was paid for a building that is returned when it is sold. */
   refundPercent: number;
   buildingSlots: number;
 }
@@ -42,6 +44,7 @@ export const DEFAULT_RULES: Rules = {
   abilities: ABILITY_RULES,
   favor: FAVOR,
   gatherers: GATHERERS,
+  evolving: EVOLVING,
   counterPercent: 200,
   damageVariancePercent: 10,
   baseHealth: 10_000,

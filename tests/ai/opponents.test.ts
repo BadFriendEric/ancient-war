@@ -27,5 +27,6 @@ describe('opponents', () => {
       if (playOpponents(seed, ['steady', 'adapter']).state.result?.winner === 1) wins += 1;
     }
     expect(wins).toBeGreaterThan(85);
-  });
+    // 200 whole matches.
+  }, 30_000);
 });

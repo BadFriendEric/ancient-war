@@ -10,7 +10,7 @@ export interface Point {
 }
 
 /** A place you can tap. Numbers are building slots. */
-export type PlaceId = 'champion' | ElementType | number;
+export type PlaceId = 'champion' | 'lodge' | ElementType | number;
 
 export const ROAD_WIDTH = 76;
 
@@ -31,7 +31,12 @@ export const SITES: Readonly<Record<ElementType, Point>> = {
 /** The meadow around the gathering sites and the champion's lodge. */
 export const MEADOW = { x: 8, y: 512, width: 748, height: 204 };
 
-export const PLACES = { champion: { x: 85, y: 600 }, ...SITES } as const;
+export const PLACES = {
+  champion: { x: 85, y: 600 },
+  /** The great lodge, where gatherers evolve. */
+  lodge: { x: 82, y: 450 },
+  ...SITES,
+} as const;
 
 /** War grounds beside the road, one for each building slot. */
 export const PLOTS: readonly Point[] = [

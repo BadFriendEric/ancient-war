@@ -5,12 +5,15 @@ import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType } from './data/units';
+import type { UpgradeId } from './data/upgrades';
 import { createGatherers } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
 export interface Building {
   type: BuildingType;
+  /** Selling returns a share of this, so a cheaper price can never be turned into a profit. */
+  paid: Elements;
   /** Until its next unit, or its next Favor. */
   ticksUntilDone: number;
 }
@@ -43,14 +46,18 @@ export interface Champion {
 export interface Gatherer {
   /** Unique per player, and never changes. */
   id: number;
-  /** Where it works, or where it is going. */
+  /** Where it works or is going, or where it will go after evolving. */
   at: ElementType;
-  /** `null` while it works. A gatherer on its way brings in nothing. */
-  walking: { from: ElementType; ticksLeft: number } | null;
+  /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
+  walking: { from: ElementType | 'lodge'; ticksLeft: number } | null;
   /** In hundredths, so that it can grow at any speed. Read it with `experienceIn`. */
   experience: Elements;
   /** Elements it has full experience in, in the order it learned them. */
   learned: ElementType[];
+  /** First it walks to the great lodge, and then it stays there. `null` otherwise. */
+  evolving: { upgrade: UpgradeId; walkTicksLeft: number; ticksLeft: number } | null;
+  /** The upgrade it brought. Each gatherer evolves only once. */
+  evolved: UpgradeId | null;
 }
 
 /** What a player owns besides units. */
@@ -61,6 +68,8 @@ export interface Economy {
   /** Those who left or arrived last are at the end. */
   gatherers: Gatherer[];
   gatherersBought: number;
+  /** Brought by evolved gatherers, in that order. They last for the whole match. */
+  upgrades: UpgradeId[];
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
   champion: Champion;
@@ -118,6 +127,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     favor: 0,
     gatherers: createGatherers(rules.startingGatherers),
     gatherersBought: 0,
+    upgrades: [],
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
       levels: { fighter: 0, commander: 0 },

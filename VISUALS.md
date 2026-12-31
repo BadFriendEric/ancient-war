@@ -78,7 +78,9 @@ What it showed:
 | A base is hit      | `baseHealth` drops                                                                                                                                                      |
 | An ability is used | `lastUsed` changes. War Chest is hidden for the enemy on purpose, so don't show it                                                                                      |
 | A gatherer moves   | Its `walking` in `own.gatherers` is no longer `null`: `from` is the site it left, `at` is where it is going, and `ticksLeft` counts down from `rules.gathererWalkTicks` |
-| Gatherers at work  | Those in `own.gatherers` whose `walking` is `null`. `at` is their site, and `id` stays the same for the whole match. The enemy's are hidden                             |
+| Gatherers at work  | Those in `own.gatherers` whose `walking` and `evolving` are `null`. `at` is their site, and `id` stays the same for the whole match. The enemy's are hidden             |
+| A gatherer evolves | Its `evolving` in `own.gatherers` is no longer `null`. It walks until `walkTicksLeft` is 0, then stays in the lodge until `ticksLeft` is 0                              |
+| An upgrade arrives | `own.upgrades` gets longer, and `evolved` of the gatherer names the upgrade. The enemy's are hidden                                                                     |
 
 Damage lands the moment a unit attacks. An effect that flies across the road therefore arrives after the health bar has dropped. Keep ordinary attacks very quick, or delay the health bar on screen. Don't delay the rules.
 
@@ -95,7 +97,7 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
 - **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`.
-- **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(DEFAULT_RULES, type).cost` is a building's recipe. Remove any stand-in table.
+- **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(type, { upgrades: [] }, DEFAULT_RULES).cost` is a building's recipe. Remove any stand-in table.
 - **If you need something new from the rules**, write it under "Requests" below instead of changing `src/sim`.
 
 Testing mode can change the rules during a match, so use the rules passed to `draw` and `update`, never `DEFAULT_RULES`. It can also pause and speed up the match, which is useful for looking at effects.
@@ -137,5 +139,6 @@ Before step 3 is done, test it with a crowded late game and on the owner's phone
 
 ## Requests to the gameplay session
 
-- **Gatherers are individuals now**, and `walkers.ts` is gone. Next come experience and evolving: a glow when one is ready, and a mark once it has evolved. The gameplay session adds simple stand-ins for these in new files, for you to replace.
+- **Gatherers evolve now**, with simple stand-ins for you to replace: `greatLodge.ts` draws the great lodge, and `gathererMarks.ts` the glow and star of a gatherer who is ready, and the beads of one who has evolved. The bar at each site is there too.
+- `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.

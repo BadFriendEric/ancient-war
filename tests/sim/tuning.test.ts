@@ -3,6 +3,7 @@ import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   checkStat,
   createGatherer,
+  recipe,
   createSim,
   DEFAULT_RULES,
   eachElement,
@@ -96,8 +97,9 @@ describe('the list of tunable values', () => {
   it('never lets enemies pass each other in one tick, whatever the values', () => {
     const limits = (key: string) => TUNABLES.filter(({ path }) => path.endsWith(`.${key}`));
     const topSpeed = Math.max(...limits('speed').map(({ max }) => max));
+    const faster = 1 + (limits('marching')[0]?.max ?? Infinity) / 100;
     const ranges = limits('range').filter(({ path }) => !path.startsWith('abilities'));
-    expect(Math.min(...ranges.map(({ min }) => min))).toBeGreaterThan(2 * topSpeed);
+    expect(Math.min(...ranges.map(({ min }) => min))).toBeGreaterThan(2 * topSpeed * faster);
     expect(Math.max(...ranges.map(({ max }) => max))).toBeLessThan(LANE_LENGTH);
   });
 });
@@ -241,8 +243,8 @@ describe('changing a value during a match', () => {
   it('cuts running timers to a shorter length, but does not extend them', () => {
     const state = withUnits([makeUnit('melee', { ticksUntilAttack: 20 })], []);
     const { buildings, gatherers, champion } = state.players[0];
-    buildings[0] = { type: 'melee', ticksUntilDone: 150 };
-    buildings[1] = { type: 'shrine', ticksUntilDone: 50 };
+    buildings[0] = { type: 'melee', paid: recipe({}), ticksUntilDone: 150 };
+    buildings[1] = { type: 'shrine', paid: recipe({}), ticksUntilDone: 50 };
     gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
     champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
     tune(state, {
@@ -277,10 +279,11 @@ describe('changing a value during a match', () => {
     expect(state.choice).toMatchObject({ phase: 'choosing', ticksLeft: 39 });
   });
 
-  it('refunds a share of the price at the time of the sale', () => {
+  it('refunds a share of what was paid, whatever the price is now', () => {
     const state = createSim(1);
-    state.players[0].buildings[0] = { type: 'melee', ticksUntilDone: 100 };
-    tune(state, { 'units.melee.buildingCost.fire': 100, refundPercent: 100 });
+    const paid = recipe({ fire: 100 });
+    state.players[0].buildings[0] = { type: 'melee', paid, ticksUntilDone: 100 };
+    tune(state, { 'units.melee.buildingCost.fire': 300, refundPercent: 100 });
     const { fire } = state.players[0].resources;
     step(state, [{ tick: 1, player: 0, command: { type: 'sell', slot: 0 } }]);
     expect(state.players[0].resources.fire).toBe(fire + 100);

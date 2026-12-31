@@ -35,9 +35,11 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 }
 
 // The limits must be safe in every combination, because values are only checked one at a time.
-// The shortest range must stay over twice the top speed, or enemies could pass each other.
+// The shortest range must stay over twice the top speed, including the marching upgrade, or
+// enemies could pass each other.
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
+const MAX_MARCHING = 20;
 const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 
@@ -88,6 +90,17 @@ export const TUNABLES: readonly Tunable[] = [
     skilledPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
     learnedAt: { label: 'Experience to be ready', min: 5, max: 600, step: 5 },
     learnedPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+  }),
+  ...group('Evolving', 'evolving.', {
+    lodgeTicks: { label: 'Time in the lodge', min: 0, max: 1_200, step: 20, unit: 'ticks' },
+    'percent.gathering': { label: 'Fire: gathers more (%)', ...PERCENT },
+    'percent.damage': { label: 'Fire: unit damage (%)', ...PERCENT },
+    'percent.learning': { label: 'Water: others learn faster (%)', ...PERCENT },
+    'percent.healing': { label: 'Water: healing a second (%)', min: 0, max: 20, step: 1 },
+    'percent.building': { label: 'Earth: cheaper buildings (%)', min: 0, max: 90, step: 5 },
+    'percent.health': { label: 'Earth: unit health (%)', ...PERCENT },
+    'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
+    'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
   }),
   ...group('Favor', 'favor.', {
     trickleInterval: { label: 'Time per free Favor', min: 10, max: 400, step: 5, unit: 'ticks' },

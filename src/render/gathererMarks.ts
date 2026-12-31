@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { ElementType } from '../sim';
+import { ELEMENTS, type ElementType } from '../sim';
 import { COLORS } from './style';
 
 const GLOW_SECONDS = 2.4;
@@ -12,6 +12,8 @@ export class GathererMark {
   readonly #ring: GameObjects.Ellipse;
   /** Above everyone's heads, because a crowd hides the glow. */
   readonly #star: GameObjects.Star;
+  /** One for each element, for those who have evolved. */
+  readonly #beads: GameObjects.Arc[];
 
   constructor(scene: Scene) {
     this.#glow = scene.add.ellipse(0, 0, 54, 60, COLORS.highlight);
@@ -20,10 +22,22 @@ export class GathererMark {
       .star(0, 0, 4, 5, 13, COLORS.highlight)
       .setStrokeStyle(3, COLORS.shade)
       .setDepth(STAR_DEPTH);
+    this.#beads = ELEMENTS.map((element) =>
+      scene.add
+        .circle(0, 0, 6, COLORS[element])
+        .setStrokeStyle(3, COLORS.shade)
+        .setDepth(STAR_DEPTH),
+    );
   }
 
   /** At the feet of a gatherer. The glow swells slowly, because it can wait. */
-  update(x: number, y: number, ready: boolean, seconds: number): void {
+  update(
+    x: number,
+    y: number,
+    ready: boolean,
+    marks: readonly ElementType[],
+    seconds: number,
+  ): void {
     const swell = 0.5 - 0.5 * Math.cos((seconds / GLOW_SECONDS) * 2 * Math.PI);
     const depth = y / 100_000 - 0.000_001;
     this.#glow
@@ -33,12 +47,17 @@ export class GathererMark {
       .setVisible(ready);
     this.#ring.setPosition(x, y).setDepth(depth).setVisible(ready);
     this.#star.setPosition(x, y - 58 - 5 * swell).setVisible(ready);
+    this.#beads.forEach((bead, i) => {
+      const place = marks.indexOf(ELEMENTS[i] ?? 'fire');
+      bead.setPosition(x + (place - (marks.length - 1) / 2) * 13, y - 58).setVisible(place >= 0);
+    });
   }
 
   hide(): void {
     this.#glow.setVisible(false);
     this.#ring.setVisible(false);
     this.#star.setVisible(false);
+    for (const bead of this.#beads) bead.setVisible(false);
   }
 }
 

@@ -56,10 +56,10 @@ describe('experience', () => {
     step(state, []);
     expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(110);
     runTo(state, learnedAt * experienceInterval - 1);
-    expect(isReady(gatherer(state, 0))).toBe(false);
+    expect(isReady(gatherer(state, 0), state.players[0])).toBe(false);
     step(state, []);
     expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(120);
-    expect(isReady(gatherer(state, 0))).toBe(true);
+    expect(isReady(gatherer(state, 0), state.players[0])).toBe(true);
     runTo(state, (learnedAt + 20) * experienceInterval);
     expect(experienceIn(gatherer(state, 0), 'fire')).toBe(learnedAt);
     expect(learningShare(gatherer(state, 0), 'fire', DEFAULT_RULES)).toBe(1);

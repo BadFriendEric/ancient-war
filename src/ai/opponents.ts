@@ -15,6 +15,7 @@ import {
   gathererPrice,
   heavyStrikeTargets,
   nextInt,
+  offeredUpgrades,
   type PlayerView,
   rallyHealing,
   recipe,
@@ -23,6 +24,8 @@ import {
   TICK_RATE,
   UNIT_TYPES,
   type UnitType,
+  UPGRADES,
+  walkTicks,
   workersAt,
 } from '../sim';
 
@@ -44,11 +47,17 @@ export type ChampionPlan = (typeof CHAMPION_PLANS)[number];
 /** Which ability to choose first, or `unused` to never use any. */
 export type AbilityPlan = Ability | 'unused';
 
+export const EVOLVING_PLANS = ['none', 'army', 'economy'] as const;
+
+/** Which kind of upgrade a gatherer chooses if both are left, or `none` to never evolve. */
+export type EvolvingPlan = (typeof EVOLVING_PLANS)[number];
+
 /** Replaces parts of an opponent's normal plan. */
 export interface Preferences {
   champion?: ChampionPlan | undefined;
   ability?: AbilityPlan | undefined;
   shrines?: number | undefined;
+  evolving?: EvolvingPlan | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
 }
@@ -152,6 +161,7 @@ export function createOpponent(
   // The seed varies which building comes first, so matches differ.
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
+  const evolvingPlan = preferences.evolving ?? 'army';
   const favourite = preferences.ability ?? FAVOURITE_ABILITY[championPlan];
   const choose = abilityChooser(favourite, rng);
   let lastSale = -TICKS_BETWEEN_SALES;
@@ -193,6 +203,9 @@ export function createOpponent(
     const upgrade = nextUpgrade(view, championPlan, rules);
     if (upgrade !== null) return upgrade;
 
+    const evolution = nextEvolution(view, evolvingPlan, rules);
+    if (evolution !== null) return evolution;
+
     const planned =
       plan.opening[built + own.gatherersBought] ??
       (built < own.buildings.length ? 'building' : 'gatherer');
@@ -216,13 +229,13 @@ export function createOpponent(
     // The first units decide the start, so they come from whatever is ready soonest.
     const nextUnit =
       built === 0
-        ? least(plan.units, (unit) => workSeconds(own, rules.units[unit].buildingCost, rules))
+        ? least(plan.units, (unit) => workSeconds(own, buildingStats(unit, own, rules).cost, rules))
         : (plan.units[(firstUnit + built - shrines) % plan.units.length] ?? 'melee');
     const building: BuildingType =
       shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
-      saveFor(view, buildingStats(building, rules).cost, rules)
+      saveFor(view, buildingStats(building, own, rules).cost, rules)
     );
   };
 }
@@ -291,6 +304,24 @@ function nextUpgrade(
   return ifPossible(view, { type: 'upgradeChampion', path }, rules);
 }
 
+/** Sends the first gatherer who is ready to the great lodge, as soon as it is free. */
+function nextEvolution(
+  view: PlayerView,
+  plan: EvolvingPlan,
+  rules: DeepReadonly<Rules>,
+): Command | null {
+  if (plan === 'none') return null;
+  for (const gatherer of view.own.gatherers) {
+    const possible = offeredUpgrades(gatherer)
+      .map((upgrade) => ({ type: 'evolve', gatherer: gatherer.id, upgrade }) as const)
+      .filter((command) => canApply(view, command, rules));
+    const preferred = possible.find(({ upgrade }) => UPGRADES[upgrade].kind === plan);
+    const command = preferred ?? possible[0];
+    if (command !== undefined) return command;
+  }
+  return null;
+}
+
 function ifPossible(
   view: PlayerView,
   command: Command,
@@ -321,7 +352,7 @@ function workSeconds(
   const perSecond = (TICK_RATE / rules.gatherInterval) * Math.max(1, own.gatherers.length);
   return ELEMENTS.reduce((sum, element) => {
     const missing = Math.max(0, cost[element] - own.resources[element]);
-    const walk = missing > 0 && working[element] === 0 ? rules.gathererWalkTicks / TICK_RATE : 0;
+    const walk = missing > 0 && working[element] === 0 ? walkTicks(own, rules) / TICK_RATE : 0;
     return sum + missing / perSecond + walk;
   }, 0);
 }
@@ -345,7 +376,7 @@ function secondsUntil(
     const gatherers = working[element] + (arrives ? 1 : 0) - (element === move?.from ? 1 : 0);
     if (gatherers <= 0) return FOREVER_SECONDS;
     // While the new gatherer walks, it brings in nothing.
-    const missed = arrives ? rules.gathererWalkTicks / TICK_RATE : 0;
+    const missed = arrives ? walkTicks(own, rules) / TICK_RATE : 0;
     return Math.min(FOREVER_SECONDS, (missing + missed) / gatherers);
   });
   return Math.max(...waits) + waits.reduce((sum, wait) => sum + wait, 0) / 100;
@@ -408,7 +439,7 @@ function bestResponse(
   if (UNIT_TYPES.every((type) => enemies[type] === 0)) return null;
   const score = (unit: UnitType): number => {
     const built = own.buildings.filter((building) => building?.type === unit).length;
-    const wait = workSeconds(own, rules.units[unit].buildingCost, rules);
+    const wait = workSeconds(own, buildingStats(unit, own, rules).cost, rules);
     return matchup(unit, enemies, rules) - built * REPEAT_PENALTY - wait * WAIT_PENALTY;
   };
   return units.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
@@ -429,7 +460,7 @@ function sellWeakest(
       : matchup(building.type, enemies, rules),
   );
   const worst = Math.min(...scores);
-  const affordable = canAfford(resources, rules.units[replacement].buildingCost);
+  const affordable = canAfford(resources, buildingStats(replacement, view.own, rules).cost);
   if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
   return { type: 'sell', slot: scores.indexOf(worst) };
 }

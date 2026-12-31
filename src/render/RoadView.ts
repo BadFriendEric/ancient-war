@@ -286,7 +286,8 @@ export class RoadView {
     fill.setVisible(unit !== undefined).setPosition(x - fill.width / 2, y + offset);
     if (unit === undefined) return;
     const { health } = combatStats(unit.type, levels ?? NO_LEVELS, this.#rules);
-    fill.setScale(unit.health / health, 1);
+    // Hidden upgrades can give units more health than anyone may know.
+    fill.setScale(Math.min(1, unit.health / health), 1);
   }
 
   #flashNewUses(side: Side, abilities: PlayerView['enemy']['abilities']): void {

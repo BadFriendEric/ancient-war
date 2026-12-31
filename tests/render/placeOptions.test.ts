@@ -41,11 +41,11 @@ describe('placeOptions', () => {
 
   it('offers to sell a shrine for half its cost', () => {
     const { own, view } = start();
-    own.buildings[2] = { type: 'shrine', ticksUntilDone: 10 };
+    const { shrineCost } = DEFAULT_RULES.favor;
+    own.buildings[2] = { type: 'shrine', paid: shrineCost, ticksUntilDone: 10 };
     const [about, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
-    const { shrineCost } = DEFAULT_RULES.favor;
     expect(sell?.amounts).toEqual(
       ELEMENTS.map((element) => ({ currency: element, text: `+${shrineCost[element] / 2}` })),
     );
@@ -93,6 +93,43 @@ describe('placeOptions', () => {
       })),
     );
     expect(options.every(({ possible }) => possible)).toBe(true);
+  });
+
+  it('offers both upgrades to a gatherer who is ready, unless they are taken', () => {
+    const { own, view } = start();
+    own.gatherers = [{ ...createGatherer(0, 'fire'), learned: ['fire'] }];
+    own.upgrades = ['damage'];
+    const [economy, army, ...moves] = placeOptions('fire', view(), DEFAULT_RULES, 0);
+    expect(economy).toMatchObject({
+      command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
+      possible: true,
+      ready: true,
+    });
+    expect(army).toMatchObject({ possible: false, ready: false });
+    expect(army?.amounts).toEqual([{ currency: 'fire', text: 'Taken' }]);
+    expect(moves).toHaveLength(3);
+  });
+
+  it('shows all upgrades in the great lodge, and whoever is evolving there', () => {
+    const { own, view } = start();
+    const evolving = { upgrade: 'health', walkTicksLeft: 0, ticksLeft: 190 } as const;
+    own.gatherers = [{ ...createGatherer(3, 'earth'), learned: ['earth'], evolving }];
+    own.upgrades = ['damage'];
+    const options = placeOptions('lodge', view(), DEFAULT_RULES);
+    expect(options).toHaveLength(8);
+    expect(options.filter(({ opens }) => opens === 3).map(({ amounts }) => amounts)).toEqual([
+      [{ currency: 'earth', text: '10 s' }],
+    ]);
+    expect(
+      options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
+    ).toEqual([{ currency: 'fire', text: 'Yours' }]);
+    // It is in the lodge now, not at its site.
+    expect(placeOptions('earth', view(), DEFAULT_RULES)).toHaveLength(1);
+    expect(placeOptions('lodge', view(), DEFAULT_RULES, 3).map(({ name }) => name)).toEqual([
+      'Then to',
+      'Then to',
+      'Then to',
+    ]);
   });
 
   it('goes back to the site once the chosen gatherer has left it', () => {

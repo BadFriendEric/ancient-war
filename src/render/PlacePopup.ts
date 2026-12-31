@@ -2,8 +2,13 @@ import { type GameObjects, Input, type Scene } from 'phaser';
 import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
 import { addIcon } from './landArt';
 import { type PlaceId, placePosition, type Point } from './map';
-import { gathererName } from './names';
-import { type Amount, openGatherer, type PlaceOption, placeOptions } from './placeOptions';
+import {
+  type Amount,
+  openGatherer,
+  type PlaceOption,
+  placeOptions,
+  popupTitle,
+} from './placeOptions';
 import { popupPosition } from './popupPosition';
 import { COLORS, outlinedTextStyle, textStyle } from './style';
 import { addUnitArt } from './unitArt';
@@ -12,6 +17,8 @@ const CARD_HEIGHT = 144;
 /** Two rows of these fit between the road and the gathering sites. */
 const SMALL_CARD_HEIGHT = 88;
 const PER_ROW = 5;
+/** One column for each element. */
+const PER_ROW_IN_LODGE = 4;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 const PADDING = 8;
@@ -47,7 +54,7 @@ export class PlacePopup {
     const open = place === null ? undefined : openGatherer(place, view, this.#gatherer);
     if (open === undefined) this.#gatherer = null;
     const options = place === null ? [] : placeOptions(place, view, rules, this.#gatherer);
-    const title = open === undefined ? null : gathererName(open.id);
+    const title = place === null ? null : popupTitle(place, view, this.#gatherer);
     const shown = JSON.stringify([place, title, options]);
     if (shown === this.#shown) return;
     this.#shown = shown;
@@ -61,8 +68,9 @@ export class PlacePopup {
     const small = options.every((option) => option.small);
     const cardWidth = small || options.length > 2 ? 132 : 196;
     const cardHeight = small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
-    const columns = Math.min(PER_ROW, options.length);
-    const rows = Math.ceil(options.length / PER_ROW);
+    const perRow = place === 'lodge' && open === undefined ? PER_ROW_IN_LODGE : PER_ROW;
+    const columns = Math.min(perRow, options.length);
+    const rows = Math.ceil(options.length / perRow);
     const top = PADDING + (title === null ? 0 : TITLE_HEIGHT);
     const width = columns * (cardWidth + GAP) - GAP + 2 * PADDING;
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
@@ -89,8 +97,8 @@ export class PlacePopup {
             ]),
         ...options.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight, rules).setPosition(
-            PADDING + (index % PER_ROW) * (cardWidth + GAP),
-            top + Math.floor(index / PER_ROW) * (cardHeight + GAP),
+            PADDING + (index % perRow) * (cardWidth + GAP),
+            top + Math.floor(index / perRow) * (cardHeight + GAP),
           ),
         ),
       ])
@@ -125,7 +133,10 @@ export class PlacePopup {
 
     const parts: GameObjects.GameObject[] = [background];
     if (option.small) {
-      parts.push(text(18, name), ...this.#experience(option.experience, middle));
+      parts.push(
+        text(18, name, option.evolved ? COLORS.highlightText : undefined),
+        ...this.#experience(option.experience, middle),
+      );
       lines.forEach((line, i) => parts.push(text(44 + i * 26, line, '#b8bfcc')));
       parts.push(...this.#amountsInRow(amounts, middle, 71));
     } else if (building === null) {

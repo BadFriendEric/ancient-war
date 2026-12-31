@@ -35,6 +35,8 @@ export interface Match {
   championDeaths: number;
   /** Match time of each player's first building. */
   firstBuildingAt: [number | null, number | null];
+  /** Match time at which each upgrade arrived, for each player. */
+  evolvedAt: [number[], number[]];
   /** Everything both players gathered. */
   gathered: Elements;
 }
@@ -53,6 +55,7 @@ export function playMatch(
     slotsFullAt: [null, null],
     championDeaths: 0,
     firstBuildingAt: [null, null],
+    evolvedAt: [[], []],
     gathered: eachElement(() => 0),
   };
   let someoneHit = false;
@@ -75,7 +78,10 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      const { buildings, gatherers } = state.players[player];
+      const { buildings, gatherers, upgrades } = state.players[player];
+      if (upgrades.length > match.evolvedAt[player].length) {
+        match.evolvedAt[player].push(state.clock);
+      }
       if (!buildings.includes(null)) match.slotsFullAt[player] ??= state.clock;
       if (buildings.some((building) => building !== null)) {
         match.firstBuildingAt[player] ??= state.clock;

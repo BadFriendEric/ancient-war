@@ -12,14 +12,22 @@ import {
   type ElementType,
   gathererPrice,
   isReady,
+  isTaken,
   learningShare,
+  lodgeGuest,
+  offeredUpgrades,
   type PlayerView,
   refund,
   type Rules,
   TICK_RATE,
+  UPGRADE_IDS,
+  UPGRADES,
 } from '../sim';
 import type { PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
+
+type OwnGatherer = PlayerView['own']['gatherers'][number];
 
 export type Currency = ElementType | 'favor';
 
@@ -47,6 +55,8 @@ export interface PlaceOption {
   experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
+  /** Shows a gatherer who has evolved, or an upgrade you have. */
+  evolved: boolean;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
 }
@@ -67,9 +77,23 @@ function pathEffects(path: ChampionPath, { champion }: DeepReadonly<Rules>): str
       ];
 }
 
-/** Everyone who works at a site or is on the way there, always in the same order. */
-function gatherersOf({ gatherers }: PlayerView['own'], element: PlaceId) {
-  return gatherers.filter(({ at }) => at === element).sort((a, b) => a.id - b.id);
+/** Everyone who belongs to a place or is on the way there, always in the same order. */
+function gatherersOf({ gatherers }: PlayerView['own'], place: PlaceId): OwnGatherer[] {
+  return gatherers
+    .filter(({ at, evolving }) => (evolving === null ? at : 'lodge') === place)
+    .sort((a, b) => a.id - b.id);
+}
+
+/** Says what a pop-up is about, where the place itself does not. */
+export function popupTitle(id: PlaceId, view: PlayerView, chosen: number | null): string | null {
+  const gatherer = openGatherer(id, view, chosen);
+  if (gatherer === undefined) return id === 'lodge' ? 'The great lodge' : null;
+  const name = gathererName(gatherer.id);
+  const { evolving, evolved } = gatherer;
+  if (evolving !== null) return `Afterwards, ${name} will go to ${ELEMENT_NAMES[gatherer.at]}`;
+  if (evolved !== null) return `${name}, who brought ${UPGRADE_NAMES[evolved]}`;
+  if (isReady(gatherer, view.own) && lodgeGuest(view.own)) return `${name}: the lodge is busy`;
+  return name;
 }
 
 /** Whose options a pop-up shows: the chosen gatherer, for as long as it belongs to the place. */
@@ -85,8 +109,12 @@ export function placeOptions(
   chosen: number | null = null,
 ): PlaceOption[] {
   const gatherer = openGatherer(id, view, chosen);
-  if (gatherer !== undefined) return moveOptions(gatherer, view, rules);
+  if (gatherer !== undefined) {
+    return [...evolveOptions(gatherer, view, rules), ...moveOptions(gatherer, view, rules)];
+  }
   switch (id) {
+    case 'lodge':
+      return lodgeOptions(view, rules);
     case 'champion':
       return CHAMPION_PATHS.map((path) => upgradeOption(path, view, rules));
     case 'fire':
@@ -98,7 +126,7 @@ export function placeOptions(
       const building = view.own.buildings[id] ?? null;
       return building === null
         ? buildOptions(id, view, rules)
-        : buildingOptions(id, building.type, view, rules);
+        : buildingOptions(id, building, view, rules);
     }
   }
 }
@@ -113,6 +141,7 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   opens: null,
   experience: [],
   ready: false,
+  evolved: false,
   small: false,
 };
 
@@ -163,7 +192,8 @@ function siteOptions(
         // In steps, so that the pop-up is not drawn again every second.
         share: Math.floor(learningShare(gatherer, learned, rules) * 20) / 20,
       })).filter(({ share }) => share > 0),
-      ready: isReady(gatherer),
+      ready: isReady(gatherer, view.own),
+      evolved: gatherer.evolved !== null,
       small: true,
     })),
     option(
@@ -182,8 +212,64 @@ function siteOptions(
   ];
 }
 
+function evolveOptions(
+  gatherer: OwnGatherer,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  return offeredUpgrades(gatherer).map((upgrade) => ({
+    ...option(
+      view,
+      rules,
+      { type: 'evolve', gatherer: gatherer.id, upgrade },
+      {
+        name: UPGRADE_NAMES[upgrade],
+        lines: upgradeEffect(upgrade, rules),
+        amounts: [
+          {
+            currency: UPGRADES[upgrade].element,
+            text: isTaken(view.own, upgrade)
+              ? 'Taken'
+              : `${rules.evolving.lodgeTicks / TICK_RATE} s`,
+          },
+        ],
+        closes: true,
+      },
+    ),
+    ready: !isTaken(view.own, upgrade),
+  }));
+}
+
+/** Every upgrade, one element per column: the economy above and the army below. */
+function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const guest = lodgeGuest(own);
+  return (['economy', 'army'] as const).flatMap((kind) =>
+    ELEMENTS.flatMap((element) =>
+      UPGRADE_IDS.filter(
+        (id) => UPGRADES[id].element === element && UPGRADES[id].kind === kind,
+      ).map((id) => {
+        const evolving = guest?.evolving?.upgrade === id ? guest.evolving : null;
+        const seconds =
+          evolving && Math.ceil((evolving.walkTicksLeft + evolving.ticksLeft) / TICK_RATE);
+        const status = seconds === null ? '' : `${seconds} s`;
+        return {
+          ...EMPTY,
+          name: UPGRADE_NAMES[id],
+          lines: [upgradeEffect(id, rules)[1]],
+          amounts: [{ currency: element, text: own.upgrades.includes(id) ? 'Yours' : status }],
+          // Shows who is evolving, and where they go afterwards.
+          opens: evolving === null ? null : (guest?.id ?? null),
+          evolved: own.upgrades.includes(id),
+          ready: evolving !== null,
+          small: true,
+        };
+      }),
+    ),
+  );
+}
+
 function moveOptions(
-  gatherer: PlayerView['own']['gatherers'][number],
+  gatherer: OwnGatherer,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
@@ -193,7 +279,7 @@ function moveOptions(
       rules,
       { type: 'moveGatherer', gatherer: gatherer.id, to },
       {
-        name: 'Move to',
+        name: gatherer.evolving === null ? 'Move to' : 'Then to',
         lines: [ELEMENT_NAMES[to]],
         amounts: [{ currency: to, text: String(gatherersOf(view.own, to).length) }],
       },
@@ -210,7 +296,7 @@ function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>
       {
         name: BUILDING_NAMES[building],
         building,
-        amounts: amounts(buildingStats(building, rules).cost),
+        amounts: amounts(buildingStats(building, view.own, rules).cost),
         closes: true,
       },
     ),
@@ -219,11 +305,12 @@ function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>
 
 function buildingOptions(
   slot: number,
-  type: BuildingType,
+  building: NonNullable<PlayerView['own']['buildings'][number]>,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  const seconds = buildingStats(type, rules).interval / TICK_RATE;
+  const { type } = building;
+  const seconds = buildingStats(type, view.own, rules).interval / TICK_RATE;
   const lines =
     type === 'shrine'
       ? ['1 Favor', `every ${seconds} s`]
@@ -237,7 +324,7 @@ function buildingOptions(
       {
         name: 'Sell',
         lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
-        amounts: amounts(refund(type, rules), '+'),
+        amounts: amounts(refund(building, rules), '+'),
         closes: true,
       },
     ),

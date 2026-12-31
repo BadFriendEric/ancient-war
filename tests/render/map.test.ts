@@ -15,7 +15,7 @@ import {
 import { popupPosition } from '../../src/render/popupPosition';
 import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH } from '../../src/sim';
 
-const places: PlaceId[] = ['champion', ...ELEMENTS, ...PLOTS.keys()];
+const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('the road', () => {
@@ -79,7 +79,7 @@ describe('places', () => {
 });
 
 describe('pop-ups', () => {
-  const size = { width: 692, height: 160 };
+  const size = { width: 692, height: 196 };
 
   it('stay on the screen and never cover the place they belong to', () => {
     for (const id of places) {

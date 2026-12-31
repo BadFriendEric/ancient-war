@@ -1,8 +1,9 @@
 import { buildingStats } from './buildings';
-import { combatStats } from './combat';
+import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import type { Rules } from './data/rules';
 import { type Tunable, TUNABLES } from './data/tunables';
+import { keepShare } from './gatherers';
 import type { DeepReadonly, SimState } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -77,25 +78,22 @@ export function applyTuning(
 
 /**
  * Fits what already exists to new rules. Units keep the same share of their health, and timers
- * are never longer than they would be if they started now. Everything else reads the rules when
- * it needs them.
+ * are never longer than they would be if they started now. Gatherers check their own timers on
+ * every tick. Everything else reads the rules when it needs them.
  */
 function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRules): void {
-  for (const { units, buildings, gatherers, champion } of state.players) {
+  for (const player of state.players) {
+    const { units, buildings, champion } = player;
     for (const unit of units) {
-      const { health: oldFull } = combatStats(unit.type, champion.levels, before);
-      const { health: full, attackInterval } = combatStats(unit.type, champion.levels, after);
-      if (full !== oldFull) unit.health = Math.max(1, Math.floor((unit.health * full) / oldFull));
+      const { health: oldFull } = unitStats(unit.type, player, before);
+      const { health: full, attackInterval } = unitStats(unit.type, player, after);
+      unit.health = keepShare(unit.health, oldFull, full);
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
     }
     for (const building of buildings) {
       if (building === null) continue;
-      const { interval } = buildingStats(building.type, after);
+      const { interval } = buildingStats(building.type, player, after);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
-    }
-    for (const { walking } of gatherers) {
-      if (walking === null) continue;
-      walking.ticksLeft = Math.min(walking.ticksLeft, after.gathererWalkTicks);
     }
     for (const ability of champion.abilities) {
       ability.ticksUntilReady = Math.min(ability.ticksUntilReady, after.abilities.cooldownTicks);

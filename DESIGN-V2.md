@@ -10,16 +10,16 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Progress
 
-**Built:** matches of about 10 minutes, gatherers who gain experience, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+**Built:** matches of about 10 minutes, gatherers who gain experience and evolve in a great lodge, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
 
 **Still planned:**
 
-| Today                                 | v2                                                         |
-| ------------------------------------- | ---------------------------------------------------------- |
-| Medieval castles and soldiers         | Elemental tribes in a fantasy world                        |
-| Four basic elements                   | Rare elements to unlock as well                            |
-| Gatherers gain experience             | Each gatherer can also evolve                              |
-| Buildings only produce units or Favor | Some buildings affect the fighting on the road beside them |
+| Today                                 | v2                                                          |
+| ------------------------------------- | ----------------------------------------------------------- |
+| Medieval castles and soldiers         | Elemental tribes in a fantasy world                         |
+| Four basic elements                   | Rare elements to unlock as well                             |
+| Eight upgrades, one element each      | Mixed upgrades, and evolved gatherers who fortify buildings |
+| Buildings only produce units or Favor | Some buildings affect the fighting on the road beside them  |
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, shared moments where the match stops for a choice, and hidden enemy plans.
 
@@ -124,26 +124,13 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 
 **Training** is built, and described in [DESIGN.md](DESIGN.md#gatherers). With 100 experience in an element, a gatherer is ready. It can also keep working, or train in a second element first. Fortifying will give no experience.
 
-**Evolving**
+**Evolving** is built for single elements, and described in [DESIGN.md](DESIGN.md#evolving). Still to come are the mixed upgrades of Fire and Air:
 
-1. You tap a gatherer who is ready and see its two upgrades. You choose one, and it walks to the great lodge for 5 seconds.
-2. It evolves for 20 seconds and gathers nothing. The lodge is busy from the moment you choose, and this can't be cancelled.
-3. The upgrade takes effect. The gatherer walks back to the site it left, unless you send it elsewhere.
+| Experience           | Economy upgrade                                  | Army upgrade            |
+| -------------------- | ------------------------------------------------ | ----------------------- |
+| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once | Unlocks the Stormcaller |
 
-- Each gatherer evolves once.
-- Each player can take each upgrade once per match, so upgrades never stack. A taken one is shown but can't be chosen. A gatherer with nothing left to choose doesn't glow.
-
-| Experience           | Economy upgrade                                  | Army upgrade                                  |
-| -------------------- | ------------------------------------------------ | --------------------------------------------- |
-| 100 Fire             | This gatherer collects Fire twice as fast        | Your units do 10% more damage                 |
-| 100 Water            | Your other gatherers gain experience 50% faster  | Your units heal 1% of their health per second |
-| 100 Earth            | Buildings cost 15% less                          | Your units have 10% more health               |
-| 100 Air              | Your gatherers walk between places at once       | Your units march 15% faster                   |
-| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once | Unlocks the Stormcaller                       |
-
-- A gatherer with 100 in both Fire and Air is offered the mixed upgrades. With any other two, it is offered those of the site where it works.
-- "Your units" doesn't include the champion, who grows in other ways.
-- Selling returns half of what was actually paid, so cheaper buildings can't be sold for a profit.
+- A gatherer with 100 in both Fire and Air is offered the mixed upgrades. Until they exist, it is offered those of the site where it works, like any other pair.
 
 **Fortifying**
 
@@ -177,7 +164,7 @@ For the balance report, the scripted opponents need at least three plans: evolve
 
 ## Screen
 
-The zoomed-out screen is built. Still to come is the great lodge, in the gathering grounds.
+The zoomed-out screen and the great lodge are built.
 
 - **Zooming out has a limit.** On a phone the game is about half size, so text stays at 24 game pixels or more and tap areas at 88 or more. Pictures can shrink, but their tap areas can't.
 - **The view stays fixed. (proposed)** If this gets too crowded, the next option is a land wider than the screen that you drag. That brings back the problem of missing the battle while looking elsewhere.
