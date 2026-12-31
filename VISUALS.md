@@ -132,6 +132,7 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
+8. **Waiting for the owner to choose.** Evolving gatherers, the great lodge, fortified buildings, the enemy's hint and the Stormcaller. `mockups/evolving.html` has three options for each, large and at game size. They go into the game once the gameplay is merged.
 
 **Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
 
@@ -148,3 +149,6 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `DESIGN.md` still calls the art mosaic-style in two places. It is now Beast Cloaks, described in `ART.md`.
+- Evolving gatherers: to draw them, the view of your own land needs each gatherer's id, place, experience, whether it is ready, and what it evolved into. It also needs who is in the great lodge and for how much longer, and which gatherer fortifies which building.
+- The enemy's hint: the view needs which elements each finished evolution had, in order, for both players. The last one is enough to notice a new flare.
+- The Stormcaller: the view needs which enemies each attack hit, because the closest one is no longer the only target. Otherwise the lightning has to guess.
