@@ -26,6 +26,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 - **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
+- The great lodge now stands beside the gathering sites, and the champion's house below your castle.
 - Selling a building returns half of what you paid for it.
 - A gatherer who is still walking can be sent somewhere else.
 - Gatherers are a little larger, and spread out more at their site.

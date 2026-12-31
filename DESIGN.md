@@ -149,10 +149,10 @@ Numbers in this section are first guesses. **(proposed)**
 ## Screen
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the champion's house.
+- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the great lodge.
 - Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
 - A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
-- The great lodge stands between your castle and the gathering grounds, and shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
+- The great lodge stands beside the gathering sites, because gatherers go there to evolve. It shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
 - After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
@@ -160,7 +160,7 @@ Numbers in this section are first guesses. **(proposed)**
 - You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want. Where only someone evolved works, tap them twice.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- The champion's house shows its health. Tapping it shows how strong your champion is and which powers it has.
+- The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 
 ## Information

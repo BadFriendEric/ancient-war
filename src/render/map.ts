@@ -28,13 +28,14 @@ export const SITES: Readonly<Record<ElementType, Point>> = {
   air: { x: 675, y: 600 },
 };
 
-/** The meadow around the gathering sites and the champion's lodge. */
+/** The meadow around the gathering sites and the great lodge. */
 export const MEADOW = { x: 8, y: 512, width: 748, height: 204 };
 
 export const PLACES = {
-  champion: { x: 85, y: 600 },
-  /** The great lodge, where gatherers evolve. */
-  lodge: { x: 82, y: 450 },
+  /** Between your castle and the meadow. */
+  champion: { x: 82, y: 450 },
+  /** The great lodge, where gatherers evolve. Beside the sites where they work. */
+  lodge: { x: 85, y: 600 },
   ...SITES,
 } as const;
 
