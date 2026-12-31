@@ -26,7 +26,7 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
 3. Both players start equal and choose what to collect.
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
-5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most resources wins.
+5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins.
 
 ## Combat and pacing
 
@@ -66,6 +66,13 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 
 Online PvP, skill trees, multiple lanes, factions, extra time formats, final art and audio.
 
+## Future ideas
+
+Options for deciding a match when time runs out, to replace the v1 rule:
+
+- **Combined score:** a formula using remaining resources, remaining base health and possibly other values.
+- **Chosen win condition:** picked at the start of the match, such as most base health remaining or most resources gathered.
+
 ## Platform and visuals
 
 - Browser first, with a possible mobile port. Design for touch and small screens.
@@ -89,7 +96,7 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 
 ## Open questions
 
-- When time runs out, what counts as "most resources": unspent, or total collected? How do Food and Iron compare, and what happens in a tie?
+- What happens if time runs out with equal base health? **(proposed: a draw in v1)**
 - What exactly does scouting reveal, and is it temporary or permanent?
 - Can buildings be destroyed, or only bases?
 - Theme and art style.
