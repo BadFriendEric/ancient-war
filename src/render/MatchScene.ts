@@ -155,7 +155,7 @@ export class MatchScene extends Scene {
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
       'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
-      'Tap a gathering site to add or move gatherers. Moving one takes 5 seconds.',
+      'Tap a gathering site to see who works there, or to add someone. Tap one to move them.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Ranged beats melee. Melee beats anti-armor.',

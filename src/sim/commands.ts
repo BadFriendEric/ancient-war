@@ -12,7 +12,7 @@ export type Command =
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   | { type: 'buyGatherer'; element: ElementType }
-  /** Sends one gatherer walking to another element. */
+  /** Sends one gatherer walking to another element, even if it is already on its way. */
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Buys the next level of a path. */
   | { type: 'upgradeChampion'; path: ChampionPath }

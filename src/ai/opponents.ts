@@ -183,12 +183,14 @@ export function createOpponent(
     const upgrade = nextUpgrade(view, championPlan, rules);
     if (upgrade !== null) return upgrade;
 
-    const purchase =
+    const planned =
       plan.opening[built + own.gatherersBought] ??
       (built < own.buildings.length ? 'building' : 'gatherer');
+    const full = own.gatherers.length >= rules.gatherers.most;
+    const purchase = full && built < own.buildings.length ? 'building' : planned;
 
     if (purchase === 'gatherer') {
-      if (own.gatherersBought >= plan.maxGatherersBought) return null;
+      if (full || own.gatherersBought >= plan.maxGatherersBought) return null;
       const demand = eachElement((element) =>
         plan.units.reduce((sum, unit) => sum + rules.units[unit].buildingCost[element], 0),
       );

@@ -1,6 +1,7 @@
 import { ABILITY_RULES, type AbilityRules } from './abilities';
 import { CHAMPION, type ChampionRules } from './champion';
 import { eachElement, type Elements } from './elements';
+import { GATHERERS, type GathererRules } from './gatherers';
 import { FAVOR, type FavorRules } from './shrine';
 import { UNITS, type UnitStats, type UnitType } from './units';
 
@@ -9,6 +10,7 @@ export interface Rules {
   champion: ChampionRules;
   abilities: AbilityRules;
   favor: FavorRules;
+  gatherers: GathererRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -18,7 +20,8 @@ export interface Rules {
   matchTicks: number;
   startingResources: Elements;
   startingGatherers: Elements;
-  /** Every gatherer brings in 1 of its element each time this many ticks pass. */
+  /** Every gatherer brings in 1 of its element, or more with experience, each time this many
+   *  ticks pass. */
   gatherInterval: number;
   /** Time a gatherer needs to walk to another element. It gathers nothing meanwhile. */
   gathererWalkTicks: number;
@@ -38,6 +41,7 @@ export const DEFAULT_RULES: Rules = {
   champion: CHAMPION,
   abilities: ABILITY_RULES,
   favor: FAVOR,
+  gatherers: GATHERERS,
   counterPercent: 200,
   damageVariancePercent: 10,
   baseHealth: 10_000,

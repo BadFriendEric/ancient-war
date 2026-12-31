@@ -6,12 +6,14 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  learningShare,
   type PlayerView,
   type Rules,
   walkersTo,
   workersAt,
 } from '../sim';
 import { formatSeconds } from './format';
+import { SiteBar } from './gathererMarks';
 import { GathererView } from './GathererView';
 import { addIcon, addLandArt } from './landArt';
 import { CASTLES, PLACE_AREA, type PlaceId, placePosition, PLACES, PLOTS, SITES } from './map';
@@ -37,6 +39,7 @@ export class LandView {
   readonly #selection: GameObjects.Rectangle;
   readonly #plots: PlotView[];
   readonly #sites: Record<ElementType, GameObjects.Text>;
+  readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
   readonly #champion: { levels: GameObjects.Text; status: GameObjects.Text };
 
@@ -78,6 +81,14 @@ export class LandView {
       earth: createSite('earth'),
       air: createSite('air'),
     };
+    const createBar = (element: ElementType) =>
+      new SiteBar(scene, SITES[element].x, SITES[element].y + 70, element);
+    this.#siteBars = {
+      fire: createBar('fire'),
+      water: createBar('water'),
+      earth: createBar('earth'),
+      air: createBar('air'),
+    };
     this.#gatherers = new GathererView(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
@@ -118,7 +129,7 @@ export class LandView {
       this.#selection.setPosition(x, y);
     }
 
-    for (const element of ELEMENTS) this.#updateSite(element, own);
+    for (const element of ELEMENTS) this.#updateSite(element, own, rules);
     this.#gatherers.update(own, rules);
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own.buildings[slot] ?? null, rules);
@@ -140,8 +151,17 @@ export class LandView {
     }
   }
 
-  #updateSite(element: ElementType, { gatherers }: PlayerView['own']): void {
-    const working = workersAt(gatherers, element).length;
+  #updateSite(
+    element: ElementType,
+    { gatherers }: PlayerView['own'],
+    rules: DeepReadonly<Rules>,
+  ): void {
+    const workers = workersAt(gatherers, element);
+    const working = workers.length;
+    const learning = workers
+      .map((gatherer) => learningShare(gatherer, element, rules))
+      .filter((share) => share < 1);
+    this.#siteBars[element].update(learning.length === 0 ? null : Math.max(...learning));
     const onTheWay = walkersTo(gatherers, element).length;
     this.#sites[element].setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
   }

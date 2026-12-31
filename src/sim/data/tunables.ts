@@ -75,6 +75,20 @@ export const TUNABLES: readonly Tunable[] = [
     gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 50, step: 1 },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
   }),
+  ...group('Experience', 'gatherers.', {
+    most: { label: 'Most gatherers', min: 1, max: 12, step: 1 },
+    experienceInterval: {
+      label: 'Time to gain 1 experience',
+      min: 1,
+      max: 100,
+      step: 1,
+      unit: 'ticks',
+    },
+    skilledAt: { label: 'Experience to be faster', min: 5, max: 600, step: 5 },
+    skilledPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+    learnedAt: { label: 'Experience to be ready', min: 5, max: 600, step: 5 },
+    learnedPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+  }),
   ...group('Favor', 'favor.', {
     trickleInterval: { label: 'Time per free Favor', min: 10, max: 400, step: 5, unit: 'ticks' },
     shrineInterval: { label: 'Shrine: time per Favor', min: 10, max: 400, step: 5, unit: 'ticks' },
@@ -144,7 +158,7 @@ export const TUNABLES: readonly Tunable[] = [
     }),
     ...perElement('startingGatherers', 'First gatherers', {
       min: 0,
-      max: 10,
+      max: 3,
       step: 1,
       needsRestart: true,
     }),

@@ -10,16 +10,16 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Progress
 
-**Built:** matches of about 10 minutes, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
+**Built:** matches of about 10 minutes, gatherers who gain experience, four elements, recipes for today's units, gatherers that walk between sites, eight war plots, and the zoomed-out screen with separate war and gathering grounds. [DESIGN.md](DESIGN.md) now describes these.
 
 **Still planned:**
 
-| Today                                    | v2                                                         |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| Medieval castles and soldiers            | Elemental tribes in a fantasy world                        |
-| Four basic elements                      | Rare elements to unlock as well                            |
-| Gatherers are individuals, but all alike | Each gatherer gains experience and can evolve              |
-| Buildings only produce units or Favor    | Some buildings affect the fighting on the road beside them |
+| Today                                 | v2                                                         |
+| ------------------------------------- | ---------------------------------------------------------- |
+| Medieval castles and soldiers         | Elemental tribes in a fantasy world                        |
+| Four basic elements                   | Rare elements to unlock as well                            |
+| Gatherers gain experience             | Each gatherer can also evolve                              |
+| Buildings only produce units or Favor | Some buildings affect the fighting on the road beside them |
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, two shared ability choices, and hidden enemy plans.
 
@@ -94,12 +94,7 @@ Favor stays separate and still pays only for the champion, because its purpose h
 
 The smallest version that can tell us whether raising gatherers is fun. All numbers are starting points to change in testing mode.
 
-**Training**
-
-- You start with four gatherers, one at each site, and can have eight at most. Prices stay as they are.
-- A gatherer gains 1 experience in an element for each second it gathers it. Walking and fortifying give none.
-- With 50 experience it gathers that element 10% faster, and with 100 it gathers 20% faster. Experience stops at 100.
-- At 100 it is ready, and glows. It can also keep working, or train in a second element first.
+**Training** is built, and described in [DESIGN.md](DESIGN.md#gatherers). With 100 experience in an element, a gatherer is ready. It can also keep working, or train in a second element first. Fortifying will give no experience.
 
 **Evolving**
 

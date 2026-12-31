@@ -7,6 +7,7 @@ import {
 } from '../src/ai/opponents';
 import {
   ABILITIES,
+  createGatherer,
   createSim,
   DEFAULT_RULES,
   ELEMENTS,
@@ -262,7 +263,7 @@ function earlyLeads(matches: number): string[] {
       ELEMENTS.slice(0, gatherers).forEach((_, i) => {
         const element = ELEMENTS[(seed + 2 * i) % ELEMENTS.length];
         const { gatherers } = state.players[side];
-        if (element) gatherers.push({ id: gatherers.length, at: element, walking: null });
+        if (element) gatherers.push(createGatherer(gatherers.length, element));
       });
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {

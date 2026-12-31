@@ -79,7 +79,10 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 - You start with 60 of each element and four gatherers, one at each site. Each gatherer brings in 1 per second.
 - A new gatherer costs the element it will gather: 40 at first, then 5 more each time. It starts work at once.
-- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it.
+- Moving a gatherer is free, but it walks for 5 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 5 seconds again.
+- You can have eight gatherers at most.
+- **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
+- With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
 
 ### Favor
 
@@ -112,7 +115,9 @@ There are four elements. They stand for what a thing is like, not what it is mad
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the champion's house.
-- Each site shows its gatherers, how many there are, and how many are on their way.
+- Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
+- A gatherer who has learned an element glows, with a star above its head.
+- Tapping a site shows everyone there, with a name and a bar for each element they know something about. Tapping one of them lets you move that one. The names are only for show.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - A bar at the top shows how far each side has pushed, even while an ability is chosen.

@@ -3,7 +3,7 @@ import type { Ability } from './data/abilities';
 import type { BuildingType } from './buildings';
 import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
-import type { ElementType, Elements } from './data/elements';
+import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType } from './data/units';
 import { createGatherers } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
@@ -47,6 +47,10 @@ export interface Gatherer {
   at: ElementType;
   /** `null` while it works. A gatherer on its way brings in nothing. */
   walking: { from: ElementType; ticksLeft: number } | null;
+  /** In hundredths, so that it can grow at any speed. Read it with `experienceIn`. */
+  experience: Elements;
+  /** Elements it has full experience in, in the order it learned them. */
+  learned: ElementType[];
 }
 
 /** What a player owns besides units. */
@@ -63,6 +67,8 @@ export interface Economy {
 }
 
 export interface PlayerState extends Economy {
+  /** What gatherers brought in beyond whole numbers, in hundredths. */
+  fractions: Elements;
   baseHealth: number;
   /** In spawn order. */
   units: Unit[];
@@ -108,6 +114,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
     resources: { ...rules.startingResources },
+    fractions: eachElement(() => 0),
     favor: 0,
     gatherers: createGatherers(rules.startingGatherers),
     gatherersBought: 0,

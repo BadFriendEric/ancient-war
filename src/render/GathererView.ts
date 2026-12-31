@@ -3,6 +3,8 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  type Gatherer,
+  isReady,
   type PlayerView,
   type Rules,
   workersAt,
@@ -10,6 +12,8 @@ import {
 import { bake, type Frame, frameKey } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { poseOf } from './drawings/poses';
+import { GathererMark } from './gathererMarks';
+import { type Spots, updateSpots } from './gathererSpots';
 import { SITES } from './map';
 
 const FRAME: Frame = { width: 92, height: 66, x: 46, y: 58 };
@@ -47,6 +51,11 @@ export class GathererView {
   readonly #scene: Scene;
   /** Reused every frame. */
   readonly #pictures: GameObjects.Image[] = [];
+  readonly #marks: GathererMark[] = [];
+  readonly #spots: Spots = new Map();
+  /** Where each gatherer was last drawn, so that a new walk starts there. */
+  readonly #lastX = new Map<number, number>();
+  readonly #walks = new Map<number, { at: ElementType; startX: number }>();
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -56,6 +65,7 @@ export class GathererView {
     const seconds = this.#scene.time.now / 1000;
     let used = 0;
     const show = (
+      gatherer: DeepReadonly<Gatherer>,
       element: ElementType,
       movement: typeof WORK,
       [x, y]: readonly [number, number],
@@ -65,7 +75,7 @@ export class GathererView {
         .image(0, 0, textureKey(element))
         .setOrigin(0.5, FRAME.y / FRAME.height));
       // Neighbours move at different moments.
-      const phase = (seconds / movement.seconds + used * 0.37) % 1;
+      const phase = (seconds / movement.seconds + gatherer.id * 0.37) % 1;
       picture
         .setTexture(
           textureKey(element),
@@ -75,26 +85,44 @@ export class GathererView {
         .setFlipX(facingLeft)
         .setDepth(y / 100_000)
         .setVisible(true);
+      const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
+      mark.update(x, y, isReady(gatherer), seconds);
+      this.#lastX.set(gatherer.id, x);
       used += 1;
     };
 
-    for (const element of ELEMENTS) {
+    const workers = ELEMENTS.flatMap((element) => workersAt(gatherers, element));
+    updateSpots(this.#spots, workers);
+    for (const gatherer of workers) {
+      const element = gatherer.at;
       const { x, y } = SITES[element];
-      for (const i of workersAt(gatherers, element).slice(0, MOST_SHOWN).keys()) {
+      const i = this.#spots.get(gatherer.id)?.spot ?? 0;
+      if (i < MOST_SHOWN) {
         // From the outside in, on both sides of the site and facing it.
         const left = i % 2 === 0;
         const inward = Math.floor(i / 2);
         const away = 52 - (inward % 2) * 24;
-        show(element, WORK, [x + (left ? -away : away), y + 12 + inward * 6], !left);
+        show(gatherer, element, WORK, [x + (left ? -away : away), y + 12 + inward * 6], !left);
       }
     }
-    for (const { at, walking } of gatherers) {
-      if (walking === null) continue;
-      const [start, target] = [SITES[walking.from], SITES[at]];
+    for (const gatherer of gatherers) {
+      const { id, at, walking } = gatherer;
+      if (walking === null) {
+        this.#walks.delete(id);
+        continue;
+      }
+      let walk = this.#walks.get(id);
+      if (walk?.at !== at) {
+        walk = { at, startX: this.#lastX.get(id) ?? SITES[walking.from].x };
+        this.#walks.set(id, walk);
+      }
+      const { startX } = walk;
+      const target = SITES[at];
       const share = 1 - Math.min(1, walking.ticksLeft / Math.max(1, rules.gathererWalkTicks));
-      const x = start.x + (target.x - start.x) * share;
-      show(walking.from, WALK, [x, target.y + PATH], target.x < start.x);
+      const x = startX + (target.x - startX) * share;
+      show(gatherer, walking.from, WALK, [x, target.y + PATH], target.x < startX);
     }
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
+    for (const mark of this.#marks.slice(used)) mark.hide();
   }
 }

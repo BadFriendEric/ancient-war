@@ -3,6 +3,7 @@ import {
   BUILDING_TYPES,
   buildingStats,
   type Command,
+  createGatherers,
   createSim,
   DEFAULT_RULES,
   eachElement,
@@ -165,7 +166,7 @@ describe('gatherers', () => {
       { type: 'moveGatherer', gatherer: 0, to: 'air' },
     ]);
     expect(player.gatherers.map(({ id }) => id).sort()).toEqual([0, 1, 2, 3, 4]);
-    expect(player.gatherers.find(({ id }) => id === 0)).toEqual({
+    expect(player.gatherers.find(({ id }) => id === 0)).toMatchObject({
       id: 0,
       at: 'air',
       walking: { from: 'fire', ticksLeft: gathererWalkTicks - 1 },
@@ -195,6 +196,20 @@ describe('gatherers', () => {
     const incomes = Math.floor(state.clock / gatherInterval);
     const total = ELEMENTS.reduce((sum, element) => sum + player.resources[element] - 1000, 0);
     expect(total).toBe(4 * incomes - gathererWalkTicks / gatherInterval);
+  });
+
+  it('can turn around, which takes the full time again', () => {
+    const state = rich();
+    const [player] = state.players;
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
+    for (let i = 0; i < 50; i++) step(state, []);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'fire' }]);
+    expect(player.gatherers.at(-1)).toMatchObject({
+      id: 0,
+      at: 'fire',
+      walking: { from: 'fire', ticksLeft: gathererWalkTicks - 1 },
+    });
+    expect(walkersTo(player.gatherers, 'water')).toEqual([]);
   });
 
   it('stop walking while players choose an ability', () => {
@@ -237,13 +252,11 @@ describe('impossible commands', () => {
       () => rich(),
     ],
     [
-      'moving a gatherer that is already walking',
-      { type: 'moveGatherer', gatherer: 0, to: 'air' },
+      'more gatherers than a village has room for',
+      { type: 'buyGatherer', element: 'fire' },
       () => {
         const state = rich();
-        const [gatherer] = state.players[0].gatherers;
-        // Longer than the test, so that it does not arrive meanwhile.
-        if (gatherer) gatherer.walking = { from: 'water', ticksLeft: Infinity };
+        state.players[0].gatherers = createGatherers({ fire: 8, water: 0, earth: 0, air: 0 });
         return state;
       },
     ],

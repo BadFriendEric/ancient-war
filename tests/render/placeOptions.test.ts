@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { placeOptions } from '../../src/render/placeOptions';
-import { createSim, DEFAULT_RULES, eachElement, ELEMENTS, viewFor } from '../../src/sim';
+import {
+  createGatherer,
+  createSim,
+  DEFAULT_RULES,
+  eachElement,
+  ELEMENTS,
+  viewFor,
+} from '../../src/sim';
 
 function start() {
   const state = createSim(1);
@@ -60,18 +67,37 @@ describe('placeOptions', () => {
     expect(complete?.possible).toBe(false);
   });
 
-  it('offers to add a gatherer, or to move one from each other site', () => {
+  it('shows everyone at a site, those on their way, and room for one more', () => {
     const { own, view } = start();
-    own.gatherers = (['water', 'water', 'earth', 'air'] as const).map((at, i) => {
-      return { id: i + 5, at, walking: null };
-    });
+    own.resources = eachElement(() => 1000);
+    own.gatherers = [
+      { ...createGatherer(7, 'air'), walking: { from: 'fire', ticksLeft: 10 } },
+      { ...createGatherer(5, 'air'), learned: ['fire'] },
+      createGatherer(6, 'earth'),
+    ];
     const options = placeOptions('air', view(), DEFAULT_RULES);
-    expect(options.map(({ command }) => command)).toEqual([
-      { type: 'buyGatherer', element: 'air' },
-      { type: 'moveGatherer', gatherer: -1, to: 'air' },
-      { type: 'moveGatherer', gatherer: 5, to: 'air' },
-      { type: 'moveGatherer', gatherer: 7, to: 'air' },
-    ]);
-    expect(options.map(({ possible }) => possible)).toEqual([true, false, true, true]);
+    expect(options.map(({ opens }) => opens)).toEqual([5, 7, null]);
+    expect(options.map(({ ready }) => ready)).toEqual([true, false, false]);
+    expect(options[0]?.experience).toEqual([{ element: 'fire', share: 1 }]);
+    expect(options[2]?.command).toEqual({ type: 'buyGatherer', element: 'air' });
+  });
+
+  it('offers to move the chosen gatherer to every other site', () => {
+    const { view } = start();
+    const options = placeOptions('fire', view(), DEFAULT_RULES, 0);
+    expect(options.map(({ command }) => command)).toEqual(
+      (['water', 'earth', 'air'] as const).map((to) => ({
+        type: 'moveGatherer',
+        gatherer: 0,
+        to,
+      })),
+    );
+    expect(options.every(({ possible }) => possible)).toBe(true);
+  });
+
+  it('goes back to the site once the chosen gatherer has left it', () => {
+    const { view } = start();
+    const elsewhere = placeOptions('water', view(), DEFAULT_RULES, 0);
+    expect(elsewhere).toEqual(placeOptions('water', view(), DEFAULT_RULES));
   });
 });

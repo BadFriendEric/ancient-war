@@ -5,8 +5,8 @@ import type { ScheduledCommand } from './commands';
 import { buildingStats } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { CombatantType } from './data/units';
-import { applyCommand, collectIncome } from './economy';
-import { walkGatherers } from './gatherers';
+import { applyCommand } from './economy';
+import { collectIncome, gainExperience, walkGatherers } from './gatherers';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 import { applyTuning, currentRules } from './tuning';
 
@@ -41,7 +41,12 @@ export function step(
   }
 
   state.players.forEach(walkGatherers);
-  if ((state.clock + 1) % rules.gatherInterval === 0) state.players.forEach(collectIncome);
+  if ((state.clock + 1) % rules.gatherInterval === 0) {
+    for (const player of state.players) collectIncome(player, rules);
+  }
+  if ((state.clock + 1) % rules.gatherers.experienceInterval === 0) {
+    for (const player of state.players) gainExperience(player, rules);
+  }
   if ((state.clock + 1) % rules.favor.trickleInterval === 0) {
     for (const player of state.players) player.favor += 1;
   }

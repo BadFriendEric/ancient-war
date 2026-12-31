@@ -1,0 +1,62 @@
+import type { GameObjects, Scene } from 'phaser';
+import type { ElementType } from '../sim';
+import { COLORS } from './style';
+
+const GLOW_SECONDS = 2.4;
+/** Over all gatherers, whose depth is their y / 100,000. */
+const STAR_DEPTH = 0.01;
+
+/** Stand-in pictures that show who needs you. One set for each gatherer on screen. */
+export class GathererMark {
+  readonly #glow: GameObjects.Ellipse;
+  readonly #ring: GameObjects.Ellipse;
+  /** Above everyone's heads, because a crowd hides the glow. */
+  readonly #star: GameObjects.Star;
+
+  constructor(scene: Scene) {
+    this.#glow = scene.add.ellipse(0, 0, 54, 60, COLORS.highlight);
+    this.#ring = scene.add.ellipse(0, 0, 46, 16).setStrokeStyle(3, COLORS.highlight);
+    this.#star = scene.add
+      .star(0, 0, 4, 5, 13, COLORS.highlight)
+      .setStrokeStyle(3, COLORS.shade)
+      .setDepth(STAR_DEPTH);
+  }
+
+  /** At the feet of a gatherer. The glow swells slowly, because it can wait. */
+  update(x: number, y: number, ready: boolean, seconds: number): void {
+    const swell = 0.5 - 0.5 * Math.cos((seconds / GLOW_SECONDS) * 2 * Math.PI);
+    const depth = y / 100_000 - 0.000_001;
+    this.#glow
+      .setPosition(x, y - 20)
+      .setDepth(depth)
+      .setAlpha(0.22 + 0.25 * swell)
+      .setVisible(ready);
+    this.#ring.setPosition(x, y).setDepth(depth).setVisible(ready);
+    this.#star.setPosition(x, y - 58 - 5 * swell).setVisible(ready);
+  }
+
+  hide(): void {
+    this.#glow.setVisible(false);
+    this.#ring.setVisible(false);
+    this.#star.setVisible(false);
+  }
+}
+
+/** Shows how close the best gatherer of a site is to being ready. */
+export class SiteBar {
+  static readonly #WIDTH = 64;
+  readonly #back: GameObjects.Rectangle;
+  readonly #fill: GameObjects.Rectangle;
+
+  constructor(scene: Scene, x: number, y: number, element: ElementType) {
+    const width = SiteBar.#WIDTH;
+    this.#back = scene.add.rectangle(x, y, width + 4, 11, COLORS.shade);
+    this.#fill = scene.add.rectangle(x - width / 2, y, width, 7, COLORS[element]).setOrigin(0, 0.5);
+  }
+
+  /** `null` if nobody here is learning. */
+  update(share: number | null): void {
+    this.#back.setVisible(share !== null);
+    this.#fill.setVisible(share !== null).setScale(share ?? 0, 1);
+  }
+}

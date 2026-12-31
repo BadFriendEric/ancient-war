@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   checkStat,
+  createGatherer,
   createSim,
   DEFAULT_RULES,
   eachElement,
@@ -242,7 +243,7 @@ describe('changing a value during a match', () => {
     const { buildings, gatherers, champion } = state.players[0];
     buildings[0] = { type: 'melee', ticksUntilDone: 150 };
     buildings[1] = { type: 'shrine', ticksUntilDone: 50 };
-    gatherers[0] = { id: 0, at: 'air', walking: { from: 'fire', ticksLeft: 90 } };
+    gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
     champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
     tune(state, {
       'units.melee.attackInterval': 5,
@@ -294,7 +295,7 @@ describe('changing a value during a match', () => {
 
   it('ignores values that only count at the start', () => {
     const state = createSim(1);
-    tune(state, { baseHealth: 100, 'startingGatherers.fire': 5 });
+    tune(state, { baseHealth: 100, 'startingGatherers.fire': 3 });
     expect(state.tuning).toEqual({});
   });
 

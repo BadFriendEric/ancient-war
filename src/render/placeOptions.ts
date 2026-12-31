@@ -11,14 +11,15 @@ import {
   type Elements,
   type ElementType,
   gathererPrice,
+  isReady,
+  learningShare,
   type PlayerView,
   refund,
   type Rules,
   TICK_RATE,
-  workersAt,
 } from '../sim';
 import type { PlaceId } from './map';
-import { BUILDING_NAMES, ELEMENT_NAMES } from './names';
+import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 
 export type Currency = ElementType | 'favor';
 
@@ -40,6 +41,14 @@ export interface PlaceOption {
   possible: boolean;
   /** Whether you are done here after choosing it. */
   closes: boolean;
+  /** The ID of the gatherer whose options this opens, instead of giving a command. */
+  opens: number | null;
+  /** Bars for what a gatherer has learned, from 0 to 1. */
+  experience: { element: ElementType; share: number }[];
+  /** Worth noticing. */
+  ready: boolean;
+  /** A low card without room for a picture, because many can be shown at once. */
+  small: boolean;
 }
 
 const PATH_NAMES: Record<ChampionPath, string> = { fighter: 'Fighter', commander: 'Commander' };
@@ -58,12 +67,25 @@ function pathEffects(path: ChampionPath, { champion }: DeepReadonly<Rules>): str
       ];
 }
 
-/** Everything the pop-up of a place shows. */
+/** Everyone who works at a site or is on the way there, always in the same order. */
+function gatherersOf({ gatherers }: PlayerView['own'], element: PlaceId) {
+  return gatherers.filter(({ at }) => at === element).sort((a, b) => a.id - b.id);
+}
+
+/** Whose options a pop-up shows: the chosen gatherer, for as long as it belongs to the place. */
+export function openGatherer(id: PlaceId, view: PlayerView, chosen: number | null) {
+  return gatherersOf(view.own, id).find((gatherer) => gatherer.id === chosen);
+}
+
+/** Everything the pop-up of a place shows, or that of one gatherer there. */
 export function placeOptions(
   id: PlaceId,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
+  chosen: number | null = null,
 ): PlaceOption[] {
+  const gatherer = openGatherer(id, view, chosen);
+  if (gatherer !== undefined) return moveOptions(gatherer, view, rules);
   switch (id) {
     case 'champion':
       return CHAMPION_PATHS.map((path) => upgradeOption(path, view, rules));
@@ -71,7 +93,7 @@ export function placeOptions(
     case 'water':
     case 'earth':
     case 'air':
-      return gathererOptions(id, view, rules);
+      return siteOptions(id, view, rules);
     default: {
       const building = view.own.buildings[id] ?? null;
       return building === null
@@ -81,14 +103,26 @@ export function placeOptions(
   }
 }
 
+const EMPTY: Omit<PlaceOption, 'name'> = {
+  lines: [],
+  building: null,
+  amounts: [],
+  command: null,
+  possible: true,
+  closes: false,
+  opens: null,
+  experience: [],
+  ready: false,
+  small: false,
+};
+
 function option(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
   command: Command,
   details: Partial<PlaceOption> & { name: string },
 ): PlaceOption {
-  const possible = canApply(view, command, rules);
-  return { lines: [], building: null, amounts: [], closes: false, ...details, command, possible };
+  return { ...EMPTY, ...details, command, possible: canApply(view, command, rules) };
 }
 
 function upgradeOption(
@@ -111,39 +145,60 @@ function upgradeOption(
   );
 }
 
-function gathererOptions(
+function siteOptions(
   element: ElementType,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
+  const { gatherers, gatherersBought } = view.own;
   const perSecond = Number((TICK_RATE / rules.gatherInterval).toFixed(1));
-  const price = gathererPrice(view.own.gatherersBought, rules);
+  const full = gatherers.length >= rules.gatherers.most;
   return [
+    ...gatherersOf(view.own, element).map((gatherer) => ({
+      ...EMPTY,
+      name: gathererName(gatherer.id),
+      opens: gatherer.id,
+      experience: ELEMENTS.map((learned) => ({
+        element: learned,
+        // In steps, so that the pop-up is not drawn again every second.
+        share: Math.floor(learningShare(gatherer, learned, rules) * 20) / 20,
+      })).filter(({ share }) => share > 0),
+      ready: isReady(gatherer),
+      small: true,
+    })),
     option(
       view,
       rules,
       { type: 'buyGatherer', element },
       {
         name: 'Add',
-        lines: [`+${perSecond} ${ELEMENT_NAMES[element]}/s`],
-        amounts: [{ currency: element, text: String(price) }],
+        lines: [full ? `${rules.gatherers.most} at most` : `+${perSecond}/s`],
+        amounts: full
+          ? []
+          : [{ currency: element, text: String(gathererPrice(gatherersBought, rules)) }],
+        small: true,
       },
     ),
-    ...ELEMENTS.filter((from) => from !== element).map((from) => {
-      const workers = workersAt(view.own.gatherers, from);
-      return option(
-        view,
-        rules,
-        // Without anyone there, no gatherer has this ID, so it is not possible.
-        { type: 'moveGatherer', gatherer: workers[0]?.id ?? -1, to: element },
-        {
-          name: 'Move 1',
-          lines: [`from ${ELEMENT_NAMES[from]}`],
-          amounts: [{ currency: from, text: `${workers.length} left` }],
-        },
-      );
-    }),
   ];
+}
+
+function moveOptions(
+  gatherer: PlayerView['own']['gatherers'][number],
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  return ELEMENTS.filter((to) => to !== gatherer.at).map((to) =>
+    option(
+      view,
+      rules,
+      { type: 'moveGatherer', gatherer: gatherer.id, to },
+      {
+        name: 'Move to',
+        lines: [ELEMENT_NAMES[to]],
+        amounts: [{ currency: to, text: String(gatherersOf(view.own, to).length) }],
+      },
+    ),
+  );
 }
 
 function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
@@ -174,15 +229,7 @@ function buildingOptions(
       ? ['1 Favor', `every ${seconds} s`]
       : ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
   return [
-    {
-      name: BUILDING_NAMES[type],
-      lines,
-      building: null,
-      amounts: [],
-      command: null,
-      possible: true,
-      closes: false,
-    },
+    { ...EMPTY, name: BUILDING_NAMES[type], lines },
     option(
       view,
       rules,

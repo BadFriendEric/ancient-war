@@ -4,8 +4,15 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
+**New**
+
+- **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
+- **Every gatherer is someone.** Tap a site to see who works there and what they know, then tap one to move them.
+
 **Changed**
 
+- You can have eight gatherers at most.
+- A gatherer who is still walking can be sent somewhere else.
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
 - Buildings cost twice as much and send out units half as often, so each one matters more.
 

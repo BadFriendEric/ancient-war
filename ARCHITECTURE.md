@@ -30,7 +30,7 @@ The state has two clocks. `tick` counts every step and is what commands and repl
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Bring gatherers who have finished walking to their site. Then collect income, once per second, and the Favor everyone earns.
+2. Bring gatherers who have finished walking to their site. Then collect income and experience, once per second, and the Favor everyone earns.
 3. Run buildings whose timer is up: each sends out a unit or, for a shrine, adds 1 Favor. Bring back champions.
 4. Resolve abilities used this tick: heals, then strikes.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
@@ -51,6 +51,8 @@ A champion on the lane is an ordinary entry in its player's `units`, so targetin
 `data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
 
 Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an ability choice. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
+
+Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what a player's gatherers brought in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report and testing mode use for experiments. A replay needs the same rules as the original match.
 

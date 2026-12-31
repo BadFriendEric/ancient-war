@@ -5,8 +5,8 @@ import type { Ability } from './data/abilities';
 import type { Rules } from './data/rules';
 import { type BuildingType, buildingStats } from './buildings';
 import { add, canAfford, eachElement, type Elements, subtract } from './data/elements';
-import { moveToEnd } from './gatherers';
-import type { DeepReadonly, Economy, SimState } from './state';
+import { createGatherer, moveToEnd } from './gatherers';
+import type { DeepReadonly, SimState } from './state';
 import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -44,10 +44,13 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
     case 'buyGatherer':
-      return resources[command.element] >= gathererPrice(gatherersBought, rules);
+      return (
+        gatherers.length < rules.gatherers.most &&
+        resources[command.element] >= gathererPrice(gatherersBought, rules)
+      );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
-      return gatherer?.walking === null && gatherer.at !== command.to;
+      return gatherer !== undefined && gatherer.at !== command.to;
     }
     case 'upgradeChampion': {
       // No cost means the path is already at its last level.
@@ -102,12 +105,14 @@ export function applyCommand(
       resources[command.element] -= gathererPrice(player.gatherersBought, rules);
       player.gatherersBought += 1;
       // Nobody ever leaves the village, so this ID is new.
-      gatherers.push({ id: gatherers.length, at: command.element, walking: null });
+      gatherers.push(createGatherer(gatherers.length, command.element));
       break;
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       if (!gatherer) return;
-      gatherer.walking = { from: gatherer.at, ticksLeft: rules.gathererWalkTicks };
+      // Whoever is still walking turns around, and needs the full time again.
+      const from = gatherer.walking?.from ?? gatherer.at;
+      gatherer.walking = { from, ticksLeft: rules.gathererWalkTicks };
       gatherer.at = command.to;
       moveToEnd(gatherers, gatherer);
       break;
@@ -135,11 +140,5 @@ export function applyCommand(
       if (command.ability === 'warChest') add(resources, rules.abilities.warChest);
       break;
     }
-  }
-}
-
-export function collectIncome({ resources, gatherers }: Economy): void {
-  for (const { at, walking } of gatherers) {
-    if (walking === null) resources[at] += 1;
   }
 }
