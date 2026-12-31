@@ -108,10 +108,10 @@ Each session needs its own folder and branch. This one uses the existing `C:/Use
 
 ```
 cd C:/Users/theer/code/ancient-war-visuals
-git switch -c feature/effects docs/v2-design
+git switch -c feature/<name> --no-track dev
 ```
 
-If `docs/v2-design` is already merged, start from an up-to-date `main` instead. The gameplay session stays in `C:/Users/theer/code/ancient-war`. If both run the dev server, the second one gets another port, so check the address it prints. Commit locally. The owner pushes and merges.
+Work goes into `dev` first, and reaches `main` with larger releases. The gameplay session stays in `C:/Users/theer/code/ancient-war`. If both run the dev server, the second one gets another port, so check the address it prints. Commit locally. The owner pushes and merges.
 
 ## Technical notes
 
@@ -158,6 +158,20 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 This does not slow the graphics chip, so it still has to be tested on a real phone. `mockups/battle.html` fills the road on demand and shows the speed.
 
+## Levels of units and lodges
+
+**Waiting for the owner to choose.** Open <http://localhost:5173/ancient-war/mockups/levels.html>. The code is `mockups/levels/`, all throwaway. It shows the three levels of the Ember Dancer and its lodge in three directions:
+
+| Direction               | What grows  | Level 2                                           | Level 3                                                             |
+| ----------------------- | ----------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| A. The beast takes over | The hide    | Horns, a mane and two burning tails               | A hunched monster with three tails. The lodge's jaws are its door   |
+| B. Battle gear          | The weapons | Bone axes, a spiked shoulder and two pennants     | Double axes, burning ribs on its back, gold. A war hall             |
+| C. The fire takes over  | The element | Burning scarves and skirt. The lodge's roof burns | A burnt shell that floats before a wheel of fire, as does its lodge |
+
+In all of them, level 1 is plainer than today's Ember Dancer: small clubs and no burning mane. That leaves room to grow.
+
+Next, after the choice: the other three units with their lodges, the moment a lodge is upgraded, and effects for the eight tricks.
+
 ## Changes to the plan
 
 From the owner, on 30 December 2026:
@@ -167,6 +181,8 @@ From the owner, on 30 December 2026:
 - **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose a power. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
 
 ## Requests to the gameplay session
+
+- **Levels:** units on the road need their level in `PlayerView`, for both players, and your own lodges need theirs.
 
 - **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
