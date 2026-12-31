@@ -169,6 +169,8 @@ export function playOpponents(
 /** For testing combat between units on its own, without champions, Ascensions or unlocking. */
 export const FREE_BUILDINGS: Rules = {
   ...DEFAULT_RULES,
+  // Otherwise `buildOnly` would build before anything can be built.
+  countdownTicks: 0,
   champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
   ascensions: { ...DEFAULT_RULES.ascensions, times: [] },
   units: Object.fromEntries(
