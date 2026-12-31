@@ -3,7 +3,7 @@
 // Feet stand at 0,0 and everyone faces right. An ordinary unit is about 200 units tall.
 import type { ElementType } from '../../sim';
 import { blob, clamp, type Color, disc, type Limb, mix, Pen, type Point, poly, reach, tube } from './draw';
-import type { Figure, Pose } from './poses';
+import { type Figure, GATHERING, type Pose } from './poses';
 
 export type Glow = readonly [hot: string, warm: string, deep: string];
 
@@ -136,11 +136,41 @@ export function drawFigure(g: CanvasRenderingContext2D, type: Figure, pose: Pose
     weapon(c, 'near');
     if (type === 'armored') drawArm(c, c.far, true);
     drawArm(c, c.near, false);
+    if (type === 'gatherer' && pose.action === 'attack') harvest(c, local(-b.shoulders * 0.6, -b.torso * 1.1));
     if (type === 'antiArmor') pen.fill(disc(...c.far.end, b.hand * 0.95), c.main.deep);
   }, b.scale);
 }
 
 // ---------- Body ----------
+
+/** What a gatherer digs up: it sprays from the ground, and flies into the basket. */
+function harvest({ pen, main, near, pose }: Context, basket: Point): void {
+  const { dig, fling, caught } = GATHERING;
+  const spray = (pose.phase - dig + 0.02) / 0.24;
+  if (spray > 0 && spray < 1) {
+    for (let i = 0; i < 6; i++) {
+      const [out, up] = [(i - 2) * 13, 34 + ((i * 17) % 23)];
+      pen.fill(disc(78 + out * spray, -4 - up * 4 * spray * (1 - spray), 6.5 * (1 - spray * 0.7)), main.glow[i % 2 === 0 ? 1 : 0], { glow: true });
+    }
+  }
+  const fly = (pose.phase - fling) / (caught - fling);
+  if (fly < 0 || fly > 1) return;
+  // From the tip of the scoop, in a small arc.
+  const [x, y] = near.end;
+  const tip: Point = [x + Math.cos(pose.nearTurn) * 58, y + Math.sin(pose.nearTurn) * 58];
+  pen.fill(disc(tip[0] + (basket[0] - tip[0]) * fly, tip[1] + (basket[1] - tip[1]) * fly - Math.sin(fly * Math.PI) * 26, 13 - fly * 3), main.glow[1], { glow: true });
+}
+
+/** How far the chest of a gatherer is from where it is at rest, and how far it leans, for what it wears there. */
+export function chestMove({ x, lean, crouch }: Pose): { x: number; y: number; turn: number } {
+  const { leg, torso, scale } = BUILDS.gatherer;
+  const [up, rest] = [torso * 0.84, { lean: 0.12, crouch: 0.93 }];
+  return {
+    x: (x * leg * 0.9 + (Math.sin(lean) - Math.sin(rest.lean)) * up) * scale,
+    y: (-(crouch - rest.crouch) * leg - (Math.cos(lean) - Math.cos(rest.lean)) * up) * scale,
+    turn: lean - rest.lean,
+  };
+}
 
 function drawLeg({ pen, b, type, main, second }: Context, { from, joint, end }: Limb, isFar: boolean): void {
   const dark = (color: Color) => (isFar ? mix(color, NIGHT, 0.28) : color);
@@ -284,7 +314,7 @@ function weapon(c: Context, which: 'near' | 'far'): void {
   } else if (type === 'gatherer' && which === 'near') {
     pen.at(end, turn, () => {
       pen.fill(tube([[-22, 0], [14, 0], [46, 0]], [7, 8, 8]), WOOD);
-      if (pose.action === 'attack' && pose.phase > 0.32 && pose.phase < 0.72) pen.fill(disc(58, -9, 12), main.glow[1], { glow: true });
+      if (pose.action === 'attack' && pose.phase > GATHERING.dig && pose.phase < GATHERING.fling) pen.fill(disc(58, -9, 13), main.glow[1], { glow: true });
       pen.fill(blob([[42, -5], [74, -8], [68, 11], [50, 12]]), '#6a5a52');
     });
   } else if (type === 'champion' && which === 'near') {

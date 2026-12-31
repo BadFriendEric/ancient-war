@@ -4,8 +4,8 @@ import type { DeepReadonly, ElementType, Gatherer } from '../sim';
 export type Spots = Map<number, { at: ElementType; spot: number }>;
 
 /**
- * Gives everyone at work the first free spot at their site. They keep it until they leave, so that
- * you can follow the same gatherer with your eyes.
+ * Gives everyone at work, or on their way there, the first free spot at their site. They keep it
+ * until they leave, so that you can follow the same gatherer with your eyes.
  */
 export function updateSpots(spots: Spots, workers: readonly DeepReadonly<Gatherer>[]): void {
   for (const [id, { at }] of [...spots]) {

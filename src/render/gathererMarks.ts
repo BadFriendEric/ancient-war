@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { ElementType } from '../sim';
 import { bake, type Frame, frameKey } from './bake';
-import { drawSeed, drawSign, SIGN } from './drawings/evolving';
+import { drawSeed, drawSign, drawStrap, SIGN } from './drawings/evolving';
 import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
 import type { Point } from './map';
 import { COLORS } from './style';
@@ -16,6 +16,10 @@ const SIGN_BEHIND = 32;
 
 const SEED = 'gatherer-seed';
 const SIGNS = 'gatherer-sign';
+const STRAP = 'gatherer-strap';
+/** Turns around the chest, 70 units above the feet in the drawing. */
+const STRAP_FRAME: Frame = { width: 28, height: 14, x: 14, y: 32 };
+const CHEST = 70;
 const SEED_FRAME: Frame = { width: 48, height: 68, x: 24, y: 172 };
 /** Texture pixels per game pixel, so that something this small stays sharp. */
 const SEED_SHARPNESS = 2;
@@ -39,6 +43,15 @@ export function createMarkArt(scene: Scene, scale: number): void {
       },
     })),
   );
+  bake(scene, STRAP, STRAP_FRAME, scale, [
+    {
+      name: 'strap',
+      count: 1,
+      paint: (g) => {
+        drawStrap(g);
+      },
+    },
+  ]);
   bake(
     scene,
     SEED,
@@ -54,11 +67,16 @@ export function createMarkArt(scene: Scene, scale: number): void {
   );
 }
 
+/** The sign sways with the body, but less. In degrees per radian. */
+const SIGN_TURN = 26;
+
 interface Look {
   feet: Point;
   facingLeft: boolean;
-  /** From -1 to 1, with the steps of its walk. */
-  bob: number;
+  /** How high it leaps now. */
+  up: number;
+  /** How far its chest has moved from where it is at rest, facing right, in units of the drawing. */
+  chest: { x: number; y: number; turn: number };
   /** The elements it can evolve in now. */
   ready: Learned | null;
   /** The elements of the upgrade it brought. */
@@ -72,8 +90,14 @@ export class GathererMark {
   readonly #seed: GameObjects.Image;
   /** On its back. */
   readonly #sign: GameObjects.Image;
+  /** What holds the sign, across its chest. */
+  readonly #strap: GameObjects.Image;
 
-  constructor(scene: Scene) {
+  readonly #scale: number;
+
+  /** `scale` is the size of a gatherer. */
+  constructor(scene: Scene, scale: number) {
+    this.#scale = scale;
     this.#seed = scene.add
       .image(0, 0, SEED)
       .setOrigin(0.5, SEED_FRAME.y / SEED_FRAME.height)
@@ -82,30 +106,41 @@ export class GathererMark {
     this.#sign = scene.add
       .image(0, 0, SIGNS)
       .setOrigin(SIGN_FRAME.x / SIGN_FRAME.width, SIGN_FRAME.y / SIGN_FRAME.height);
+    this.#strap = scene.add.image(0, 0, STRAP);
   }
 
-  update({ feet: { x, y }, facingLeft, bob, ready, evolved, seconds }: Look): void {
+  update({ feet: { x, y }, facingLeft, up, chest, ready, evolved, seconds }: Look): void {
     this.#seed.setVisible(ready !== null);
     if (ready !== null) {
       const wave = Math.sin((seconds / SEED_SECONDS) * 2 * Math.PI);
       this.#seed
         .setFrame(frameKey(learnedKey(ready), 0), false, false)
-        .setPosition(x, y + wave * 3);
+        .setPosition(x, y - up + wave * 3);
     }
     this.#sign.setVisible(evolved !== null);
+    this.#strap.setVisible(evolved !== null);
     if (evolved !== null) {
+      const side = facingLeft ? -1 : 1;
+      const [dx, dy] = [side * chest.x * this.#scale, chest.y * this.#scale - up];
       const frame = Math.floor(((seconds / SIGN_MOVE.seconds) % 1) * SIGN_MOVE.count);
       this.#sign
         .setFrame(frameKey(learnedKey(evolved), frame), false, false)
-        .setPosition(x + (facingLeft ? 4 : -4), y - 46 + bob)
+        .setPosition(x - side * 4 + dx, y - 46 + dy)
+        .setAngle(side * chest.turn * SIGN_TURN)
         .setFlipX(facingLeft)
         .setDepth((y - SIGN_BEHIND) / 100_000);
+      this.#strap
+        .setPosition(x + dx, y - CHEST * this.#scale + dy)
+        .setRotation(side * chest.turn)
+        .setFlipX(facingLeft)
+        .setDepth(y / 100_000 + 0.000_001);
     }
   }
 
   hide(): void {
     this.#seed.setVisible(false);
     this.#sign.setVisible(false);
+    this.#strap.setVisible(false);
   }
 }
 

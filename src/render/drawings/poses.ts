@@ -54,6 +54,9 @@ const REST: Joints = {
 /** When the blow lands, as a share of the attack. */
 export const STRIKE = 0.46;
 
+/** When a gatherer's scoop hits the ground, when it flings what it found, and when that lands in the basket. */
+export const GATHERING = { dig: 0.31, fling: 0.6, caught: 0.76 };
+
 interface Moves {
   base: Partial<Joints>;
   /** Drawn back, the blow, and following through, with when each is reached. */
@@ -101,14 +104,15 @@ const MOVES: Record<Figure, Moves> = {
       [0.74, { lean: 0.32, x: 0.28, near: [0.6, 0.28], far: [0.95, 0], nearTurn: -0.3, crouch: 0.82, feet: [-0.8, 0.7] }],
     ],
   },
-  // Scoops from the ground, and tips it into the basket on its back.
+  // Swings its scoop into the ground, heaves it up, and flings it over the shoulder into the basket.
   gatherer: {
     base: { lean: 0.12, near: [-0.1, 0.62], far: [0.62, 0.42], nearTurn: -0.7, feet: [-0.36, 0.4] },
     attack: [
-      [0.28, { lean: 0.62, near: [0.45, 0.8], far: [0.95, 0.72], nearTurn: 0.62, crouch: 0.8, feet: [-0.5, 0.5], head: -0.3 }],
-      [0.42, { lean: 0.5, near: [0.5, 0.5], far: [0.98, 0.3], nearTurn: -0.1, crouch: 0.84, feet: [-0.5, 0.5], head: -0.2 }],
-      [0.66, { lean: -0.12, near: [-0.1, -0.35], far: [0.45, -0.55], nearTurn: -2.5, head: -0.2 }],
-      [0.78, { lean: -0.1, near: [-0.1, -0.35], far: [0.4, -0.55], nearTurn: -2.9, head: -0.2 }],
+      [0.17, { lean: -0.16, x: -0.1, near: [-0.7, -0.12], far: [0.3, 0], nearTurn: -1.9, crouch: 1, head: -0.12 }],
+      [GATHERING.dig, { lean: 0.72, x: 0.14, near: [0.45, 0.82], far: [0.95, 0.74], nearTurn: 0.66, crouch: 0.72, feet: [-0.56, 0.56], head: -0.3 }],
+      [0.4, { lean: 0.64, x: 0.1, near: [0.55, 0.72], far: [0.98, 0.52], nearTurn: 0.12, crouch: 0.76, feet: [-0.56, 0.56], head: -0.3 }],
+      [GATHERING.fling, { lean: -0.2, x: -0.06, near: [-0.05, -0.5], far: [0.4, -0.6], nearTurn: -2.5, crouch: 1.02, head: -0.22 }],
+      [0.74, { lean: -0.1, near: [-0.2, -0.3], far: [0.4, -0.35], nearTurn: -2.85, crouch: 0.86, head: -0.1 }],
     ],
   },
 };
@@ -131,6 +135,42 @@ function blend(a: Joints, b: Joints, t: number): Joints {
     feet: pair('feet'),
     lift: pair('lift'),
   };
+}
+
+/** Adds up poses, each with its own weight. */
+function combine(parts: readonly (readonly [number, Joints])[]): Joints {
+  const sum = (value: (joints: Joints) => number) => parts.reduce((total, [weight, joints]) => total + weight * value(joints), 0);
+  const pair = (key: 'near' | 'far' | 'feet' | 'lift'): Pair => [sum((joints) => joints[key][0]), sum((joints) => joints[key][1])];
+  return {
+    lean: sum(({ lean }) => lean),
+    x: sum(({ x }) => x),
+    crouch: sum(({ crouch }) => crouch),
+    head: sum(({ head }) => head),
+    nearTurn: sum(({ nearTurn }) => nearTurn),
+    farTurn: sum(({ farTurn }) => farTurn),
+    near: pair('near'),
+    far: pair('far'),
+    feet: pair('feet'),
+    lift: pair('lift'),
+  };
+}
+
+/** Swings through all poses without stopping at any of them, and repeats without a jump. */
+function flow(base: Joints, moves: Moves, phase: number): Joints {
+  const keys: [number, Joints][] = [[0, base], ...moves.attack.map(([at, joints]): [number, Joints] => [at, { ...base, ...joints }])];
+  const key = (i: number): [number, Joints] => {
+    const [at, joints] = keys[(i + keys.length) % keys.length] ?? [0, base];
+    return [at + Math.floor(i / keys.length), joints];
+  };
+  const i = keys.findLastIndex(([at]) => at <= phase);
+  const [[t0, p0], [t1, p1], [t2, p2], [t3, p3]] = [key(i - 1), key(i), key(i + 1), key(i + 2)];
+  const long = t2 - t1;
+  const t = (phase - t1) / long;
+  // How fast it passes through this pose and the next one.
+  const leave = (t * (1 - t) * (1 - t) * long) / (t2 - t0);
+  const arrive = (t * t * (t - 1) * long) / (t3 - t1);
+  const share = t * t * (3 - 2 * t);
+  return combine([[-leave, p0], [1 - share - arrive, p1], [share + leave, p2], [arrive, p3]]);
 }
 
 function attack(base: Joints, moves: Moves, phase: number): Joints {
@@ -182,6 +222,6 @@ function breathe(base: Joints, phase: number): Joints {
 export function poseOf(type: Figure, action: Action, phase: number, time: number): Pose {
   const moves = MOVES[type];
   const base = { ...REST, ...moves.base };
-  const joints = action === 'attack' ? attack(base, moves, phase) : action === 'walk' ? walk(base, phase) : breathe(base, phase);
+  const joints = action === 'attack' ? (type === 'gatherer' ? flow : attack)(base, moves, phase) : action === 'walk' ? walk(base, phase) : breathe(base, phase);
   return { ...joints, action, phase, time, angry: type !== 'gatherer' && action === 'attack' && phase > 0.12 && phase < 0.8 };
 }

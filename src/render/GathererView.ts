@@ -8,27 +8,36 @@ import {
   type PlayerView,
   type Rules,
   offeredUpgrades,
+  TICK_RATE,
   UPGRADES,
   waiting,
   walkTicks,
   workersAt,
 } from '../sim';
 import { bake, type Frame, frameKey } from './bake';
-import { drawFigure } from './drawings/drawFigure';
-import { drawStrap } from './drawings/evolving';
-import { type Pose, poseOf } from './drawings/poses';
+import { chestMove, drawFigure, strideOf } from './drawings/drawFigure';
+import { type Action, poseOf } from './drawings/poses';
+import { type Gait, gaitOf, leapAt, settling } from './gait';
 import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
 import { type Spots, updateSpots } from './gathererSpots';
 import type { Standing } from './gathererTaps';
+import { isCalm } from './effects/calm';
 import { PLACES, PLOTS, type Point, SITES } from './map';
+import { swayOf } from './unitMotion';
 
 const FRAME: Frame = { width: 108, height: 78, x: 54, y: 68 };
 /** With this, `BODY` in `gathererTaps.ts` is the middle of a gatherer. */
 export const GATHERER_SCALE = 0.36;
-const WORK = { name: 'work', count: 18, seconds: 2.4 };
-const WALK = { name: 'walk', count: 10, seconds: 0.7 };
-/** One picture of the walk, for those who wait. They change their cloak each time. */
-const WAIT = { name: 'walk', count: 1, seconds: 1.2 };
+/** Many small pictures, because everyone looks at the few gatherers for the whole match. */
+const WORK = { action: 'attack', count: 36, seconds: 1.6 } as const;
+const WALK = { action: 'walk', count: 18 } as const;
+const WAIT = { action: 'idle', count: 18, seconds: 2 } as const;
+/** Nobody works at quite the same speed, or neighbours would dig in step. */
+const PACES = [1, 1.09, 0.94, 1.04, 0.9];
+/** Those who wait change their cloak this often, in seconds. */
+const CLOAK_SECONDS = 1.2;
+/** How far one repeat of the walk goes when nobody hurries, in pixels. */
+const STRIDE = strideOf('gatherer') * GATHERER_SCALE;
 /** Where they stand at a site, from its middle to their feet. As far apart as possible. */
 const PLACES_AT_SITE = [
   { x: -57, y: 4 },
@@ -37,8 +46,8 @@ const PLACES_AT_SITE = [
   { x: 31, y: 21 },
   { x: 0, y: 34 },
 ] as const;
-/** From the middle of a site down to the feet of those who walk past. */
-const PATH = 34;
+/** How far down the path between two sites bends, so that nobody walks through what they gather. */
+const PATH = 30;
 /** Where they drum for a building, from the middle of its plot. */
 const AT_BUILDING: Point = { x: 36, y: 40 };
 /** Where they wait to be sent, around the great lodge. Clear of the areas that react to taps. */
@@ -50,34 +59,29 @@ const WAITING: readonly Point[] = [
 ];
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
 
-/** The cloak shows where it works. Whoever has evolved wears a strap for the sign on its back. */
-const textureKey = (element: ElementType, evolved: boolean) =>
-  `gatherer-${element}${evolved ? '-evolved' : ''}`;
+/** The cloak shows where it works. */
+const textureKey = (element: ElementType) => `gatherer-${element}`;
 
 export function createGathererArt(scene: Scene): void {
   for (const element of ELEMENTS) {
-    for (const evolved of [false, true]) {
-      const paint = (g: CanvasRenderingContext2D, pose: Pose) => {
-        drawFigure(g, 'gatherer', pose, element);
-        if (evolved) drawStrap(g);
-      };
-      bake(scene, textureKey(element, evolved), FRAME, GATHERER_SCALE, [
-        {
-          ...WORK,
-          paint: (g, phase) => {
-            paint(g, poseOf('gatherer', 'attack', phase, phase * 2));
-          },
-        },
-        {
-          ...WALK,
-          paint: (g, phase) => {
-            paint(g, poseOf('gatherer', 'walk', phase, phase));
-          },
-        },
-      ]);
-    }
+    const movements = [WORK, WALK, WAIT].map(({ action, count }) => ({
+      name: action,
+      count,
+      paint: (g: CanvasRenderingContext2D, phase: number) => {
+        // Cloth moves for a whole number of seconds, so that it repeats without a jump.
+        const time = action === 'walk' ? phase : phase * 2;
+        drawFigure(g, 'gatherer', poseOf('gatherer', action, phase, time), element);
+      },
+    }));
+    bake(scene, textureKey(element), FRAME, GATHERER_SCALE, movements);
   }
   createMarkArt(scene, GATHERER_SCALE);
+}
+
+/** What a gatherer does now, and since when in seconds. */
+interface Doing {
+  action: Action;
+  since: number;
 }
 
 /** Your gatherers, at work and on their way to another site. */
@@ -89,6 +93,8 @@ export class GathererView {
   readonly #spots: Spots = new Map();
   /** Where each gatherer was last drawn, so that a new walk starts there. */
   readonly #last = new Map<number, Point>();
+  /** What each gatherer was doing in the last frame. */
+  readonly #doing = new Map<number, Doing>();
   readonly #selection: SelectionMark;
   /** Everyone on screen now, to find out who was tapped. */
   standing: Standing[] = [];
@@ -99,7 +105,13 @@ export class GathererView {
     this.#selection = new SelectionMark(scene);
   }
 
-  update(own: PlayerView['own'], rules: DeepReadonly<Rules>, selected: number | null): void {
+  /** Call every frame. `alpha` is how far time is between the last tick and the next. */
+  update(
+    own: PlayerView['own'],
+    rules: DeepReadonly<Rules>,
+    selected: number | null,
+    alpha: number,
+  ): void {
     const { gatherers } = own;
     this.standing = [];
     const seconds = this.#scene.time.now / 1000;
@@ -107,68 +119,84 @@ export class GathererView {
     const show = (
       gatherer: DeepReadonly<Gatherer>,
       element: ElementType,
-      movement: typeof WORK,
-      [x, y]: readonly [number, number],
+      { x, y }: Point,
       facingLeft: boolean,
+      /** For those who walk: how far they have come, and how they move their feet. */
+      walk: { gone: number; gait: Gait } | null = null,
+      waits = false,
     ) => {
-      const texture = textureKey(element, gatherer.evolved !== null);
+      const { id } = gatherer;
+      const movement = walk !== null ? WALK : waits ? WAIT : WORK;
+      const { action, count } = movement;
+      let doing = this.#doing.get(id);
+      if (doing?.action !== action) {
+        // Whoever was already here in the first frame doesn't start in step with the others.
+        doing = { action, since: doing === undefined ? -id * 0.61 : seconds };
+        this.#doing.set(id, doing);
+      }
+      const age = seconds - doing.since;
+      const pace = PACES[id % PACES.length] ?? 1;
+      const phase =
+        walk !== null
+          ? (walk.gone / walk.gait.stride) % 1
+          : ((age * pace) / (waits ? WAIT : WORK).seconds) % 1;
+      const texture = textureKey(element);
       const picture = (this.#pictures[used] ??= this.#scene.add
         .image(0, 0, texture)
         .setOrigin(0.5, FRAME.y / FRAME.height));
-      // Neighbours move at different moments.
-      const phase = (seconds / movement.seconds + gatherer.id * 0.37) % 1;
+      const calm = isCalm();
+      const { stretch, tilt } = calm ? { stretch: 1, tilt: 0 } : swayOf(action, phase);
+      const up = calm || walk === null ? 0 : leapAt(walk.gait, phase);
       picture
-        .setTexture(texture, frameKey(movement.name, Math.floor(phase * movement.count)))
-        .setPosition(x, y)
+        .setTexture(texture, frameKey(action, Math.floor(phase * count)))
+        .setPosition(x, y - up)
+        .setScale(1, stretch * (calm ? 1 : settling(age * 1000)))
+        .setAngle(tilt)
         .setFlipX(facingLeft)
         .setDepth(y / 100_000)
         .setVisible(true);
-      const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
+      const mark = (this.#marks[used] ??= new GathererMark(this.#scene, GATHERER_SCALE));
       const [offered] = isReady(gatherer, own) ? offeredUpgrades(gatherer, own) : [];
       mark.update({
         feet: { x, y },
         facingLeft,
-        // Up and down with every step.
-        bob: movement === WALK ? Math.sin(phase * Math.PI * 4) : 0,
+        up,
+        // What it wears on its back goes along with everything it does.
+        chest: chestMove(poseOf('gatherer', action, phase, 0)),
         ready: offered === undefined ? null : UPGRADES[offered].elements,
         evolved: gatherer.evolved === null ? null : UPGRADES[gatherer.evolved].elements,
         // Not all seeds float in step.
-        seconds: seconds + gatherer.id * 0.37,
+        seconds: seconds + id * 0.37,
       });
-      this.#last.set(gatherer.id, { x, y });
+      this.#last.set(id, { x, y });
       const site = movement === WORK && gatherer.fortifying === null ? element : null;
-      this.standing.push({ id: gatherer.id, x, y, site });
+      this.standing.push({ id, x, y, site });
       used += 1;
     };
 
     waiting(gatherers).forEach((gatherer, i) => {
       // In every colour, because they could still go anywhere.
-      const cloak = ELEMENTS[Math.floor(seconds / WAIT.seconds) % ELEMENTS.length] ?? 'fire';
-      const { x, y } = WAITING[i % WAITING.length] ?? PLACES.lodge;
-      show(gatherer, cloak, WAIT, [x, y], false);
+      const cloak = ELEMENTS[Math.floor(seconds / CLOAK_SECONDS) % ELEMENTS.length] ?? 'fire';
+      show(gatherer, cloak, WAITING[i % WAITING.length] ?? PLACES.lodge, false, null, true);
     });
     const workers = ELEMENTS.flatMap((element) =>
       workersAt(gatherers, element).map((gatherer) => ({ gatherer, element })),
     );
     updateSpots(
       this.#spots,
-      workers.map(({ gatherer }) => gatherer),
+      // Whoever is on the way walks straight to a spot of their own.
+      [...workers.map(({ gatherer }) => gatherer), ...gatherers.filter(isHeadingToSite)],
     );
     for (const { gatherer, element } of workers) {
-      const { x, y } = SITES[element];
-      const i = this.#spots.get(gatherer.id)?.spot ?? 0;
-      // Testing mode allows more than there are places for, so they start again a bit higher.
-      const place = PLACES_AT_SITE[i % PLACES_AT_SITE.length] ?? PLACES_AT_SITE[0];
-      const higher = Math.floor(i / PLACES_AT_SITE.length) * 12;
-      show(gatherer, element, WORK, [x + place.x + higher, y + place.y - higher], place.x > 0);
+      const spot = this.#spotAt(element, gatherer.id);
+      show(gatherer, element, spot, spot.x > SITES[element].x);
     }
     for (const gatherer of gatherers) {
       const { id, at, walking, evolving, fortifying } = gatherer;
       if (at === null) continue;
       if (fortifying?.arrived) {
         this.#walks.delete(id);
-        const { x, y } = atBuilding(fortifying.slot);
-        show(gatherer, at, WORK, [x, y], true);
+        show(gatherer, at, atBuilding(fortifying.slot), true);
         continue;
       }
       const ticksLeft =
@@ -191,22 +219,45 @@ export class GathererView {
           ? LODGE_DOOR
           : typeof to === 'number'
             ? atBuilding(to)
-            : { x: SITES[to].x, y: SITES[to].y + PATH };
-      const share = 1 - Math.min(1, ticksLeft / Math.max(1, walkTicks(own, rules)));
+            : this.#spotAt(to, id);
+      // Drawn between the last two ticks, like the units on the road.
+      const left = ticksLeft + 1 - alpha;
+      const ticks = Math.max(1, walkTicks(own, rules));
+      const share = 1 - Math.min(1, left / ticks);
+      const distance = Math.hypot(target.x - start.x, target.y - start.y);
+      const gait = gaitOf(distance, ticks / TICK_RATE, STRIDE);
       const between = (from: number, until: number) => from + (until - from) * share;
+      const betweenSites = isHeadingToSite(gatherer) && isSite(walking?.from);
+      const bend = betweenSites ? Math.sin(share * Math.PI) * PATH : 0;
       show(
         gatherer,
         cloakOf(gatherer, at),
-        WALK,
-        [between(start.x, target.x), between(start.y, target.y)],
+        { x: between(start.x, target.x), y: between(start.y, target.y) + bend },
         target.x < start.x,
+        { gone: share * distance, gait },
       );
     }
     this.#selection.update(this.standing.find(({ id }) => id === selected) ?? null);
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
     for (const mark of this.#marks.slice(used)) mark.hide();
   }
+
+  /** Where a gatherer stands at a site, down to its feet. */
+  #spotAt(element: ElementType, id: number): Point {
+    const { x, y } = SITES[element];
+    const i = this.#spots.get(id)?.spot ?? 0;
+    // Testing mode allows more than there are places for, so they start again a bit higher.
+    const place = PLACES_AT_SITE[i % PLACES_AT_SITE.length] ?? PLACES_AT_SITE[0];
+    const higher = Math.floor(i / PLACES_AT_SITE.length) * 12;
+    return { x: x + place.x + higher, y: y + place.y - higher };
+  }
 }
+
+const isHeadingToSite = ({ walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean =>
+  walking !== null && evolving === null && fortifying === null;
+
+const isSite = (place: string | undefined): boolean =>
+  ELEMENTS.some((element) => element === place);
 
 function atBuilding(slot: number): Point {
   const { x, y } = PLOTS[slot] ?? PLACES.lodge;

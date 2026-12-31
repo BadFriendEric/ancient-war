@@ -4,7 +4,10 @@ What changed for players, newest first. Each version is one update of the [live 
 
 ## Next
 
-Nothing yet.
+- **The gathering sites are now sleeping giants:** a mountain that burns, a beast of stone that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns.
+- **Units step to a new place in their group** instead of jumping there, and so do the symbols and numbers above them. When someone in front falls, one unit from behind steps up and the others stay.
+- **Gatherers move much more smoothly.** They dig faster and fling what they find into their basket, run when they have far to go, and walk all the way to the spot where they work.
+- **Units breathe and rock a little** between their pictures, so that standing and walking look less choppy.
 
 ## 0.5: Ascension (31 December 2026)
 
