@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { cinematicMoment } from '../../src/render/ascensionTiming';
+import {
+  createSim,
+  type DeepReadonly,
+  DEFAULT_RULES,
+  type Rules,
+  type SimState,
+  step,
+  viewFor,
+  withStats,
+} from '../../src/sim';
+
+const moment = (state: SimState, alpha: number, rules: DeepReadonly<Rules> = DEFAULT_RULES) =>
+  cinematicMoment(viewFor(state, 0), rules, alpha, false);
+
+function atFirstAscension(): SimState {
+  const state = createSim(1);
+  state.clock = (DEFAULT_RULES.ascensions.times[0] ?? 0) - 1;
+  step(state, []);
+  return state;
+}
+
+describe('cinematicMoment', () => {
+  it('is null outside an Ascension', () => {
+    expect(moment(createSim(1), 0)).toBeNull();
+  });
+
+  it('runs smoothly from 0 to 1 through every phase', () => {
+    const state = atFirstAscension();
+    const phases: string[] = [];
+    let last = 1;
+    while (state.choice !== null) {
+      const { phase, progress } = moment(state, 0) ?? {};
+      if (phase !== phases.at(-1)) {
+        phases.push(phase ?? '');
+        expect(last).toBe(1);
+        expect(progress).toBe(0);
+      } else expect(progress).toBeCloseTo(last);
+      last = moment(state, 1)?.progress ?? NaN;
+      expect(last).toBeGreaterThan(progress ?? NaN);
+      step(state, []);
+    }
+    expect(phases).toEqual(['clash', 'choosing', 'reveal']);
+    expect(last).toBe(1);
+  });
+
+  it('stays between 0 and 1 when a length changes during the phase', () => {
+    const state = atFirstAscension();
+    for (const clashTicks of [0, 5, 200]) {
+      const rules = withStats(DEFAULT_RULES, { 'ascensions.clashTicks': clashTicks });
+      const { progress = NaN } = moment(state, 0.5, rules) ?? {};
+      expect(progress).toBeGreaterThanOrEqual(0);
+      expect(progress).toBeLessThanOrEqual(1);
+    }
+  });
+});

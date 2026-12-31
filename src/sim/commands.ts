@@ -23,7 +23,7 @@ export type Command =
   | { type: 'evolve'; gatherer: number; upgrade: UpgradeId }
   /** Sends an evolved gatherer to help in a building. `moveGatherer` calls it back. */
   | { type: 'fortify'; gatherer: number; slot: number }
-  /** Picks one of the offered powers during an Ascension. It cannot be changed. */
+  /** Picks one of the offered powers during an Ascension. Can be changed until time runs out. */
   | { type: 'choosePower'; power: Power }
   | { type: 'useAbility'; ability: Ability };
 

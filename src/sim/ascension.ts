@@ -16,38 +16,48 @@ export function offeredPowers(ascension: number): Readonly<Ascension> {
 
 /** How long a phase takes in full. */
 export function phaseTicks(phase: Choice['phase'], rules: ReadonlyRules): number {
-  const { choiceTicks, revealTicks } = rules.ascensions;
-  return { choosing: choiceTicks, reveal: revealTicks }[phase];
+  const { clashTicks, choiceTicks, revealTicks } = rules.ascensions;
+  return { clash: clashTicks, choosing: choiceTicks, reveal: revealTicks }[phase];
 }
 
 /** Stops the match if it is time for an Ascension. */
 export function startAscension(state: SimState, rules: ReadonlyRules): void {
-  const { times, choiceTicks } = rules.ascensions;
-  const ascension = times.indexOf(state.clock);
+  const ascension = rules.ascensions.times.indexOf(state.clock);
   if (ascension === -1) return;
-  state.choice = { ascension, phase: 'choosing', ticksLeft: choiceTicks, picks: [null, null] };
+  const phase = phaseTicks('clash', rules) > 0 ? 'clash' : 'choosing';
+  state.choice = { ascension, phase, ticksLeft: phaseTicks(phase, rules), picks: [null, null] };
 }
 
-/** One tick of the pause: choosing, then the reveal, then both champions ascend. */
+/**
+ * One tick of the pause: the clash, choosing, the reveal, and then both champions ascend. No phase
+ * ends early, so its length never tells whether the enemy has chosen.
+ */
 export function advanceChoice(state: SimState, rules: ReadonlyRules): void {
   const { choice, players } = state;
   if (choice === null) return;
   choice.ticksLeft -= 1;
+  if (choice.ticksLeft > 0) return;
 
-  if (choice.phase === 'choosing') {
-    if (choice.ticksLeft > 0 && choice.picks.includes(null)) return;
-    const offered = Object.values(offeredPowers(choice.ascension)) as Power[];
-    for (const player of [0, 1] as const) {
-      choice.picks[player] ??= offered[nextInt(players[player].rng, offered.length)] ?? null;
+  switch (choice.phase) {
+    case 'clash':
+      choice.phase = 'choosing';
+      break;
+    case 'choosing': {
+      const offered = Object.values(offeredPowers(choice.ascension)) as Power[];
+      for (const player of [0, 1] as const) {
+        choice.picks[player] ??= offered[nextInt(players[player].rng, offered.length)] ?? null;
+      }
+      choice.phase = 'reveal';
+      break;
     }
-    choice.phase = 'reveal';
-    choice.ticksLeft = rules.ascensions.revealTicks;
-  } else if (choice.ticksLeft <= 0) {
-    for (const player of [0, 1] as const) {
-      ascend(players[player], choice.ascension, choice.picks[player], rules);
-    }
-    state.choice = null;
+    case 'reveal':
+      for (const player of [0, 1] as const) {
+        ascend(players[player], choice.ascension, choice.picks[player], rules);
+      }
+      state.choice = null;
+      return;
   }
+  choice.ticksLeft = phaseTicks(choice.phase, rules);
 }
 
 /** The champion grows, and the player gets what they chose. */
