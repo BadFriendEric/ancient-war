@@ -44,6 +44,22 @@ This is exactly today's circle, the other way round.
 
 The names Melee, Ranged, Armored and Anti-armor no longer help. Use the names in the first column on screen. **(proposed)**
 
+## Income and the opening
+
+Agreed:
+
+- **All four elements come in slowly by themselves,** even where nobody gathers. A gatherer adds to that.
+- You start with the same amount of each element.
+- A level 1 lodge costs the same number for every type, so no element is the obvious first choice.
+
+**(proposed)**
+
+- Each element brings in **0.5 per second** by itself. A gatherer adds 2 per second, as today.
+- You start with **60 of each**, and a level 1 lodge costs **100**. You can't afford any lodge at once, on purpose: with 100 of each, you could build all four in the first second.
+- **You choose where your first gatherer starts.** It waits beside the sites until you send it, and its first walk takes no time.
+- With the gatherer, your first lodge is ready to buy after 16 seconds. Without one, an element takes 80 seconds. So your first decision is which element to open with, and all four are equally fast.
+- What comes in by itself gives no experience, and upgrades of gatherers don't change it.
+
 ## Paying for lodges **(proposed)**
 
 **One element founds a lodge. A second one transforms it.**
@@ -54,15 +70,16 @@ The names Melee, Ranged, Armored and Anti-armor no longer help. Use the names in
 | **Level 2** | The price, in **another element you choose** | Stronger units, with a gift from that element  |
 | **Level 3** | The price in both elements                   | Stronger still, and the unit's own great trick |
 
-| Lodge        | Element | Price |
-| ------------ | ------- | ----- |
-| Ember Dancer | Fire    | 60    |
-| Wind Slinger | Air     | 120   |
-| Stone Bearer | Earth   | 140   |
-| Tide Spear   | Water   | 100   |
+| Lodge        | Element | Price | One every | Today |
+| ------------ | ------- | ----- | --------- | ----- |
+| Ember Dancer | Fire    | 100   | 11 s      | 18 s  |
+| Tide Spear   | Water   | 100   | 24 s      | 24 s  |
+| Wind Slinger | Air     | 100   | 29 s      | 24 s  |
+| Stone Bearer | Earth   | 100   | 50 s      | 36 s  |
 
-- For example, a Wind Slinger lodge costs 120 Air. Infusing it with Fire costs 120 Fire, and level 3 then costs 120 Air and 120 Fire.
-- In total, a lodge costs as much as today.
+- All prices are the same, so the units have to be worth the same another way. Weak units come often and strong ones rarely. These times keep the strength for each element spent about as it is today.
+- For example, a Wind Slinger lodge costs 100 Air. Infusing it with Fire costs 100 Fire, and level 3 then costs 100 Air and 100 Fire.
+- In total, a lodge with all three levels costs 400.
 - The choice of the second element is made once for each lodge and can't be changed.
 - **A unit's type never changes.** An Ember Dancer infused with Water still loses to Water. The infusion only adds a gift.
 - The Stormcaller keeps its price of 240 Air and 180 Fire, and has no levels.
@@ -91,8 +108,9 @@ These stay as they are, and don't depend on the infusion: **Last Blaze** (Ember 
 ## What this does to the economy
 
 - **Where gatherers work is now your army.** Many on Fire means many Ember Dancers, and an enemy with Water punishes that.
-- **Changing your mind has a price.** To answer the enemy, you need another element, so gatherers have to walk. Planning ahead avoids it.
+- **Changing your mind has a price.** To answer the enemy, you need another element, so gatherers have to walk. Planning ahead avoids it. What comes in by itself pays for a slow answer, but not for a quick one.
 - **A second element is a goal.** You see what your army lacks and gather towards it.
+- **Nobody is ever stuck.** Even with your only gatherer in the great lodge, something still comes in. This also helps whoever is behind.
 - **The enemy's pennants say more.** An Air pennant hints at Wind Slingers, so Ember Dancers may be a good answer.
 - Gatherers, their upgrades, the great lodge, fortifying and Ascensions stay the same.
 
@@ -109,16 +127,20 @@ These stay as they are, and don't depend on the infusion: **Last Blaze** (Ember 
 - **Wind Slingers may not beat Stone Bearers yet.** With double damage, one Slinger needs about 27 seconds for a Bearer. The Bearer reaches it in about 7, and then needs about 8 to win. Slingers probably need more damage.
 - **Whirlwind** pushes back the Ember Dancers that should beat Wind Slingers.
 - **The circle may decide too much.** If guessing the first element wrong loses the match, lower the double damage.
-- **Everyone may play the same opening.** Ember Dancers are the only lodge you can afford at once, and the first gatherer starts at Fire.
+- **Everyone may play the same opening.** All four elements are now equally fast, but one may still win more often.
+- **Income by itself may make gathering matter less.** At 0.5 per second, all four together bring in as much as one gatherer. If everyone ends up with one lodge of each type, lower it.
+- **Harvest may be too strong at 0:20.** Its 30 of each element is just enough to afford all four lodges at once for someone who has bought nothing yet. If so, lower it.
+- **Stone Bearers may feel absent,** with one every 50 seconds. If so, send them out more often and make them weaker.
 - **One best infusion.** Twin Blades and Stone Skin are the likeliest to be better than the rest.
 
 ## What the test should answer
 
-1. Do you know what beats what without looking it up?
-2. When the enemy surprises you, can you answer in time by moving gatherers?
-3. Is choosing an infusion interesting, or is one always right?
-4. Is a mixed army better than a single element, but not always?
-5. Is it more fun than the version on `dev`?
+1. Does the first gatherer feel like a real choice, and do you open differently from match to match?
+2. Do you know what beats what without looking it up?
+3. When the enemy surprises you, can you answer in time by moving gatherers?
+4. Is choosing an infusion interesting, or is one always right?
+5. Is a mixed army better than a single element, but not always?
+6. Is it more fun than the version on `dev`?
 
 ## If it works
 
