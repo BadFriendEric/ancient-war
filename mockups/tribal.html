@@ -77,15 +77,13 @@
       import * as Phaser from 'phaser';
       import { FilterWaves, reducedMotion } from './tribal/effects.js';
       import { Tribal } from './tribal/scene.js';
-      import { LIGHTS, STYLES } from './tribal/styles.js';
+      import { LIGHTS, OFFERED, STYLES } from './tribal/styles.js';
       import { H, W } from './tribal/world.js';
 
       const GROUPS = {
-        style: Object.fromEntries(
-          Object.entries(STYLES).map(([id, { name }], i) => [id, `${i + 1}: ${name}`]),
-        ),
+        style: Object.fromEntries(OFFERED.map((id, i) => [id, `${i + 1}: ${STYLES[id].name}`])),
         light: Object.fromEntries(Object.entries(LIGHTS).map(([id, { name }]) => [id, name])),
-        view: { close: 'Close up', battle: 'In battle' },
+        view: { compare: 'Side by side', close: 'Close up', battle: 'In battle' },
         move: { auto: 'Show all', idle: 'Idle', walk: 'Walk', attack: 'Attack' },
       };
       const POWERS = {
@@ -99,7 +97,8 @@
       const scene = new Tribal();
       const words = new Set(location.hash.slice(1).split(','));
       for (const [group, names] of Object.entries(GROUPS)) {
-        scene.choice[group] = Object.keys(names).find((id) => words.has(id)) ?? scene.choice[group];
+        const known = group === 'style' ? STYLES : names;
+        scene.choice[group] = Object.keys(known).find((id) => words.has(id)) ?? scene.choice[group];
       }
       scene.auto = !words.has('still');
 
@@ -117,6 +116,8 @@
         for (const [id, name] of Object.entries(names)) {
           const element = button(name, () => {
             if (group === 'move') scene.auto = id === 'auto';
+            // Choosing a version while comparing opens it.
+            if (group === 'style' && scene.choice.view === 'compare') scene.choice.view = 'close';
             scene.change(group, id);
             history.replaceState(null, '', `#${Object.values(scene.choice).join()}`);
             refresh.forEach((update) => update());

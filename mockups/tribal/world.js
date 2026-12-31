@@ -1,6 +1,6 @@
 // Lodges, gathering sites and the land they stand on.
 import { blob, disc, lerp, line, mix, Pen, poly, seeded, tube, css } from './draw.js';
-import { ELEMENTS, LIGHTS, STYLES } from './styles.js';
+import { baseOf, ELEMENTS, LIGHTS, STYLES } from './styles.js';
 
 export const W = 1280;
 export const H = 720;
@@ -16,7 +16,7 @@ export const penFor = (g, style, light, small) => new Pen(g, STYLES[style].look,
 // ---------- An ember lodge: 75 Fire, 25 Earth. About 300 wide and 280 tall ----------
 
 export function drawLodge(pen, style, t) {
-  ({ carved: carvedLodge, wild: wildLodge, beast: beastLodge })[style](pen, t);
+  ({ carved: carvedLodge, wild: wildLodge, beast: beastLodge })[baseOf(style)](pen, t);
 }
 
 const warm = (pen, path) => pen.fill(path, '#ffb648', { glow: true, ink: '#5a1c10' });
@@ -138,7 +138,7 @@ const LAND = {
 };
 
 /** The scenery already has its light mixed in, so it is painted without the pen's own light. */
-const scenery = (g, style) => new Pen(g, { ...STYLES[style].look, line: { carved: 3, wild: 1.4, beast: 0 }[style], deepen: 0, gradient: 0, selfRim: false, rim: 0, shade: 0.28 }, { ...LIGHTS.day, shadow: '#101030' });
+const scenery = (g, style) => new Pen(g, { ...STYLES[style].look, line: { carved: 3, wild: 1.4, beast: 0 }[baseOf(style)], deepen: 0, gradient: 0, selfRim: false, rim: 0, shade: 0.28 }, { ...LIGHTS.day, shadow: '#101030' });
 
 export function drawTree(pen, style, x, y, s, [dark, light], random) {
   pen.at(x, y, 0, () => {
@@ -186,7 +186,7 @@ export function paintCloseUp(g, style, light) {
   g.fillStyle = halo;
   g.fillRect(0, 0, W, H);
   pen.fill(disc(sx, sy, r), color, { glow: true, line: false });
-  const sharp = style === 'beast';
+  const sharp = baseOf(style) === 'beast';
   land.hills.forEach((hill, i) => pen.fill(ridge(random, 300 + i * 46, [130, 90, 50][i], sharp ? 90 - i * 10 : 170 - i * 30, sharp), hill, { rim: 0, line: 0.6 }));
   const ground = g.createLinearGradient(0, 350, 0, H);
   land.ground.forEach((c, i) => ground.addColorStop(i, c));

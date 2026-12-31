@@ -1,6 +1,6 @@
 // The characters. Feet stand at 0,0 and everyone faces right.
 import { blob, clamp, disc, line, mix, Pen, poly, reach, tube } from './draw.js';
-import { ELEMENTS, LIGHTS, STYLES, UNITS } from './styles.js';
+import { baseOf, ELEMENTS, LIGHTS, STYLES, UNITS } from './styles.js';
 
 const WOOD = '#8f5a34';
 const BONE = '#f2e3c2';
@@ -50,14 +50,21 @@ const BUILDS = {
 /** An invented people, whose skin takes on the element they live with. */
 const SKIN = { dancer: '#e08455', slinger: '#dcc8cc', bearer: '#9aab6c', spear: '#79aec6', champion: '#d1935c', gatherer: '#e9a86e' };
 
-export function drawFigure(g, styleName, type, pose, lightName, small = false) {
-  const style = STYLES[styleName];
+// The same hunters with short legs and heavy paws.
+const squash = (leg, torso, thick) => Object.fromEntries(Object.entries(BUILDS.beast).map(([type, b]) => [type, { ...b, leg: b.leg * leg, torso: b.torso * torso, arm: b.arm * 0.88, limb: b.limb * thick, hand: b.hand * thick, foot: b.foot * 1.15 }]));
+BUILDS.cubs = squash(0.5, 0.76, 1.35);
+BUILDS.stocky = squash(0.7, 0.88, 1.2);
+
+export function drawFigure(g, look, type, pose, lightName, small = false) {
+  const style = STYLES[look];
+  const styleName = baseOf(look);
   const pen = new Pen(g, style.look, LIGHTS[lightName], small);
-  const b = BUILDS[styleName][type];
+  const b = BUILDS[style.build ?? styleName][type];
   const [main, second, share] = UNITS[type].recipe;
   const [M, S] = [ELEMENTS[main], ELEMENTS[second]];
   const t = pose.time;
-  const c = { pen, styleName, type, b, M, S, share, pose, t, small, skin: SKIN[type] };
+  const c = { pen, style, styleName, type, b, M, S, share, pose, t, small, skin: SKIN[type] };
+  pen.fang = style.fang ?? 1;
   g.save();
   g.scale(b.scale, b.scale);
 
@@ -87,7 +94,8 @@ export function drawFigure(g, styleName, type, pose, lightName, small = false) {
   drawLeg(c, leg(0, -1), false);
   c.inTorso(() => torso(c));
   const neck = local(b.sw * 0.05, -b.torso * 0.97);
-  pen.at(neck[0], neck[1], pose.lean * 0.45 + pose.head, () => HEADS[styleName](c));
+  pen.at(neck[0], neck[1], pose.lean * 0.45 + pose.head, () => pen.at(0, 0, 0, () => HEADS[styleName](c), style.head ?? 1));
+  if (style.spikes && type !== 'gatherer') c.inTorso(() => spikes(c));
   weapon(c, 'near', near);
   if (type === 'bearer') drawArm(c, far, true);
   drawArm(c, near, false);
@@ -264,7 +272,22 @@ function torso(c) {
 
 // ---------- Weapons ----------
 
-function weapon(c, which, { end }) {
+/** Larger weapons grow from the hand that holds them. */
+function weapon(c, which, arm) {
+  const [x, y] = arm.end;
+  c.pen.at(x, y, 0, () => {
+    c.pen.g.translate(-x, -y);
+    drawWeapon(c, which, arm);
+  }, c.type === 'gatherer' ? 1 : (c.style.weapon ?? 1));
+}
+
+/** Bones lashed to the shoulder. */
+function spikes({ pen, b }) {
+  const [x, y] = [-b.sw * 0.42, -b.torso * 0.86];
+  [[-24, -9], [-15, -25], [2, -31]].forEach(([dx, dy], i) => pen.fill(tube([[x + i * 5 - 3, y + 5 - i * 3], [x + dx * 0.6 + i * 3, y + dy * 0.55], [x + dx, y + dy]], [12, 8, 1.5]), BONE));
+}
+
+function drawWeapon(c, which, { end }) {
   const { pen, b, M, S, type, t, pose, near, far, small } = c;
   const [x, y] = end;
   const turn = which === 'near' ? pose.nearTurn : pose.farTurn;
@@ -388,6 +411,7 @@ function glowEyes(c, eyes, colors, round = false) {
 }
 
 function teeth(pen, points, size, up = -1) {
+  size *= pen.fang ?? 1;
   points.forEach(([x, y]) => pen.fill(poly([[x - size * 0.5, y], [x + size * 0.5, y], [x, y - up * size * 1.25]]), BONE, { line: 0.45, bright: true }));
 }
 
@@ -602,15 +626,60 @@ function face(c) {
   }
 }
 
+/** Big round eyes under a heavy brow. They narrow to slits for the blow. */
+function roundEyes(c, colors) {
+  const { pen, pose, style } = c;
+  const k = style.eyes ?? 1;
+  const eyes = [[2, -19, 7.4 * k, 8 * k], [21, -19, 6 * k, 7.6 * k]];
+  if (pose.blink) return;
+  if (pose.angry) return glowEyes(c, [[2, -19, 9 * k, 5.5 * k, 0.32], [21, -19, -8 * k, 5.5 * k, -0.32]], colors);
+  glowEyes(c, eyes, colors, true);
+  // The brow cuts off the top at a slant, and a glint keeps them lively.
+  pen.fill(poly([[-11, -37], [35, -37], [32, -29], [12, -20], [-9, -29]]), '#08060f', { glow: true, line: false });
+  if (!pen.small) eyes.forEach(([x, y]) => pen.fill(disc(x + 2.6, y - 1, 1.7), '#ffffff', { glow: true, line: false }));
+}
+
+/** A fierce face under the hood: eyes still glow, but you can see the scowl. */
+function hoodedFace(c) {
+  const { pen, type, M, S, skin, pose } = c;
+  const plain = { line: false, rim: 0, shade: 0 };
+  const face = blob([[-15, -4], [-14, -30], [6, -40], [28, -32], [28, -14], [15, 3], [4, 4]], 7);
+  pen.fill(face, skin);
+  pen.g.save();
+  pen.g.clip(face);
+  // The hood's shadow falls across the brow.
+  pen.fill(blob([[-20, -44], [36, -44], [34, -19], [10, -15], [-18, -18]], 7), mix(skin, '#1a0f26', 0.72), plain);
+  pen.fill(poly([[-14, -12], [0, -9], [-3, 4], [-10, 2]]), M.main, plain);
+  pen.g.restore();
+  roundEyes(c, type === 'slinger' || type === 'bearer' ? S.glow : M.glow);
+  if (pose.angry) {
+    pen.fill(blob([[5, -10], [13, -11], [22, -10], [18, -1], [9, -1]], 7), '#3d0f1a', { ...plain, line: 0.6 });
+    pen.fill(poly([[7, -9.5], [20, -9.5], [18, -6.5], [9, -6.5]]), '#fff6e2', { ...plain, bright: true });
+  } else {
+    pen.stroke(line([[6, -5], [12, -6.5], [20, -4.5]]), '#2a1426', 2.6);
+    pen.fill(poly([[15, -6], [18.5, -5.4], [17, -1]]), '#fff6e2', { ...plain, bright: true });
+  }
+}
+
 /** 3: a hunter under the hide of an invented beast. Only the eyes show. */
 function hoodHead(c) {
-  const { pen, type, M, S, t, pose, small } = c;
+  const { pen, style, type, M, S, t, pose, small } = c;
+  const bone = style.hood === 'bone';
+  const big = style.eyes ?? 1;
   const sway = (k) => Math.sin(t * 2.8 + k) * 3;
   const gape = pose.angry * 7;
-  const hood = (points, color = M.main) => pen.fill(blob(points, 7), color);
+  const hood = (points, color = M.main) => pen.fill(blob(points, 7), bone ? mix(BONE, color, 0.14) : color);
   const shadow = () => {
+    if (style.face) return hoodedFace(c);
     pen.fill(blob([[-16, -4], [-14, -30], [6, -40], [28, -32], [30, -12 + gape * 0.5], [14, 4]], 7), '#08060f', { shade: 0, rim: 0, glow: true, line: false });
-    glowEyes(c, [[3, -20, 7.5, 5.5, 0.32], [21, -20, -6.5, 5.5, -0.32]], type === 'slinger' ? S.glow : type === 'bearer' ? S.glow : type === 'champion' ? ['#ffffff', '#fff0b8', '#ffa928'] : M.glow);
+    const colors = type === 'slinger' || type === 'bearer' ? S.glow : type === 'champion' ? ['#ffffff', '#fff0b8', '#ffa928'] : M.glow;
+    if (style.trails && !pose.blink) {
+      // Light streams from the eyes, further when it strikes.
+      const far = pose.angry ? 1.7 : 1;
+      [[0, -21, 5], [20, -22, 4]].forEach(([x, y, w], i) => pen.fill(tube([[x, y], [x - 24 * far, y - 9 + sway(i)], [x - 50 * far, y - 13 + sway(i + 1) * 2]], [w, w * 0.8, 0.8]), colors[1], { glow: true, line: false }));
+    }
+    if (style.round) return roundEyes(c, colors);
+    glowEyes(c, [[3, -20, 7.5 * big, 5.5 * big, 0.32], [21, -20, -6.5 * big, 5.5 * big, -0.32]], type === 'slinger' ? S.glow : type === 'bearer' ? S.glow : type === 'champion' ? ['#ffffff', '#fff0b8', '#ffa928'] : M.glow);
   };
   if (type === 'dancer') {
     pen.flame(-22, -40, 46, 52, t, M.glow, -26);
@@ -659,5 +728,10 @@ function hoodHead(c) {
     shadow();
     if (!small)
       pen.stroke(line([[-18, -20], [-12, -34]]), M.glow[1], 3.5, { glow: true });
+  }
+  if (bone && type !== 'gatherer') {
+    const y = type === 'champion' ? -53 : type === 'bearer' ? -52 : -49;
+    pen.fill(poly([[17, y - 6], [33, y + 1], [28, y + 8], [18, y + 6]]), '#0b0713', { line: false, glow: true });
+    pen.fill(disc(24, y + 2.5, 3.2), type === 'champion' ? '#ffb52c' : M.glow[1], { line: false, glow: true });
   }
 }

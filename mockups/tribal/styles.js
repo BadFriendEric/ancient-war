@@ -68,6 +68,18 @@ export const STYLES = {
   },
 };
 
+// Quick variations on Beast Cloaks. They share its poses, hoods, lodge and land.
+const variant = (name, options, look) => ({ name, base: 'beast', ...options, look: { ...STYLES.beast.look, ...look } });
+Object.assign(STYLES, {
+  cubs: variant('Cubs', { build: 'cubs', head: 1.5, eyes: 1.3, round: true, weapon: 1.3, fang: 1.35 }, { deepen: 0.24 }),
+  bone: variant('Bone Hoods', { build: 'stocky', hood: 'bone', head: 1.3, weapon: 1.2, fang: 1.5, spikes: true }, { deepen: 0.42 }),
+  faces: variant('Faces', { build: 'stocky', face: true, head: 1.42, eyes: 1.15, round: true, weapon: 1.2, fang: 1.25 }, { line: 1.8, ink: '#1d1228', deepen: 0.14, rim: 0.6 }),
+  spirits: variant('Spirits', { build: 'stocky', head: 1.32, eyes: 1.5, weapon: 1.2, fang: 1.3, spikes: true, trails: true }, { deepen: 0.76, deepColor: '#0c0a20', rim: 1, rimShift: [-3.4, 2.6], shade: 0.3 }),
+});
+/** The styles offered on the page. The first two takes still work from the address. */
+export const OFFERED = ['beast', 'cubs', 'bone', 'faces', 'spirits'];
+export const baseOf = (style) => STYLES[style].base ?? style;
+
 /** main, second, deep, and three glowing colours from hot to deep. */
 export const ELEMENTS = {
   fire: {

@@ -24,6 +24,13 @@ Run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/effects.ht
 
 Not decided yet: dusk or daylight. Effects shine in the dark, while a charming village suggests warmth and colour. A warm sunset with lit fires might give both, so show it.
 
+The variations, meant to be both cuter and more badass:
+
+- **Cubs:** the biggest heads, short legs, and big round eyes that narrow to slits when attacking.
+- **Bone Hoods:** the hood is a beast skull, with bone spikes on the shoulder.
+- **Faces:** a small scowling face with one fang under the hood, and thin outlines.
+- **Spirits:** nearly black, with a bright edge and light streaming from the eyes.
+
 What it showed:
 
 - **Dark ground makes the effects.** Light added to a bright road turns white.
@@ -42,7 +49,9 @@ Weak spots to improve:
 
 ## The style mockup
 
-Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It compares three takes on the cartoon tribal style, and the owner has not chosen yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
+Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It began as three takes on the cartoon tribal style. The owner likes Beast Cloaks the most, so the page now compares it with four variations. They have not chosen the final one yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
+
+The first three takes. Add `#carved` or `#wild` to the address to see the two that are no longer on the buttons:
 
 - **Carved Masks:** squat fighters behind huge masks, thick outlines, flat colours.
 - **Wildbloods:** open, expressive faces and hair made of the element. They are an invented people whose skin takes on their element.

@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import { DURATION, poseOf, STRIKE } from './rig.js';
 import { drawFigure } from './figures.js';
 import { Effects, Waves } from './effects.js';
-import { LIGHTS, UNITS } from './styles.js';
+import { LIGHTS, OFFERED, STYLES, UNITS } from './styles.js';
 import { drawLodge, drawStone, drawVent, H, paintBattle, paintCloseUp, penFor, ROAD_Y, W } from './world.js';
 
 const rnd = Phaser.Math.FloatBetween;
@@ -18,10 +18,19 @@ const POWERS = { fire: 'dancer', wind: 'slinger', earth: 'bearer', water: 'spear
 /** Where the blow lands in the close-up, from the feet. */
 const REACH = { dancer: [142, -64], slinger: [170, -110], bearer: [105, -40], spear: [215, -92], champion: [150, -150] };
 
+function paintPlain(g, style, light) {
+  const colors = { dusk: ['#2c4a55', '#243e4b'], sunset: ['#a56a52', '#965c4c'], day: ['#a5c877', '#97bb6a'] }[light];
+  const row = H / OFFERED.length;
+  OFFERED.forEach((_, i) => {
+    g.fillStyle = colors[i % 2];
+    g.fillRect(0, i * row, W, row);
+  });
+}
+
 export class Tribal extends Phaser.Scene {
   constructor() {
     super('Tribal');
-    this.choice = { style: 'wild', light: 'sunset', view: 'close', move: 'auto' };
+    this.choice = { style: 'beast', light: 'dusk', view: 'compare', move: 'auto' };
     this.auto = true;
   }
 
@@ -47,9 +56,10 @@ export class Tribal extends Phaser.Scene {
     this.turn = 0;
     this.powerIn = 2600;
     const { view } = this.choice;
-    this.canvas('ground', W, H, (g) => (view === 'close' ? paintCloseUp : paintBattle)(g, this.choice.style, this.choice.light));
+    this.canvas('ground', W, H, (g) => (view === 'battle' ? paintBattle : view === 'close' ? paintCloseUp : paintPlain)(g, this.choice.style, this.choice.light));
     this.keep(this.add.image(W / 2, H / 2, 'ground').setScale(1.016).setDepth(-10));
     this.bake();
+    if (view === 'compare') return this.buildCompare();
     if (view === 'close') this.buildCloseUp();
     else this.buildBattle();
     this.embers();
@@ -167,6 +177,31 @@ export class Tribal extends Phaser.Scene {
     this.keep(this.add.text(16, 664, 'Real game size', this.font(24)).setDepth(700));
     const parade = ['dancer', 'spear', 'slinger', 'bearer', 'gatherer', 'dancer', 'slinger', 'champion', 'spear', 'bearer', 'gatherer', 'dancer'];
     this.marchers = parade.map((type, i) => Object.assign(this.small(type, 230 + i * 92, 700 + (i % 3) * 5), { action: 'walk' }));
+  }
+
+  /** Every version in a row of its own, all doing the same thing. */
+  buildCompare() {
+    const { light } = this.choice;
+    const row = H / OFFERED.length;
+    this.redrawn('compare', 0, 0, W, H, 0, 0, 1, (g) => {
+      const now = this.time.now / 1000;
+      OFFERED.forEach((style, r) => [...FIGHTERS, 'gatherer'].forEach((type, i) => {
+        const { move } = this.choice;
+        const attacks = move === 'attack' || (move === 'auto' && Math.floor(now / 1.4) % 7 === i);
+        const action = attacks ? (type === 'gatherer' ? 'work' : 'attack') : move === 'walk' ? 'walk' : 'idle';
+        const phase = attacks ? (now / 1.4) % 1 : (now / DURATION[action] + i * 0.2) % 1;
+        const draw = (x, scale, small) => {
+          g.save();
+          g.translate(x, (r + 1) * row - 9);
+          g.scale(scale, scale);
+          drawFigure(g, style, type, poseOf(type, action, phase, now + i), light, small);
+          g.restore();
+        };
+        draw(262 + i * 126, type === 'champion' ? 0.36 : 0.5, false);
+        draw([990, 1040, 1088, 1136, 1194, 1246][i], GAME, true);
+      }));
+    }, 1);
+    OFFERED.forEach((style, r) => this.keep(this.add.text(14, (r + 0.5) * row, STYLES[style].name, this.font(26)).setOrigin(0, 0.5).setDepth(5)));
   }
 
   font(size) {
@@ -370,6 +405,7 @@ export class Tribal extends Phaser.Scene {
 
   power(name) {
     const type = POWERS[name];
+    if (this.choice.view === 'compare') return;
     if (this.choice.view === 'close') return this.attack(this.figures.find((figure) => figure.type === type));
     const caster = this.fighters.find((unit) => !unit.enemy && unit.type === type && Math.abs(unit.home - unit.x) < 5) ?? this.fighters.find((unit) => !unit.enemy && unit.type === 'champion');
     const wind = { fire: 420, wind: 320, earth: 460, water: 420, all: 1450 }[name];
@@ -407,7 +443,7 @@ export class Tribal extends Phaser.Scene {
     delta = Math.min(delta, 60);
     this.effects.update(delta);
     if (this.choice.view === 'close') this.updateCloseUp(delta);
-    else this.updateBattle(delta);
+    else if (this.choice.view === 'battle') this.updateBattle(delta);
     this.sinceDrawn = (this.sinceDrawn ?? 99) + delta;
     if (this.sinceDrawn > 41) {
       this.sinceDrawn = 0;
