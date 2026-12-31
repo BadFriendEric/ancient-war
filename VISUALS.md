@@ -9,10 +9,10 @@ The owner wants visual effects to be **the most impressive part of the game**: f
 What they have decided:
 
 - **Theme:** elemental tribal fantasy with fire, water, earth and air. _Avatar: The Last Airbender_ and tribal warfare are the inspiration. Create our own characters and symbols. Don't copy the show or _Moana_, or sacred symbols, tattoos and dress from real peoples.
-- **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, so don't feel bound by it or by `ART.md`.
+- **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, and `ART.md` now describes the result.
 - **Recipes decide looks:** a unit made of 100 Air and 50 Fire is about two thirds Air and one third Fire in colour and theme. This applies to everything.
 - **Gatherers** are animated characters working at natural sites, not buildings.
-- **The screen** is zoomed out, with separate war grounds and gathering grounds. The rules and simple stand-in drawings for this are built.
+- **The screen** is zoomed out, with separate war grounds and gathering grounds. The rules for this are built, with a first pass of art.
 
 They like to choose between rough, visible options before anything is built properly. Show, then ask.
 
@@ -23,6 +23,13 @@ Run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/effects.ht
 **The owner's reaction:** "an excellent step in the right direction". They very much enjoy the animations. The characters and art style are also a step in the right direction, but need refinement. So keep the effects and their energy, and redesign the figures.
 
 Not decided yet: dusk or daylight. Effects shine in the dark, while a charming village suggests warmth and colour. A warm sunset with lit fires might give both, so show it.
+
+The variations, meant to be both cuter and more badass:
+
+- **Cubs:** the biggest heads, short legs, and big round eyes that narrow to slits when attacking.
+- **Bone Hoods:** the hood is a beast skull, with bone spikes on the shoulder.
+- **Faces:** a small scowling face with one fang under the hood, and thin outlines.
+- **Spirits:** nearly black, with a bright edge and light streaming from the eyes.
 
 What it showed:
 
@@ -39,6 +46,24 @@ Weak spots to improve:
 - Figures are stiff and all built the same. They need character: expressive faces or masks, exaggerated shapes, and walk and attack poses.
 - Magma, Ice, Steam and Sand don't exist yet.
 - Large crowds and real phones are untested. The lab has ten units, and it was only measured on the owner's computer, where it ran at roughly 100 frames per second.
+
+## The style mockup
+
+Open <http://localhost:5173/ancient-war/mockups/tribal.html>. It began as three takes on the cartoon tribal style. The owner likes Beast Cloaks the most, so the page now compares it with four variations. **They chose Beast Cloaks with its lean bodies, and bone headwear that shows each unit's type.** That version is in the game: see [ART.md](ART.md). The mockup still holds the lodge, the gatherer, the lighting and the new effects, which are not in the game yet. The code is `mockups/tribal.html` and `mockups/tribal/`, all throwaway.
+
+The first three takes. Add `#carved` or `#wild` to the address to see the two that are no longer on the buttons:
+
+- **Carved Masks:** squat fighters behind huge masks, thick outlines, flat colours.
+- **Wildbloods:** open, expressive faces and hair made of the element. They are an invented people whose skin takes on their element.
+- **Beast Cloaks:** lean hunters under the hides of invented beasts. No outlines, only glowing eyes and marks.
+
+What it showed:
+
+- **Units are about 50 game pixels tall in the real game**, less than half their size in the effects lab. Big heads, strong outlines and one bright weapon still read at that size. Small patterns don't.
+- **One set of poses can drive every style.** Characters are drawn in code from joints, then baked into sheets at game size.
+- **Flat bands of colour fix the white glare.** Effects are now painted over the picture instead of added as light, so they keep their colour, even in daylight.
+- **The champion's charge** is now four elements circling a dark core, instead of a white ball.
+- It has not been tested on a real phone.
 
 ## What the game already tells you
 
@@ -61,26 +86,19 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                                     | Gameplay session                                                                 |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `art/`, `ART.md`, `VISUALS.md`, `mockups/`                                                          | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
-| `src/render/effects/` (new), `src/render/assets/`                                                   | `DESIGN.md`, `DESIGN-V2.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `scenery.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `sites.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
+| Visuals session                                                                                                                                      | Gameplay session                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                                      | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
+| `src/render/effects/` (new)                                                                                                                          | `DESIGN.md`, `DESIGN-V2.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `walkers.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
 
-Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `currencyIcons.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
+Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
 - **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`. A walking gatherer remembers only where it is going, not where it came from. To animate the whole walk, compare the numbers at each site with the tick before.
 - **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(DEFAULT_RULES, type).cost` is a building's recipe. Remove any stand-in table.
 - **If you need something new from the rules**, write it under "Requests" below instead of changing `src/sim`.
 
-### What gameplay changed in your files
-
-The new layout needed these small changes. Merge them before you rework the files:
-
-- `RoadView.ts`: units are smaller and closer together, and stand on a narrower road.
-- `Terrain.ts`: a meadow for the gathering grounds, without trees. Footpaths lead only from the war plots.
-- `RoadView.ts` also gets the current rules in `draw`. Use those instead of `DEFAULT_RULES`, because testing mode can change them during a match. It can also pause and speed up the match, which is useful for looking at effects.
-- `scenery.ts`: `drawFarm` and `drawMine` are gone. The new `sites.ts` has simple stand-ins for the four sites. It is yours to replace.
+Testing mode can change the rules during a match, so use the rules passed to `draw` and `update`, never `DEFAULT_RULES`. It can also pause and speed up the match, which is useful for looking at effects.
 
 ### Working at the same time
 
@@ -107,16 +125,17 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 ## Suggested order
 
-1. Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
+1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
 3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes in the rules.
 4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
-5. New units, villages, lodges and land in the chosen style, then update `ART.md`.
-6. Animated gatherers. The new screen is ready for them.
+5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
+6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
 
 Before step 3 is done, test it with a crowded late game and on the owner's phone. Aim for 60 frames per second there, with a simpler version for slower ones.
 
 ## Requests to the gameplay session
 
-None yet.
+- Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
+- `DESIGN.md` still calls the art mosaic-style in two places. It is now Beast Cloaks, described in `ART.md`.

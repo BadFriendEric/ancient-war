@@ -3,7 +3,7 @@ import { type DeepReadonly, ELEMENTS, LANE_LENGTH, type PlayerView, type Rules }
 import { formatClock } from './format';
 import type { Currency } from './placeOptions';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
-import { addCurrencyIcon } from './currencyIcons';
+import { addIcon } from './landArt';
 import { addUnitArt } from './unitArt';
 
 const Y = 35;
@@ -31,7 +31,7 @@ export class StatusBar {
 
     pill(12, 508);
     const amount = (x: number, currency: Currency) => {
-      add(addCurrencyIcon(scene, currency).setPosition(x, Y));
+      add(addIcon(scene, currency).setPosition(x, Y));
       return add(scene.add.text(x + 20, Y, '', textStyle(28)).setOrigin(0, 0.5));
     };
     this.#amounts = {

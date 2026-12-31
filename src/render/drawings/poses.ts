@@ -1,0 +1,184 @@
+// How the characters move.
+import type { CombatantType } from '../../sim';
+import { clamp, lerp } from './draw';
+
+/** Everyone who can be drawn. A gatherer's attack is its work. */
+export type Figure = CombatantType | 'gatherer';
+
+export type Action = 'idle' | 'walk' | 'attack';
+
+type Pair = readonly [number, number];
+
+/**
+ * Hands are measured in arm lengths from the middle of the shoulders, and feet in leg lengths from
+ * the middle of the body. Weapon angles: 0 points forward, negative points up.
+ */
+interface Joints {
+  lean: number;
+  x: number;
+  crouch: number;
+  head: number;
+  near: Pair;
+  far: Pair;
+  nearTurn: number;
+  farTurn: number;
+  feet: Pair;
+  lift: Pair;
+}
+
+export interface Pose extends Joints {
+  action: Action;
+  /** From 0 to 1 through one repeat of the movement. */
+  phase: number;
+  /** In seconds. Moves cloth and flames. */
+  time: number;
+  angry: boolean;
+}
+
+const REST: Joints = {
+  lean: 0.08,
+  x: 0,
+  crouch: 0.93,
+  head: 0,
+  near: [-0.4, 0.6],
+  far: [0.6, 0.5],
+  nearTurn: -1,
+  farTurn: -1,
+  feet: [-0.4, 0.42],
+  lift: [0, 0],
+};
+
+/** When the blow lands, as a share of the attack. */
+export const STRIKE = 0.46;
+
+interface Moves {
+  base: Partial<Joints>;
+  /** Drawn back, the blow, and following through, with when each is reached. */
+  attack: readonly (readonly [number, Partial<Joints>])[];
+}
+
+const MOVES: Record<Figure, Moves> = {
+  melee: {
+    base: { lean: 0.2, crouch: 0.86, near: [-0.5, 0.42], far: [0.8, 0.12], nearTurn: -2.05, feet: [-0.55, 0.5] },
+    attack: [
+      [0.32, { lean: -0.22, x: -0.12, near: [-0.55, -0.62], far: [0.25, -0.92], nearTurn: -2.7, farTurn: -2.2, crouch: 0.95 }],
+      [STRIKE, { lean: 0.52, x: 0.42, near: [0.85, 0.35], far: [0.98, 0.1], nearTurn: 0.55, farTurn: 0.1, crouch: 0.74, feet: [-0.75, 0.85] }],
+      [0.68, { lean: 0.46, x: 0.4, near: [0.7, 0.62], far: [0.92, 0.32], nearTurn: 0.95, farTurn: 0.45, crouch: 0.76, feet: [-0.75, 0.85] }],
+    ],
+  },
+  ranged: {
+    base: { lean: -0.04, near: [-0.92, -0.08], far: [0.82, -0.02], nearTurn: 0, farTurn: 0, feet: [-0.42, 0.36] },
+    attack: [
+      [0.34, { lean: -0.3, x: -0.1, near: [-0.95, -0.42], far: [0.85, -0.3], crouch: 0.88 }],
+      [STRIKE, { lean: 0.36, x: 0.24, near: [0.95, -0.12], far: [-0.35, 0.6], crouch: 0.85, feet: [-0.75, 0.6] }],
+      [0.68, { lean: 0.3, x: 0.22, near: [0.8, 0.3], far: [-0.4, 0.6], crouch: 0.86, feet: [-0.75, 0.6] }],
+    ],
+  },
+  armored: {
+    base: { lean: 0.1, crouch: 0.9, near: [-0.62, 0.72], far: [0.72, 0.62], feet: [-0.62, 0.62] },
+    attack: [
+      [0.36, { lean: -0.2, x: -0.08, near: [-0.42, -0.9], far: [0.45, -0.92], crouch: 0.97, head: -0.15 }],
+      [STRIKE, { lean: 0.5, x: 0.3, near: [0.5, 0.86], far: [0.92, 0.72], crouch: 0.68, feet: [-0.8, 0.75] }],
+      [0.7, { lean: 0.46, x: 0.3, near: [0.48, 0.88], far: [0.9, 0.76], crouch: 0.7, feet: [-0.8, 0.75] }],
+    ],
+  },
+  antiArmor: {
+    base: { near: [-0.42, 0.5], far: [0.55, 0.22], feet: [-0.5, 0.45], crouch: 0.9 },
+    attack: [
+      [0.32, { lean: -0.14, x: -0.18, near: [-0.88, 0.22], far: [0.12, 0.14], crouch: 0.84 }],
+      [STRIKE, { lean: 0.38, x: 0.6, near: [0.18, 0.2], far: [0.98, 0.06], crouch: 0.76, feet: [-0.9, 0.8] }],
+      [0.68, { lean: 0.32, x: 0.55, near: [0.12, 0.24], far: [0.95, 0.12], crouch: 0.78, feet: [-0.9, 0.8] }],
+    ],
+  },
+  champion: {
+    base: { lean: 0.05, near: [-0.86, 0.4], far: [0.72, 0.3], nearTurn: -1.95, feet: [-0.46, 0.46], crouch: 0.95 },
+    attack: [
+      [0.36, { lean: -0.2, x: -0.1, near: [-0.3, -0.88], far: [0.5, -0.8], nearTurn: -1.9, crouch: 0.97, head: -0.12 }],
+      [STRIKE, { lean: 0.36, x: 0.3, near: [0.62, 0.22], far: [1, -0.1], nearTurn: -0.35, crouch: 0.8, feet: [-0.8, 0.7] }],
+      [0.74, { lean: 0.32, x: 0.28, near: [0.6, 0.28], far: [0.95, 0], nearTurn: -0.3, crouch: 0.82, feet: [-0.8, 0.7] }],
+    ],
+  },
+  // Scoops from the ground, and tips it into the basket on its back.
+  gatherer: {
+    base: { lean: 0.12, near: [-0.1, 0.62], far: [0.62, 0.42], nearTurn: -0.7, feet: [-0.36, 0.4] },
+    attack: [
+      [0.28, { lean: 0.62, near: [0.45, 0.8], far: [0.95, 0.72], nearTurn: 0.62, crouch: 0.8, feet: [-0.5, 0.5], head: -0.3 }],
+      [0.42, { lean: 0.5, near: [0.5, 0.5], far: [0.98, 0.3], nearTurn: -0.1, crouch: 0.84, feet: [-0.5, 0.5], head: -0.2 }],
+      [0.66, { lean: -0.12, near: [-0.1, -0.35], far: [0.45, -0.55], nearTurn: -2.5, head: -0.2 }],
+      [0.78, { lean: -0.1, near: [-0.1, -0.35], far: [0.4, -0.55], nearTurn: -2.9, head: -0.2 }],
+    ],
+  },
+};
+
+const TAU = Math.PI * 2;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+function blend(a: Joints, b: Joints, t: number): Joints {
+  const number = (key: 'lean' | 'x' | 'crouch' | 'head' | 'nearTurn' | 'farTurn') => lerp(a[key], b[key], t);
+  const pair = (key: 'near' | 'far' | 'feet' | 'lift'): Pair => [lerp(a[key][0], b[key][0], t), lerp(a[key][1], b[key][1], t)];
+  return {
+    lean: number('lean'),
+    x: number('x'),
+    crouch: number('crouch'),
+    head: number('head'),
+    nearTurn: number('nearTurn'),
+    farTurn: number('farTurn'),
+    near: pair('near'),
+    far: pair('far'),
+    feet: pair('feet'),
+    lift: pair('lift'),
+  };
+}
+
+function attack(base: Joints, moves: Moves, phase: number): Joints {
+  const keys: [number, Joints][] = [[0, base], ...moves.attack.map(([at, joints]): [number, Joints] => [at, { ...base, ...joints }]), [1, base]];
+  const next = keys.findIndex(([at]) => at > phase);
+  const [from, to] = [keys[next - 1], keys[next]];
+  if (from === undefined || to === undefined) return base;
+  const share = clamp((phase - from[0]) / (to[0] - from[0]));
+  // The blow itself accelerates. Everything else eases.
+  return blend(from[1], to[1], next === 2 ? share * share : smooth(share));
+}
+
+function walk(base: Joints, phase: number): Joints {
+  const foot = (p: number): Pair =>
+    p < 0.5
+      ? [lerp(0.62, -0.62, p * 2), 0]
+      : [lerp(-0.62, 0.62, smooth(p * 2 - 1)), -0.34 * Math.sin((p * 2 - 1) * Math.PI)];
+  const [a, b] = [foot(phase), foot((phase + 0.5) % 1)];
+  const swing = Math.cos(phase * TAU);
+  return {
+    ...base,
+    feet: [a[0], b[0]],
+    lift: [a[1], b[1]],
+    lean: base.lean + 0.1,
+    crouch: 0.9 - 0.055 * Math.cos(phase * TAU * 2),
+    near: [base.near[0] - swing * 0.2, base.near[1] - 0.05],
+    far: [base.far[0] + swing * 0.16, base.far[1] + 0.03],
+    nearTurn: base.nearTurn + swing * 0.12,
+    farTurn: base.farTurn - swing * 0.12,
+    head: 0.05 * Math.sin(phase * TAU * 2),
+  };
+}
+
+function breathe(base: Joints, phase: number): Joints {
+  const breath = Math.sin(phase * TAU);
+  return {
+    ...base,
+    crouch: base.crouch + breath * 0.02,
+    near: [base.near[0], base.near[1] + breath * 0.045],
+    far: [base.far[0], base.far[1] + Math.sin(phase * TAU + 0.6) * 0.045],
+    nearTurn: base.nearTurn + breath * 0.06,
+    farTurn: base.farTurn - breath * 0.06,
+    lean: base.lean + breath * 0.012,
+    head: Math.sin(phase * TAU + 1) * 0.035,
+  };
+}
+
+/** `phase` runs from 0 up to 1. */
+export function poseOf(type: Figure, action: Action, phase: number, time: number): Pose {
+  const moves = MOVES[type];
+  const base = { ...REST, ...moves.base };
+  const joints = action === 'attack' ? attack(base, moves, phase) : action === 'walk' ? walk(base, phase) : breathe(base, phase);
+  return { ...joints, action, phase, time, angry: type !== 'gatherer' && action === 'attack' && phase > 0.12 && phase < 0.8 };
+}

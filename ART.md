@@ -1,36 +1,60 @@
 # Art style
 
-**On its way out.** A cartoon tribal style will replace this one. See [VISUALS.md](VISUALS.md). Until then, this describes the art in the game.
-
-Mosaic: warm, muted stone colours, dark outlines and visible tiles. Chosen for now, and may change.
+**Beast Cloaks:** lean hunters under the hides and skulls of invented beasts. A cartoon tribal look, cute but badass. Only their glowing eyes show.
 
 ## Rules
 
-- **Type by outline.** Each unit type must be recognisable as a black silhouette.
-- **Player by more than colour.** Blue has round crests and disc emblems. Red has spikes and chevrons. Blue is always lighter than red, so they also differ in greyscale.
-- **Light ground.** Outlines are dark, so units need a light surface behind them.
-- **Calm tiles.** Phones show the game at about half size, where small or high-contrast tiles turn to noise.
-- Everyone faces right in the files. The game flips the enemy.
+- **The bone on its head shows what a unit is good at.** It must be recognisable as a black shape.
+
+  | Unit                    | Headwear                                  | Says                     |
+  | ----------------------- | ----------------------------------------- | ------------------------ |
+  | Ember Dancer (melee)    | Fanged skull, pointed ears, burning mane  | Bites what is in front   |
+  | Wind Slinger (ranged)   | Long beak, wind-swept feathers            | Reaches far              |
+  | Stone Bearer (armored)  | Heavy helmet of bone with very wide horns | Hard to get past         |
+  | Tide Spear (anti-armor) | One long, sharp horn and a fin            | Pierces armour           |
+  | Champion                | Antlers that carry all four elements      | The only one of its kind |
+
+- **Colours follow the recipe.** The cloak and hood are the main element. Scarves, bands and marks are the second one.
+- **Bone is for headwear and weapons**, so that it stands out.
+- **No outlines.** Flat colours, with a dark edge on one side and a lit one on the other.
+- **Design for about 90 game pixels on the road, and half that in menus.** Big heads and one bright weapon still read at that size. Small patterns don't.
+- **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks.
+- Invent every beast, pattern and symbol. Don't copy other works or real peoples' dress, sacred symbols and tattoos.
+
+## Buildings and land
+
+A first pass. Expect more rounds, so keep it easy to replace.
+
+- **Lodges** are hides stretched over giant ribs. Each wears the same headwear as the units it sends out, in the same colours.
+- **The champion's lodge** has the antlers, and a banner for each element.
+- **Strongholds** are in the player's colour, with a round mark for you and a jagged one for the enemy.
+- **Gatherers** wear small hoods with round ears and no bone, because they don't fight. Their cloak is the colour of the element.
+- **The land** is calmer than the characters, so that they stand out. It is daylight for now. The colours at the top of `land.ts` change the time of day.
 
 ## Making changes
 
-The SVGs in `src/render/assets` are generated. Change the files below, then run `npm run art`.
+The game draws everything in code when it starts, so there are no picture files.
 
-| File            | Holds                                |
-| --------------- | ------------------------------------ |
-| `art/style.mjs` | Colours, outline width and tile size |
-| `art/units.mjs` | The shapes of each unit              |
-| `art/build.mjs` | How shapes become SVGs               |
+| File in `src/render`               | Holds                                                    |
+| ---------------------------------- | -------------------------------------------------------- |
+| `drawings/drawFigure.ts`           | Characters, weapons, headwear and the element colours    |
+| `drawings/poses.ts`                | How they stand, walk, attack and gather                  |
+| `drawings/buildings.ts`            | Lodges, strongholds, the shrine and empty plots          |
+| `drawings/sites.ts`                | The four gathering sites                                 |
+| `drawings/land.ts`                 | Ground, road, river, bridge and trees                    |
+| `drawings/icons.ts`                | Elements and Favor                                       |
+| `drawings/draw.ts`                 | Drawing tools and the shading                            |
+| `bake.ts`                          | Turns drawings into textures with a picture per movement |
+| `unitArt.ts`, `landArt.ts`         | Which pictures exist, and how large they are             |
+| `unitMotion.ts`, `GathererView.ts` | Which movement to show                                   |
 
-Interface colours are in `src/render/style.ts`. `PLAYER_COLORS` there should stay close to the team colours in `art/style.mjs`.
+To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 
-`mockups/art-styles.html` shows the three styles that were compared.
-
-## Sizes
-
-- An ordinary unit is about 70 units tall and the champion about 120. The road draws them at 0.65, and buildings and buttons a little smaller.
-- Unit pictures share one frame, with the feet at the same point. If `FRAME` in `art/build.mjs` changes, update `FEET` in `src/render/unitArt.ts`.
+- An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
+- Everyone faces right. The game flips the enemy.
+- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`.
+- Prettier skips `drawings/`, because it would put each coordinate on its own line.
 
 ## Not drawn yet
 
-Castles, buildings, the land, resource icons, ability effects and movement. The valley screen draws simple stand-ins for them in `src/render/scenery.ts` and `Terrain.ts`.
+Effects for attacks, hits, deaths and abilities, and the look of menus, buttons and bars.

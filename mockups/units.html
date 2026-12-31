@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: units</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        background: #16121c;
+        color: #f5ecdd;
+        font:
+          600 18px system-ui,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-width: 1280px;
+        margin: auto;
+      }
+      nav {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1px solid #4a3d58;
+        border-radius: 9px;
+        background: #1c1526;
+        color: inherit;
+        font: inherit;
+      }
+      button[aria-pressed='true'] {
+        background: #d08a34;
+        color: #1a0f14;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas width="1280" height="620"></canvas>
+    <nav></nav>
+    <!-- The game's own drawings, larger. Run `npm run dev`, then open /ancient-war/mockups/units.html -->
+    <script type="module">
+      import { drawFigure } from '../src/render/drawings/drawFigure.ts';
+      import { poseOf } from '../src/render/drawings/poses.ts';
+
+      const NAMES = {
+        melee: 'Ember Dancer (melee)',
+        ranged: 'Wind Slinger (ranged)',
+        armored: 'Stone Bearer (armored)',
+        antiArmor: 'Tide Spear (anti-armor)',
+        champion: 'Champion',
+      };
+      const SECONDS = { idle: 2, walk: 1, attack: 1.4 };
+      const g = document.querySelector('canvas').getContext('2d');
+      let action = location.hash.slice(1) || 'idle';
+      const nav = document.querySelector('nav');
+      const buttons = Object.keys(SECONDS).map((name) => {
+        const button = document.createElement('button');
+        button.textContent = name[0].toUpperCase() + name.slice(1);
+        button.onclick = () => {
+          action = name;
+          buttons.forEach((other) => other.setAttribute('aria-pressed', other === button));
+        };
+        button.setAttribute('aria-pressed', name === action);
+        nav.append(button);
+        return button;
+      });
+
+      function draw(now) {
+        const time = now / 1000;
+        g.fillStyle = '#8fb468';
+        g.fillRect(0, 0, 1280, 460);
+        g.fillStyle = '#d8c39a';
+        g.fillRect(0, 380, 1280, 80);
+        g.fillStyle = '#e9e2d2';
+        g.fillRect(0, 460, 1280, 160);
+        g.textAlign = 'center';
+        Object.entries(NAMES).forEach(([type, name], i) => {
+          const phase = (time / SECONDS[action]) % 1;
+          const pose = poseOf(type, action, phase, time);
+          const x = 120 + i * 252;
+          const put = (dx, y, scale) => {
+            g.save();
+            g.translate(x + dx, y);
+            g.scale(scale, scale);
+            drawFigure(g, type, pose);
+            g.restore();
+          };
+          put(0, 400, 1.05);
+          put(70, 445, 0.35 * 1.3);
+          g.fillStyle = '#1a1024';
+          g.fillText(name, x, 610);
+          // The same picture in black: the headwear alone has to tell the types apart.
+          g.save();
+          g.filter = 'brightness(0)';
+          put(0, 580, 0.42);
+          g.restore();
+        });
+        g.font = '600 20px system-ui, sans-serif';
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>
