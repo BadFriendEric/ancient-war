@@ -28,6 +28,9 @@ export const SITES: Readonly<Record<ElementType, Point>> = {
   air: { x: 675, y: 600 },
 };
 
+/** The meadow around the gathering sites and the champion's lodge. */
+export const MEADOW = { x: 8, y: 512, width: 748, height: 204 };
+
 export const PLACES = { champion: { x: 85, y: 600 }, ...SITES } as const;
 
 /** War grounds beside the road, one for each building slot. */
@@ -41,9 +44,6 @@ export const PLOTS: readonly Point[] = [
   { x: 550, y: 410 },
   { x: 850, y: 425 },
 ];
-
-/** Buildings are drawn at this scale. */
-export const BUILDING_SCALE = 0.85;
 
 /** The area that reacts to taps, around the point of a place. */
 export const PLACE_AREA = { width: 116, height: 128 };

@@ -1,5 +1,5 @@
 import type { PlayerView } from '../sim';
-import { type Action, STRIKE } from './figures/poses';
+import { type Action, STRIKE } from './drawings/poses';
 
 type Unit = PlayerView['own']['units'][number];
 

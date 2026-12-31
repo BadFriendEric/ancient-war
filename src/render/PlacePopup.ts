@@ -1,6 +1,6 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
-import { addCurrencyIcon, addFavorIcon } from './currencyIcons';
+import { addIcon } from './landArt';
 import { type PlaceId, placePosition, type Point } from './map';
 import { type Amount, type PlaceOption, placeOptions } from './placeOptions';
 import { popupPosition } from './popupPosition';
@@ -124,7 +124,7 @@ export class PlacePopup {
     rules: DeepReadonly<Rules>,
   ) {
     const scene = this.#scene;
-    if (building === 'shrine') return [addFavorIcon(scene, 20).setPosition(middle, 26)];
+    if (building === 'shrine') return [addIcon(scene, 'favor', 1.4).setPosition(middle, 26)];
     const { strongAgainst } = rules.units[building];
     return [
       addUnitArt(scene, building, 0, 0.5).setPosition(middle - 38, 46),
@@ -151,7 +151,7 @@ export class PlacePopup {
 
   #amount({ currency, text }: Amount, x: number, y: number): GameObjects.GameObject[] {
     return [
-      addCurrencyIcon(this.#scene, currency).setPosition(x, y),
+      addIcon(this.#scene, currency).setPosition(x, y),
       this.#scene.add.text(x + 18, y, text, textStyle(24)).setOrigin(0, 0.5),
     ];
   }

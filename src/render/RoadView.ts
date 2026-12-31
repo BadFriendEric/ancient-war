@@ -13,7 +13,6 @@ import {
 } from '../sim';
 import { ABILITY_INFO } from './abilityInfo';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
-import { strokeLine } from './scenery';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { addUnitArt, IDLE_SECONDS, showMovement, walkLength } from './unitArt';
@@ -319,4 +318,17 @@ function reach(progress: number, distance: number): { from: number; to: number }
     from: Math.max(0, progress - distance),
     to: Math.min(LANE_LENGTH, progress + distance),
   };
+}
+
+/** Draws a line through points. */
+function strokeLine(
+  g: GameObjects.Graphics,
+  points: readonly Point[],
+  width: number,
+  color: number,
+  alpha = 1,
+): void {
+  g.lineStyle(width, color, alpha).beginPath();
+  points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+  g.strokePath();
 }

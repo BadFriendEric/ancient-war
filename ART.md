@@ -21,25 +21,40 @@
 - **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks.
 - Invent every beast, pattern and symbol. Don't copy other works or real peoples' dress, sacred symbols and tattoos.
 
+## Buildings and land
+
+A first pass. Expect more rounds, so keep it easy to replace.
+
+- **Lodges** are hides stretched over giant ribs. Each wears the same headwear as the units it sends out, in the same colours.
+- **The champion's lodge** has the antlers, and a banner for each element.
+- **Strongholds** are in the player's colour, with a round mark for you and a jagged one for the enemy.
+- **Gatherers** wear small hoods with round ears and no bone, because they don't fight. Their cloak is the colour of the element.
+- **The land** is calmer than the characters, so that they stand out. It is daylight for now. The colours at the top of `land.ts` change the time of day.
+
 ## Making changes
 
-The game draws the characters in code when it starts, so there are no picture files.
+The game draws everything in code when it starts, so there are no picture files.
 
-| File in `src/render`    | Holds                                                    |
-| ----------------------- | -------------------------------------------------------- |
-| `figures/drawFigure.ts` | Bodies, weapons and headwear, and their colours          |
-| `figures/poses.ts`      | How they stand, walk and attack                          |
-| `figures/draw.ts`       | Drawing tools and the shading                            |
-| `unitArt.ts`            | Turns every movement into one sheet of pictures per unit |
-| `unitMotion.ts`         | Decides when a unit walks, attacks or rests              |
+| File in `src/render`               | Holds                                                    |
+| ---------------------------------- | -------------------------------------------------------- |
+| `drawings/drawFigure.ts`           | Characters, weapons, headwear and the element colours    |
+| `drawings/poses.ts`                | How they stand, walk, attack and gather                  |
+| `drawings/buildings.ts`            | Lodges, strongholds, the shrine and empty plots          |
+| `drawings/sites.ts`                | The four gathering sites                                 |
+| `drawings/land.ts`                 | Ground, road, river, bridge and trees                    |
+| `drawings/icons.ts`                | Elements and Favor                                       |
+| `drawings/draw.ts`                 | Drawing tools and the shading                            |
+| `bake.ts`                          | Turns drawings into textures with a picture per movement |
+| `unitArt.ts`, `landArt.ts`         | Which pictures exist, and how large they are             |
+| `unitMotion.ts`, `GathererView.ts` | Which movement to show                                   |
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 
-- An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and buildings and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
+- An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
 - Everyone faces right. The game flips the enemy.
-- If a drawing grows beyond its picture, change `FRAME` in `unitArt.ts`.
-- Prettier skips `drawFigure.ts` and `poses.ts`, because it would put each coordinate on its own line.
+- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`.
+- Prettier skips `drawings/`, because it would put each coordinate on its own line.
 
 ## Not drawn yet
 
-Castles, buildings, the land, gatherers, resource icons and ability effects. `src/render/scenery.ts` and `Terrain.ts` draw simple stand-ins.
+Effects for attacks, hits, deaths and abilities, and the look of menus, buttons and bars.

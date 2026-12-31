@@ -2,6 +2,9 @@
 import type { CombatantType } from '../../sim';
 import { clamp, lerp } from './draw';
 
+/** Everyone who can be drawn. A gatherer's attack is its work. */
+export type Figure = CombatantType | 'gatherer';
+
 export type Action = 'idle' | 'walk' | 'attack';
 
 type Pair = readonly [number, number];
@@ -54,7 +57,7 @@ interface Moves {
   attack: readonly (readonly [number, Partial<Joints>])[];
 }
 
-const MOVES: Record<CombatantType, Moves> = {
+const MOVES: Record<Figure, Moves> = {
   melee: {
     base: { lean: 0.2, crouch: 0.86, near: [-0.5, 0.42], far: [0.8, 0.12], nearTurn: -2.05, feet: [-0.55, 0.5] },
     attack: [
@@ -93,6 +96,16 @@ const MOVES: Record<CombatantType, Moves> = {
       [0.36, { lean: -0.2, x: -0.1, near: [-0.3, -0.88], far: [0.5, -0.8], nearTurn: -1.9, crouch: 0.97, head: -0.12 }],
       [STRIKE, { lean: 0.36, x: 0.3, near: [0.62, 0.22], far: [1, -0.1], nearTurn: -0.35, crouch: 0.8, feet: [-0.8, 0.7] }],
       [0.74, { lean: 0.32, x: 0.28, near: [0.6, 0.28], far: [0.95, 0], nearTurn: -0.3, crouch: 0.82, feet: [-0.8, 0.7] }],
+    ],
+  },
+  // Scoops from the ground, and tips it into the basket on its back.
+  gatherer: {
+    base: { lean: 0.12, near: [-0.1, 0.62], far: [0.62, 0.42], nearTurn: -0.7, feet: [-0.36, 0.4] },
+    attack: [
+      [0.28, { lean: 0.62, near: [0.45, 0.8], far: [0.95, 0.72], nearTurn: 0.62, crouch: 0.8, feet: [-0.5, 0.5], head: -0.3 }],
+      [0.42, { lean: 0.5, near: [0.5, 0.5], far: [0.98, 0.3], nearTurn: -0.1, crouch: 0.84, feet: [-0.5, 0.5], head: -0.2 }],
+      [0.66, { lean: -0.12, near: [-0.1, -0.35], far: [0.45, -0.55], nearTurn: -2.5, head: -0.2 }],
+      [0.78, { lean: -0.1, near: [-0.1, -0.35], far: [0.4, -0.55], nearTurn: -2.9, head: -0.2 }],
     ],
   },
 };
@@ -163,9 +176,9 @@ function breathe(base: Joints, phase: number): Joints {
 }
 
 /** `phase` runs from 0 up to 1. */
-export function poseOf(type: CombatantType, action: Action, phase: number, time: number): Pose {
+export function poseOf(type: Figure, action: Action, phase: number, time: number): Pose {
   const moves = MOVES[type];
   const base = { ...REST, ...moves.base };
   const joints = action === 'attack' ? attack(base, moves, phase) : action === 'walk' ? walk(base, phase) : breathe(base, phase);
-  return { ...joints, action, phase, time, angry: action === 'attack' && phase > 0.12 && phase < 0.8 };
+  return { ...joints, action, phase, time, angry: type !== 'gatherer' && action === 'attack' && phase > 0.12 && phase < 0.8 };
 }

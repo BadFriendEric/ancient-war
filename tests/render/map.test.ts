@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITY_BUTTONS,
-  BUILDING_SCALE,
   CASTLES,
   PLACE_AREA,
   type PlaceId,
@@ -70,9 +69,9 @@ describe('places', () => {
     for (const id of places) {
       const { x, y } = placePosition(id);
       for (const road of ROAD) {
-        // The building itself: 104 wide, from 56 above to 46 below its point, before scaling.
-        const dx = Math.max(0, Math.abs(road.x - x) - 52 * BUILDING_SCALE);
-        const dy = Math.max(0, y - 56 * BUILDING_SCALE - road.y, road.y - y - 46 * BUILDING_SCALE);
+        // The part that stands on the ground. A lodge's skull and horns may rise above it.
+        const dx = Math.max(0, Math.abs(road.x - x) - 44);
+        const dy = Math.max(0, y - 48 - road.y, road.y - y - 39);
         expect(Math.hypot(dx, dy), String(id)).toBeGreaterThan(ROAD_WIDTH / 2);
       }
     }

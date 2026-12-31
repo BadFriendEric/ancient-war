@@ -95,7 +95,7 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-`PreloadScene` draws every movement of every unit into textures once, then starts `MatchScene`. The drawing code is in `figures/`. This takes a fraction of a second, needs no picture files, and keeps drawing a unit as cheap as any other picture.
+`PreloadScene` draws all characters, buildings, sites and icons into textures once, then starts `MatchScene`. The drawing code is in `drawings/`. This takes about a second or less, needs no picture files, and keeps showing them as cheap as any other picture.
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then.
 
@@ -103,18 +103,18 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                  | Role                                                          |
-| ------------------------------------- | ------------------------------------------------------------- |
-| `map.ts`                              | Where everything is, and the curve of the road                |
-| `Terrain.ts`, `scenery.ts`            | The land, drawn once into a texture, and the building art     |
-| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                    |
-| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show             |
-| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house      |
-| `sites.ts`                            | Simple drawings of the gathering sites, until there is art    |
-| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                         |
-| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting      |
-| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                 |
-| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped |
+| File                                  | Role                                                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `map.ts`                              | Where everything is, and the curve of the road                                                                         |
+| `Terrain.ts`, `landArt.ts`            | The land, and pictures of buildings, sites and icons                                                                   |
+| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                                                                             |
+| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show                                                                      |
+| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house                                                               |
+| `GathererView.ts`, `walkers.ts`       | Gatherers at work and walking. The rules only say where they are going, so `walkers.ts` works out where they came from |
+| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                                                                                  |
+| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting                                                               |
+| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                                                                          |
+| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped                                                          |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 

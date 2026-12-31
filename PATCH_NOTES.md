@@ -9,6 +9,8 @@ What changed for players, newest first. Each version is one update of the [live 
 - **New characters:** units and champions are now cartoon hunters under the cloaks of invented beasts, in the colours of their elements.
 - **Headwear shows the type:** a fanged skull for melee, a long beak for ranged, a wide-horned helmet for armored, one sharp horn for anti-armor, and antlers for the champion.
 - **Bigger units:** twice as tall on the road.
+- **New buildings and land:** lodges wear the headwear of the units they send out, so you can see what each one makes. The castles, shrine, gathering sites, road, river, trees and icons are redrawn in the same style.
+- **Animated gatherers** work at their sites, and you can watch them walk when you move them.
 - **Movement:** units now walk, breathe and strike.
 - **Rings** show whose unit it is: smooth and blue for you, jagged and red for the enemy.
 - **Four elements:** Fire, Water, Earth and Air replace Food and Iron. Every building has a recipe that combines them. For example, a Ranged building takes 100 Air and 50 Fire.
@@ -28,7 +30,7 @@ What changed for players, newest first. Each version is one update of the [live 
 **Known issues**
 
 - The player who falls behind recovers even less often than before.
-- The gathering sites are simple stand-in drawings.
+- Units on the road cover part of the buildings above it.
 
 **Behind the scenes**
 

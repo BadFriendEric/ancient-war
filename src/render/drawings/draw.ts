@@ -20,7 +20,7 @@ export function mix(a: Color, b: Color, t: number): Rgb {
   return [lerp(r, r2, t), lerp(g, g2, t), lerp(blue, blue2, t)];
 }
 
-function css(color: Color, alpha = 1): string {
+export function css(color: Color, alpha = 1): string {
   return `rgba(${rgb(color).map(Math.round).join()},${alpha})`;
 }
 
@@ -129,8 +129,19 @@ export function reach(from: Point, target: Point, length: number, side: number):
   };
 }
 
+interface Look {
+  deepen: number;
+  deepColor: string;
+  shadow: string;
+  shade: number;
+  shadeShift: Point;
+  light: string;
+  rim: number;
+  rimShift: Point;
+}
+
 /** No outlines. Every shape is one flat colour with a dark edge on one side and a lit one on the other. */
-const LOOK = {
+const CHARACTERS: Look = {
   deepen: 0.24,
   deepColor: '#171328',
   shadow: '#2c2f5e',
@@ -139,7 +150,10 @@ const LOOK = {
   light: '#fff7d6',
   rim: 0.7,
   rimShift: [-2.4, 1.8],
-} as const;
+};
+
+/** Calmer, so that the characters stand out from the land. */
+export const LAND_LOOK: Look = { ...CHARACTERS, deepen: 0, shade: 0.3, shadeShift: [4, -4], rim: 0.35 };
 
 interface Fill {
   /** Light of its own: no shading. */
@@ -150,15 +164,18 @@ interface Fill {
 
 export class Pen {
   readonly #g: CanvasRenderingContext2D;
+  readonly #look: Look;
 
-  constructor(g: CanvasRenderingContext2D) {
+  constructor(g: CanvasRenderingContext2D, look = CHARACTERS) {
     this.#g = g;
+    this.#look = look;
     g.lineJoin = g.lineCap = 'round';
   }
 
   fill(path: Path2D, color: Color, { glow = false, bright = false }: Fill = {}): void {
     const g = this.#g;
-    g.fillStyle = css(glow || bright ? color : mix(color, LOOK.deepColor, LOOK.deepen));
+    const look = this.#look;
+    g.fillStyle = css(glow || bright ? color : mix(color, look.deepColor, look.deepen));
     g.fill(path);
     if (glow) return;
     g.save();
@@ -171,8 +188,8 @@ export class Pen {
       g.fillStyle = fill;
       g.fill(outside, 'evenodd');
     };
-    crescent(LOOK.shadeShift, css(LOOK.shadow, LOOK.shade));
-    crescent(LOOK.rimShift, css(mix(color, LOOK.light, 0.35), LOOK.rim));
+    crescent(look.shadeShift, css(look.shadow, look.shade));
+    crescent(look.rimShift, css(mix(color, look.light, 0.35), look.rim));
     g.restore();
   }
 

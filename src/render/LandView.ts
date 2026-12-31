@@ -9,42 +9,23 @@ import {
   type PlayerView,
   type Rules,
 } from '../sim';
-import { addCurrencyIcon, addFavorIcon } from './currencyIcons';
 import { formatSeconds } from './format';
-import {
-  BUILDING_SCALE,
-  CASTLES,
-  PLACE_AREA,
-  type PlaceId,
-  type Point,
-  placePosition,
-  PLACES,
-  PLOTS,
-  SITES,
-} from './map';
-import { drawCastle, drawEmptyPlot, drawHut, drawShrine, drawWorkers } from './scenery';
-import { DRAW_SITE } from './sites';
+import { GathererView } from './GathererView';
+import { addIcon, addLandArt } from './landArt';
+import { CASTLES, PLACE_AREA, type PlaceId, placePosition, PLACES, PLOTS, SITES } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
-import { addUnitArt } from './unitArt';
 
-const ROOFS = { units: 0x3a6ea8, champion: 0xa37a22 };
+/** From the middle of a place down to the doorstep of its building. */
+const DOORSTEP = 30;
 const BAR_WIDTH = 64;
-const ORIGIN = { x: 0, y: 0 };
 
 interface PlotView {
   /** What is drawn now. `undefined` before the first update. */
   shown: BuildingType | null | undefined;
-  art: GameObjects.Graphics;
-  emblem: GameObjects.Shape | GameObjects.Image | null;
+  art: GameObjects.Sprite | null;
   plus: GameObjects.Text;
   bar: GameObjects.Rectangle;
   progress: GameObjects.Rectangle;
-}
-
-interface SiteView {
-  shown: number;
-  gatherers: GameObjects.Graphics;
-  count: GameObjects.Text;
 }
 
 /** Your castle and buildings, and the enemy's castle. Tapping a place selects it. */
@@ -53,7 +34,8 @@ export class LandView {
   readonly #castles: { fill: GameObjects.Rectangle; health: GameObjects.Text }[];
   readonly #selection: GameObjects.Rectangle;
   readonly #plots: PlotView[];
-  readonly #sites: Record<ElementType, SiteView>;
+  readonly #sites: Record<ElementType, GameObjects.Text>;
+  readonly #gatherers: GathererView;
   readonly #champion: { levels: GameObjects.Text; status: GameObjects.Text };
 
   constructor(scene: Scene, select: (id: PlaceId) => void) {
@@ -65,7 +47,7 @@ export class LandView {
 
     this.#castles = CASTLES.map(({ x, y }, player) => {
       const color = PLAYER_COLORS[player] ?? COLORS.neutral;
-      drawCastle(this.#artAt({ x, y }), ORIGIN, color);
+      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, y + 50);
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
         fill: scene.add.rectangle(x - 50, y + 64, 100, 12, color).setOrigin(0, 0.5),
@@ -74,24 +56,19 @@ export class LandView {
     });
 
     const { champion } = PLACES;
-    drawHut(this.#artAt(champion), ORIGIN, ROOFS.champion);
-    addUnitArt(scene, 'champion', 0, 0.35).setPosition(champion.x, champion.y + 28);
+    addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
     const label = (x: number, y: number, color?: string) =>
       scene.add.text(x, y, '', outlinedTextStyle(24, color)).setOrigin(0.5);
     this.#champion = {
-      levels: label(champion.x, champion.y - 58, COLORS.highlightText),
+      levels: label(champion.x, champion.y - 78, COLORS.highlightText),
       status: label(champion.x, champion.y + 48),
     };
 
-    const createSite = (element: ElementType): SiteView => {
+    const createSite = (element: ElementType): GameObjects.Text => {
       const { x, y } = SITES[element];
-      DRAW_SITE[element](scene.add.graphics().setPosition(x, y));
-      addCurrencyIcon(scene, element).setPosition(x - 16, y + 48);
-      return {
-        shown: -1,
-        gatherers: scene.add.graphics(),
-        count: label(x + 2, y + 48).setOrigin(0, 0.5),
-      };
+      addLandArt(scene, element).setPosition(x, y + 4);
+      addIcon(scene, element).setPosition(x - 16, y + 50);
+      return label(x + 2, y + 50).setOrigin(0, 0.5);
     };
     this.#sites = {
       fire: createSite('fire'),
@@ -99,11 +76,11 @@ export class LandView {
       earth: createSite('earth'),
       air: createSite('air'),
     };
+    this.#gatherers = new GathererView(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
       shown: undefined,
-      art: this.#artAt({ x, y }),
-      emblem: null,
+      art: null,
       plus: scene.add.text(x, y + 11, '+', outlinedTextStyle(40)).setOrigin(0.5),
       bar: scene.add.rectangle(x, y + 40, BAR_WIDTH + 4, 12, COLORS.shade),
       progress: scene.add
@@ -140,6 +117,7 @@ export class LandView {
     }
 
     for (const element of ELEMENTS) this.#updateSite(element, own);
+    this.#gatherers.update(own, rules);
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own.buildings[slot] ?? null, rules);
     });
@@ -161,20 +139,9 @@ export class LandView {
   }
 
   #updateSite(element: ElementType, { gatherers, walking }: PlayerView['own']): void {
-    const view = this.#sites[element];
     const working = gatherers[element];
     const onTheWay = walking.filter(({ to }) => to === element).length;
-    view.count.setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
-    if (view.shown === working) return;
-    view.shown = working;
-    view.gatherers.clear();
-    const { x, y } = SITES[element];
-    drawWorkers(view.gatherers, { x, y: y - 14 }, working, PLAYER_COLORS[0]);
-  }
-
-  /** Graphics to draw a building in, around 0,0. */
-  #artAt({ x, y }: Point): GameObjects.Graphics {
-    return this.#scene.add.graphics().setPosition(x, y).setScale(BUILDING_SCALE);
+    this.#sites[element].setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
   }
 
   #updatePlot(
@@ -193,22 +160,15 @@ export class LandView {
   #redrawPlot(plot: PlotView, slot: number, type: BuildingType | null): void {
     const position = placePosition(slot);
     plot.shown = type;
-    plot.art.clear();
-    plot.emblem?.destroy();
-    plot.emblem = null;
+    plot.art?.destroy();
     plot.plus.setVisible(type === null);
     plot.bar.setVisible(type !== null);
     plot.progress.setVisible(type !== null);
-    if (type === null) {
-      drawEmptyPlot(plot.art, ORIGIN);
-    } else if (type === 'shrine') {
-      drawShrine(plot.art, ORIGIN);
-      plot.emblem = addFavorIcon(this.#scene, 24).setPosition(position.x, position.y - 24);
-    } else {
-      drawHut(plot.art, ORIGIN, ROOFS.units);
-      plot.emblem = addUnitArt(this.#scene, type, 0, 0.55).setPosition(position.x, position.y + 28);
-    }
-    // New objects are drawn on top, so move this one down to the building it belongs to.
-    if (plot.emblem !== null) this.#scene.children.moveAbove(plot.emblem, plot.art);
+    plot.art = addLandArt(this.#scene, type ?? 'emptyPlot').setPosition(
+      position.x,
+      position.y + DOORSTEP,
+    );
+    // New objects are drawn on top, so move this one down to the labels of its plot.
+    this.#scene.children.moveBelow(plot.art, plot.plus);
   }
 }

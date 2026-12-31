@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STRIKE } from '../../src/render/figures/poses';
+import { STRIKE } from '../../src/render/drawings/poses';
 import { type Motion, movementOf, recordMotion } from '../../src/render/unitMotion';
 
 const unit = { id: 1, type: 'melee', health: 10, progress: 100, ticksUntilAttack: 0 } as const;
