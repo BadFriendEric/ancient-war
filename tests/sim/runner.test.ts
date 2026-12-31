@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSim, MAX_CATCH_UP_MS, SimRunner, step, TICK_MS } from '../../src/sim';
+import { createSim, DEFAULT_RULES, MAX_CATCH_UP_MS, SimRunner, step, TICK_MS } from '../../src/sim';
 
 describe('SimRunner', () => {
   it('gives the same state whatever the frame rate', () => {
@@ -27,16 +27,24 @@ describe('SimRunner', () => {
 
   it('applies a command once, on the next tick', () => {
     const runner = new SimRunner(1);
-    runner.send(0, { type: 'ping' });
-    expect(runner.state.pings).toEqual([0, 0]);
+    runner.send(0, { type: 'build', unit: 'melee' });
+    expect(runner.state.players[0].buildings).toHaveLength(0);
     runner.advance(TICK_MS * 3);
-    expect(runner.state.pings).toEqual([1, 0]);
+    expect(runner.state.players[0].buildings).toHaveLength(1);
+  });
+
+  it('stops when the match has a result', () => {
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, matchTicks: 3 });
+    runner.advance(TICK_MS * 5);
+    runner.advance(TICK_MS * 5);
+    expect(runner.state.tick).toBe(3);
+    expect(runner.state.result).toEqual({ winner: null, reason: 'time' });
   });
 
   it('can be replayed from its seed and command log', () => {
     const runner = new SimRunner(5);
-    for (let i = 0; i < 100; i++) {
-      if (i % 7 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'ping' });
+    for (let i = 0; i < 1000; i++) {
+      if (i % 70 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'build', unit: 'ranged' });
       runner.advance(33);
     }
 

@@ -1,5 +1,6 @@
 import type { Command, PlayerId, ScheduledCommand } from './commands';
 import { MAX_CATCH_UP_MS, TICK_MS } from './constants';
+import { DEFAULT_RULES, type Rules } from './data/rules';
 import { createSim, type DeepReadonly, type SimState } from './state';
 import { step } from './step';
 
@@ -7,11 +8,13 @@ import { step } from './step';
 export class SimRunner {
   readonly #state: SimState;
   readonly #log: ScheduledCommand[] = [];
+  readonly #rules: DeepReadonly<Rules>;
   #pending: ScheduledCommand[] = [];
   #accumulatedMs = 0;
 
-  constructor(seed: number) {
-    this.#state = createSim(seed);
+  constructor(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RULES) {
+    this.#rules = rules;
+    this.#state = createSim(seed, rules);
   }
 
   /** Live view of the state. It changes on every tick, so copy anything you need to keep. */
@@ -19,7 +22,7 @@ export class SimRunner {
     return this.#state;
   }
 
-  /** Every command so far. With the seed, this reproduces the match. */
+  /** Every command so far. With the seed and rules, this reproduces the match. */
   get log(): readonly ScheduledCommand[] {
     return this.#log;
   }
@@ -36,14 +39,17 @@ export class SimRunner {
     this.#log.push(scheduled);
   }
 
-  /** Adds real time and runs every tick that is now due. `onTick` is called after each one. */
+  /**
+   * Adds real time and runs every tick that is now due, until the match has a result.
+   * `onTick` is called after each tick.
+   */
   advance(elapsedMs: number, onTick?: (state: DeepReadonly<SimState>) => void): void {
     this.#accumulatedMs += Math.min(Math.max(elapsedMs, 0), MAX_CATCH_UP_MS);
-    while (this.#accumulatedMs >= TICK_MS) {
+    while (this.#state.result === null && this.#accumulatedMs >= TICK_MS) {
       this.#accumulatedMs -= TICK_MS;
       const commands = this.#pending;
       this.#pending = [];
-      step(this.#state, commands);
+      step(this.#state, commands, this.#rules);
       onTick?.(this.#state);
     }
   }

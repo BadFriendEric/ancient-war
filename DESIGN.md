@@ -26,12 +26,16 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 2. Short preparation phase to set an opening plan. **(proposed: skip in v1)**
 3. Both players start equal and choose what to collect.
 4. Production buildings spawn units, each on its own timer. Units march and fight automatically.
-5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins.
+5. A base falls, or time runs out. In v1, if both bases are still standing when time runs out, the player with the most base health remaining wins. Equal base health is a draw. **(proposed)** Both bases falling at the same moment is also a draw.
 
 ## Combat and pacing
 
 - One lane, fully automated.
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
+- Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
+- Each unit type counters one other, doing double damage to it: ranged beats melee, melee beats anti-armor, anti-armor beats armored, armored beats ranged.
+- Luck: in v1, each hit's damage varies by up to 10% either way.
+- In v1, only units and bases can be damaged or destroyed. Other buildings cannot.
 - **(proposed)** Late-game escalation so that every match ends.
 
 ## Economy **(proposed)**
@@ -68,6 +72,16 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 
 ## Future ideas
 
+### Damage to other buildings
+
+Let units damage and destroy buildings other than the base, such as production buildings and defenses.
+
+### Luck as a stat
+
+Let players invest in luck, alongside economy and army. It could shift damage rolls or add critical hits.
+
+### Deciding a match on time
+
 Options for deciding a match when time runs out, to replace the v1 rule:
 
 - **Combined score:** a formula using remaining resources, remaining base health and possibly other values.
@@ -96,7 +110,5 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 
 ## Open questions
 
-- What happens if time runs out with equal base health? **(proposed: a draw in v1)**
 - What exactly does scouting reveal, and is it temporary or permanent?
-- Can buildings be destroyed, or only bases?
 - Theme and art style.
