@@ -336,6 +336,17 @@ The owner found a reference of a 3D model that looks like an illustration, with 
 - At game size these details disappear and she becomes thin. This version suits large pictures: cards, the choice of a champion, the ascension scene. Units on the road need simpler, bolder shapes in the same style.
 - If it is ever animated, the wobble of the ink has to be held still or changed on purpose, or it will flicker.
 
+### Fifth round: closer to current anime games
+
+The owner sent three pictures of polished anime characters as the new target, and still likes dark ink. [mockups/polished.html](../../mockups/polished.html) shows the Ember Dancer that way, in full colour and in dark ink.
+
+- The face is a simple shape with a picture painted on it, `art/face.svg`. That is how 3D anime games do it, and it gives far better eyes than modelling them.
+- The hair is made of big locks that end in points, dark at the root and burning at the tips, with a broken band of shine.
+- Shadows turn towards red and violet, never grey. Lines are a darker version of the colour beside them.
+- Dark ink uses the same model with light from the side, so half of her is black.
+- Still missing: finer clothes with real folds, better hands, and a livelier pose.
+- She is still too thin at game size. Units on the road need a bigger head and weapon.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

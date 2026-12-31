@@ -31,7 +31,7 @@ kind = os.environ.get("ART_FORMAT", "WEBP")
 COLOUR = {
     "skin": "#e3a678", "face": "#e6aa7e", "hair": "#c2402a", "mane": "#b93826", "red": "#c23a30", "deep red": "#8f2a2c", "cream": "#f1e2c4", "leather": "#5a3230", "gold": "#dfa148", "bone": "#f3e8d0",
     "fur": "#6a4038", "hide": "#a5673f", "blade": "#f0e6d6", "dark": "#2a1418", "glow": "#ffb23c", "paint": "#c8352a", "stitch": "#f6dfb4", "white": "#f8efe6", "iris": "#b8641e", "iris light": "#f0b04a", "iris edge": "#40161a", "pupil": "#2a0e14",
-    "spark": "#ffffff", "lash": "#2c1418", "brow": "#7c2a20", "lip": "#b05a4c", "lower lip": "#d07e68", "blush": "#d0705a", "ink": "#2c1519", "soft ink": "#a5654e",
+    "spark": "#ffffff", "lash": "#2c1418", "brow": "#7c2a20", "lip": "#b05a4c", "lower lip": "#d07e68", "blush": "#d0705a", "coat": "#3a2630", "ink": "#2c1519", "soft ink": "#a5654e",
 }
 TIPS = {"mane": "#e0692c", "hair": "#d65a30"}
 DRAWN = {"ink", "soft ink", "lash", "iris", "iris light", "iris edge", "pupil", "spark", "white", "brow", "blush", "glow", "dark"}
@@ -193,6 +193,34 @@ def save(img, path):
 
 
 # ---------- The drawing ----------
+def find_lines(index, depth, normal, kinds, line, scale):
+    """Lines where parts meet, where one thing passes in front of another, and along folds."""
+    h, w = index.shape
+    weight = np.ones(len(PARTS) + 1, np.float32)
+    for name, v in (("hair", 0.75), ("mane", 0.75), ("fur", 0.7), ("cream", 0.8), ("face", 0.85), ("gold", 0.7)):
+        weight[PARTS.index(name) + 1] = v
+    for name in UNLINED:
+        weight[PARTS.index(name) + 1] = 0
+    power = weight[kinds[index]]
+    line_map = np.zeros((h, w), np.float32)
+    for ax in (0, 1):
+        i2, d2, n2, p2 = (np.roll(a, -1, axis=ax) for a in (index, depth, normal, power))
+        other = index != i2
+        outer = other & ((index == 0) | (i2 == 0))
+        # Things painted on a surface have no outline.
+        plain = (power > 0) & (p2 > 0)
+        jump = np.abs(depth - d2) > 0.012
+        crease = ((normal * n2).sum(axis=2) < 0.72) & ~np.isin(kinds[index], [PARTS.index(n) + 1 for n in ("hair", "mane", "fur")]) & (index > 0)
+        amount = np.where(outer, 1.25, np.where(other & plain, np.minimum(power, p2) * np.where(jump, 1.0, 0.8), np.where(~other & jump & plain & (index > 0), 0.85 * power, np.where(~other & crease & plain, 0.45, 0))))
+        line_map = np.maximum(line_map, amount)
+        line_map = np.maximum(line_map, np.roll(amount, 1, axis=ax))
+    # The edges of the picture are not lines.
+    line_map[:2], line_map[-2:], line_map[:, :2], line_map[:, -2:] = 0, 0, 0, 0
+    press = 0.55 + 0.9 * noise(h, w, 46 * scale, 41, 2)
+    soft = blur(line_map * press, line * 0.62 * scale)
+    return step(soft, 0.10, 0.23)
+
+
 def ink(p, kinds, line=2.6, wobble=1.3, hatch=True, scale=1.0, night=False, dark_ink=False):
     """Draws the picture from what Blender knows. Works at twice the final size."""
     h, w = p["Depth"].shape[:2]
@@ -277,30 +305,7 @@ def ink(p, kinds, line=2.6, wobble=1.3, hatch=True, scale=1.0, night=False, dark
         out[is_("glow")] = rgb("#ffb23c")
         out[is_("ink", "lash", "brow", "dark")] = black
 
-    # Ink where parts meet, where one thing passes in front of another, and along folds.
-    weight = np.ones(len(PARTS) + 1, np.float32)
-    for name, v in (("hair", 0.75), ("mane", 0.75), ("fur", 0.7), ("cream", 0.8), ("face", 0.85), ("gold", 0.7)):
-        weight[PARTS.index(name) + 1] = v
-    for name in UNLINED:
-        weight[PARTS.index(name) + 1] = 0
-    power = weight[what]
-    line_map = np.zeros((h, w), np.float32)
-    for ax in (0, 1):
-        i2, d2, n2, p2 = (np.roll(a, -1, axis=ax) for a in (index, depth, normal, power))
-        other = index != i2
-        outer = other & ((index == 0) | (i2 == 0))
-        # Things painted on a surface have no outline.
-        plain = (power > 0) & (p2 > 0)
-        jump = np.abs(depth - d2) > 0.012
-        crease = ((normal * n2).sum(axis=2) < 0.72) & ~is_("hair", "mane", "fur") & (index > 0)
-        amount = np.where(outer, 1.25, np.where(other & plain, np.minimum(power, p2) * np.where(jump, 1.0, 0.8), np.where(~other & jump & plain & (index > 0), 0.85 * power, np.where(~other & crease & plain, 0.45, 0))))
-        line_map = np.maximum(line_map, amount)
-        line_map = np.maximum(line_map, np.roll(amount, 1, axis=ax))
-    # The edges of the picture are not lines.
-    line_map[:2], line_map[-2:], line_map[:, :2], line_map[:, -2:] = 0, 0, 0, 0
-    press = 0.55 + 0.9 * noise(h, w, 46 * scale, 41, 2)
-    soft = blur(line_map * press, line * 0.62 * scale)
-    strokes = step(soft, 0.10, 0.23)
+    strokes = find_lines(index, depth, normal, kinds, line, scale)
     dark = colour * np.array([0.30, 0.20, 0.22], np.float32) + np.array([0.07, 0.025, 0.035], np.float32)
     dark = np.where((index == 0)[..., None], np.array(rgb("#2c1519"), np.float32), np.minimum(dark, 0.32))
     if dark_ink:
@@ -473,4 +478,5 @@ def main():
     print("DONE", round(time.time() - started, 1), "s")
 
 
-main()
+if __name__ == "__main__":
+    main()
