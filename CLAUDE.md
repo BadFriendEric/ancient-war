@@ -6,6 +6,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 
 - `npm run dev`: dev server at `http://localhost:5173/ancient-war/`
 - `npm test`, `npm run lint`, `npm run format:check`, `npm run build`: what CI runs. All must pass before a change is done.
+- `npm run balance`: play hundreds of automated matches and print a balance report. Add `-- 2000` for more matches. Run it after changing rules or stats.
 - `npm run format`: fix formatting
 - `npx vitest run tests/sim/rng.test.ts`: run one test file
 
@@ -18,6 +19,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - No `**` or `Math` functions such as `sin` and `pow`, whose results can differ between browsers. `Math.sqrt`, `floor`, `min`, `max`, `abs` and `imul` are fine. Prefer whole numbers.
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
+- Treat both players identically. A test swaps the players and expects an exact mirror image.
 - New rules need tests in `tests/sim`, run without a browser.
 
 ## Commands from players
@@ -43,7 +45,6 @@ Use named imports: `import { Scene } from 'phaser'`.
 
 ## Other conventions
 
-- Unit and building stats live in data files, not in logic.
-- Code marked `PLACEHOLDER` exists only to prove the scaffold works. Remove it when gameplay replaces it.
+- Unit stats and match rules live in `src/sim/data`, not in logic.
 - Dependencies are pinned to exact versions. Explain any new one before adding it.
 - TypeScript stays on 6.0 until `typescript-eslint` supports 7.

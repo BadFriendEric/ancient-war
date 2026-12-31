@@ -1,25 +1,60 @@
-import { createRng, type RngState } from './rng';
+import type { PlayerId } from './commands';
+import { DEFAULT_RULES, type Rules } from './data/rules';
+import type { UnitType } from './data/units';
+import { createRng, nextUint32, type RngState } from './rng';
+
+export interface Building {
+  unit: UnitType;
+  ticksUntilSpawn: number;
+}
+
+export interface Unit {
+  /** Unique per player, not across players. */
+  id: number;
+  type: UnitType;
+  health: number;
+  /** Distance travelled from the unit's own base. */
+  progress: number;
+  ticksUntilAttack: number;
+}
+
+export interface PlayerState {
+  baseHealth: number;
+  buildings: Building[];
+  /** In spawn order. */
+  units: Unit[];
+  nextUnitId: number;
+  /** This player's luck. Separate, so one player's hits never change the other's rolls. */
+  rng: RngState;
+}
+
+export interface MatchResult {
+  /** `null` is a draw. */
+  winner: PlayerId | null;
+  reason: 'base' | 'time';
+}
 
 /** The whole match. Must stay plain JSON data: no classes, functions, Maps or undefined. */
 export interface SimState {
   /** Number of completed ticks. */
   tick: number;
-  rng: RngState;
-  /** PLACEHOLDER: something visible that moves. Remove when gameplay starts. */
-  marker: { position: number; direction: 1 | -1 };
-  /** PLACEHOLDER: pings received per player. Remove when gameplay starts. */
-  pings: [number, number];
+  players: [PlayerState, PlayerState];
+  /** `null` while the match is running. */
+  result: MatchResult | null;
 }
 
 export type DeepReadonly<T> = T extends object
   ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
   : T;
 
-export function createSim(seed: number): SimState {
-  return {
-    tick: 0,
-    rng: createRng(seed),
-    marker: { position: 0, direction: 1 },
-    pings: [0, 0],
-  };
+export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RULES): SimState {
+  const seeds = createRng(seed);
+  const createPlayer = (): PlayerState => ({
+    baseHealth: rules.baseHealth,
+    buildings: [],
+    units: [],
+    nextUnitId: 0,
+    rng: createRng(nextUint32(seeds)),
+  });
+  return { tick: 0, players: [createPlayer(), createPlayer()], result: null };
 }

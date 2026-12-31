@@ -1,12 +1,15 @@
+import type { UnitType } from './data/units';
+
 export type PlayerId = 0 | 1;
 
-/** PLACEHOLDER: proves the command path works. Replace with real player actions. */
-export interface PingCommand {
-  type: 'ping';
+/** Adds a production building. Free for now; the economy will add costs. */
+export interface BuildCommand {
+  type: 'build';
+  unit: UnitType;
 }
 
 /** Everything a player can do. Must stay plain JSON data. */
-export type Command = PingCommand;
+export type Command = BuildCommand;
 
 export interface ScheduledCommand {
   /** The value of `state.tick` when the command is applied. */
