@@ -276,7 +276,7 @@ describe('gatherers', () => {
     const state = rich();
     const [player] = state.players;
     send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
-    for (let i = 0; i < 50; i++) step(state, []);
+    for (let i = 0; i < gathererWalkTicks / 2; i++) step(state, []);
     send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'fire' }]);
     expect(player.gatherers.at(-1)).toMatchObject({
       id: 0,
