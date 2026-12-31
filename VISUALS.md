@@ -209,6 +209,29 @@ The game with 80 units, 41 of them at level 3, on the owner's computer without a
 
 The last row includes a single stall of 2.6 seconds, so only compare its last column. Drawing a new sheet takes about 50 ms spread over several frames, or 300 to 400 ms on the slowed processor with one slow frame of 28 to 49 ms. No real phone was tested.
 
+## The clash
+
+The cinematic of [ASCENSION.md](ASCENSION.md). **Step 1 of 4: rough options, waiting for the owner to choose.** Nothing is in the game yet.
+
+Open <http://localhost:5173/ancient-war/mockups/clash.html>. The code is `mockups/clash/`, all throwaway. It can be replayed, slowed down and stepped through, also with the arrow keys.
+
+| Design of the champion | Idea                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| A: Bone Mask           | As on the road, up close. Only the eyes show under the skull |
+| B: Face Beneath        | The skull is pushed up, with a painted, scowling face below  |
+| C: Living Beast        | The skull is its face. Light burns inside, and the jaws roar |
+
+| Staging of the 3 seconds  | Idea                                                          | Ends in            |
+| ------------------------- | ------------------------------------------------------------- | ------------------ |
+| 1: The Tear               | A crack splits the screen, they taunt, then run at each other | Weapons crossed    |
+| 2: The Leap               | Two pairs of eyes, then both jump and collide in the air      | Feet in the ground |
+| 3: Giants over the Valley | They rise behind the battle and ram each other like stags     | Antler to antler   |
+
+- All designs, stagings and locks can be combined, because they share one figure and its poses in `champion.js`.
+- Both tribes wear the same things. Yours has round shells, dots and smooth lines in blue, and the enemy's has spikes, triangles and zigzags in red.
+- Everything follows from the time it is given, so it can start anywhere.
+- Not done yet: the calm version, the reveal, and measuring on a phone.
+
 ## Changes to the plan
 
 From the owner, on 30 December 2026:
@@ -219,7 +242,11 @@ From the owner, on 30 December 2026:
 
 ## Requests to the gameplay session
 
-None are open. What changed in your files:
+Open:
+
+- **The clash:** `AscensionChoice.ts` lays a dark shade over the whole screen. Please leave out the part above the panel while `AscensionCinematic` shows something, or the champions look dull. The shade must still catch taps. The scene uses the area above `PANEL_TOP` (412), so tell me if that changes.
+
+What changed in your files:
 
 - **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
