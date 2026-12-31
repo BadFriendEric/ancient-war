@@ -3,18 +3,17 @@
 ## Overview
 
 ```
-input -> Command -> SimRunner -> step() -> SimState -> Phaser scene
-        (render)              (sim)                    (render)
+input or AI -> Command -> SimRunner -> step() -> SimState -> PlayerView -> screen or AI
 ```
 
-| Path          | Role                                                     | May import                             |
-| ------------- | -------------------------------------------------------- | -------------------------------------- |
-| `src/sim`     | Game rules and state                                     | Only itself                            |
-| `src/render`  | Phaser scenes: drawing and input                         | Phaser, `src/demo`, `src/sim/index.ts` |
-| `src/main.ts` | Starts the game                                          | `src/render`                           |
-| `src/demo`    | Random build orders, for the demo and the balance report | `src/sim/index.ts`                     |
-| `balance`     | Automated matches and the balance report                 | `src/demo`, `src/sim/index.ts`         |
-| `tests/sim`   | Tests, run in Node                                       | Anything except `src/render`           |
+| Path          | Role                                     | May import                           |
+| ------------- | ---------------------------------------- | ------------------------------------ |
+| `src/sim`     | Game rules and state                     | Only itself                          |
+| `src/render`  | Phaser scenes: drawing and input         | Phaser, `src/ai`, `src/sim/index.ts` |
+| `src/main.ts` | Starts the game                          | `src/render`                         |
+| `src/ai`      | Scripted opponents                       | `src/sim/index.ts`                   |
+| `balance`     | Automated matches and the balance report | `src/ai`, `src/sim/index.ts`         |
+| `tests`       | Tests, run in Node                       | Anything that does not import Phaser |
 
 Keeping the simulation separate lets it run without a browser for balance testing, and makes replays and PvP possible later.
 
@@ -26,13 +25,16 @@ Keeping the simulation separate lets it run without a browser for balance testin
 
 Each tick runs these phases in order, treating both players the same:
 
-1. Apply `build` commands.
-2. Spawn units from buildings whose timer is up.
-3. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
-4. March: units with nothing in range move forward.
-5. Check whether the match is over. After that, `step` does nothing.
+1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
+2. Collect income from harvesters, once per second.
+3. Spawn units from buildings whose timer is up, and bring back champions.
+4. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
+5. March: units with nothing in range move forward.
+6. Check whether the match is over. After that, `step` does nothing.
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
+
+A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `combatStats`, which includes upgrades.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report uses for experiments. A replay needs the same rules as the original match.
 
@@ -49,9 +51,19 @@ They cannot catch everything. Array sorts with inconsistent comparators, and sta
 
 Luck uses a separate random sequence for each player, so one player's hits never change the other's rolls.
 
+## Player views and opponents
+
+`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy champion's levels are included only while it is on the lane. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
+
+An opponent is a function from a view to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
+
+Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random.
+
+Views control what is drawn, not what a browser knows. In a match against the AI, the full state is still in memory. PvP will need a server that sends each player only their own view.
+
 ## Balance report
 
-`npm run balance` plays automated matches and prints how often counters win, how matches end, and what a head start and luck are worth. It uses fixed seeds, so the same code always prints the same report. Build orders are random and buildings are free, so it measures the combat rules, not how real players would play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy and champion path wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 

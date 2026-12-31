@@ -19,19 +19,24 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - No `**` or `Math` functions such as `sin` and `pow`, whose results can differ between browsers. `Math.sqrt`, `floor`, `min`, `max`, `abs` and `imul` are fine. Prefer whole numbers.
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
+- Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
 - New rules need tests in `tests/sim`, run without a browser.
 
 ## Commands from players
 
-Every player action, including the AI's, is a `Command` sent through `SimRunner.send`. Nothing outside `src/sim` changes the state.
+Every player action, including the AI's, is a `Command` sent through `SimRunner.send`. Nothing outside `src/sim` changes the state. Impossible commands are ignored, not errors, because the state can change before their tick arrives.
+
+Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat.
 
 ## Rendering (`src/render`)
 
-- Reads sim state and draws it. It makes no gameplay decisions.
+- Draws a `PlayerView` and sends commands. It makes no gameplay decisions.
+- Never read the full `SimState` for display. If the player should see something new, add it to `src/sim/view.ts`.
+- Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
-- Design for touch and small screens: large text and tap targets, nothing that needs hover.
+- Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 
 ## Phaser 4
 

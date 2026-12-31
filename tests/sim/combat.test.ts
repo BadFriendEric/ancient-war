@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { playMatch } from '../../balance/scenarios';
-import {
-  createRng,
-  DEFAULT_RULES,
-  LANE_LENGTH,
-  step,
-  UNIT_TYPES,
-  type UnitType,
-} from '../../src/sim';
-import { rollDamage } from '../../src/sim/combat';
+import { buildOnly, FREE_BUILDINGS, playMatch } from '../../balance/scenarios';
+import { createRng, createSim, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
+import { counterPercent, rollDamage } from '../../src/sim/combat';
 import { duel, makeUnit, withUnits } from './helpers';
 
 const seeds = Array.from({ length: 50 }, (_, seed) => seed);
@@ -19,10 +12,12 @@ describe('counters', () => {
     const { strongAgainst } = DEFAULT_RULES.units[type];
     for (const seed of seeds) expect(duel(type, strongAgainst, seed)).toBe(0);
     for (const buildings of [1, 2, 3, 4, 5]) {
-      const order = (unit: UnitType) =>
-        Array.from({ length: buildings }, () => ({ tick: 0, unit }));
       for (const seed of seeds.slice(0, 10)) {
-        const { result } = playMatch(seed, [order(type), order(strongAgainst)]);
+        const { result } = playMatch(
+          createSim(seed, FREE_BUILDINGS),
+          [buildOnly(type, buildings), buildOnly(strongAgainst, buildings)],
+          FREE_BUILDINGS,
+        ).state;
         expect(result).toEqual({ winner: 0, reason: 'base' });
       }
     }
@@ -32,17 +27,17 @@ describe('counters', () => {
 describe('damage', () => {
   it('varies by up to 10% and reaches both ends', () => {
     const rng = createRng(1);
-    const rules = structuredClone(DEFAULT_RULES);
-    rules.units.melee.attack = 1000;
-    const rolls = Array.from({ length: 1000 }, () => rollDamage(rng, 'melee', null, rules));
+    const rolls = Array.from({ length: 1000 }, () => rollDamage(rng, 1000, 100, 0, DEFAULT_RULES));
     expect(Math.min(...rolls)).toBe(900);
     expect(Math.max(...rolls)).toBe(1100);
   });
 
   it('is doubled against a countered unit', () => {
     const rules = { ...DEFAULT_RULES, damageVariancePercent: 0 };
-    expect(rollDamage(createRng(1), 'melee', 'antiArmor', rules)).toBe(20);
-    expect(rollDamage(createRng(1), 'melee', 'ranged', rules)).toBe(10);
+    const damage = (target: 'antiArmor' | 'ranged' | 'champion' | null) =>
+      rollDamage(createRng(1), 10, counterPercent('melee', target, rules), 0, rules);
+    expect(damage('antiArmor')).toBe(20);
+    expect([damage('ranged'), damage('champion'), damage(null)]).toEqual([10, 10, 10]);
   });
 });
 

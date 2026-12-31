@@ -1,4 +1,6 @@
 import {
+  type CombatantType,
+  combatStats,
   createSim,
   DEFAULT_RULES,
   type SimState,
@@ -7,11 +9,13 @@ import {
   type UnitType,
 } from '../../src/sim';
 
-export function makeUnit(type: UnitType, overrides: Partial<Unit> = {}): Unit {
+const NO_LEVELS = { fighter: 0, commander: 0 };
+
+export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
   return {
     id: 0,
     type,
-    health: DEFAULT_RULES.units[type].health,
+    health: combatStats(type, NO_LEVELS, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
     ...overrides,
@@ -23,6 +27,9 @@ export function withUnits(a: Unit[], b: Unit[], seed = 1): SimState {
   const state = createSim(seed);
   state.players[0].units = a;
   state.players[1].units = b;
+  for (const { units, champion } of state.players) {
+    if (units.some((unit) => unit.type === 'champion')) champion.ticksUntilReturn = null;
+  }
   return state;
 }
 
@@ -30,6 +37,8 @@ export function withUnits(a: Unit[], b: Unit[], seed = 1): SimState {
 export function duel(a: UnitType, b: UnitType, seed: number): 0 | 1 | null {
   const state = withUnits([makeUnit(a)], [makeUnit(b)], seed);
   const [first, second] = state.players;
+  // Keep champions out of it.
+  for (const { champion } of state.players) champion.ticksUntilReturn = Infinity;
   while (first.units.length > 0 && second.units.length > 0) step(state, []);
   if (first.units.length === second.units.length) return null;
   return first.units.length > 0 ? 0 : 1;

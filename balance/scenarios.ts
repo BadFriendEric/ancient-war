@@ -1,25 +1,110 @@
-import { type BuildOrder, commandsAt } from '../src/demo/buildOrders';
 import {
+  type ChampionPlan,
+  createOpponent,
+  type Opponent,
+  type OpponentName,
+} from '../src/ai/opponents';
+import {
+  createRng,
   createSim,
   DEFAULT_RULES,
   type DeepReadonly,
+  nextUint32,
+  type PlayerId,
   type Rules,
+  type ScheduledCommand,
   type SimState,
   step,
+  UNIT_TYPES,
+  type UnitType,
+  viewFor,
 } from '../src/sim';
 
-export type Orders = readonly [BuildOrder, BuildOrder];
-
-export function playMatch(
-  seed: number,
-  orders: Orders,
-  rules: DeepReadonly<Rules> = DEFAULT_RULES,
-): SimState {
-  const state = createSim(seed, rules);
-  while (state.result === null) step(state, commandsAt(state.tick, orders), rules);
-  return state;
+export interface Match {
+  state: SimState;
+  commands: ScheduledCommand[];
+  /** The player whose base was damaged first, or `null` if neither was or both were. */
+  hitFirst: PlayerId | null;
+  /** When each player first had every building slot full. */
+  slotsFullAt: [number | null, number | null];
+  championDeaths: number;
 }
 
-export function delay(order: BuildOrder, ticks: number): BuildOrder {
-  return order.map((build) => ({ ...build, tick: build.tick + ticks }));
+export type Players = readonly [Opponent, Opponent];
+
+export function playMatch(
+  state: SimState,
+  players: Players,
+  rules: DeepReadonly<Rules> = DEFAULT_RULES,
+): Match {
+  const match: Match = {
+    state,
+    commands: [],
+    hitFirst: null,
+    slotsFullAt: [null, null],
+    championDeaths: 0,
+  };
+  let someoneHit = false;
+
+  while (state.result === null) {
+    const commands = ([0, 1] as const).flatMap((player) => {
+      const command = players[player](viewFor(state, player));
+      return command === null ? [] : [{ tick: state.tick, player, command }];
+    });
+    match.commands.push(...commands);
+    const onLane = state.players.map(({ champion }) => champion.ticksUntilReturn === null);
+    step(state, commands, rules);
+    state.players.forEach(({ champion }, player) => {
+      if (onLane[player] && champion.ticksUntilReturn !== null) match.championDeaths += 1;
+    });
+
+    if (!someoneHit) {
+      const [a, b] = state.players.map((player) => player.baseHealth < rules.baseHealth);
+      someoneHit = a === true || b === true;
+      if (a !== b) match.hitFirst = a ? 0 : 1;
+    }
+    for (const player of [0, 1] as const) {
+      if (!state.players[player].buildings.includes(null)) match.slotsFullAt[player] ??= state.tick;
+    }
+  }
+  return match;
+}
+
+/** Opponents with their own seeds, so that both playing the same strategy still differ. */
+export function createPlayers(
+  names: readonly [OpponentName, OpponentName],
+  seed: number,
+  rules: DeepReadonly<Rules> = DEFAULT_RULES,
+  plans: readonly [ChampionPlan?, ChampionPlan?] = [],
+): Players {
+  const rng = createRng(seed ^ 0x5bd1e995);
+  return [
+    createOpponent(names[0], nextUint32(rng), rules, plans[0]),
+    createOpponent(names[1], nextUint32(rng), rules, plans[1]),
+  ];
+}
+
+export function playOpponents(
+  seed: number,
+  names: readonly [OpponentName, OpponentName],
+  rules: DeepReadonly<Rules> = DEFAULT_RULES,
+): Match {
+  return playMatch(createSim(seed, rules), createPlayers(names, seed, rules), rules);
+}
+
+/** For testing combat between ordinary units on its own. Champions never appear. */
+export const FREE_BUILDINGS: Rules = {
+  ...DEFAULT_RULES,
+  champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
+  units: Object.fromEntries(
+    UNIT_TYPES.map((type) => [
+      type,
+      { ...DEFAULT_RULES.units[type], buildingCost: { food: 0, iron: 0 } },
+    ]),
+  ) as Rules['units'],
+};
+
+/** One building of the same type per tick, and nothing else. */
+export function buildOnly(unit: UnitType, buildings: number): Opponent {
+  return ({ tick }) => (tick < buildings ? { type: 'build', unit } : null);
 }

@@ -1,0 +1,200 @@
+import type { GameObjects, Scene } from 'phaser';
+import {
+  type ChampionLevels,
+  type CombatantType,
+  combatStats,
+  DEFAULT_RULES,
+  LANE_LENGTH,
+  type PlayerId,
+  type PlayerView,
+  UNIT_TYPES,
+} from '../sim';
+import { type Stack, stackUnits } from './stacks';
+import { COLORS, PLAYER_COLORS, textStyle } from './style';
+import { addUnitShape } from './unitShapes';
+
+const LEFT = 130;
+const RIGHT = 1150;
+const Y = 195;
+const HEIGHT = 110;
+const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
+/** Room for the widest ordinary unit, in lane units. */
+const SPACING = (44 / (RIGHT - LEFT)) * LANE_LENGTH;
+
+const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
+
+type Units = PlayerView['own']['units'];
+type Levels = Readonly<ChampionLevels> | null;
+
+interface StackView {
+  shape: GameObjects.Shape;
+  count: GameObjects.Text;
+}
+
+interface Side {
+  player: PlayerId;
+  territory: GameObjects.Rectangle;
+  frontHealth: GameObjects.Rectangle;
+  championHealth: GameObjects.Rectangle;
+  championLevels: GameObjects.Text;
+  /** Shows how far a commander's bonus reaches. */
+  reach: GameObjects.Rectangle;
+  /** Reused every frame, by unit type. */
+  stacks: Record<CombatantType, StackView[]>;
+  /** Each unit's position on the last two ticks, for smooth movement. */
+  positions: Map<number, { previous: number; current: number }>;
+}
+
+/** Draws the battle on one line. A unit's distance from its base is all that matters. */
+export class LaneView {
+  readonly #scene: Scene;
+  readonly #sides: readonly [Side, Side];
+
+  constructor(scene: Scene) {
+    this.#scene = scene;
+    scene.add.rectangle((LEFT + RIGHT) / 2, Y, RIGHT - LEFT, HEIGHT, COLORS.panel);
+    this.#sides = [this.#createSide(0), this.#createSide(1)];
+  }
+
+  /** Call after every simulation tick. */
+  recordTick(view: PlayerView): void {
+    for (const [side, { units }] of this.#withUnits(view)) {
+      const positions = new Map<number, { previous: number; current: number }>();
+      for (const { id, progress } of units) {
+        const previous = side.positions.get(id)?.current ?? progress;
+        positions.set(id, { previous, current: progress });
+      }
+      side.positions = positions;
+    }
+  }
+
+  /** Call every frame. `alpha` is how far time is between the last tick and the next. */
+  draw(view: PlayerView, alpha: number): void {
+    for (const [side, { units }] of this.#withUnits(view)) {
+      const moving = units.map(({ id, type, progress }) => {
+        const { previous, current } = side.positions.get(id) ?? {
+          previous: progress,
+          current: progress,
+        };
+        return { type, progress: previous + (current - previous) * alpha };
+      });
+      const stacks = stackUnits(moving, SPACING);
+      this.#drawStacks(side, stacks);
+
+      const front = Math.max(0, ...moving.map(({ progress }) => progress));
+      side.territory.setScale(front / LANE_LENGTH, 1);
+      const levels = side.player === 0 ? view.own.champion.levels : view.enemy.championLevels;
+      this.#drawFrontHealth(side, units, levels);
+      this.#drawChampion(side, units, stacks, levels);
+    }
+  }
+
+  #withUnits({ own, enemy }: PlayerView) {
+    return [
+      [this.#sides[0], own],
+      [this.#sides[1], enemy],
+    ] as const;
+  }
+
+  #createSide(player: PlayerId): Side {
+    const color = PLAYER_COLORS[player];
+    const edge = player === 0 ? LEFT : RIGHT;
+    const reach = this.#scene.add.rectangle(0, Y, 100, HEIGHT, 0xf0c04a, 0.12);
+    const createHealth = () => this.#scene.add.rectangle(0, Y + 42, 40, 8, color).setOrigin(0, 0.5);
+    const territory = this.#scene.add
+      .rectangle(edge, Y, RIGHT - LEFT, HEIGHT, color, 0.22)
+      .setOrigin(player, 0.5);
+    this.#scene.add.rectangle(edge, Y, 100, HEIGHT + 20, color).setOrigin(1 - player, 0.5);
+    return {
+      player,
+      territory,
+      frontHealth: createHealth(),
+      championHealth: createHealth(),
+      championLevels: this.#scene.add.text(0, 0, '', textStyle(24, '#f0c04a')).setOrigin(0.5),
+      reach,
+      stacks: { melee: [], ranged: [], armored: [], antiArmor: [], champion: [] },
+      positions: new Map(),
+    };
+  }
+
+  /** Units are drawn just behind their real position, so that enemies in contact don't overlap. */
+  #x(player: PlayerId, progress: number): number {
+    const along = ((progress - SPACING / 2) / LANE_LENGTH) * (RIGHT - LEFT);
+    return player === 0 ? LEFT + along : RIGHT - along;
+  }
+
+  #drawStacks(side: Side, stacks: readonly Stack[]): void {
+    const used: Record<CombatantType, number> = {
+      melee: 0,
+      ranged: 0,
+      armored: 0,
+      antiArmor: 0,
+      champion: 0,
+    };
+    for (const { type, count, progress } of stacks) {
+      const view = (side.stacks[type][used[type]] ??= this.#createStack(side.player, type));
+      used[type] += 1;
+      const x = this.#x(side.player, progress);
+      view.shape.setPosition(x, Y).setVisible(true);
+      view.count
+        .setPosition(x, Y - 36)
+        .setText(`x${count}`)
+        .setVisible(count > 1);
+    }
+    for (const type of COMBATANTS) {
+      for (const view of side.stacks[type].slice(used[type])) {
+        view.shape.setVisible(false);
+        view.count.setVisible(false);
+      }
+    }
+  }
+
+  #createStack(player: PlayerId, type: CombatantType): StackView {
+    return {
+      shape: addUnitShape(this.#scene, type, PLAYER_COLORS[player], player),
+      count: this.#scene.add.text(0, 0, '', textStyle(24)).setOrigin(0.5),
+    };
+  }
+
+  /** Everyone attacks the unit in front, so it is the one whose health matters. */
+  #drawFrontHealth(side: Side, units: Units, levels: Levels): void {
+    const front = units.reduce<Units[number] | undefined>(
+      (best, unit) => (best === undefined || unit.progress > best.progress ? unit : best),
+      undefined,
+    );
+    // The champion has its own bar.
+    const shown = front?.type === 'champion' ? undefined : front;
+    this.#drawHealth(side.frontHealth, shown, this.#x(side.player, shown?.progress ?? 0), levels);
+  }
+
+  #drawChampion(side: Side, units: Units, stacks: readonly Stack[], levels: Levels): void {
+    const champion = units.find((unit) => unit.type === 'champion');
+    const stack = stacks.find(({ type }) => type === 'champion');
+    const x = this.#x(side.player, stack?.progress ?? 0);
+    this.#drawHealth(side.championHealth, champion, x, levels);
+
+    const { fighter, commander } = levels ?? NO_LEVELS;
+    side.championLevels
+      .setVisible(champion !== undefined && fighter + commander > 0)
+      .setPosition(x, Y - 70)
+      .setText(`F${fighter} C${commander}`);
+
+    side.reach.setVisible(champion !== undefined && commander > 0);
+    const reach = (DEFAULT_RULES.champion.commanderRange / LANE_LENGTH) * (RIGHT - LEFT);
+    const from = Math.max(LEFT, x - reach);
+    const to = Math.min(RIGHT, x + reach);
+    side.reach.setX((from + to) / 2).setScale((to - from) / 100, 1);
+  }
+
+  #drawHealth(
+    bar: GameObjects.Rectangle,
+    unit: Units[number] | undefined,
+    x: number,
+    levels: Levels,
+  ): void {
+    bar.setVisible(unit !== undefined);
+    if (unit === undefined) return;
+    const { health } = combatStats(unit.type, levels ?? NO_LEVELS, DEFAULT_RULES);
+    bar.setX(x - 20).setScale(unit.health / health, 1);
+  }
+}
