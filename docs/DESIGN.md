@@ -267,7 +267,7 @@ You see the enemy's units on the road, the health of their base, their pennants 
 
 - One map, one lane, two bases
 - One format of 10 minutes
-- Scripted opponents
+- Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
 - Four elements, with a unit for each, and the Stormcaller
 - One champion per player, who grows at three Ascensions
 - Buildings that send out units, and a few that do something else
@@ -275,11 +275,15 @@ You see the enemy's units on the road, the health of their base, their pennants 
 
 ## Not in 1.0
 
-Online PvP, skill trees, multiple lanes, factions and extra time formats.
+Skill trees, multiple lanes, factions and extra time formats.
 
 ## Platform and visuals
 
-- Browser first, with a possible mobile port. Design for touch and small screens.
+- **One game for both phones and desktop browsers,** with the same layout and rules. **(proposed)**
+  - **Design for the phone:** few decisions, big buttons, readable at a small size. What works there also works on a large screen, but not the other way round.
+  - **Play and test on the desktop** from day to day, and play one match on a real phone before each release. [README.md](../README.md#on-a-phone) says how.
+  - A desktop may add comforts, such as more details when pointing at something, keyboard shortcuts and richer effects. Nobody may need them, and they must not give an advantage.
+  - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
 - Cartoon tribal art style, called Beast Cloaks. The owner is looking at other styles, and nothing is decided yet. See [ART.md](art/ART.md).
