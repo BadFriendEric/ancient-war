@@ -146,7 +146,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
-The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own.
+The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. If the drawings are missing or fail, the picture stays dark and the choices still work.
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 

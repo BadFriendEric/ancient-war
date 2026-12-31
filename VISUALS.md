@@ -211,11 +211,23 @@ The last row includes a single stall of 2.6 seconds, so only compare its last co
 
 ## The clash
 
-The cinematic of [ASCENSION.md](ASCENSION.md). **Step 2 of 4: the first clash as a mockup, waiting for the owner.** The scene is not in the game yet, but the champion's new look is.
+The cinematic of [ASCENSION.md](ASCENSION.md). **Step 3 of 4: the first clash is in the game, waiting for the owner to play it.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
 
 ### "They meet"
 
-<http://localhost:5173/ancient-war/mockups/first-clash.html> plays the whole first Ascension. `clash/first.js` draws it and gets the same input as `AscensionCinematic.update`. `clash/champion.js` is the champion up close.
+<http://localhost:5173/ancient-war/mockups/clash-scene.html> runs the scene of the game at any moment, with any two powers. The code is in `src/render/effects/clash`:
+
+| File               | What it does                                                                    |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `story.ts`         | Turns the moment into plain numbers: camera, poses, cracks, darkness. Has tests |
+| `champion.ts`      | The poses, and where every part of the body is in them                          |
+| `ClashChampion.ts` | Puts a champion together from prepared parts                                    |
+| `spirit.ts`        | The light of an awakened champion: crown, mane, eye and breath                  |
+| `powers.ts`        | What each of the nine powers looks like at the reveal                           |
+| `FirstClash.ts`    | The place, the leap, the blow, the lock and the way back to the road            |
+| `Gaze.ts`          | The two strips with their eyes                                                  |
+
+`drawings/clash.ts` has the drawings, which are prepared when the game loads. The older mockup at <http://localhost:5173/ancient-war/mockups/first-clash.html> draws everything anew each frame.
 
 | Time         | What happens                                                                          |
 | ------------ | ------------------------------------------------------------------------------------- |
@@ -230,7 +242,9 @@ The cinematic of [ASCENSION.md](ASCENSION.md). **Step 2 of 4: the first clash as
 - **Awakened** is a form that only the clash shows: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. It is smooth and blue, or jagged and red.
 - **The calm version** has the same length: a slow face-off that fades into the lock, without flash, shaking or leap.
 - **Later clashes** can add to this: giant spirits behind them, then all four elements.
-- **Speed of the mockup** on the owner's computer: about 145 frames per second, and 43 to 70 with the processor slowed 4 times, although it draws everything anew each frame. The game will use prepared pictures. No real phone was measured.
+- **Cost,** measured on the owner's computer: the drawings take about 30 ms when the game loads (75 ms with the processor slowed 4 times) and 17 MB of graphics memory. The scene ran at 144 frames per second, the limit of the screen, and at 77 to 93 with the processor slowed 4 times. No real phone was measured.
+- **If the scene cannot be shown,** the picture stays dark and the choices still work.
+- **Parts of the arms and legs** are lit as they are in the lock, because that is what players see longest.
 
 ### The options before it
 
@@ -268,10 +282,11 @@ From the owner, on 30 December 2026:
 
 Open:
 
-- **The clash,** once the owner likes the mockup. All of these are in `AscensionChoice.ts`, except the last:
-  - Let the panel rise during the last half second of the clash, instead of appearing at once. Let it sink during the last 0.45 seconds of the reveal, so that the road comes back.
+- **The clash.** All of these are in `AscensionChoice.ts`, except the last:
+  - Let the panel sink during the last 0.45 seconds of the reveal. The road already comes back above it, but the lower half then appears at once.
   - At the reveal, put each card below its champion: 300 to the left and right of the middle.
-  - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end.
+  - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end, for now to where a champion usually arrives (`ARRIVAL` in `FirstClash.ts`).
+- `AscensionCinematic` now gets the `FlashLimiter` as well: one changed line in `MatchScene.ts`.
 
 What changed in your files:
 

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The clash, as it is in the game</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0b0713;
+        color: #fff;
+        font: 16px system-ui;
+      }
+      #game {
+        height: min(100vh, 56.25vw);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 8px;
+      }
+      input[type='range'] {
+        flex: 1;
+        min-width: 240px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <nav>
+      <button id="play">Play</button>
+      <input id="time" type="range" min="0" max="11.499" step="0.001" value="0" />
+      <output id="shown"></output>
+      <select id="own"></select>
+      <select id="enemy"></select>
+      <label><input id="calm" type="checkbox" /> Calm</label>
+      <output id="speed"></output>
+    </nav>
+    <script type="module">
+      // Throwaway. Runs the real scene of the game on its own, at any moment. The address can hold
+      // the same settings: ?t=2.4&own=mend&enemy=might&calm=1
+      import { Game } from 'phaser';
+      import { AscensionCinematic } from '/src/render/effects/AscensionCinematic';
+      import { FlashLimiter } from '/src/render/effects/FlashLimiter';
+      import { createGameConfig } from '/src/render/config';
+      import { MatchScene } from '/src/render/MatchScene';
+      import { POWER_INFO } from '/src/render/powerInfo';
+
+      const $ = (id) => document.querySelector(`#${id}`);
+      const asked = new URLSearchParams(location.search);
+      for (const id of ['own', 'enemy']) {
+        for (const power of Object.keys(POWER_INFO)) $(id).append(new Option(power));
+        $(id).value = asked.get(id) ?? (id === 'own' ? 'heavyStrike' : 'harvest');
+      }
+      $('calm').checked = asked.has('calm');
+      let now = Number(asked.get('t') ?? 0);
+      let playing = !asked.has('t');
+
+      const match = new MatchScene();
+      window.game = new Game(createGameConfig('game', match));
+      let cinematic;
+      const PHASES = [
+        ['clash', 0, 3],
+        ['choosing', 3, 10],
+        ['reveal', 10, 11.5],
+      ];
+      const create = match.create.bind(match);
+      match.create = () => {
+        create();
+        for (const child of [...match.children.list]) if (child.depth === 2) child.destroy();
+        match.input.removeAllListeners();
+        cinematic = new AscensionCinematic(match, new FlashLimiter());
+      };
+      const times = [];
+      match.update = (_, delta) => {
+        times.push(delta);
+        if (playing) now = (now + Math.min(delta, 100) / 1000) % 12.5;
+        const [phase, from, to] = PHASES.findLast(([, from]) => now >= from);
+        const moment = {
+          phase,
+          progress: (now - from) / (to - from),
+          ascension: 0,
+          own: $('own').value,
+          enemy: phase === 'reveal' ? $('enemy').value : null,
+          calm: $('calm').checked,
+        };
+        const start = performance.now();
+        cinematic.update(now >= 11.5 ? null : moment);
+        window.cost = performance.now() - start;
+        $('shown').textContent = `${phase} ${(now - from).toFixed(2)} s`;
+        if (playing) $('time').value = now;
+      };
+      setInterval(() => {
+        const sorted = times.splice(0).sort((a, b) => a - b);
+        const average = sorted.reduce((sum, ms) => sum + ms, 0) / sorted.length;
+        window.measured = {
+          fps: 1000 / average,
+          slowest: sorted[Math.floor(sorted.length * 0.95)],
+        };
+        $('speed').textContent = `${Math.round(window.measured.fps)} fps`;
+      }, 1000);
+      $('play').onclick = () => (playing = !playing);
+      $('time').oninput = () => {
+        playing = false;
+        now = Number($('time').value);
+      };
+      window.show = (t, own, enemy, calm) => {
+        playing = false;
+        now = t;
+        if (own) $('own').value = own;
+        if (enemy) $('enemy').value = enemy;
+        $('calm').checked = Boolean(calm);
+      };
+      window.play = () => {
+        now = 0;
+        playing = true;
+      };
+    </script>
+  </body>
+</html>

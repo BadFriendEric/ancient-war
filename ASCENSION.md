@@ -19,7 +19,7 @@ What players choose from, and what the powers do, stays the same.
 - **Nobody wins the clash.** Both champions grow equally, and the scene looks even.
 - **Each clash is bigger than the last:** first the two warriors, then the spirits of their beasts, then all four elements breaking loose. The first is built and played on its own before the others.
 
-The sections below explain each of these. The sequence and the choices are built, with a simple stand-in for the scene.
+The sections below explain each of these. The sequence and the choices are built, and the first clash is in the game.
 
 ## The sequence
 

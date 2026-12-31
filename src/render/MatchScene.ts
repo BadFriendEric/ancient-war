@@ -99,7 +99,7 @@ export class MatchScene extends Scene {
       this.selected = selection;
     });
     this.status = new StatusBar(this);
-    this.cinematic = new AscensionCinematic(this);
+    this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
     addCalmSwitch(this);
 
