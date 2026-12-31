@@ -1,4 +1,4 @@
-import { type GameObjects, Math as PhaserMath, type Scene } from 'phaser';
+import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'phaser';
 import {
   type Ability,
   type ChampionLevels,
@@ -12,10 +12,11 @@ import {
   UNIT_TYPES,
 } from '../sim';
 import { ABILITY_INFO } from './abilityInfo';
+import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
-import { addUnitArt, IDLE_SECONDS, showMovement, walkLength } from './unitArt';
+import { addUnitArt, IDLE_SECONDS, showMovement, UNIT_SCALE, walkLength } from './unitArt';
 import { type Motion, movementOf, recordMotion } from './unitMotion';
 
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
@@ -23,7 +24,6 @@ const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 const ROW_SPACING = 36;
 const SPACING = 26;
 const ROW = toLane(ROW_SPACING);
-const UNIT_SCALE = 1.3;
 /** From the middle of the road down to the feet of a unit walking there, in pixels. */
 const FEET = 14;
 /** Labels, from the middle of the road: above your units, above a champion, and below everyone. */
@@ -38,6 +38,9 @@ const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
 const WIDE = 1.5;
 const SPIKES = 9;
+
+/** Where the road meets each castle. */
+const GATES = [gate(0), gate(1)] as const;
 
 const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
 
@@ -66,6 +69,8 @@ interface Side {
   lastUses: Map<Ability, number>;
   /** What each unit did on the last two ticks, for smooth movement. */
   motions: Map<number, Motion>;
+  /** Where the feet of each unit were drawn in the last frame, for the effects. */
+  spots: Map<number, Spot>;
 }
 
 /** Draws the battle on the road. A unit's distance from its castle is all that matters. */
@@ -73,6 +78,7 @@ export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
   readonly #sides: readonly [Side, Side];
+  readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
 
   constructor(scene: Scene) {
@@ -80,10 +86,12 @@ export class RoadView {
     // Below the castles, which stand on the ends of the road.
     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
+    this.effects = new BattleEffects(scene);
   }
 
   /** Call after every simulation tick. */
-  recordTick(view: PlayerView): void {
+  recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
+    this.effects.recordTick(view, rules);
     for (const [side, { units }] of this.#withUnits(view)) {
       side.motions = new Map(
         units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
@@ -92,11 +100,12 @@ export class RoadView {
   }
 
   /**
-   * Call every frame. `alpha` is how far time is between the last tick and the next. Returns
-   * where the units are on screen.
+   * Call every frame. `alpha` is how far time is between the last tick and the next, and
+   * `elapsed` the milliseconds of play since the last frame. Returns where the units are on screen.
    */
-  draw(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number): Point[] {
+  draw(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number, elapsed: number): Point[] {
     this.#rules = rules;
+    this.effects.play([this.#sides[0].spots, this.#sides[1].spots], GATES, rules, elapsed);
     this.#ground.clear();
     return this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, progress }) => {
@@ -150,6 +159,7 @@ export class RoadView {
       flashName: label(32).setAlpha(0).setDepth(0.4),
       lastUses: new Map(),
       motions: new Map(),
+      spots: new Map(),
     };
   }
 
@@ -168,8 +178,10 @@ export class RoadView {
       champion: 0,
     };
     let numbers = 0;
+    side.spots.clear();
     for (const stack of stacks) {
       const { type, count, progress, units } = stack;
+      const drawn: Point[] = [];
       for (const [i, { back, across }] of formation(count).entries()) {
         const picture = (pictures[type][used[type]] ??= addUnitArt(
           this.#scene,
@@ -182,13 +194,21 @@ export class RoadView {
         const middle = progress - (back + depth({ type, count: 1 }) / 2) * ROW;
         const { x, y } = roadPosition(player, middle, across * SPACING);
         // Whoever stands lower on the screen is closer, so they are drawn in front.
+        const unit = units[i];
+        const reaction = unit && this.effects.reaction(player, unit.id);
+        drawn.push({ x, y: y + FEET });
         picture
-          .setPosition(x, y + FEET)
+          .setPosition(x + (reaction?.x ?? 0), y + FEET)
           .setDepth(y / 10_000)
+          .setTintMode(reaction?.white === true ? TintModes.FILL : TintModes.MULTIPLY)
           .setVisible(true);
-        this.#animate(picture, side, units[i], alpha);
+        this.#animate(picture, side, unit, alpha);
         this.#drawRing(player, { x, y: y + FEET }, type);
       }
+      units.forEach(({ id }, i) => {
+        const spot = drawn[i % drawn.length];
+        if (spot !== undefined) side.spots.set(id, { ...spot, shown: i < drawn.length });
+      });
       if (count <= EASY_TO_COUNT) continue;
       const number = (side.counts[numbers] ??= this.#scene.add
         .text(0, 0, '', outlinedTextStyle(24))
@@ -310,6 +330,11 @@ export class RoadView {
       this.#scene.tweens.add({ targets: [flash, flashName], alpha: 0, duration: FLASH_MS });
     }
   }
+}
+
+function gate(player: PlayerId): Point {
+  const { x, y } = roadPosition(player, 0);
+  return { x, y: y + FEET };
 }
 
 /** The part of the lane within this distance. */

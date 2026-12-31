@@ -1,0 +1,66 @@
+import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
+import type { ChampionLevels, PlayerId, PlayerView, Rules } from '../../sim';
+
+/** Something in the battle that deserves an effect. Units are named by their id. */
+export type Moment =
+  | { kind: 'attack'; player: PlayerId; id: number; type: CombatantType; target: number | 'base' }
+  | { kind: 'hit'; player: PlayerId; id: number; type: CombatantType }
+  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType };
+
+type Unit = PlayerView['own']['units'][number];
+
+/** What one side looked like after a tick. A copy, because the state changes in place. */
+export interface Snapshot {
+  units: Unit[];
+  levels: ChampionLevels;
+}
+
+type Both<T> = readonly [T, T];
+
+const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
+
+export function snapshot({ own, enemy }: PlayerView): Both<Snapshot> {
+  const copy = (units: readonly Unit[], levels: DeepReadonly<ChampionLevels> | null) => ({
+    units: units.map((unit) => ({ ...unit })),
+    levels: { ...(levels ?? NO_LEVELS) },
+  });
+  return [copy(own.units, own.champion.levels), copy(enemy.units, enemy.championLevels)];
+}
+
+/** What happened in one tick, by comparing it with the one before. Deaths come last. */
+export function battleMoments(
+  before: Both<Snapshot>,
+  after: Both<Snapshot>,
+  rules: DeepReadonly<Rules>,
+): Moment[] {
+  const attacks: Moment[] = [];
+  const hits: Moment[] = [];
+  const deaths: Moment[] = [];
+  for (const player of [0, 1] as const) {
+    const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
+    const { levels } = before[player];
+    // Everyone attacks the closest enemy, which is the one furthest along the road.
+    const target = front(before[player === 0 ? 1 : 0].units);
+
+    for (const { id, type, health, ticksUntilAttack } of after[player].units) {
+      const old = known.get(id);
+      known.delete(id);
+      if (old === undefined) continue;
+      if (health < old.health) hits.push({ kind: 'hit', player, id, type });
+      // The countdown only jumps up when the unit attacks.
+      if (ticksUntilAttack <= old.ticksUntilAttack) continue;
+      const { range } = combatStats(type, levels, rules);
+      const reaches = target !== undefined && LANE_LENGTH - old.progress - target.progress <= range;
+      attacks.push({ kind: 'attack', player, id, type, target: reaches ? target.id : 'base' });
+    }
+    for (const { id, type } of known.values()) deaths.push({ kind: 'death', player, id, type });
+  }
+  return [...attacks, ...hits, ...deaths];
+}
+
+function front(units: readonly Unit[]): Unit | undefined {
+  return units.reduce<Unit | undefined>(
+    (best, unit) => (best === undefined || unit.progress > best.progress ? unit : best),
+    undefined,
+  );
+}

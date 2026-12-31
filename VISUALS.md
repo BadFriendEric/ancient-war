@@ -126,14 +126,23 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 ## Suggested order
 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
-2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
-3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes in the rules.
+2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
+3. **Done, waiting for the owner's feedback.** Ordinary attacks, hits and deaths, using the recipes in the rules.
 4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
 
-Before step 3 is done, test it with a crowded late game and on the owner's phone. Aim for 60 frames per second there, with a simpler version for slower ones.
+**Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
+
+| On the road | Processor slowed | Frames per second | Slowest 5% of frames |
+| ----------- | ---------------- | ----------------- | -------------------- |
+| 60 units    | no               | 144, the limit    | 7 ms                 |
+| 60 units    | 4 times          | 116               | 14 ms                |
+| 60 units    | 6 times          | 93                | 21 ms                |
+| 120 units   | 6 times          | 95                | 21 ms                |
+
+This does not slow the graphics chip, so it still has to be tested on a real phone. `mockups/battle.html` fills the road on demand and shows the speed.
 
 ## Requests to the gameplay session
 
