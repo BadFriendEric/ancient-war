@@ -93,3 +93,22 @@ export function movementOf(
   if (before > 0 && ticksSinceAttack < attackInterval) return { action: 'attack', phase: before };
   return null;
 }
+
+/** How much taller a unit gets while it breathes in, and with every step. */
+const BREATH = 0.018;
+const STEP = 0.024;
+/** How far it rocks from foot to foot, in degrees. */
+const ROCK = 1.4;
+
+/**
+ * Moves a little on every frame, between the few pictures that each movement has. The feet stay
+ * where they are. Attacks have enough pictures, and must hit their target.
+ */
+export function swayOf(action: Action, phase: number): { stretch: number; tilt: number } {
+  const turn = phase * Math.PI * 2;
+  if (action === 'idle') return { stretch: 1 + Math.sin(turn) * BREATH, tilt: 0 };
+  // Lowest when a foot lands, twice in every walk.
+  if (action === 'walk')
+    return { stretch: 1 - Math.cos(turn * 2) * STEP, tilt: Math.sin(turn) * ROCK };
+  return { stretch: 1, tilt: 0 };
+}

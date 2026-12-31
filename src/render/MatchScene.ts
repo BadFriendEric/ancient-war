@@ -139,10 +139,11 @@ export class MatchScene extends Scene {
     const { rules, alpha } = this.runner;
     const stopped = view.result !== null || this.paused;
     const elapsed = this.paused ? 0 : delta * this.speed;
-    const units = this.road.draw(view, rules, stopped ? 1 : alpha, elapsed);
+    const between = stopped ? 1 : alpha;
+    const units = this.road.draw(view, rules, between, elapsed);
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
-    this.land.update(view, rules, place, gatherer, elapsed);
+    this.land.update(view, rules, place, gatherer, elapsed, between);
     this.popup.update(view, rules, this.selected, units);
     this.orders.update(view, rules, this.phase === 'playing');
     this.placer.update(view, rules, this.phase === 'playing');

@@ -17,6 +17,13 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Wild cards:** Early Wisdom makes your gatherers learn twice as fast. Sixth Soul gives you room for a sixth gatherer, and the next one is free. Reforge lets you turn up to three lodges into another type whenever you like, and they keep their level.
 - **A new look for all of it.** The cards are carved relics, each with its own picture. When you use a Command, the land grows dark and the spirit of your champion rises to hurl its element at every spot.
 
+**New: a livelier land**
+
+- **The gathering sites are now sleeping giants:** a mountain that burns, a beast of stone that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns.
+- **Units step to a new place in their group** instead of jumping there, and so do the symbols and numbers above them. When someone in front falls, one unit from behind steps up and the others stay.
+- **Gatherers move much more smoothly.** They dig faster and fling what they find into their basket, run when they have far to go, and walk all the way to the spot where they work.
+- **Units breathe and rock a little** between their pictures, so that standing and walking look less choppy.
+
 **Changed**
 
 - Heavy Strike, Rally, Warleader, Might, Unbroken, Harvest, Great Harvest and Mend are gone. Stampede is now the Command of Earth.

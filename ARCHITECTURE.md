@@ -127,30 +127,30 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                  | Role                                                               |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `map.ts`                              | Where everything is, and the curve of the road                     |
-| `Terrain.ts`, `landArt.ts`            | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                         |
-| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show                  |
-| `effects/`                            | Battle effects, their speed and flash limits, and the calm version |
-| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house           |
-| `lodgeChanges.ts`                     | When a building reaches its next level                             |
-| `ElementMark.ts`                      | The symbols of a unit's or lodge's element and infusion            |
-| `Countdown.ts`, `VillageSigns.ts`     | The countdown before a match, and signs for gatherers who wait     |
-| `GathererView.ts`                     | Gatherers at work and walking                                      |
-| `gathererMarks.ts`, `greatLodge.ts`   | Seeds, signs and the selected gatherer, and the great lodge        |
-| `CastlePennants.ts`, `totems.ts`      | The hint on both castles, and who helps in a building              |
-| `evolutions.ts`                       | Which combinations of elements have upgrades                       |
-| `gathererTaps.ts`                     | Which gatherer a tap is meant for                                  |
-| `PlacePopup.ts`, `placeOptions.ts`    | What you can do with the selected place or gatherer                |
-| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting           |
-| `StatusBar.ts`                        | Elements, the front line and the clock                             |
-| `OrderPanel.ts`, `AscensionChoice.ts` | The buttons of Commands, and choosing cards during an Ascension    |
-| `SpotPlacer.ts`, `spotAim.ts`         | Aiming the spots of a Command at the road                          |
-| `sacredGround.ts`, `altar.ts`         | What a Devotion and your element look like on the land             |
-| `ascensionTiming.ts`                  | How far an Ascension is, for its scene and its choices             |
-| `powerInfo.ts`                        | Names and texts of all powers                                      |
+| File                                   | Role                                                               |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `map.ts`                               | Where everything is, and the curve of the road                     |
+| `Terrain.ts`, `landArt.ts`             | The land, and pictures of buildings, sites and icons               |
+| `RoadView.ts`, `stacks.ts`, `steps.ts` | The battle, with units grouped into crowds                         |
+| `unitArt.ts`, `unitMotion.ts`          | Pictures of the units, and which movement to show                  |
+| `effects/`                             | Battle effects, their speed and flash limits, and the calm version |
+| `LandView.ts`                          | Castles, plots, gathering sites and the champion's house           |
+| `lodgeChanges.ts`                      | When a building reaches its next level                             |
+| `ElementMark.ts`                       | The symbols of a unit's or lodge's element and infusion            |
+| `Countdown.ts`, `VillageSigns.ts`      | The countdown before a match, and signs for gatherers who wait     |
+| `GathererView.ts`                      | Gatherers at work and walking                                      |
+| `gathererMarks.ts`, `greatLodge.ts`    | Seeds, signs and the selected gatherer, and the great lodge        |
+| `CastlePennants.ts`, `totems.ts`       | The hint on both castles, and who helps in a building              |
+| `evolutions.ts`                        | Which combinations of elements have upgrades                       |
+| `gathererTaps.ts`                      | Which gatherer a tap is meant for                                  |
+| `PlacePopup.ts`, `placeOptions.ts`     | What you can do with the selected place or gatherer                |
+| `popupPosition.ts`                     | Puts the pop-up where it hides the least of the fighting           |
+| `StatusBar.ts`                         | Elements, the front line and the clock                             |
+| `OrderPanel.ts`, `AscensionChoice.ts`  | The buttons of Commands, and choosing cards during an Ascension    |
+| `SpotPlacer.ts`, `spotAim.ts`          | Aiming the spots of a Command at the road                          |
+| `sacredGround.ts`, `altar.ts`          | What a Devotion and your element look like on the land             |
+| `ascensionTiming.ts`                   | How far an Ascension is, for its scene and its choices             |
+| `powerInfo.ts`                         | Names and texts of all powers                                      |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 

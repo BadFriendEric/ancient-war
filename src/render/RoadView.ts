@@ -16,16 +16,18 @@ import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { depth, formation, type Stack, stackUnits } from './stacks';
+import { assign, type Centre, glide, type Places, shareOf, stepTo } from './steps';
 import { COLORS, PLAYER_COLORS } from './style';
 import {
   addUnitArt,
   IDLE_SECONDS,
+  PICTURE_SCALE,
   prepareUnitArt,
   showUnit,
   UNIT_SCALE,
   walkLength,
 } from './unitArt';
-import { type Motion, movementOf, recordMotion, slideOf } from './unitMotion';
+import { type Motion, movementOf, recordMotion, slideOf, swayOf } from './unitMotion';
 
 /** Distance between the rows of a group, and between the units in a row, in pixels. */
 const ROW_SPACING = 36;
@@ -71,6 +73,10 @@ interface Side {
   championHealth: HealthBar;
   /** What each unit did on the last two ticks, for smooth movement. */
   motions: Map<number, Motion>;
+  /** Where each unit is drawn in its group, so that it can step to a new place. */
+  places: Places;
+  /** The middle of each group in the last frame. */
+  centres: Centre[];
   /** Where the feet of each unit were drawn in the last frame, for the effects. */
   spots: Map<number, Spot>;
 }
@@ -141,7 +147,7 @@ export class RoadView {
 
       const front = Math.max(0, ...moving.map(({ progress }) => progress));
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
-      this.#drawStacks(side, stacks, champion, alpha);
+      this.#drawStacks(side, stacks, champion, alpha, shareOf(elapsed));
       this.#drawFrontHealth(side, units, stacks, champion);
       this.#drawChampion(side, units, stacks, champion);
       return stacks.map(({ progress }) => roadPosition(side.player, progress));
@@ -174,6 +180,8 @@ export class RoadView {
       frontHealth: createHealth(36),
       championHealth: createHealth(60),
       motions: new Map(),
+      places: new Map(),
+      centres: [],
       spots: new Map(),
     };
   }
@@ -183,13 +191,17 @@ export class RoadView {
     strokeLine(this.#ground, roadSection(player, from, to), ROAD_WIDTH, color, alpha);
   }
 
+  /** `share` is how much of the way to a new place in their group units go in this frame. */
   #drawStacks(
     side: Side,
     stacks: readonly Stack<MovingUnit>[],
     strength: Strength,
     alpha: number,
+    share: number,
   ): void {
     const { player, pictures, marks } = side;
+    const places: Places = new Map();
+    const centres: Centre[] = [];
     let used = 0;
     let marked = 0;
     side.spots.clear();
@@ -201,7 +213,8 @@ export class RoadView {
       const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
       prepareUnitArt(this.#scene, type, level);
-      for (const [i, { back, across }] of formation(count).entries()) {
+      const standing = assign(units, formation(count), side.places);
+      for (const { unit, back, across } of standing) {
         const picture = (pictures[used] ??= addUnitArt(
           this.#scene,
           type,
@@ -212,51 +225,60 @@ export class RoadView {
         used += 1;
         // The front of the picture, not its middle, is where the unit really is.
         const middle = progress - (back + depth({ type, count: 1 }) / 2) * ROW;
-        const { x, y } = roadPosition(player, middle, across * SPACING);
+        const place = stepTo(side.places, unit.id, { back: unit.progress - middle, across }, share);
+        places.set(unit.id, place);
+        const { x, y } = roadPosition(player, unit.progress - place.back, place.across * SPACING);
         // Whoever stands lower on the screen is closer, so they are drawn in front.
-        const unit = units[i];
-        const reaction = unit && this.effects.reaction(player, unit.id);
-        const motion = unit && side.motions.get(unit.id);
+        const reaction = this.effects.reaction(player, unit.id);
+        const motion = side.motions.get(unit.id);
         const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
-        const tint = reaction?.tint ?? null;
-        drawn.push({ x, y: y + FEET });
+        const { tint } = reaction;
+        const spot = { x, y: y + FEET };
+        drawn.push(spot);
+        side.spots.set(unit.id, { ...spot, shown: true, wide: heavy });
+        const sway = this.#animate(picture, side, unit, alpha);
         picture
-          .setPosition(x + (reaction?.x ?? 0), y + FEET + (reaction?.y ?? 0))
+          .setPosition(x + reaction.x, y + FEET + reaction.y)
           .setDepth(y / 10_000)
-          .setAngle((reaction?.tilt ?? 0) + (isCalm() ? 0 : lean))
+          .setAngle(reaction.tilt + (isCalm() ? 0 : lean + sway))
           .setTint(tint ?? 0xffffff)
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
-        if (unit !== undefined) this.#animate(picture, side, unit, alpha);
-        const feet = { x, y: y + FEET };
-        if (element !== null) this.#sacred.show(feet, element, devotions, unit?.id ?? i, heavy);
-        this.#drawRing(player, feet, type);
+        if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
+        this.#drawRing(player, spot, type);
       }
-      units.forEach(({ id }, i) => {
+      // The rest of a large group shares the spots of those who are drawn.
+      units.slice(drawn.length).forEach(({ id }, i) => {
         const spot = drawn[i % drawn.length];
-        if (spot !== undefined) {
-          side.spots.set(id, { ...spot, shown: i < drawn.length, wide: heavy });
-        }
+        if (spot !== undefined) side.spots.set(id, { ...spot, shown: false, wide: heavy });
       });
-      const centre = roadPosition(player, progress - (depth(stack) * ROW) / 2);
+      const at = progress - (depth(stack) * ROW) / 2;
+      const centre: Centre = { type, level, infusion, at };
+      centre.at = glide(side.centres, centre, 2 * ROW, share);
+      centres.push(centre);
+      const { x, y: onRoad } = roadPosition(player, centre.at);
       if (element === null) continue;
       const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
       marked += 1;
       // Above the road for you and below it for the enemy, so that they never overlap.
-      const y = centre.y + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
+      const y = onRoad + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
       const number = count > EASY_TO_COUNT ? String(count) : '';
-      mark.show({ x: centre.x, y }, element, infusion, number);
+      mark.show({ x, y }, element, infusion, number);
     }
+    // Whoever is gone, or no longer drawn, has no place any more.
+    side.places = places;
+    side.centres = centres;
     for (const picture of pictures.slice(used)) picture.setVisible(false);
     for (const mark of marks.slice(marked)) mark.hide();
   }
 
+  /** Shows the right movement, and returns how far the unit sways, in degrees. */
   #animate(
     picture: GameObjects.Image,
     side: Side,
     { id, type, level }: MovingUnit,
     alpha: number,
-  ): void {
+  ): number {
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE));
     const { attackInterval } =
@@ -264,7 +286,11 @@ export class RoadView {
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
-    showUnit(picture, type, level, movement?.action ?? 'idle', movement?.phase ?? breath);
+    const [action, phase] = [movement?.action ?? 'idle', movement?.phase ?? breath] as const;
+    showUnit(picture, type, level, action, phase);
+    const { stretch, tilt } = swayOf(action, phase);
+    picture.setScale(PICTURE_SCALE, PICTURE_SCALE * (isCalm() ? 1 : stretch));
+    return tilt;
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
@@ -287,22 +313,39 @@ export class RoadView {
     ground.fillPoints(points, true).strokePoints(points, true, true);
   }
 
+  /** How far along the road the first unit of a group is drawn, even while it steps forward. */
+  #shownAt({ places }: Side, stack: Stack<MovingUnit> | undefined): number | undefined {
+    const first = stack?.units[0];
+    const place = first && places.get(first.id);
+    return place && first.progress - place.back;
+  }
+
   /** Everyone attacks the unit in front, so it is the one whose health matters. */
-  #drawFrontHealth(side: Side, units: Units, stacks: readonly Stack[], strength: Strength): void {
+  #drawFrontHealth(
+    side: Side,
+    units: Units,
+    stacks: readonly Stack<MovingUnit>[],
+    strength: Strength,
+  ): void {
     const front = units.reduce<Units[number] | undefined>(
       (best, unit) => (best === undefined || unit.progress > best.progress ? unit : best),
       undefined,
     );
     // The champion has its own bar.
     const shown = front?.type === 'champion' ? undefined : front;
-    const progress = (stacks[0]?.progress ?? 0) - ROW / 2;
+    const progress = this.#shownAt(side, stacks[0]) ?? 0;
     this.#drawHealth(side.frontHealth, shown, roadPosition(side.player, progress), BELOW, strength);
   }
 
-  #drawChampion(side: Side, units: Units, stacks: readonly Stack[], strength: Strength): void {
+  #drawChampion(
+    side: Side,
+    units: Units,
+    stacks: readonly Stack<MovingUnit>[],
+    strength: Strength,
+  ): void {
     const champion = units.find((unit) => unit.type === 'champion');
     const stack = stacks.find(({ type }) => type === 'champion');
-    const progress = Math.max(0, (stack?.progress ?? 0) - ROW);
+    const progress = Math.max(0, this.#shownAt(side, stack) ?? 0);
     const position = roadPosition(side.player, progress);
     this.#drawHealth(side.championHealth, champion, position, ABOVE_CHAMPION, strength);
   }

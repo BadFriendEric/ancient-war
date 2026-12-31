@@ -212,6 +212,8 @@ export class LandView {
     gatherer: number | null,
     /** Play time since the last frame, in milliseconds. */
     elapsed: number,
+    /** How far time is between the last tick and the next. */
+    alpha: number,
   ): void {
     const { clock, own, enemy } = view;
     [own, enemy].forEach(({ baseHealth, evolutions }, player) => {
@@ -227,7 +229,7 @@ export class LandView {
     }
 
     for (const element of ELEMENTS) this.#updateSite(element, own, rules);
-    this.#gatherers.update(own, rules, gatherer);
+    this.#gatherers.update(own, rules, gatherer, alpha);
     this.#signs.update(view, rules, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
     for (const to of ELEMENTS) {
