@@ -39,6 +39,10 @@ What changed for players, newest first. Each version is one update of the [live 
 - Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
 - The icons of powers are simple stand-ins for now.
 
+**Behind the scenes**
+
+- Planned lodges that you upgrade during a match, and units that differ more from each other.
+
 ## 0.4: Elements and beasts (30 December 2026)
 
 **New**
