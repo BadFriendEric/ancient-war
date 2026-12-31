@@ -138,7 +138,10 @@ Numbers in this section are first guesses. **(proposed)**
 - Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
 - A gatherer who is ready to evolve glows, with a star above its head. One who has evolved wears the colours of what it learned.
 - The great lodge stands between your castle and the gathering grounds, and shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
-- Tapping a site shows everyone there, with a name and a bar for each element they know something about. Tapping one of them lets you move that one, or choose its upgrade. The names are only for show.
+- You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
+- Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
+- Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
+- You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house shows its health. Tapping it shows how strong your champion is and which powers it has.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ABILITY_BUTTONS,
   CASTLES,
+  isSite,
   PLACE_AREA,
   type PlaceId,
   placePosition,
@@ -11,6 +12,7 @@ import {
   ROAD,
   ROAD_WIDTH,
   roadPosition,
+  SITE_AREA,
 } from '../../src/render/map';
 import { popupPosition } from '../../src/render/popupPosition';
 import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH } from '../../src/sim';
@@ -58,8 +60,8 @@ describe('places', () => {
       expect(y + PLACE_AREA.height / 2).toBeLessThanOrEqual(720);
       for (const other of places.slice(i + 1)) {
         const { x: otherX, y: otherY } = placePosition(other);
-        const apart =
-          Math.abs(x - otherX) >= PLACE_AREA.width || Math.abs(y - otherY) >= PLACE_AREA.height;
+        const width = (isSite(id) || isSite(other) ? SITE_AREA : PLACE_AREA).width;
+        const apart = Math.abs(x - otherX) >= width || Math.abs(y - otherY) >= PLACE_AREA.height;
         expect(apart, `${id} and ${other}`).toBe(true);
       }
     });

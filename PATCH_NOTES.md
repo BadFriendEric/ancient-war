@@ -9,7 +9,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
-- **Every gatherer is someone.** Tap a site to see who works there and what they know, then tap one to move them.
+- **Direct each gatherer yourself.** Tap one to see their name and what they know, then tap the site where they should work. In a crowd, tap the same spot again to pick the next one.
 - **Gatherers evolve.** After 100 seconds with one element, a gatherer glows. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
 - There are eight upgrades, two for each element. Each gatherer can bring one. Tap the great lodge to see them all.
 - The opponent's gatherers evolve too. You can't see that yet.

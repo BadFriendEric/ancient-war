@@ -61,6 +61,30 @@ export class GathererMark {
   }
 }
 
+/** Shows which gatherer is selected. */
+export class SelectionMark {
+  readonly #ring: GameObjects.Ellipse;
+  readonly #arrow: GameObjects.Triangle;
+
+  constructor(scene: Scene) {
+    this.#ring = scene.add.ellipse(0, 0, 54, 20).setStrokeStyle(4, 0xffffff);
+    this.#arrow = scene.add
+      .triangle(0, 0, 0, 0, 26, 0, 13, 17, 0xffffff)
+      .setStrokeStyle(4, COLORS.shade)
+      .setDepth(STAR_DEPTH);
+  }
+
+  /** At the feet of a gatherer, or `null` to hide it. */
+  update(feet: { x: number; y: number } | null): void {
+    this.#ring.setVisible(feet !== null);
+    this.#arrow.setVisible(feet !== null);
+    if (feet === null) return;
+    this.#ring.setPosition(feet.x, feet.y).setDepth(feet.y / 100_000 - 0.000_001);
+    // Above the star of someone who is ready.
+    this.#arrow.setPosition(feet.x, feet.y - 88);
+  }
+}
+
 /** Shows how close the best gatherer of a site is to being ready. */
 export class SiteBar {
   static readonly #WIDTH = 64;
