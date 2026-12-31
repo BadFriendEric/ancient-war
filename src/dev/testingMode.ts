@@ -1,5 +1,6 @@
 import type { MatchScene } from '../render/MatchScene';
 import { formatClock } from '../render/format';
+import { useArtSet } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -9,6 +10,7 @@ import {
   type Tuning,
   withStats,
 } from '../sim';
+import { loadArtSet, SET_NAMES } from './artFiles';
 import './testingMode.css';
 import { changedValues, defaultOf, exportJson, parseSaved } from './values';
 
@@ -18,7 +20,7 @@ const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
 /** Adds the button and panel for changing the game while playing it. Call before the game starts. */
-export function addTestingMode(match: MatchScene): void {
+export async function addTestingMode(match: MatchScene): Promise<void> {
   let values = loadValues();
   match.startRules = withStats(DEFAULT_RULES, values);
 
@@ -135,6 +137,7 @@ export function addTestingMode(match: MatchScene): void {
     ),
     createLine(resetAll, copy, download),
     copied,
+    ...(await createArtChoice()),
   );
   panel.append(header, ...createGroups(rows));
   document.body.append(tab, panel);
@@ -142,6 +145,35 @@ export function addTestingMode(match: MatchScene): void {
   showChanges();
   refresh();
   setInterval(refresh, REFRESH_MS);
+}
+
+/** Shows the set of pictures named in the address, and lets you choose another one. */
+async function createArtChoice(): Promise<HTMLElement[]> {
+  const address = new URL(location.href);
+  const chosen = address.searchParams.get('art') ?? '';
+  const select = document.createElement('select');
+  select.append(
+    new Option('Beast Cloaks (drawn by the game)', ''),
+    ...SET_NAMES.map((name) => new Option(name)),
+  );
+  select.value = SET_NAMES.includes(chosen) ? chosen : '';
+  select.addEventListener('change', () => {
+    if (select.value === '') address.searchParams.delete('art');
+    else address.searchParams.set('art', select.value);
+    // Loads the page again, so that only one set is ever in memory.
+    location.href = address.href;
+  });
+  const label = document.createElement('label');
+  label.append('Art style ', select);
+  if (chosen === '') return [createLine(label)];
+
+  const { set, problems } = await loadArtSet(chosen);
+  useArtSet(set);
+  const files = [...set.arts.keys(), ...(set.land === null ? [] : ['land'])].sort();
+  const note = document.createElement('output');
+  note.textContent = [`From files: ${files.join(', ') || 'nothing'}`, ...problems].join('. ');
+  for (const problem of problems) console.warn(problem);
+  return [createLine(label), note];
 }
 
 interface Row {

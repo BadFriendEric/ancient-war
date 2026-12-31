@@ -4,6 +4,7 @@ import { bake, type Frame, frameKey, type Movement } from './bake';
 import { drawGreatLodge } from './drawings/evolving';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
+import { type FileSheet, fileSheet } from './fileArt';
 import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
 import { PLACES } from './map';
 
@@ -23,7 +24,15 @@ const sleeping = 'sleeping';
 const brewing = (learned: Learned, stage: number) => `${learnedKey(learned)}${stage}-`;
 const roaring = (learned: Learned) => `${learnedKey(learned)}-roar`;
 
+/** From an art set, or null if it has to be drawn. */
+const filed = (): FileSheet | null => fileSheet(['great-lodge']);
+
 export function createGreatLodgeArt(scene: Scene): void {
+  const files = filed();
+  if (files !== null) {
+    bake(scene, files.key, files.frame, files.scale, files.movements());
+    return;
+  }
   const movements: Movement[] = [
     {
       name: sleeping,
@@ -60,6 +69,7 @@ export function createGreatLodgeArt(scene: Scene): void {
 export class GreatLodge {
   readonly #scene: Scene;
   readonly #picture: GameObjects.Image;
+  readonly #files = filed();
   readonly #pieces: Pieces;
   /** Who was inside in the last frame, and the elements of their upgrade. */
   #inside: { id: number; elements: Learned } | null = null;
@@ -68,9 +78,12 @@ export class GreatLodge {
   constructor(scene: Scene) {
     this.#scene = scene;
     const { x, y } = PLACES.lodge;
+    const { key, frame, size } = this.#files ?? { key: KEY, frame: FRAME, size: 1 };
     this.#picture = scene.add
-      .image(x, y + DOORSTEP, KEY, frameKey(sleeping, 0))
-      .setOrigin(FRAME.x / FRAME.width, FRAME.y / FRAME.height);
+      .image(x, y + DOORSTEP, key)
+      .setOrigin(frame.x / frame.width, frame.y / frame.height)
+      .setScale(size);
+    this.#show('idle', sleeping, 0, LOOP.count);
     // In front of the lodge, but behind the gatherer who comes out.
     this.#pieces = new Pieces(scene, { ground: 0.0001, air: 0.0002 });
     this.#pieces.budget = 60;
@@ -95,17 +108,19 @@ export class GreatLodge {
     const phase = (now / 1000 / LOOP.seconds) % 1;
     const roared = this.#roar === null ? 1 : (now - this.#roar.at) / ROAR.ms;
     if (this.#roar !== null && roared < 1) {
-      this.#show(roaring(this.#roar.elements), roared * ROAR.count);
+      this.#show('roar', roaring(this.#roar.elements), roared, ROAR.count);
     } else if (inside === null) {
-      this.#show(sleeping, phase * LOOP.count);
+      this.#show('idle', sleeping, phase, LOOP.count);
     } else {
       const stage = share >= TREMBLES_FROM ? 2 : share >= TREMBLES_FROM / 2 ? 1 : 0;
-      this.#show(brewing(inside.elements, stage), phase * LOOP.count);
+      this.#show('awake', brewing(inside.elements, stage), phase, LOOP.count);
     }
   }
 
-  #show(movement: string, frame: number): void {
-    this.#picture.setFrame(frameKey(movement, Math.floor(frame)), false, false);
+  /** `file` is the movement in an art set, and `drawn` the one for these elements. */
+  #show(file: string, drawn: string, phase: number, count: number): void {
+    const name = this.#files?.pictureOf(file, phase) ?? frameKey(drawn, Math.floor(phase * count));
+    this.#picture.setFrame(name, false, false);
   }
 
   /** The elements rush out of its mouth. */

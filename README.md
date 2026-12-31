@@ -15,6 +15,7 @@ It is in development at version 0.5. Version 1.0 will be the public beta.
 | [Roadmap](docs/ROADMAP.md)           | The way to 1.0, known problems and ideas |
 | [Architecture](docs/ARCHITECTURE.md) | How the code fits together and why       |
 | [Art style](docs/art/ART.md)         | How the game looks, and how to change it |
+| [Art sets](docs/art/ART-SETS.md)     | How to switch between art styles         |
 | [Visuals](docs/art/VISUALS.md)       | The plan for effects and art             |
 | [CLAUDE.md](CLAUDE.md)               | Rules for working on the code            |
 

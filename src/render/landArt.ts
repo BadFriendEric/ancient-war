@@ -1,5 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType, UNIT_TYPES, type UnitType } from '../sim';
+import type { Folder } from './artSets';
 import {
   bake,
   bakeLater,
@@ -21,14 +22,15 @@ import { drawLevelLodge } from './drawings/levelLodges';
 import { type Look, lookOf, LOOKS } from './drawings/levels';
 import type { LevelledUnit } from './drawings/levelUnits';
 import { drawSite } from './drawings/sites';
+import { fileSheet } from './fileArt';
 
 type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller';
 export type LandPicture =
   LodgePicture | ElementType | 'championLodge' | 'castle0' | 'castle1' | 'emptyPlot';
 
-const LOOP = 'loop';
+/** The name of the only movement, also in an art set. */
+const LOOP = 'idle';
 const LOOP_FRAMES = 16;
-const landKey = (picture: LandPicture) => `land-${picture}`;
 const iconKey = (icon: ElementType) => `icon-${icon}`;
 
 const PLOT: Frame = { width: 160, height: 136, x: 74, y: 118 };
@@ -97,28 +99,112 @@ function addLoop(scene: Scene, key: string, count = LOOP_FRAMES): void {
   });
 }
 
-/** Draws buildings, gathering sites and icons once. They stay for the whole session. */
-export function createLandArt(scene: Scene): void {
-  const moving = (picture: LandPicture, scale: number, paint: Paint, count = LOOP_FRAMES) => {
-    const key = landKey(picture);
-    bake(scene, key, frameOf(picture), scale, loop(paint, count));
-    addLoop(scene, key, count);
-  };
+/** Where an art set has these pictures. */
+const LODGE_FILES: Record<UnitType, Folder> = {
+  melee: 'ember-dancer-lodge',
+  ranged: 'wind-slinger-lodge',
+  armored: 'stone-bearer-lodge',
+  antiArmor: 'tide-spear-lodge',
+  stormcaller: 'stormcaller-lodge',
+};
 
-  for (const type of UNIT_TYPES) {
-    moving(lodgePicture(type, 1), LODGE_SCALE, lodgePaint(type, 1));
+interface Sheet {
+  key: string;
+  frame: Frame;
+  scale: number;
+  movements: () => readonly Movement[];
+  count: number;
+  /** What the picture is scaled by in the game. */
+  size: number;
+}
+
+const sheets = new Map<LandPicture, Sheet>();
+
+function sheetOf(picture: LandPicture): Sheet {
+  let sheet = sheets.get(picture);
+  if (sheet === undefined) {
+    const { file, look = 1, scale, paint, count = LOOP_FRAMES } = sourceOf(picture);
+    const files = fileSheet([file], look);
+    sheet =
+      files === null
+        ? {
+            key: `land-${picture}`,
+            frame: frameOf(picture),
+            scale,
+            movements: () => loop(paint, count),
+            count,
+            size: 1,
+          }
+        : { ...files, count: files.count(LOOP) };
+    sheets.set(picture, sheet);
   }
-  moving('championLodge', 0.33, drawChampionLodge);
-  moving('emptyPlot', LODGE_SCALE, drawEmptyPlot, 1);
-  for (const player of [0, 1] as const) {
-    moving(`castle${player}`, CASTLE_SCALE, (g, time) => {
-      drawStronghold(g, player, time);
-    });
+  return sheet;
+}
+
+interface Source {
+  file: Folder;
+  look?: Look;
+  scale: number;
+  paint: Paint;
+  count?: number;
+}
+
+function sourceOf(picture: LandPicture): Source {
+  switch (picture) {
+    case 'championLodge':
+      return { file: 'champion-lodge', scale: 0.33, paint: drawChampionLodge };
+    case 'emptyPlot':
+      return { file: 'plot', scale: LODGE_SCALE, paint: drawEmptyPlot, count: 1 };
+    case 'castle0':
+    case 'castle1': {
+      const player = picture === 'castle0' ? 0 : 1;
+      return {
+        file: player === 0 ? 'castle' : 'castle-enemy',
+        scale: CASTLE_SCALE,
+        paint: (g, time) => {
+          drawStronghold(g, player, time);
+        },
+      };
+    }
+    case 'fire':
+    case 'water':
+    case 'earth':
+    case 'air':
+      return {
+        file: `${picture}-site`,
+        scale: 0.52,
+        paint: (g, time) => {
+          drawSite(g, picture, time);
+        },
+      };
+    default: {
+      for (const type of UNIT_TYPES) {
+        for (const look of LOOKS) {
+          if (lodgePicture(type, look) !== picture) continue;
+          return {
+            file: LODGE_FILES[type],
+            look,
+            scale: LODGE_SCALE,
+            paint: lodgePaint(type, look),
+          };
+        }
+      }
+      throw new Error(`There is no picture of ${picture}`);
+    }
   }
-  for (const element of ELEMENTS) {
-    moving(element, 0.52, (g, time) => {
-      drawSite(g, element, time);
-    });
+}
+
+/** Prepares buildings, gathering sites and icons once. They stay for the whole session. */
+export function createLandArt(scene: Scene): void {
+  const pictures: LandPicture[] = [
+    ...UNIT_TYPES.map((type) => lodgePicture(type, 1)),
+    ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
+    ...ELEMENTS,
+  ];
+  for (const picture of pictures) {
+    const { key, frame, scale, movements, count } = sheetOf(picture);
+    bake(scene, key, frame, scale, movements());
+    addLoop(scene, key, count);
   }
   for (const icon of ELEMENTS) {
     bake(scene, iconKey(icon), ICON, ICON_SHARPNESS, [
@@ -142,19 +228,10 @@ function lodgePaint(type: UnitType, look: Look): Paint {
 
 /** Starts to draw how a lodge looks at this level, if that hasn't happened yet. */
 export function prepareLodge(scene: Scene, type: UnitType, level: number): void {
-  const look = lookOf(level);
-  const picture = lodgePicture(type, look);
-  const key = landKey(picture);
-  bakeLater(
-    scene,
-    key,
-    frameOf(picture),
-    LODGE_SCALE,
-    () => loop(lodgePaint(type, look)),
-    () => {
-      addLoop(scene, key);
-    },
-  );
+  const { key, frame, scale, movements, count } = sheetOf(lodgePicture(type, lookOf(level)));
+  bakeLater(scene, key, frame, scale, movements, () => {
+    addLoop(scene, key, count);
+  });
 }
 
 /** A Stormcaller's lodge looks the same at every level. */
@@ -165,19 +242,21 @@ function lodgePicture(type: UnitType, look: Look): LodgePicture {
 /** The picture of a lodge at this level, or of a lower level while this one is still being drawn. */
 export function lodgeLook(scene: Scene, type: UnitType, level: number): LandPicture {
   let look = lookOf(level);
-  while (look > 1 && !scene.anims.exists(landKey(lodgePicture(type, look))))
+  while (look > 1 && !scene.anims.exists(sheetOf(lodgePicture(type, look)).key))
     look = lookOf(look - 1);
   return lodgePicture(type, look);
 }
 
-/** Positioned by the middle of its doorstep. */
+/** Positioned by the middle of its doorstep. Multiply its scale to change its size. */
 export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Sprite {
-  const { width, height, x, y } = frameOf(picture);
+  const { key, frame, count, size } = sheetOf(picture);
+  const { width, height, x, y } = frame;
   const sprite = scene.add
-    .sprite(0, 0, landKey(picture), frameKey(LOOP, 0))
-    .setOrigin(x / width, y / height);
+    .sprite(0, 0, key, frameKey(LOOP, 0))
+    .setOrigin(x / width, y / height)
+    .setScale(size);
   // Not all fires flicker together.
-  return sprite.play({ key: landKey(picture), startFrame: startFrame(picture) });
+  return sprite.play({ key, startFrame: Math.floor(Math.random() * count) });
 }
 
 /** About 28 game pixels tall at scale 1. */
@@ -195,8 +274,4 @@ function frameOf(picture: LandPicture): Frame {
   const lodge = LODGES.get(picture);
   if (lodge !== undefined) return lodge;
   return ELEMENTS.some((element) => element === picture) ? SITE : PLOT;
-}
-
-function startFrame(picture: LandPicture): number {
-  return picture === 'emptyPlot' ? 0 : Math.floor(Math.random() * LOOP_FRAMES);
 }
