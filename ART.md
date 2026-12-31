@@ -21,6 +21,10 @@
 - **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks.
 - Invent every beast, pattern and symbol. Don't copy other works or real peoples' dress, sacred symbols and tattoos.
 
+## Levels
+
+Chosen, but not in the game yet. The higher the level, the more **the element takes over**. Level 1 is plain, level 2 has caught its element, and level 3 is a dark, cracked shell with the element around it. Each level 3 has its own outline: a wheel of fire, a whirlwind, a wave or a mountain. Lodges follow their units. See "Levels of units and lodges" in [VISUALS.md](VISUALS.md).
+
 ## Buildings and land
 
 A first pass. Expect more rounds, so keep it easy to replace.

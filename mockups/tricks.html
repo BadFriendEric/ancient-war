@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: tricks</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1280px;
+        padding: 10px;
+        background: #16121c;
+        color: #f5ecdd;
+        font:
+          500 17px/1.4 system-ui,
+          sans-serif;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 22px;
+        background: #37415a;
+        color: inherit;
+        font: inherit;
+      }
+      button[aria-pressed='true'] {
+        background: #d08a34;
+        color: #1a0f14;
+      }
+      #speed {
+        margin-left: 4px;
+        font-size: 14px;
+      }
+      #note {
+        margin: 10px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Options to choose from, not in the game. Run `npm run dev`, then open /ancient-war/mockups/tricks.html -->
+    <nav></nav>
+    <nav></nav>
+    <p id="note"></p>
+    <output id="speed"></output>
+    <div id="game"></div>
+    <script type="module" src="./tricks/main.js"></script>
+  </body>
+</html>

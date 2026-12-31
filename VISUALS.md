@@ -160,17 +160,43 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 
 ## Levels of units and lodges
 
-**Waiting for the owner to choose.** Open <http://localhost:5173/ancient-war/mockups/levels.html>. The code is `mockups/levels/`, all throwaway. It shows the three levels of the Ember Dancer and its lodge in three directions:
+**The owner chose "the element takes over"** on 31 December 2026, over a beast that grows and better battle gear. Not in the game yet: that waits until the owner has approved the mockups and the gameplay is merged.
 
-| Direction               | What grows  | Level 2                                           | Level 3                                                             |
-| ----------------------- | ----------- | ------------------------------------------------- | ------------------------------------------------------------------- |
-| A. The beast takes over | The hide    | Horns, a mane and two burning tails               | A hunched monster with three tails. The lodge's jaws are its door   |
-| B. Battle gear          | The weapons | Bone axes, a spiked shoulder and two pennants     | Double axes, burning ribs on its back, gold. A war hall             |
-| C. The fire takes over  | The element | Burning scarves and skirt. The lodge's roof burns | A burnt shell that floats before a wheel of fire, as does its lodge |
+- **Level 1** is plainer than today's units, with small weapons and headwear.
+- **Level 2** has caught the element: its cloth, headwear and weapons are partly made of it.
+- **Level 3** is a dark, cracked shell with the element around it, in a shape of its own.
 
-In all of them, level 1 is plainer than today's Ember Dancer: small clubs and no burning mane. That leaves room to grow.
+| Unit         | At level 3                                     | Its lodge at level 3                 | How it moves and attacks                                       |
+| ------------ | ---------------------------------------------- | ------------------------------------ | -------------------------------------------------------------- |
+| Ember Dancer | Floats in front of a wheel of fire             | Burnt ribs with the wheel above them | Quick, leaning steps. Strikes with both clubs                  |
+| Wind Slinger | A whirlwind instead of legs, wings of wind     | A whirlwind between bent ribs        | Skips, and twirls in the air before it throws                  |
+| Tide Spear   | Rides a great wave, with a three-pointed spear | Under a wave that never breaks       | Prowls low, coils up slowly, then strikes once                 |
+| Stone Bearer | Carries a mountain, and its fists float        | A mountain with a waterfall          | Rocks from side to side with every step. Slams down both fists |
 
-Next, after the choice: the other three units with their lodges, the moment a lodge is upgraded, and effects for the eight tricks.
+- <http://localhost:5173/ancient-war/mockups/levels.html> shows the units, lodges, battles and the moment of an upgrade. The code is `mockups/levels/`.
+- <http://localhost:5173/ancient-war/mockups/tricks.html> shows the eight tricks one by one, and with 80 units. The code is `mockups/tricks/`. It uses the game's own `Effects` and `Pieces`, so `Tricks.js` and `art.js` can move into the game almost as they are.
+
+### The eight tricks
+
+| Trick       | What you see                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Kindle      | Flames cling to the target's feet and head for as long as it burns                       |
+| Last Blaze  | The burning skull rears up, and fire runs along the ground as far as it hits             |
+| Twin Blades | A blade of air goes over and one of fire goes under. Each leaves a curved cut            |
+| Whirlwind   | A tall twister runs through the targets, which slide back                                |
+| Stone Skin  | Slabs slam together in front of the bearer, and the shot breaks on them                  |
+| Living Wall | Standing stones and moss mark how far it reaches. Leaves shield whoever is hit inside it |
+| Undertow    | A whirlpool opens under the target, and arms of water pull it down                       |
+| Riptide     | A low wave runs along the road and breaks over all three targets                         |
+
+What the test with 80 units showed:
+
+- **Everyone attacks the unit in front,** so tricks pile up on it. Each kind therefore shows only once at a time: per target, or per side for those that travel.
+- **Flashes share one limit** with the ordinary effects: at most 3 in a second, and none in the calm version.
+- **Speed:** about 142 frames per second on the owner's computer, and the same with the processor slowed 6 times. That is the mockup, not the whole game, and no real phone was tested.
+- **Level 3 units take a lot of room.** With many of them, their waves and wheels hide each other. If that is too much in the game, show the large shapes only near the front line.
+- **Memory needs care.** Level 3 needs taller and wider pictures than `FRAME` in `unitArt.ts`. Twelve sheets of that size are about 120 MB of textures, so draw a level's sheet only when it is first needed.
+- **Flames on fire:** Kindle and Last Blaze stay visible because they appear on others, or as a skull.
 
 ## Changes to the plan
 
@@ -183,6 +209,10 @@ From the owner, on 30 December 2026:
 ## Requests to the gameplay session
 
 - **Levels:** units on the road need their level in `PlayerView`, for both players, and your own lodges need theirs.
+- **Tricks:** most can be noticed by comparing ticks. These can't, so `PlayerView` needs them:
+  - how long a unit still burns (Kindle)
+  - which throw of a Wind Slinger is a Whirlwind, for example by counting its throws
+- Attacks that hit several units can use `targetsOf`, as the Stormcaller does. Stone Skin and Living Wall follow from levels and distances.
 
 - **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
