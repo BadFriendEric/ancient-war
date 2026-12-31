@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers ([POWERS.md](POWERS.md)), which are finished, so it can start. **Nothing is built yet.**
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **Nothing is built yet, and nothing stands in the way:** the first step of the new powers ([POWERS.md](POWERS.md)), which this builds on, is in `dev`.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -91,6 +91,8 @@ First answers, so that nobody has to guess. Change them if another one is more f
 - **The beast** has the health and damage your champion has when it hatches, without any powers. It walks and fights like a champion, but doesn't return when it falls.
 - **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
 - **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked.
+- **Timers** start full when a building is finished, and stop during an Ascension like the rest of the match.
+- **Tapping a finished building** shows what it does, its reach or neighbours, the time until it acts next, and the buttons to sell and fortify it.
 - **Sky Sling:** your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
 
 ## More ideas to draw from
@@ -181,6 +183,15 @@ Tapping an empty plot opens three tabs:
 - **Devotion** strengthens units and lodges of an element, also copies, but not these buildings. Your element still comes from what you gather.
 - **Reforge** and **Beyond the Limit** only work on lodges.
 
+## Order of work
+
+Each step can be played, has tests and passes CI.
+
+1. **Make room in the code** for buildings that don't send out units. The game plays exactly as before.
+2. **The menu, the sandbox and the four easy buildings.** Then the owner plays it.
+3. **The four mad ones,** one at a time: Beast Nest, Sleeping Giant, Mirror Pool, Sky Sling. Then the owner plays it and fills in the verdicts.
+4. **Art** for the buildings that stay, see below.
+
 ## Notes for building it
 
 - `Building.type` is a `UnitType` today, and much depends on that: levels, infusions, prices, art and the scripted opponents. Decide first how a building without units fits in, and keep that change separate.
@@ -190,7 +201,31 @@ Tapping an empty plot opens three tabs:
 - Units can now appear away from the castle, through Mirror Pool and Sky Sling. Check that nothing assumes otherwise, such as the walk animation.
 - The scripted opponents only need to build each of them now and then, so that you also meet them as an enemy.
 - Put every number in `src/sim/data` and in testing mode.
-- Simple stand-ins are enough. Real art only for buildings that stay.
+- Simple stand-ins are enough, and they must also work when an art set such as `moonlit-ink` is chosen.
+
+## Art
+
+**Stand-ins first.** The gameplay session makes them, in files of their own. A stand-in shows the element by its colour and symbol, has a shape unlike any lodge, and makes it clear when the building does something.
+
+**Mockups can start** when the art session has time, as a page in `mockups`. They don't depend on the code. **Art for the game waits** until the owner has played the buildings and the style is chosen, so that nothing is drawn twice or for a building that is dropped.
+
+What each one needs to show, besides the building itself:
+
+| Building           | Moments to show                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Watchfire**      | A flame that flies at its target. A stronger hit against Air                                                   |
+| **Healing Pool**   | Calm ripples on its stretch of road, and units that heal                                                       |
+| **War Drums**      | A beat that travels to the neighbouring lodges                                                                 |
+| **Wind Market**    | One element goes in, another comes out                                                                         |
+| **Beast Nest**     | The egg in about four stages, from quiet to nearly open. The hatching. The beast, unlike any champion          |
+| **Mirror Pool**    | Still water, a reflection when it is ready, and the copy that climbs out. Copies look like water at any moment |
+| **Sleeping Giant** | A hill that breathes, wakes, stands up, strikes, and lies down again                                           |
+| **Sky Sling**      | The throw, the flight and the landing, for every kind of unit                                                  |
+
+- Also the three tabs, the marks for reach and neighbours, and a small picture of each building for its card.
+- **Both players may own any of them.** Defences and the egg must show whose they are.
+- **The gathering sites already look like sleeping giants.** The new one must look clearly different, or become another creature.
+- The rules in [VISUALS.md](../art/VISUALS.md) count as always: readable at game size, a calm version, and never more than three flashes in a second.
 
 ## Known problems we accept for now
 
@@ -203,6 +238,7 @@ Tapping an empty plot opens three tabs:
 
 1. Decide which buildings stay, about two or three for each element.
 2. Move the plots to suit them.
-3. Balance them: prices, limits on how many, and how long matches last.
-4. Decide whether some can be destroyed or overrun.
-5. Give them levels, or a choice between two improvements.
+3. Describe the rules in [DESIGN.md](../DESIGN.md), and make the art.
+4. Balance them: prices, limits on how many, and how long matches last.
+5. Decide whether some can be destroyed or overrun.
+6. Give them levels, or a choice between two improvements.
