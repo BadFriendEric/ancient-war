@@ -114,7 +114,7 @@ The balance report has a scripted opponent for each of three plans: evolve early
 
 ## Lodges that grow
 
-**Built so far:** the recipes and the three levels, without tricks. [DESIGN.md](DESIGN.md#levels) describes them. For now every lodge sends out a unit every 24 seconds, because the match ended too soon at 16. The stats and tricks below come next.
+**Built so far:** the recipes and the three levels, without tricks. [DESIGN.md](DESIGN.md#levels) describes them. The [new stats](DESIGN.md#units) are in too, with everything about 50% slower than planned, because matches ended too soon. The tricks below come next.
 
 Playtests showed that spending is not interesting enough yet. Openings are slow, the road is flooded at the end, and the units feel alike. Every normal lodge sends out one unit every 16 seconds whatever it costs, and 80% of automated players fill all eight plots, half of them by about 6:00. After that, elements have little use.
 
@@ -126,17 +126,6 @@ Playtests showed that spending is not interesting enough yet. Openings are slow,
 - The four units become more different from each other: in reach, pace, toughness and movement.
 - The eight plots stay equal for now, until it is clearer what they should become.
 - Levels and distinct units are built and playtested before any new kind of building.
-
-### Units at level 1 **(proposed)**
-
-| Unit         | Recipe             | One every | Character                                     |
-| ------------ | ------------------ | --------- | --------------------------------------------- |
-| Ember Dancer | 40 Fire, 20 Earth  | 12 s      | Fastest and weakest. Affordable at the start  |
-| Wind Slinger | 80 Air, 40 Fire    | 16 s      | Fragile. Reaches 16% of the road, up from 10% |
-| Tide Spear   | 60 Water, 40 Air   | 16 s      | One heavy hit every 3 s                       |
-| Stone Bearer | 90 Earth, 50 Water | 24 s      | Slowest, about 350 health, low damage         |
-
-Each unit still counters the same one, for double damage.
 
 ### Tricks **(proposed)**
 

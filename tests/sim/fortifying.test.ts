@@ -77,11 +77,11 @@ describe('fortifying', () => {
     expect(ticks(0) / ticks(1)).toBeCloseTo(2 / 3, 1);
 
     const { interval } = buildingStats('melee', player, DEFAULT_RULES, true);
-    expect(interval).toBe(320);
+    expect(interval).toBe(240);
     const before = player.nextUnitId;
     run(state, 1500);
-    // Four from the fortified building and three from the other, with the champion.
-    expect(player.nextUnitId - before).toBe(4 + 3 + 1);
+    // Six from the fortified building and four from the other, with the champion.
+    expect(player.nextUnitId - before).toBe(6 + 4 + 1);
   });
 
   it('gathers and learns nothing meanwhile', () => {

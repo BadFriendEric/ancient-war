@@ -75,7 +75,9 @@ describe('applyToSources', () => {
   });
 
   it('leaves files alone that already have the value', () => {
-    expect(applyToSources(SOURCES, { 'units.melee.health': 100 })).toEqual(SOURCES);
+    expect(
+      applyToSources(SOURCES, { 'units.melee.health': DEFAULT_RULES.units.melee.health }),
+    ).toEqual(SOURCES);
   });
 });
 

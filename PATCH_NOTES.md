@@ -26,6 +26,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Changed**
 
+- **Units differ more from each other.** Melee is fast and weak. Ranged is fragile, but reaches much further. Armored is slow and very hard to kill. Anti-armor strikes one heavy blow every 3 seconds.
 - **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - The great lodge now stands beside the gathering sites, and the champion's house below your castle.
@@ -33,7 +34,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - A gatherer who is still walking can be sent somewhere else.
 - Gatherers are a little larger, and spread out more at their site.
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have more than seven times as much health.
-- **Cheaper buildings that work more slowly:** you can afford the first ones right away. Each sends out a third as many units as before, so the road is less crowded and levels matter more.
+- **Cheaper buildings that work more slowly:** you can afford the first ones right away. They send out fewer units than before, so the road is less crowded and levels matter more.
 
 **Known issues**
 
