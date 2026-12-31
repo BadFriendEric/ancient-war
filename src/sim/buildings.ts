@@ -77,14 +77,14 @@ export function levelCost(
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements | null {
-  const { buildingCost, grows } = rules.units[type];
-  const percent = grows ? rules.levels.costPercents[level - 1] : undefined;
+  const { buildingCost } = rules.units[type];
+  const percent = level < topLevel(type, rules) ? rules.levels.costPercents[level - 1] : undefined;
   return percent === undefined ? null : priceOf(buildingCost, percent, owner, rules);
 }
 
 /** The highest level a lodge can reach. */
 export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
-  return rules.units[type].grows ? rules.levels.costPercents.length + 1 : 1;
+  return rules.units[type].tricks.length + 1;
 }
 
 /** A share of a recipe, with what the owner's upgrades take off. */

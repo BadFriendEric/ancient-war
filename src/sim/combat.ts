@@ -3,6 +3,7 @@ import type { Passive } from './data/ascensions';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats } from './data/units';
 import type { Strength } from './data/upgrades';
+import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { nextInt, type RngState } from './rng';
 import type { ChampionStrength, DeepReadonly, Economy, PlayerState, SimState, Unit } from './state';
 import { bonus, type Owner } from './upgrades';
@@ -15,6 +16,10 @@ export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level'>>;
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
   damage: Map<Unit, number>;
+  /** The strongest hit on each unit that sets it on fire. */
+  fires: Map<Unit, number>;
+  /** How far each unit is pushed back. */
+  pushes: Map<Unit, number>;
   baseDamage: number;
 }
 
@@ -27,7 +32,7 @@ export function combatStats(
   { growth, passives }: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): CombatStats {
-  if (type !== 'champion') return atLevel(rules.units[type], level, rules);
+  if (type !== 'champion') return atLevel(rules.units[type], { type, level }, rules);
   const { stats, ...added } = rules.champion;
   const might = passives.includes('might') ? 1 : 0;
   const raise = (value: number, growthPercent: number, mightPercent: number) =>
@@ -39,15 +44,23 @@ export function combatStats(
   };
 }
 
-/** Every level multiplies health and damage again. */
-function atLevel(stats: DeepReadonly<CombatStats>, level: number, rules: ReadonlyRules) {
-  if (level === 1) return stats;
+/** Every level multiplies health and damage again, and some tricks hit more enemies. */
+function atLevel(
+  stats: DeepReadonly<CombatStats>,
+  unit: UnitKind,
+  rules: ReadonlyRules,
+): DeepReadonly<CombatStats> {
+  if (unit.level === 1) return stats;
+  const { twinBladesTargets, riptideTargets } = rules.tricks;
+  let targets = stats.targets;
+  if (hasTrick(unit, 'twinBlades', rules)) targets = Math.max(targets, twinBladesTargets);
+  if (hasTrick(unit, 'riptide', rules)) targets = Math.max(targets, riptideTargets);
   let { health, attack } = stats;
-  for (let reached = 1; reached < level; reached++) {
+  for (let reached = 1; reached < unit.level; reached++) {
     health = Math.floor((health * rules.levels.strengthPercent) / 100);
     attack = Math.floor((attack * rules.levels.strengthPercent) / 100);
   }
-  return { ...stats, health, attack };
+  return { ...stats, health, attack, targets };
 }
 
 export function championStats(strength: DeepReadonly<ChampionStrength>, rules: ReadonlyRules) {
@@ -78,8 +91,23 @@ export function fight(
 ): void {
   const hitsOnB = attack(a, b, rules);
   const hitsOnA = attack(b, a, rules);
-  applyHits(b, hitsOnB, clock, rules);
-  applyHits(a, hitsOnA, clock, rules);
+  applyHits(b, hitsOnB, rules);
+  applyHits(a, hitsOnA, rules);
+  removeDead([a, b], clock, rules);
+}
+
+/** Once a second, everyone on fire takes damage. */
+export function burnUnits(
+  { clock, players }: Pick<SimState, 'clock' | 'players'>,
+  rules: ReadonlyRules,
+): void {
+  for (const player of players) {
+    for (const unit of player.units) {
+      const damage = burn(unit);
+      if (damage > 0) unit.health -= reduceByToughness(damage, unit, player, rules);
+    }
+  }
+  removeDead(players, clock, rules);
 }
 
 /** Moves every unit that has nothing to attack. */
@@ -122,7 +150,7 @@ function frontUnit(player: PlayerState): Unit | undefined {
 
 function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
   const enemies = closestFirst(defender.units);
-  const hits: Hits = { damage: new Map(), baseDamage: 0 };
+  const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
   const { passives } = attacker.champion;
   const champion = findChampion(attacker.units);
 
@@ -135,25 +163,36 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
       ? 100 + rules.champion.warleaderDamagePercent
       : 100;
     const upgraded = unit.type === 'champion' ? 100 : 100 + bonus(attacker, 'damage', rules);
-    const hit = (type: CombatantType | null) =>
-      rollDamage(
-        attacker.rng,
-        stats.attack,
-        [counterPercent(unit.type, type, rules), led, upgraded],
-        rules,
-      );
+    const hit = (percent: number) =>
+      rollDamage(attacker.rng, stats.attack, [percent, led, upgraded], rules);
 
     const targets = targetsOf(unit, stats, enemies);
     if (targets.length > 0) {
+      const pushes =
+        hasTrick(unit, 'whirlwind', rules) &&
+        (unit.attacks + 1) % rules.tricks.whirlwindEvery === 0;
       for (const target of targets) {
-        hits.damage.set(target, (hits.damage.get(target) ?? 0) + hit(target.type));
+        let damage = hit(targetPercent(unit.type, target, rules));
+        if (hasTrick(unit, 'undertow', rules)) {
+          const { health } = unitStats(target, defender, rules);
+          damage += Math.floor((health * rules.tricks.undertowPercent) / 100);
+        }
+        hits.damage.set(target, (hits.damage.get(target) ?? 0) + damage);
+        if (hasTrick(unit, 'kindle', rules)) {
+          hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
+        }
+        if (pushes && target.type !== 'champion') {
+          const push = (hits.pushes.get(target) ?? 0) + rules.tricks.whirlwindPush;
+          hits.pushes.set(target, push);
+        }
       }
     } else if (LANE_LENGTH - unit.progress <= stats.range) {
-      hits.baseDamage += hit(null);
+      hits.baseDamage += hit(100);
     } else {
       continue;
     }
     unit.ticksUntilAttack = stats.attackInterval;
+    unit.attacks += 1;
   }
   return hits;
 }
@@ -185,6 +224,18 @@ export function counterPercent(
   return rules.units[attacker].strongAgainst === countsAs ? rules.counterPercent : 100;
 }
 
+/** Damage against a unit, including its own tricks. */
+function targetPercent(
+  attacker: CombatantType,
+  target: DeepReadonly<Unit>,
+  rules: ReadonlyRules,
+): number {
+  const percent = counterPercent(attacker, target.type, rules);
+  const isRanged = attacker !== 'champion' && rules.units[attacker].countsAs === 'ranged';
+  if (!isRanged || !hasTrick(target, 'stoneSkin', rules)) return percent;
+  return Math.floor((percent * (100 - rules.tricks.stoneSkinPercent)) / 100);
+}
+
 /** Damage of one hit, including luck. Every percentage multiplies it, and 100 changes nothing. */
 export function rollDamage(
   rng: RngState,
@@ -198,31 +249,74 @@ export function rollDamage(
   return Math.max(1, Math.floor((attack * a * b * c * luck) / 100_000_000));
 }
 
-function applyHits(defender: PlayerState, hits: Hits, clock: number, rules: ReadonlyRules): void {
+/** Burning and pushes start after the hits. Whoever died is still there. */
+function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): void {
   defender.baseHealth = Math.max(0, defender.baseHealth - hits.baseDamage);
   for (const [target, damage] of hits.damage) {
     target.health -= reduceByToughness(damage, target, defender, rules);
   }
-  removeDead(defender, clock, rules);
+  for (const [target, damage] of hits.fires) ignite(target, damage, rules);
+  // Last, because a unit's position decides who protects it.
+  for (const [target, distance] of hits.pushes) {
+    target.progress = Math.max(0, target.progress - distance);
+  }
 }
 
-/** What is left of the damage to a unit near a Warleader. */
+/** What is left of the damage to a unit near a Living Wall or a Warleader. */
 export function reduceByToughness(
   damage: number,
   unit: Unit,
   { units, champion }: PlayerState,
   rules: ReadonlyRules,
 ): number {
-  if (!isLed(unit, findChampion(units), champion.passives, rules)) return damage;
-  return Math.ceil((damage * 100) / (100 + rules.champion.warleaderToughnessPercent));
+  const walled = isWalled(unit, units, rules)
+    ? Math.ceil((damage * (100 - rules.tricks.livingWallPercent)) / 100)
+    : damage;
+  if (!isLed(unit, findChampion(units), champion.passives, rules)) return walled;
+  return Math.ceil((walled * 100) / (100 + rules.champion.warleaderToughnessPercent));
 }
 
 /**
- * An unbroken champion gets back up instead, once each life. Only call this after a tick's spawn
- * phase, which counts down the champion's return.
+ * Removes everyone who has fallen. Some explode, which can make others fall, on both sides. So this
+ * goes on until nobody does. Each round looks at both sides first, so their order never matters.
  */
-export function removeDead(player: PlayerState, clock: number, rules: ReadonlyRules): void {
-  if (player.units.every((unit) => unit.health > 0)) return;
+export function removeDead(
+  players: readonly [PlayerState, PlayerState],
+  clock: number,
+  rules: ReadonlyRules,
+): void {
+  const [a, b] = players;
+  for (;;) {
+    const blastsOnB = removeFallen(a, clock, rules);
+    const blastsOnA = removeFallen(b, clock, rules);
+    if (blastsOnA.length === 0 && blastsOnB.length === 0) return;
+    explode(a, blastsOnA, rules);
+    explode(b, blastsOnB, rules);
+  }
+}
+
+interface Blast {
+  /** As progress of the unit that exploded. */
+  at: number;
+  damage: number;
+}
+
+/** Hurts everyone near these explosions of the enemy. */
+function explode(player: PlayerState, blasts: readonly Blast[], rules: ReadonlyRules): void {
+  for (const unit of player.units) {
+    const damage = blasts
+      .filter(({ at }) => Math.abs(LANE_LENGTH - at - unit.progress) <= rules.tricks.nearby)
+      .reduce((sum, blast) => sum + blast.damage, 0);
+    if (damage > 0) unit.health -= reduceByToughness(damage, unit, player, rules);
+  }
+}
+
+/**
+ * Returns the explosions this causes. An unbroken champion gets back up instead, once each life.
+ * Only call this after a tick's spawn phase, which counts down the champion's return.
+ */
+function removeFallen(player: PlayerState, clock: number, rules: ReadonlyRules): Blast[] {
+  if (player.units.every((unit) => unit.health > 0)) return [];
   const { champion } = player;
   const fallen = findChampion(player.units);
   if (fallen !== undefined && fallen.health <= 0) {
@@ -235,7 +329,15 @@ export function removeDead(player: PlayerState, clock: number, rules: ReadonlyRu
       champion.ticksUntilReturn = rules.champion.returnTicks - 1;
     }
   }
+  const blasts = player.units
+    .filter((unit) => unit.health <= 0 && hasTrick(unit, 'lastBlaze', rules))
+    .map((unit) => {
+      const { attack } = unitStats(unit, player, rules);
+      const percent = rules.tricks.lastBlazePercent * (100 + bonus(player, 'damage', rules));
+      return { at: unit.progress, damage: Math.floor((attack * percent) / 10_000) };
+    });
   player.units = player.units.filter((unit) => unit.health > 0);
+  return blasts;
 }
 
 function marchUnits(

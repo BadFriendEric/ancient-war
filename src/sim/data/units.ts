@@ -1,4 +1,5 @@
 import { type Elements, recipe } from './elements';
+import type { Trick } from './tricks';
 import type { UpgradeId } from './upgrades';
 
 export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor', 'stormcaller'] as const;
@@ -33,8 +34,8 @@ export interface UnitStats extends CombatStats {
   countsAs: UnitType;
   /** The upgrade its building needs, or `null`. */
   needs: UpgradeId | null;
-  /** Whether its lodge has levels. */
-  grows: boolean;
+  /** What it learns at level 2, level 3 and so on. Without any, its lodge has no levels. */
+  tricks: readonly Trick[];
 }
 
 export const UNITS: Record<UnitType, UnitStats> = {
@@ -50,11 +51,11 @@ export const UNITS: Record<UnitType, UnitStats> = {
     strongAgainst: 'antiArmor',
     countsAs: 'melee',
     needs: null,
-    grows: true,
+    tricks: ['kindle', 'lastBlaze'],
   },
   ranged: {
     health: 55,
-    attack: 8,
+    attack: 7,
     attackInterval: 22,
     range: 16_000,
     speed: 170,
@@ -64,7 +65,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     strongAgainst: 'melee',
     countsAs: 'ranged',
     needs: null,
-    grows: true,
+    tricks: ['twinBlades', 'whirlwind'],
   },
   armored: {
     health: 350,
@@ -78,7 +79,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     strongAgainst: 'ranged',
     countsAs: 'armored',
     needs: null,
-    grows: true,
+    tricks: ['stoneSkin', 'livingWall'],
   },
   antiArmor: {
     health: 100,
@@ -92,11 +93,11 @@ export const UNITS: Record<UnitType, UnitStats> = {
     strongAgainst: 'armored',
     countsAs: 'antiArmor',
     needs: null,
-    grows: true,
+    tricks: ['undertow', 'riptide'],
   },
   stormcaller: {
-    health: 100,
-    attack: 50,
+    health: 200,
+    attack: 80,
     attackInterval: 40,
     range: 10_000,
     speed: 160,
@@ -106,6 +107,6 @@ export const UNITS: Record<UnitType, UnitStats> = {
     strongAgainst: 'melee',
     countsAs: 'ranged',
     needs: 'stormcaller',
-    grows: false,
+    tricks: [],
   },
 };

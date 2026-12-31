@@ -6,6 +6,8 @@ import { divide, mixOf } from '../../src/render/effects/recipes';
 
 type Placed = [type: CombatantType, progress: number, health?: number, wait?: number];
 
+const FRESH = { attacks: 0, burning: null };
+
 /** A match with these units on the road. Their ids count up from 0 for each player. */
 function battle(own: Placed[], enemy: Placed[]) {
   const state = createSim(1);
@@ -19,6 +21,7 @@ function battle(own: Placed[], enemy: Placed[]) {
       progress,
       health,
       ticksUntilAttack,
+      ...FRESH,
     }));
   });
   return snapshot(viewFor(state, 0));
@@ -79,7 +82,7 @@ describe('battle moments', () => {
   it('keeps a copy, because the match changes its units in place', () => {
     const state = createSim(1);
     state.players[0].units = [
-      { id: 0, type: 'melee', level: 1, health: 100, progress: 0, ticksUntilAttack: 0 },
+      { id: 0, type: 'melee', level: 1, health: 100, progress: 0, ticksUntilAttack: 0, ...FRESH },
     ];
     const before = snapshot(viewFor(state, 0));
     const [unit] = state.players[0].units;
@@ -92,8 +95,15 @@ describe('abilities', () => {
   /** You have a champion halfway, and use an ability at match time 50. */
   function use(ability: 'heavyStrike' | 'rally' | 'stampede', player: 0 | 1 = 0) {
     const state = createSim(1);
-    const champion = { id: 7, type: 'champion', level: 1, health: 500, progress: MIDDLE } as const;
-    const unit = { type: 'melee', level: 1, health: 50, ticksUntilAttack: 9 } as const;
+    const champion = {
+      id: 7,
+      type: 'champion',
+      level: 1,
+      health: 500,
+      progress: MIDDLE,
+      ...FRESH,
+    } as const;
+    const unit = { type: 'melee', level: 1, health: 50, ticksUntilAttack: 9, ...FRESH } as const;
     state.players[player].units = [
       { ...champion, ticksUntilAttack: 9 },
       { ...unit, id: 1, progress: MIDDLE - 5000 },
@@ -128,7 +138,15 @@ describe('abilities', () => {
   it('sees a champion get back up, once each life', () => {
     const state = createSim(1);
     state.players[1].units = [
-      { id: 7, type: 'champion', level: 1, health: 1, progress: MIDDLE, ticksUntilAttack: 0 },
+      {
+        id: 7,
+        type: 'champion',
+        level: 1,
+        health: 1,
+        progress: MIDDLE,
+        ticksUntilAttack: 0,
+        ...FRESH,
+      },
     ];
     const see = () => snapshot(viewFor(state, 0));
     const before = see();

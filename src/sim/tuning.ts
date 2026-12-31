@@ -88,6 +88,9 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { health: oldFull } = unitStats(unit, player, before);
       const { health: full, attackInterval } = unitStats(unit, player, after);
       unit.health = keepShare(unit.health, oldFull, full);
+      if (unit.burning !== null) {
+        unit.burning.ticksLeft = Math.min(unit.burning.ticksLeft, after.tricks.kindleTicks);
+      }
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
     }
     for (const [slot, building] of buildings.entries()) {

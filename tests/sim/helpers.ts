@@ -22,6 +22,8 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     health: combatStats({ type, level }, NEW, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
+    attacks: 0,
+    burning: null,
     ...overrides,
   };
 }

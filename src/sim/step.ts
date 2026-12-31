@@ -1,6 +1,6 @@
 import { resolveAbilities } from './abilities';
 import { advanceChoice, startAscension } from './ascension';
-import { fight, march, type UnitKind, unitStats } from './combat';
+import { burnUnits, fight, march, type UnitKind, unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import { buildingStats, isFortified } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
@@ -52,6 +52,7 @@ export function step(
   }
   for (const player of state.players) healUnits(player, state.clock + 1, rules);
   resolveAbilities(state, rules);
+  burnUnits(state, rules);
   fight(state, rules);
   march(state.players, rules);
   state.players.forEach(coolDownAbilities);
@@ -80,7 +81,16 @@ function spawnUnit(
 ): void {
   const { health } = unitStats({ type, level }, player, rules);
   const id = player.nextUnitId;
-  player.units.push({ id, type, level, health, progress: 0, ticksUntilAttack: 0 });
+  player.units.push({
+    id,
+    type,
+    level,
+    health,
+    progress: 0,
+    ticksUntilAttack: 0,
+    attacks: 0,
+    burning: null,
+  });
   player.nextUnitId += 1;
 }
 

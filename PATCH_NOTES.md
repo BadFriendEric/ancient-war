@@ -7,6 +7,7 @@ What changed for players, newest first. Each version is one update of the [live 
 **New**
 
 - **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
+- **Units learn tricks at level 2 and 3.** Melee sets enemies on fire, and later explodes when it falls. Ranged hits two enemies, and later pushes them back. Armored shrugs off ranged attacks, and later protects everyone around it. Anti-armor hurts big units more, and later hits three enemies at once.
 - **Gold marks** show levels above 1, on your buildings and above the units of both players.
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
@@ -41,10 +42,6 @@ What changed for players, newest first. Each version is one update of the [live 
 - Building counters to the enemy's units helps less than it should.
 - Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
 - The icons of powers are simple stand-ins for now.
-
-**Behind the scenes**
-
-- Planned tricks for buildings of level 2 and 3, and units that differ more from each other.
 
 ## 0.4: Elements and beasts (30 December 2026)
 

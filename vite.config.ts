@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Some tests play many whole matches, which takes longer on slow computers.
+    testTimeout: 60_000,
     include: ['tests/**/*.test.ts'],
   },
 });

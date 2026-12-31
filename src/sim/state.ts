@@ -29,6 +29,10 @@ export interface Unit {
   /** Distance travelled from the unit's own base. */
   progress: number;
   ticksUntilAttack: number;
+  /** How often it has attacked. */
+  attacks: number;
+  /** The damage comes once a second. `null` unless it burns. */
+  burning: { damage: number; ticksLeft: number } | null;
 }
 
 export interface ChampionAbility {

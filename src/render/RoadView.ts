@@ -18,6 +18,7 @@ import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map
 import { POWER_INFO } from './powerInfo';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { TrickMarks } from './TrickMarks';
 import { addUnitArt, IDLE_SECONDS, showMovement, UNIT_SCALE, walkLength } from './unitArt';
 import { type Motion, movementOf, recordMotion, slideOf } from './unitMotion';
 
@@ -81,6 +82,7 @@ export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
   readonly #levels: LevelMarks;
+  readonly #tricks: TrickMarks;
   readonly #sides: readonly [Side, Side];
   readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
@@ -90,6 +92,7 @@ export class RoadView {
     // Below the castles, which stand on the ends of the road.
     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
     this.#levels = new LevelMarks(scene, 0.2);
+    this.#tricks = new TrickMarks(scene);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
     this.effects = new BattleEffects(scene);
   }
@@ -97,6 +100,7 @@ export class RoadView {
   /** Call after every simulation tick. */
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     this.effects.recordTick(view, rules);
+    this.#tricks.recordTick(view, rules);
     for (const [side, { units }] of this.#withUnits(view)) {
       side.motions = new Map(
         units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
@@ -110,10 +114,12 @@ export class RoadView {
    */
   draw(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number, elapsed: number): Point[] {
     this.#rules = rules;
-    this.effects.play([this.#sides[0].spots, this.#sides[1].spots], GATES, rules, elapsed);
+    const spots = [this.#sides[0].spots, this.#sides[1].spots] as const;
+    this.effects.play(spots, GATES, rules, elapsed);
+    this.#tricks.play(spots, elapsed);
     this.#ground.clear();
     this.#levels.clear();
-    return this.#withUnits(view).flatMap(([side, { units }]) => {
+    const points = this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, level, progress }) => {
         const motion = side.motions.get(id);
         if (motion === undefined) return { id, type, level, progress };
@@ -136,6 +142,8 @@ export class RoadView {
       ]);
       return stacks.map(({ progress }) => roadPosition(side.player, progress));
     });
+    this.#tricks.draw(view, rules, spots);
+    return points;
   }
 
   #withUnits({ own, enemy }: PlayerView) {
@@ -233,7 +241,7 @@ export class RoadView {
       const centre = roadPosition(player, progress - (depth(stack) * ROW) / 2);
       // Above your own number, if there is one.
       const above = player === 0 && count > EASY_TO_COUNT ? ABOVE - 24 : ABOVE;
-      this.#levels.draw({ x: centre.x, y: centre.y + above }, level);
+      this.#levels.draw({ x: centre.x, y: centre.y + above }, level, true);
       if (count <= EASY_TO_COUNT) continue;
       const number = (side.counts[numbers] ??= this.#scene.add
         .text(0, 0, '', outlinedTextStyle(24))
