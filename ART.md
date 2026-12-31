@@ -17,7 +17,7 @@
 - **Colours follow the recipe.** The cloak and hood are the main element. Scarves, bands and marks are the second one.
 - **Bone is for headwear and weapons**, so that it stands out.
 - **No outlines.** Flat colours, with a dark edge on one side and a lit one on the other.
-- **Design for 40 to 50 game pixels.** Big heads and one bright weapon still read at that size. Small patterns don't.
+- **Design for about 90 game pixels on the road, and half that in menus.** Big heads and one bright weapon still read at that size. Small patterns don't.
 - **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks.
 - Invent every beast, pattern and symbol. Don't copy other works or real peoples' dress, sacred symbols and tattoos.
 
@@ -35,7 +35,7 @@ The game draws the characters in code when it starts, so there are no picture fi
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 
-- An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them smaller.
+- An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and buildings and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
 - Everyone faces right. The game flips the enemy.
 - If a drawing grows beyond its picture, change `FRAME` in `unitArt.ts`.
 - Prettier skips `drawFigure.ts` and `poses.ts`, because it would put each coordinate on its own line.

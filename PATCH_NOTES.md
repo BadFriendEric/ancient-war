@@ -8,6 +8,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 - **New characters:** units and champions are now cartoon hunters under the cloaks of invented beasts, in the colours of their elements.
 - **Headwear shows the type:** a fanged skull for melee, a long beak for ranged, a wide-horned helmet for armored, one sharp horn for anti-armor, and antlers for the champion.
+- **Bigger units:** twice as tall on the road.
 - **Movement:** units now walk, breathe and strike.
 - **Rings** show whose unit it is: smooth and blue for you, jagged and red for the enemy.
 

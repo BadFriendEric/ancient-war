@@ -3,14 +3,17 @@ import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
 import { drawFigure, strideOf } from './figures/drawFigure';
 import { type Action, poseOf } from './figures/poses';
 
-/** One picture in a sheet, in texture pixels, and where the feet are in it. */
-const FRAME = { width: 216, height: 172, x: 88, y: 152 };
-/** Makes an ordinary unit about 70 texture pixels tall. Units are drawn smaller than that. */
+/** Makes an ordinary unit about 70 game pixels tall at scale 1. */
 const FIGURE_SCALE = 0.35;
+/** Texture pixels per game pixel at scale 1. As sharp as the largest units on the road. */
+const SHARPNESS = 1.3;
+/** One picture in a sheet, in texture pixels, and where the feet are in it. */
+const FRAME = { width: 282, height: 224, x: 115, y: 198 };
 const FRAMES: Record<Action, { count: number; seconds: number }> = {
   idle: { count: 12, seconds: 2 },
   walk: { count: 12, seconds: 1 },
-  attack: { count: 16, seconds: 1 },
+  // Any more would make the sheet wider than the 4096 pixels that every phone supports.
+  attack: { count: 14, seconds: 1 },
 };
 const ACTIONS = ['idle', 'walk', 'attack'] as const;
 
@@ -51,7 +54,7 @@ function drawFrame(
   g.rect(left + 1, top + 1, width - 2, height - 2);
   g.clip();
   g.translate(left + FRAME.x, top + FRAME.y);
-  g.scale(FIGURE_SCALE, FIGURE_SCALE);
+  g.scale(FIGURE_SCALE * SHARPNESS, FIGURE_SCALE * SHARPNESS);
   drawFigure(g, type, poseOf(type, action, i / count, (i / count) * seconds));
   g.restore();
   texture.add(frameKey(action, i), 0, left, top, width, height);
@@ -76,7 +79,7 @@ export function addUnitArt(
         (facingLeft ? FRAME.width - FRAME.x : FRAME.x) / FRAME.width,
         FRAME.y / FRAME.height,
       )
-      .setScale(scale)
+      .setScale(scale / SHARPNESS)
       .setFlipX(facingLeft)
   );
 }
