@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { PlayerId, UnitType } from '../sim';
+import type { CombatantType, PlayerId, UnitType } from '../sim';
 
 export const UNIT_NAMES: Record<UnitType, string> = {
   melee: 'Melee',
@@ -11,17 +11,19 @@ export const UNIT_NAMES: Record<UnitType, string> = {
 /** Each unit type has its own outline, so colour is only needed to tell the players apart. */
 export function addUnitShape(
   scene: Scene,
-  type: UnitType,
+  type: CombatantType,
   color: number,
   facing: PlayerId = 0,
 ): GameObjects.Shape {
   const shape = createShape(scene, type, color, facing);
-  return shape.setStrokeStyle(3, 0x14161c);
+  return type === 'champion'
+    ? shape.setStrokeStyle(4, 0xf0c04a)
+    : shape.setStrokeStyle(3, 0x14161c);
 }
 
 function createShape(
   scene: Scene,
-  type: UnitType,
+  type: CombatantType,
   color: number,
   facing: PlayerId,
 ): GameObjects.Shape {
@@ -36,5 +38,7 @@ function createShape(
       return scene.add.rectangle(0, 0, 34, 34, color);
     case 'antiArmor':
       return scene.add.star(0, 0, 4, 8, 20, color);
+    case 'champion':
+      return scene.add.star(0, 0, 6, 18, 28, color);
   }
 }

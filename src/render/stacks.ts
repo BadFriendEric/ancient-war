@@ -1,7 +1,7 @@
-import type { UnitType } from '../sim';
+import type { CombatantType } from '../sim';
 
 export interface Stack {
-  type: UnitType;
+  type: CombatantType;
   count: number;
   /** Where to draw it. Can be slightly behind the units' real position, to avoid overlaps. */
   progress: number;
@@ -12,7 +12,7 @@ export interface Stack {
  * keeps every stack at least `spacing` behind the one ahead of it.
  */
 export function stackUnits(
-  units: readonly { type: UnitType; progress: number }[],
+  units: readonly { type: CombatantType; progress: number }[],
   spacing: number,
 ): Stack[] {
   const stacks: (Stack & { front: number })[] = [];

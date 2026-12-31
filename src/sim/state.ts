@@ -1,6 +1,7 @@
 import type { PlayerId } from './commands';
+import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
-import type { Resources, UnitType } from './data/units';
+import type { CombatantType, Resources, UnitType } from './data/units';
 import { createRng, nextUint32, type RngState } from './rng';
 
 export interface Building {
@@ -11,11 +12,17 @@ export interface Building {
 export interface Unit {
   /** Unique per player, not across players. */
   id: number;
-  type: UnitType;
+  type: CombatantType;
   health: number;
   /** Distance travelled from the unit's own base. */
   progress: number;
   ticksUntilAttack: number;
+}
+
+export interface Champion {
+  levels: ChampionLevels;
+  /** `null` while it is on the lane, where it is one of the player's units. */
+  ticksUntilReturn: number | null;
 }
 
 /** What a player owns besides units. */
@@ -26,6 +33,7 @@ export interface Economy {
   harvestersBought: number;
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
+  champion: Champion;
 }
 
 export interface PlayerState extends Economy {
@@ -64,6 +72,10 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     harvesters: { ...rules.startingHarvesters },
     harvestersBought: 0,
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
+    champion: {
+      levels: { fighter: 0, commander: 0 },
+      ticksUntilReturn: rules.champion.returnTicks,
+    },
     units: [],
     nextUnitId: 0,
     rng: createRng(nextUint32(seeds)),

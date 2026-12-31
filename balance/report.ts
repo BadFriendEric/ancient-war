@@ -1,4 +1,4 @@
-import { OPPONENT_NAMES, type OpponentName } from '../src/ai/opponents';
+import { CHAMPION_PLANS, OPPONENT_NAMES, type OpponentName } from '../src/ai/opponents';
 import { createSim, DEFAULT_RULES, type PlayerId, TICK_RATE, UNIT_TYPES } from '../src/sim';
 import {
   buildOnly,
@@ -59,6 +59,28 @@ function counters(matches: number): string[] {
   ];
 }
 
+function championPlans(matches: number): string[] {
+  return [
+    `CHAMPIONS: adapter against adapter, win rate of the row's upgrades (${2 * matches} matches per pair)`,
+    ...table(CHAMPION_PLANS, (row, column) => {
+      const [a, b] = [CHAMPION_PLANS[row], CHAMPION_PLANS[column]];
+      if (a === undefined || b === undefined || a === b) return '-';
+      let wins = 0;
+      let draws = 0;
+      for (let seed = 0; seed < matches; seed++) {
+        for (const side of [0, 1] as const) {
+          const plans = side === 0 ? ([a, b] as const) : ([b, a] as const);
+          const players = createPlayers(['adapter', 'adapter'], seed, DEFAULT_RULES, plans);
+          const { result } = playMatch(createSim(seed), players).state;
+          if (result?.winner === side) wins += 1;
+          if (result?.winner === null) draws += 1;
+        }
+      }
+      return winRate(wins, draws, 2 * matches);
+    }),
+  ];
+}
+
 interface Played {
   names: readonly [OpponentName, OpponentName];
   match: Match;
@@ -107,6 +129,10 @@ function endings(played: readonly Played[]): string[] {
   const unspent = results.flatMap(({ state }) =>
     state.players.map(({ resources }) => resources.food + resources.iron),
   );
+  const upgrades = results.flatMap(({ state }) =>
+    state.players.map(({ champion }) => champion.levels.fighter + champion.levels.commander),
+  );
+  const deaths = results.reduce((sum, { championDeaths }) => sum + championDeaths, 0);
   const total = results.length;
 
   return [
@@ -125,6 +151,8 @@ function endings(played: readonly Played[]): string[] {
     )} of decided matches (should be near 50%)`,
     `All slots full           ${percent(full.length, 2 * total)} of players, median ${seconds(median(full))}`,
     `Unspent at the end       median ${median(unspent)} resources`,
+    `Champion upgrades        median ${median(upgrades)} per player`,
+    `Champion deaths          ${(deaths / total).toFixed(1)} per match, both sides together`,
   ];
 }
 
@@ -164,6 +192,7 @@ export function createReport(matches: number): string {
   const played = playAllPairs(perPair);
   return [
     counters(Math.ceil(matches / 10)),
+    championPlans(perPair),
     strategies(played, perPair),
     endings(played),
     earlyLeads(matches),

@@ -1,4 +1,5 @@
 import type { PlayerId } from './commands';
+import type { ChampionLevels } from './data/champion';
 import type { DeepReadonly, Economy, MatchResult, SimState, Unit } from './state';
 
 /**
@@ -10,7 +11,12 @@ export type PlayerView = DeepReadonly<{
   tick: number;
   result: MatchResult | null;
   own: Economy & { baseHealth: number; units: Unit[] };
-  enemy: { baseHealth: number; units: Unit[] };
+  enemy: {
+    baseHealth: number;
+    units: Unit[];
+    /** Only known while the champion is on the lane. */
+    championLevels: ChampionLevels | null;
+  };
 }>;
 
 /** A live view: it changes with the state, so copy anything you need to keep. */
@@ -26,9 +32,14 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       harvesters: own.harvesters,
       harvestersBought: own.harvestersBought,
       buildings: own.buildings,
+      champion: own.champion,
       baseHealth: own.baseHealth,
       units: own.units,
     },
-    enemy: { baseHealth: enemy.baseHealth, units: enemy.units },
+    enemy: {
+      baseHealth: enemy.baseHealth,
+      units: enemy.units,
+      championLevels: enemy.champion.ticksUntilReturn === null ? enemy.champion.levels : null,
+    },
   };
 }

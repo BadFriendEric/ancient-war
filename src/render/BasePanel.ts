@@ -7,19 +7,16 @@ import {
   type PlayerView,
   refund,
   type Resource,
-  type Resources,
   UNIT_TYPES,
   type UnitType,
 } from '../sim';
 import { Button } from './Button';
+import { formatResources, RESOURCE_NAMES, RESOURCES } from './format';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { addUnitShape, UNIT_NAMES } from './unitShapes';
 
-const RESOURCES: readonly Resource[] = ['food', 'iron'];
-export const RESOURCE_NAMES: Record<Resource, string> = { food: 'Food', iron: 'Iron' };
-
 const TOP = 310;
-const SLOT = { x: 440, width: 125, height: 190, gap: 12 };
+const SLOT = { x: 440, width: 104, height: 90, gap: 10, columns: 3 };
 const BUILD = { x: 30, y: 545, width: 290, height: 150, gap: 20 };
 
 interface SlotView {
@@ -87,7 +84,7 @@ export class BasePanel {
       const { buildingCost, strongAgainst } = DEFAULT_RULES.units[unit];
       const enabled = can({ type: 'build', unit });
       button.update(
-        `${UNIT_NAMES[unit]}\n${describe(buildingCost)}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
+        `${UNIT_NAMES[unit]}\n${formatResources(buildingCost)}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
         enabled,
       );
       shape.setAlpha(enabled ? 1 : 0.5);
@@ -95,21 +92,18 @@ export class BasePanel {
   }
 
   #createSlot(scene: Scene, slot: number, send: (command: Command) => void): SlotView {
-    const x = SLOT.x + slot * (SLOT.width + SLOT.gap);
-    const button = new Button(
-      scene,
-      { x, y: TOP, width: SLOT.width, height: SLOT.height, labelY: 120 },
-      () => {
-        if (this.#selling === slot) {
-          send({ type: 'sell', slot });
-          this.#selling = null;
-        } else {
-          this.#selling = slot;
-        }
-      },
-    );
+    const x = SLOT.x + (slot % SLOT.columns) * (SLOT.width + SLOT.gap);
+    const y = TOP + Math.floor(slot / SLOT.columns) * (SLOT.height + SLOT.gap);
+    const button = new Button(scene, { x, y, width: SLOT.width, height: SLOT.height }, () => {
+      if (this.#selling === slot) {
+        send({ type: 'sell', slot });
+        this.#selling = null;
+      } else {
+        this.#selling = slot;
+      }
+    });
     const createShape = (unit: UnitType) =>
-      addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(x + SLOT.width / 2, TOP + 45);
+      addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(x + SLOT.width / 2, y + 38);
     return {
       button,
       shapes: {
@@ -119,7 +113,7 @@ export class BasePanel {
         antiArmor: createShape('antiArmor'),
       },
       progress: scene.add
-        .rectangle(x + 10, TOP + SLOT.height - 14, SLOT.width - 20, 8, PLAYER_COLORS[0])
+        .rectangle(x + 10, y + SLOT.height - 12, SLOT.width - 20, 8, PLAYER_COLORS[0])
         .setOrigin(0, 0.5),
     };
   }
@@ -130,8 +124,8 @@ export class BasePanel {
     selling: boolean,
     playing: boolean,
   ): void {
-    for (const unit of UNIT_TYPES) shapes[unit].setVisible(building?.unit === unit);
-    progress.setVisible(building !== null);
+    for (const unit of UNIT_TYPES) shapes[unit].setVisible(!selling && building?.unit === unit);
+    progress.setVisible(!selling && building !== null);
     if (building === null) {
       button.update('Empty', false);
       return;
@@ -139,16 +133,10 @@ export class BasePanel {
     const { spawnInterval } = DEFAULT_RULES.units[building.unit];
     progress.setScale(1 - building.ticksUntilSpawn / spawnInterval, 1);
     if (selling) {
-      const returned = describe(refund(building.unit, DEFAULT_RULES)).replace(', ', '\n');
+      const returned = formatResources(refund(building.unit, DEFAULT_RULES), '\n');
       button.update(`Sell for\n${returned}`, playing, COLORS.selected);
     } else {
-      button.update(UNIT_NAMES[building.unit], playing);
+      button.update('', playing);
     }
   }
-}
-
-function describe(cost: Readonly<Resources>): string {
-  return RESOURCES.filter((resource) => cost[resource] > 0)
-    .map((resource) => `${cost[resource]} ${RESOURCE_NAMES[resource]}`)
-    .join(', ');
 }

@@ -1,5 +1,5 @@
 import { type GameObjects, Input, Scene } from 'phaser';
-import { createOpponent, type Opponent } from '../ai/opponents';
+import { CHAMPION_PLANS, createOpponent, type Opponent } from '../ai/opponents';
 import {
   type Command,
   DEFAULT_RULES,
@@ -9,7 +9,9 @@ import {
   TICK_RATE,
   viewFor,
 } from '../sim';
-import { BasePanel, RESOURCE_NAMES } from './BasePanel';
+import { BasePanel } from './BasePanel';
+import { ChampionPanel } from './ChampionPanel';
+import { RESOURCE_NAMES, RESOURCES } from './format';
 import { LaneView } from './LaneView';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
@@ -32,6 +34,7 @@ export class MatchScene extends Scene {
 
   private lane!: LaneView;
   private base!: BasePanel;
+  private champion!: ChampionPanel;
   private resources!: Record<Resource, GameObjects.Text>;
   private clock!: GameObjects.Text;
   private health!: readonly [HealthBar, HealthBar];
@@ -43,8 +46,10 @@ export class MatchScene extends Scene {
   init(data: { skipIntro?: boolean }): void {
     // Only picks which match to play. The match itself uses the simulation's seeded RNG.
     const seed = Math.floor(Math.random() * 0x1_0000_0000);
+    const plans = CHAMPION_PLANS.filter((plan) => plan !== 'none');
+    const championPlan = plans[seed % plans.length];
     this.runner = new SimRunner(seed);
-    this.opponent = createOpponent('adapter', seed, DEFAULT_RULES);
+    this.opponent = createOpponent('adapter', seed, DEFAULT_RULES, championPlan);
     this.phase = 'ready';
     this.skipIntro = data.skipIntro ?? false;
   }
@@ -60,9 +65,11 @@ export class MatchScene extends Scene {
     };
     this.clock = this.add.text(900, 50, '', textStyle(44)).setOrigin(0.5);
     this.lane = new LaneView(this);
-    this.base = new BasePanel(this, (command) => {
+    const send = (command: Command) => {
       this.send(command);
-    });
+    };
+    this.base = new BasePanel(this, send);
+    this.champion = new ChampionPanel(this, send);
 
     if (this.skipIntro) this.start();
     else this.showIntro();
@@ -80,6 +87,7 @@ export class MatchScene extends Scene {
 
     this.lane.draw(view, view.result === null ? this.runner.alpha : 1);
     this.base.update(view, this.phase === 'playing');
+    this.champion.update(view, this.phase === 'playing');
     this.drawStatus(view);
   }
 
@@ -117,7 +125,7 @@ export class MatchScene extends Scene {
       this.health[player]?.text.setText(String(baseHealth));
     }
     const perSecond = TICK_RATE / DEFAULT_RULES.harvestInterval;
-    for (const resource of ['food', 'iron'] as const) {
+    for (const resource of RESOURCES) {
       this.resources[resource].setText(
         `${RESOURCE_NAMES[resource]} ${own.resources[resource]}\n+${own.harvesters[resource] * perSecond}/s`,
       );
@@ -136,6 +144,8 @@ export class MatchScene extends Scene {
       '',
       'Ranged beats melee. Melee beats anti-armor.',
       'Anti-armor beats armored. Armored beats ranged.',
+      '',
+      'Your champion joins after 20 seconds. Upgrade it to fight harder, or to lead your army.',
       '',
       'Tap to start',
     ]);

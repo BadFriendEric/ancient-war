@@ -47,6 +47,15 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 - Each player has six building slots in v1.
 - Buildings can be sold for half their cost. Units already on the lane stay.
 
+## Champion
+
+- Each player has one champion, a strong unit that marches and fights on its own. It has no counter.
+- It joins 20 seconds into the match. When it dies, it returns to its base after 20 seconds and keeps its upgrades.
+- Two upgrade paths with three levels each. Players can mix them freely, and each level costs more.
+  - **Fighter:** the champion gets much more health and attack.
+  - **Commander:** units near the champion do more damage and survive longer.
+- You see the enemy champion's levels while it is on the lane, but not when it will return.
+
 ## Information
 
 - Visibility of the opponent is limited at the start.
@@ -58,6 +67,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 
 - Build or reassign harvesters
 - Build or sell production buildings
+- Upgrade the champion
 - Build a defense
 - Invest in visibility
 - Use an active ability (cooldown)
@@ -67,6 +77,7 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 - One map, one lane, two bases
 - One AI opponent
 - Two resources
+- One champion per player with two upgrade paths
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
 - One production building per unit, one defense, one scouting upgrade, one active ability
 - One 5-minute format
@@ -84,7 +95,7 @@ Let units damage and destroy buildings other than the base, such as production b
 
 ### One powerful fighter
 
-Instead of deploying many units, the player buys upgrades for a single, very powerful fighter who is always in battle with the opponent's. This would replace the unit and counter system, not add to it. The economy could stay.
+Instead of deploying many units, the player buys upgrades for a single, very powerful fighter who is always in battle with the opponent's. This would replace the unit and counter system, not add to it. The economy could stay. The v1 champion tests part of this idea.
 
 ### A screen about your own land
 

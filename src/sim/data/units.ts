@@ -1,13 +1,17 @@
 export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor'] as const;
 
+/** The units that buildings produce. */
 export type UnitType = (typeof UNIT_TYPES)[number];
+
+/** Everything that can stand on the lane. */
+export type CombatantType = UnitType | 'champion';
 
 export type Resource = 'food' | 'iron';
 
 export type Resources = Record<Resource, number>;
 
 /** Times are in ticks (20 per second) and distances in lane units (100,000 per lane). */
-export interface UnitStats {
+export interface CombatStats {
   health: number;
   /** Damage per hit, before counters and luck. */
   attack: number;
@@ -15,6 +19,9 @@ export interface UnitStats {
   range: number;
   /** Distance per tick. */
   speed: number;
+}
+
+export interface UnitStats extends CombatStats {
   /** Time a production building needs per unit. */
   spawnInterval: number;
   /** Price of the production building. Units are then free. */

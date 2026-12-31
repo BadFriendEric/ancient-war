@@ -26,8 +26,14 @@ function rich(food = 1000, iron = 1000): SimState {
 
 /** Everything a command could change. */
 const economy = (state: SimState) => {
-  const { resources, harvesters, harvestersBought, buildings } = state.players[0];
-  return structuredClone({ resources, harvesters, harvestersBought, buildings });
+  const { resources, harvesters, harvestersBought, buildings, champion } = state.players[0];
+  return structuredClone({
+    resources,
+    harvesters,
+    harvestersBought,
+    buildings,
+    levels: champion.levels,
+  });
 };
 
 describe('income', () => {
@@ -104,6 +110,11 @@ describe('impossible commands', () => {
     ['a building without enough food', { type: 'build', unit: 'melee' }, () => rich(99, 1000)],
     ['a building without enough iron', { type: 'build', unit: 'armored' }, () => rich(1000, 99)],
     ['a harvester without enough food', { type: 'buyHarvester', resource: 'food' }, () => rich(39)],
+    [
+      'an upgrade without enough iron',
+      { type: 'upgradeChampion', path: 'fighter' },
+      () => rich(1000, 0),
+    ],
     ['selling an empty slot', { type: 'sell', slot: 0 }, () => rich()],
     ['selling a slot that does not exist', { type: 'sell', slot: 99 }, () => rich()],
     [

@@ -1,7 +1,9 @@
+import { CHAMPION, type ChampionRules } from './champion';
 import { type Resources, UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
   units: Record<UnitType, UnitStats>;
+  champion: ChampionRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -23,6 +25,7 @@ export interface Rules {
 
 export const DEFAULT_RULES: Rules = {
   units: UNITS,
+  champion: CHAMPION,
   counterPercent: 200,
   damageVariancePercent: 10,
   baseHealth: 2_000,

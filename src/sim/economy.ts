@@ -1,7 +1,8 @@
+import { combatStats } from './combat';
 import type { Command } from './commands';
 import type { Rules } from './data/rules';
 import type { Resource, Resources, UnitType } from './data/units';
-import type { DeepReadonly, Economy } from './state';
+import type { DeepReadonly, Economy, PlayerState } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -34,14 +35,19 @@ export function canApply(
       return resources.food >= harvesterPrice(harvestersBought, rules);
     case 'moveHarvester':
       return harvesters[otherResource(command.to)] > 0;
+    case 'upgradeChampion': {
+      // No cost means the path is already at its last level.
+      const cost = rules.champion.upgradeCosts[economy.champion.levels[command.path]];
+      return cost !== undefined && resources.food >= cost.food && resources.iron >= cost.iron;
+    }
   }
 }
 
 /** Carries out a command, or does nothing if it is not possible. */
-export function applyCommand(economy: Economy, command: Command, rules: ReadonlyRules): void {
-  if (!canApply(economy, command, rules)) return;
+export function applyCommand(player: PlayerState, command: Command, rules: ReadonlyRules): void {
+  if (!canApply(player, command, rules)) return;
 
-  const { resources, harvesters, buildings } = economy;
+  const { resources, harvesters, buildings, champion } = player;
   switch (command.type) {
     case 'build': {
       const { buildingCost, spawnInterval } = rules.units[command.unit];
@@ -60,14 +66,26 @@ export function applyCommand(economy: Economy, command: Command, rules: Readonly
       break;
     }
     case 'buyHarvester':
-      resources.food -= harvesterPrice(economy.harvestersBought, rules);
-      economy.harvestersBought += 1;
+      resources.food -= harvesterPrice(player.harvestersBought, rules);
+      player.harvestersBought += 1;
       harvesters[command.resource] += 1;
       break;
     case 'moveHarvester':
       harvesters[otherResource(command.to)] -= 1;
       harvesters[command.to] += 1;
       break;
+    case 'upgradeChampion': {
+      const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
+      if (!cost) return;
+      resources.food -= cost.food;
+      resources.iron -= cost.iron;
+      const healthBefore = combatStats('champion', champion.levels, rules).health;
+      champion.levels[command.path] += 1;
+      const healthAfter = combatStats('champion', champion.levels, rules).health;
+      const onLane = player.units.find((unit) => unit.type === 'champion');
+      if (onLane) onLane.health += healthAfter - healthBefore;
+      break;
+    }
   }
 }
 

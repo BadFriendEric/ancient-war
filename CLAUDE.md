@@ -19,6 +19,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - No `**` or `Math` functions such as `sin` and `pow`, whose results can differ between browsers. `Math.sqrt`, `floor`, `min`, `max`, `abs` and `imul` are fine. Prefer whole numbers.
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
+- Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
 - New rules need tests in `tests/sim`, run without a browser.
 

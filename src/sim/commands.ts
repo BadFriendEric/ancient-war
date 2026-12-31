@@ -1,3 +1,4 @@
+import type { ChampionPath } from './data/champion';
 import type { Resource, UnitType } from './data/units';
 
 export type PlayerId = 0 | 1;
@@ -10,7 +11,9 @@ export type Command =
   | { type: 'sell'; slot: number }
   | { type: 'buyHarvester'; resource: Resource }
   /** Moves one harvester to `to` from the other resource. */
-  | { type: 'moveHarvester'; to: Resource };
+  | { type: 'moveHarvester'; to: Resource }
+  /** Buys the next level of a path. */
+  | { type: 'upgradeChampion'; path: ChampionPath };
 
 export interface ScheduledCommand {
   /** The value of `state.tick` when the command is applied. */

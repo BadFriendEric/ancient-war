@@ -1,4 +1,4 @@
-import { fight, march } from './combat';
+import { combatStats, fight, march } from './combat';
 import type { ScheduledCommand } from './commands';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand, collectIncome } from './economy';
@@ -23,7 +23,10 @@ export function step(
     applyCommand(state.players[scheduled.player], scheduled.command, rules);
   }
   if ((state.tick + 1) % rules.harvestInterval === 0) state.players.forEach(collectIncome);
-  for (const player of state.players) spawnUnits(player, rules);
+  for (const player of state.players) {
+    spawnUnits(player, rules);
+    returnChampion(player, rules);
+  }
   fight(state.players, rules);
   march(state.players, rules);
   state.tick += 1;
@@ -48,6 +51,24 @@ function spawnUnits(player: PlayerState, rules: DeepReadonly<Rules>): void {
     }
     building.ticksUntilSpawn -= 1;
   }
+}
+
+function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
+  const { champion } = player;
+  if (champion.ticksUntilReturn === null) return;
+  if (champion.ticksUntilReturn > 0) {
+    champion.ticksUntilReturn -= 1;
+    return;
+  }
+  champion.ticksUntilReturn = null;
+  player.units.push({
+    id: player.nextUnitId,
+    type: 'champion',
+    health: combatStats('champion', champion.levels, rules).health,
+    progress: 0,
+    ticksUntilAttack: 0,
+  });
+  player.nextUnitId += 1;
 }
 
 function findResult({ tick, players }: SimState, rules: DeepReadonly<Rules>): MatchResult | null {
