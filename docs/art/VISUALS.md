@@ -2,7 +2,7 @@
 
 For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then [ART.md](ART.md), which describes the theme and the style of the game today.
 
-**Now:** the owner is choosing between new styles, on `feature/style-preview`. Until that is decided, don't build much new art.
+**Now:** a second set of art, Moonlit ink, is ready to compare with today's. [REVIEW.md](REVIEW.md) shows it, with its weak spots and questions for the owner. Until they are answered, don't build much new art.
 
 ## The goal
 

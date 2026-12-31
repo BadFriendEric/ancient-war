@@ -1,0 +1,926 @@
+{
+ "ember-dancer/1": {
+  "height": 148,
+  "feet": [
+   175.2,
+   260.4
+  ],
+  "stride": 43.6,
+  "blow": 9,
+  "size": [
+   372,
+   296
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 20,
+    "seconds": 1.1
+   }
+  }
+ },
+ "ember-dancer/2": {
+  "height": 180,
+  "feet": [
+   209.6,
+   305.2
+  ],
+  "stride": 49,
+  "blow": 9,
+  "size": [
+   436,
+   360
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 20,
+    "seconds": 1.1
+   }
+  }
+ },
+ "ember-dancer/3": {
+  "height": 215,
+  "feet": [
+   246,
+   381
+  ],
+  "stride": 54.5,
+  "blow": 9,
+  "size": [
+   506,
+   430
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 20,
+    "seconds": 1.1
+   }
+  }
+ },
+ "wind-slinger/1": {
+  "height": 121,
+  "feet": [
+   142.6,
+   232.2
+  ],
+  "stride": 45.9,
+  "blow": 11,
+  "size": [
+   254,
+   242
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.4
+   }
+  }
+ },
+ "wind-slinger/2": {
+  "height": 135,
+  "feet": [
+   176.2,
+   257.9
+  ],
+  "stride": 51.1,
+  "blow": 11,
+  "size": [
+   328,
+   270
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.4
+   }
+  }
+ },
+ "wind-slinger/3": {
+  "height": 197,
+  "feet": [
+   202.4,
+   371.8
+  ],
+  "stride": 57.7,
+  "blow": 11,
+  "size": [
+   376,
+   394
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.8
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.4
+   }
+  }
+ },
+ "stone-bearer/1": {
+  "height": 128,
+  "feet": [
+   79.6,
+   237.2
+  ],
+  "stride": 34.9,
+  "blow": 11,
+  "size": [
+   206,
+   256
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.8
+   }
+  }
+ },
+ "stone-bearer/2": {
+  "height": 148,
+  "feet": [
+   97,
+   274
+  ],
+  "stride": 39.4,
+  "blow": 11,
+  "size": [
+   250,
+   296
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.8
+   }
+  }
+ },
+ "stone-bearer/3": {
+  "height": 171,
+  "feet": [
+   138.2,
+   320.9
+  ],
+  "stride": 44.4,
+  "blow": 11,
+  "size": [
+   322,
+   342
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 24,
+    "seconds": 1.8
+   }
+  }
+ },
+ "tide-spear/1": {
+  "height": 129,
+  "feet": [
+   177,
+   250.2
+  ],
+  "stride": 44.1,
+  "blow": 13,
+  "size": [
+   386,
+   258
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.9
+   },
+   "attack": {
+    "count": 28,
+    "seconds": 2.2
+   }
+  }
+ },
+ "tide-spear/2": {
+  "height": 148,
+  "feet": [
+   197.5,
+   287.9
+  ],
+  "stride": 49,
+  "blow": 13,
+  "size": [
+   434,
+   296
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.9
+   },
+   "attack": {
+    "count": 28,
+    "seconds": 2.2
+   }
+  }
+ },
+ "tide-spear/3": {
+  "height": 197,
+  "feet": [
+   222.5,
+   347.7
+  ],
+  "stride": 54.7,
+  "blow": 13,
+  "size": [
+   496,
+   394
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 0.9
+   },
+   "attack": {
+    "count": 28,
+    "seconds": 2.2
+   }
+  }
+ },
+ "stormcaller/1": {
+  "height": 197,
+  "feet": [
+   110,
+   368
+  ],
+  "stride": 60,
+  "blow": 10,
+  "size": [
+   380,
+   394
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 22,
+    "seconds": 1.6
+   }
+  }
+ },
+ "champion/1": {
+  "height": 193,
+  "feet": [
+   210.8,
+   370.6
+  ],
+  "stride": 56.7,
+  "blow": 9,
+  "size": [
+   460,
+   386
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 20,
+    "seconds": 0.9
+   }
+  }
+ },
+ "champion-enemy/1": {
+  "height": 193,
+  "feet": [
+   210.8,
+   370.6
+  ],
+  "stride": 56.7,
+  "blow": 9,
+  "size": [
+   460,
+   386
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 16,
+    "seconds": 1
+   },
+   "attack": {
+    "count": 20,
+    "seconds": 0.9
+   }
+  }
+ },
+ "fire-gatherer/1": {
+  "height": 84,
+  "feet": [
+   42,
+   158.6
+  ],
+  "stride": 21.6,
+  "size": [
+   106,
+   168
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 18,
+    "seconds": 0.7
+   },
+   "work": {
+    "count": 32,
+    "seconds": 1.6
+   }
+  }
+ },
+ "water-gatherer/1": {
+  "height": 84,
+  "feet": [
+   42,
+   158.6
+  ],
+  "stride": 21.6,
+  "size": [
+   106,
+   168
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 18,
+    "seconds": 0.7
+   },
+   "work": {
+    "count": 32,
+    "seconds": 1.6
+   }
+  }
+ },
+ "earth-gatherer/1": {
+  "height": 84,
+  "feet": [
+   42,
+   158.6
+  ],
+  "stride": 21.6,
+  "size": [
+   106,
+   168
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 18,
+    "seconds": 0.7
+   },
+   "work": {
+    "count": 32,
+    "seconds": 1.6
+   }
+  }
+ },
+ "air-gatherer/1": {
+  "height": 84,
+  "feet": [
+   42,
+   158.6
+  ],
+  "stride": 21.6,
+  "size": [
+   106,
+   168
+  ],
+  "movements": {
+   "idle": {
+    "count": 24,
+    "seconds": 2
+   },
+   "walk": {
+    "count": 18,
+    "seconds": 0.7
+   },
+   "work": {
+    "count": 32,
+    "seconds": 1.6
+   }
+  }
+ },
+ "ember-dancer-lodge/1": {
+  "height": 89,
+  "feet": [
+   132,
+   152.9
+  ],
+  "size": [
+   264,
+   178
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "ember-dancer-lodge/2": {
+  "height": 156,
+  "feet": [
+   158,
+   286.9
+  ],
+  "size": [
+   316,
+   312
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "ember-dancer-lodge/3": {
+  "height": 196,
+  "feet": [
+   185,
+   364.9
+  ],
+  "size": [
+   370,
+   392
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "wind-slinger-lodge/1": {
+  "height": 98,
+  "feet": [
+   174,
+   171.9
+  ],
+  "size": [
+   348,
+   196
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "wind-slinger-lodge/2": {
+  "height": 141,
+  "feet": [
+   195,
+   256.9
+  ],
+  "size": [
+   390,
+   282
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "wind-slinger-lodge/3": {
+  "height": 209,
+  "feet": [
+   197,
+   343.9
+  ],
+  "size": [
+   404,
+   418
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "stone-bearer-lodge/1": {
+  "height": 88,
+  "feet": [
+   134,
+   151.9
+  ],
+  "size": [
+   272,
+   176
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "stone-bearer-lodge/2": {
+  "height": 103,
+  "feet": [
+   185,
+   180.9
+  ],
+  "size": [
+   372,
+   206
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "stone-bearer-lodge/3": {
+  "height": 158,
+  "feet": [
+   224,
+   287.9
+  ],
+  "size": [
+   454,
+   316
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "tide-spear-lodge/1": {
+  "height": 109,
+  "feet": [
+   132,
+   192.9
+  ],
+  "size": [
+   264,
+   218
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "tide-spear-lodge/2": {
+  "height": 152,
+  "feet": [
+   216,
+   247.9
+  ],
+  "size": [
+   432,
+   304
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "tide-spear-lodge/3": {
+  "height": 216,
+  "feet": [
+   244,
+   376.9
+  ],
+  "size": [
+   450,
+   432
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "stormcaller-lodge/1": {
+  "height": 160,
+  "feet": [
+   195,
+   294.9
+  ],
+  "size": [
+   390,
+   320
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "champion-lodge/1": {
+  "height": 140,
+  "feet": [
+   180,
+   255.9
+  ],
+  "size": [
+   360,
+   280
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "air-site/1": {
+  "height": 134,
+  "feet": [
+   143,
+   247.9
+  ],
+  "size": [
+   306,
+   268
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "altar/1": {
+  "height": 115,
+  "feet": [
+   81,
+   210
+  ],
+  "size": [
+   160,
+   230
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   },
+   "fire": {
+    "count": 16,
+    "seconds": 2
+   },
+   "water": {
+    "count": 16,
+    "seconds": 2
+   },
+   "earth": {
+    "count": 16,
+    "seconds": 2
+   },
+   "air": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "castle/1": {
+  "height": 166,
+  "feet": [
+   223,
+   307.5
+  ],
+  "size": [
+   446,
+   332
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "castle-enemy/1": {
+  "height": 166,
+  "feet": [
+   223,
+   307.5
+  ],
+  "size": [
+   446,
+   332
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "earth-site/1": {
+  "height": 125,
+  "feet": [
+   139,
+   225.9
+  ],
+  "size": [
+   282,
+   250
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "fire-site/1": {
+  "height": 138,
+  "feet": [
+   128,
+   223.9
+  ],
+  "size": [
+   256,
+   276
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "great-lodge/1": {
+  "height": 138,
+  "feet": [
+   164,
+   212.5
+  ],
+  "size": [
+   328,
+   276
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   },
+   "awake": {
+    "count": 16,
+    "seconds": 2
+   },
+   "roar": {
+    "count": 12,
+    "seconds": 0.9
+   }
+  }
+ },
+ "plot/1": {
+  "height": 63,
+  "feet": [
+   121,
+   100.9
+  ],
+  "size": [
+   274,
+   126
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ },
+ "water-site/1": {
+  "height": 136,
+  "feet": [
+   128,
+   229.9
+  ],
+  "size": [
+   256,
+   272
+  ],
+  "movements": {
+   "idle": {
+    "count": 16,
+    "seconds": 2
+   }
+  }
+ }
+}

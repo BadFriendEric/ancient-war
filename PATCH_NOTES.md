@@ -11,6 +11,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **Behind the scenes**
 
 - Testing mode can switch between art styles: today's, and others made of picture files.
+- The first complete one is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
 
 ## 0.5: Ascension (31 December 2026)
 
