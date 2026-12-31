@@ -21,7 +21,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
 - Use `unitStats` for a unit's stats, not `rules.units`, because of upgrades. Use `combatStats` for what the enemy may know.
-- Use `buildingStats` for a building's cost and timer, which depend on the owner's upgrades. A `BuildingType` can be a shrine, which is not a unit.
+- Use `buildingStats` for a building's cost and timer, which depend on the owner's upgrades.
 - Use the helpers in `src/sim/data/elements.ts` for costs and incomes. Do not name single elements outside `src/sim/data`.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
 - A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.

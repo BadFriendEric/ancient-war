@@ -1,7 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, ELEMENTS, LANE_LENGTH, type PlayerView, type Rules } from '../sim';
+import {
+  type DeepReadonly,
+  ELEMENTS,
+  type ElementType,
+  LANE_LENGTH,
+  type PlayerView,
+  type Rules,
+} from '../sim';
 import { formatClock } from './format';
-import type { Currency } from './placeOptions';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { addIcon } from './landArt';
 import { addUnitArt } from './unitArt';
@@ -10,15 +16,15 @@ const Y = 35;
 const FRONT = { x: 562, width: 536, height: 16 };
 const CHAMPION_SCALE = 0.4;
 
-/** Your elements and Favor, the clock, and the whole battle as one straight bar. */
+/** Your elements, the clock, and the whole battle as one straight bar. */
 export class StatusBar {
-  readonly #amounts: Record<Currency, GameObjects.Text>;
+  readonly #amounts: Record<ElementType, GameObjects.Text>;
   readonly #clock: GameObjects.Text;
   readonly #territories: readonly [GameObjects.Rectangle, GameObjects.Rectangle];
   readonly #champions: readonly [GameObjects.Image, GameObjects.Image];
 
   constructor(scene: Scene) {
-    // Above the shade of the ability choice, so that the battle can still be read there.
+    // Above the shade of an Ascension, so that the battle can still be read there.
     const layer = scene.add.container(0, 0).setDepth(1.1);
     const pill = (x: number, width: number) =>
       layer.add(
@@ -29,17 +35,16 @@ export class StatusBar {
       return object;
     };
 
-    pill(12, 508);
-    const amount = (x: number, currency: Currency) => {
-      add(addIcon(scene, currency).setPosition(x, Y));
+    pill(12, 470);
+    const amount = (x: number, element: ElementType) => {
+      add(addIcon(scene, element).setPosition(x, Y));
       return add(scene.add.text(x + 20, Y, '', textStyle(28)).setOrigin(0, 0.5));
     };
     this.#amounts = {
       fire: amount(40, 'fire'),
-      water: amount(140, 'water'),
-      earth: amount(240, 'earth'),
-      air: amount(340, 'air'),
-      favor: amount(440, 'favor'),
+      water: amount(155, 'water'),
+      earth: amount(270, 'earth'),
+      air: amount(385, 'air'),
     };
 
     pill(FRONT.x - 28, FRONT.width + 56);
@@ -63,7 +68,6 @@ export class StatusBar {
     for (const element of ELEMENTS) {
       this.#amounts[element].setText(String(own.resources[element]));
     }
-    this.#amounts.favor.setText(String(own.favor));
     this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
 
     for (const [player, { units }] of ([own, enemy] as const).entries()) {

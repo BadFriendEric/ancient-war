@@ -84,7 +84,7 @@
       const game = (window.game = new Game(createGameConfig('game', match)));
 
       function add(player, type, progress) {
-        const { health } = combatStats(type, player.champion.levels, rules);
+        const { health } = combatStats(type, player.champion, rules);
         const id = player.nextUnitId++;
         player.units.push({ id, type, health, progress, ticksUntilAttack: id % 20 });
       }

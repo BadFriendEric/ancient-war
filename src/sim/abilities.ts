@@ -1,23 +1,35 @@
 import { combatStats, findChampion, reduceByToughness, removeDead, unitStats } from './combat';
 import { LANE_LENGTH } from './constants';
-import type { Ability } from './data/abilities';
+import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
-import type { DeepReadonly, PlayerState, SimState, Unit } from './state';
+import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** The part of a player that abilities depend on. Both states and views have it. */
 type Fighters = DeepReadonly<Pick<PlayerState, 'units' | 'champion' | 'upgrades'>>;
 
+/** Abilities that damage every enemy unit in range. */
+const STRIKES = ['heavyStrike', 'stampede'] as const;
+
+type Strike = (typeof STRIKES)[number];
+
 /** Damage before the target's toughness. */
-export function heavyStrikeDamage({ champion }: Fighters, rules: ReadonlyRules): number {
-  const { attack } = combatStats('champion', champion.levels, rules);
-  return Math.floor((attack * rules.abilities.heavyStrikePercent) / 100);
+export function strikeDamage(
+  strike: Strike,
+  champion: DeepReadonly<ChampionStrength>,
+  rules: ReadonlyRules,
+): number {
+  const { attack } = combatStats('champion', champion, rules);
+  const { heavyStrikePercent, stampedePercent } = rules.abilities;
+  return Math.floor(
+    (attack * (strike === 'stampede' ? stampedePercent : heavyStrikePercent)) / 100,
+  );
 }
 
-/** The enemy units a heavy strike would hit right now. */
-export function heavyStrikeTargets<U extends DeepReadonly<Unit>>(
-  own: Fighters,
+/** The enemy units a heavy strike or a stampede would hit right now. */
+export function strikeTargets<U extends DeepReadonly<Unit>>(
+  own: Pick<Fighters, 'units'>,
   enemyUnits: readonly U[],
   rules: ReadonlyRules,
 ): U[] {
@@ -26,12 +38,6 @@ export function heavyStrikeTargets<U extends DeepReadonly<Unit>>(
   return enemyUnits.filter(
     ({ progress }) => Math.abs(LANE_LENGTH - progress - champion.progress) <= rules.abilities.range,
   );
-}
-
-/** Percentage of full health that a rally restores. */
-export function rallyPercent({ champion }: Fighters, rules: ReadonlyRules): number {
-  const { rallyPercent: base, rallyPercentPerCommanderLevel: perLevel } = rules.abilities;
-  return base + perLevel * champion.levels.commander;
 }
 
 /** Health a rally would restore to one unit right now. Never to the champion itself. */
@@ -44,12 +50,12 @@ export function rallyHealing(
   if (champion === undefined || unit.type === 'champion') return 0;
   if (Math.abs(unit.progress - champion.progress) > rules.abilities.range) return 0;
   const { health: full } = unitStats(unit.type, own, rules);
-  return Math.min(full - unit.health, Math.floor((full * rallyPercent(own, rules)) / 100));
+  return Math.min(full - unit.health, Math.floor((full * rules.abilities.rallyPercent) / 100));
 }
 
 /**
- * Carries out the battle abilities both players used on this tick. Heals land first, then all
- * strikes together, and only then do units die, so the order of the players never matters.
+ * Carries out the abilities both players used on this tick. Heals land first, then all strikes
+ * together. Only then are units pushed back, and die. So the order of the players never matters.
  */
 export function resolveAbilities(
   { clock, players: [a, b] }: DeepReadonly<Pick<SimState, 'clock'>> & Pick<SimState, 'players'>,
@@ -63,17 +69,27 @@ export function resolveAbilities(
     for (const unit of player.units) unit.health += rallyHealing(player, unit, rules);
   }
 
-  const strikes = [
+  const sides = [
     [a, b],
     [b, a],
   ] as const;
-  for (const [attacker, defender] of strikes) {
-    if (!used(attacker, 'heavyStrike')) continue;
-    const damage = heavyStrikeDamage(attacker, rules);
-    for (const unit of heavyStrikeTargets(attacker, defender.units, rules)) {
-      unit.health -= reduceByToughness(damage, unit, defender, rules);
+  const strikes = sides.flatMap(([attacker, defender]) =>
+    STRIKES.filter((strike) => used(attacker, strike)).map((strike) => ({
+      strike,
+      damage: strikeDamage(strike, attacker.champion, rules),
+      defender,
+      targets: strikeTargets(attacker, defender.units, rules),
+    })),
+  );
+  for (const { damage, defender, targets } of strikes) {
+    for (const unit of targets) unit.health -= reduceByToughness(damage, unit, defender, rules);
+  }
+  for (const { strike, targets } of strikes) {
+    if (strike !== 'stampede') continue;
+    for (const unit of targets) {
+      unit.progress = Math.max(0, unit.progress - rules.abilities.stampedePush);
     }
   }
-  removeDead(a, rules);
-  removeDead(b, rules);
+  removeDead(a, clock, rules);
+  removeDead(b, clock, rules);
 }

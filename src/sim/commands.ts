@@ -1,7 +1,6 @@
-import type { Ability } from './data/abilities';
-import type { ChampionPath } from './data/champion';
-import type { BuildingType } from './buildings';
+import type { Ability, Power } from './data/ascensions';
 import type { ElementType } from './data/elements';
+import type { UnitType } from './data/units';
 import type { UpgradeId } from './data/upgrades';
 
 export type PlayerId = 0 | 1;
@@ -9,7 +8,7 @@ export type PlayerId = 0 | 1;
 /** Everything a player can do. Must stay plain JSON data. Impossible commands are ignored. */
 export type Command =
   /** Builds on an empty slot. */
-  | { type: 'build'; building: BuildingType; slot: number }
+  | { type: 'build'; building: UnitType; slot: number }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   | { type: 'buyGatherer'; element: ElementType }
@@ -20,10 +19,8 @@ export type Command =
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Sends a gatherer to the great lodge for good. It brings back this upgrade. */
   | { type: 'evolve'; gatherer: number; upgrade: UpgradeId }
-  /** Buys the next level of a path. */
-  | { type: 'upgradeChampion'; path: ChampionPath }
-  /** Picks one of the offered abilities during a choice. It cannot be changed. */
-  | { type: 'chooseAbility'; ability: Ability }
+  /** Picks one of the offered powers during an Ascension. It cannot be changed. */
+  | { type: 'choosePower'; power: Power }
   | { type: 'useAbility'; ability: Ability };
 
 export interface PlayerCommand {

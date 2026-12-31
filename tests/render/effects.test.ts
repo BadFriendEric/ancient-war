@@ -89,7 +89,7 @@ describe('battle moments', () => {
 
 describe('abilities', () => {
   /** You have a champion halfway, and use an ability at match time 50. */
-  function use(ability: 'heavyStrike' | 'rally' | 'warChest', player: 0 | 1 = 0) {
+  function use(ability: 'heavyStrike' | 'rally', player: 0 | 1 = 0) {
     const state = createSim(1);
     const champion = { id: 7, type: 'champion', health: 500, progress: MIDDLE } as const;
     const unit = { type: 'melee', health: 50, ticksUntilAttack: 9 } as const;
@@ -122,11 +122,6 @@ describe('abilities', () => {
     expect(use('rally', 1).moments).toEqual([
       { ...moment, player: 1, ability: 'rally', touched: [1] },
     ]);
-  });
-
-  it('never shows a war chest', () => {
-    expect(use('warChest', 0).moments).toEqual([]);
-    expect(use('warChest', 1).moments).toEqual([]);
   });
 });
 

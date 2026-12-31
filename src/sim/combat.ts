@@ -1,10 +1,10 @@
 import { LANE_LENGTH } from './constants';
-import type { ChampionLevels } from './data/champion';
+import type { Passive } from './data/ascensions';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats } from './data/units';
 import type { UpgradeId } from './data/upgrades';
 import { nextInt, type RngState } from './rng';
-import type { DeepReadonly, Economy, PlayerState, Unit } from './state';
+import type { ChampionStrength, DeepReadonly, Economy, PlayerState, SimState, Unit } from './state';
 import { bonus, type Owner } from './upgrades';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -17,22 +17,23 @@ interface Hits {
 }
 
 /**
- * What everyone can know about a unit: its stats including champion upgrades. Levels only matter
- * for a champion. The rules use `unitStats`, which adds the owner's hidden upgrades.
+ * What everyone can know about a unit: its stats, including how strong the champion is by now.
+ * That only matters for the champion itself. The rules use `unitStats`, which adds the owner's hidden upgrades.
  */
 export function combatStats(
   type: CombatantType,
-  levels: DeepReadonly<ChampionLevels>,
+  { growth, passives }: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): CombatStats {
   if (type !== 'champion') return rules.units[type];
-  const { stats, fighterHealthPercent, fighterAttackPercent } = rules.champion;
-  const raise = (value: number, percent: number) =>
-    Math.floor((value * (100 + percent * levels.fighter)) / 100);
+  const { stats, ...added } = rules.champion;
+  const might = passives.includes('might') ? 1 : 0;
+  const raise = (value: number, growthPercent: number, mightPercent: number) =>
+    Math.floor((value * (100 + growthPercent * growth + mightPercent * might)) / 100);
   return {
     ...stats,
-    health: raise(stats.health, fighterHealthPercent),
-    attack: raise(stats.attack, fighterAttackPercent),
+    health: raise(stats.health, added.growthHealthPercent, added.mightHealthPercent),
+    attack: raise(stats.attack, added.growthAttackPercent, added.mightAttackPercent),
   };
 }
 
@@ -42,7 +43,7 @@ export function unitStats(
   owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
   rules: ReadonlyRules,
 ): CombatStats {
-  const stats = combatStats(type, owner.champion.levels, rules);
+  const stats = combatStats(type, owner.champion, rules);
   if (type === 'champion' || owner.upgrades.length === 0) return stats;
   const raise = (value: number, id: UpgradeId) =>
     Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
@@ -54,12 +55,14 @@ export function unitStats(
 }
 
 /** Both sides choose targets before any damage lands, so units can kill each other. */
-export function fight(players: readonly [PlayerState, PlayerState], rules: ReadonlyRules): void {
-  const [a, b] = players;
+export function fight(
+  { clock, players: [a, b] }: Pick<SimState, 'clock' | 'players'>,
+  rules: ReadonlyRules,
+): void {
   const hitsOnB = attack(a, b, rules);
   const hitsOnA = attack(b, a, rules);
-  applyHits(b, hitsOnB, rules);
-  applyHits(a, hitsOnA, rules);
+  applyHits(b, hitsOnB, clock, rules);
+  applyHits(a, hitsOnA, clock, rules);
 }
 
 /** Moves every unit that has nothing to attack. */
@@ -83,7 +86,7 @@ function frontUnit(player: PlayerState): Unit | undefined {
 function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
   const target = frontUnit(defender);
   const hits: Hits = { target, unitDamage: 0, baseDamage: 0 };
-  const { levels } = attacker.champion;
+  const { passives } = attacker.champion;
   const champion = findChampion(attacker.units);
 
   for (const unit of attacker.units) {
@@ -91,14 +94,15 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) continue;
 
     const stats = unitStats(unit.type, attacker, rules);
-    const commanded =
-      100 + rules.champion.commanderDamagePercent * commanderLevel(unit, champion, levels, rules);
+    const led = isLed(unit, champion, passives, rules)
+      ? 100 + rules.champion.warleaderDamagePercent
+      : 100;
     const upgraded = unit.type === 'champion' ? 100 : 100 + bonus(attacker, 'damage', rules);
     const hit = (type: CombatantType | null) =>
       rollDamage(
         attacker.rng,
         stats.attack,
-        [counterPercent(unit.type, type, rules), commanded, upgraded],
+        [counterPercent(unit.type, type, rules), led, upgraded],
         rules,
       );
 
@@ -118,16 +122,16 @@ export function findChampion<U extends DeepReadonly<Unit>>(units: readonly U[]):
   return units.find((unit) => unit.type === 'champion');
 }
 
-/** The commander level a unit benefits from: its own champion's if close enough, otherwise 0. */
-export function commanderLevel(
+/** Whether a unit is close enough to its own champion to benefit from Warleader. */
+function isLed(
   unit: DeepReadonly<Unit>,
   champion: DeepReadonly<Unit> | undefined,
-  levels: DeepReadonly<ChampionLevels>,
+  passives: readonly Passive[],
   rules: ReadonlyRules,
-): number {
-  if (champion === undefined || unit.type === 'champion') return 0;
-  const distance = Math.abs(unit.progress - champion.progress);
-  return distance <= rules.champion.commanderRange ? levels.commander : 0;
+): boolean {
+  if (champion === undefined || unit.type === 'champion') return false;
+  if (!passives.includes('warleader')) return false;
+  return Math.abs(unit.progress - champion.progress) <= rules.champion.warleaderRange;
 }
 
 /** Damage against a target, as a percentage of normal. `null` is a base. */
@@ -153,33 +157,42 @@ export function rollDamage(
   return Math.max(1, Math.floor((attack * a * b * c * luck) / 100_000_000));
 }
 
-function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): void {
+function applyHits(defender: PlayerState, hits: Hits, clock: number, rules: ReadonlyRules): void {
   defender.baseHealth = Math.max(0, defender.baseHealth - hits.baseDamage);
   const { target } = hits;
   if (target === undefined) return;
   target.health -= reduceByToughness(hits.unitDamage, target, defender, rules);
-  removeDead(defender, rules);
+  removeDead(defender, clock, rules);
 }
 
-/** What is left of the damage to a unit near its commander. */
+/** What is left of the damage to a unit near a Warleader. */
 export function reduceByToughness(
   damage: number,
   unit: Unit,
   { units, champion }: PlayerState,
   rules: ReadonlyRules,
 ): number {
-  const level = commanderLevel(unit, findChampion(units), champion.levels, rules);
-  const toughness = 100 + rules.champion.commanderToughnessPercent * level;
-  return Math.ceil((damage * 100) / toughness);
+  if (!isLed(unit, findChampion(units), champion.passives, rules)) return damage;
+  return Math.ceil((damage * 100) / (100 + rules.champion.warleaderToughnessPercent));
 }
 
-/** Only call this after a tick's spawn phase, which counts down the champion's return. */
-export function removeDead(player: PlayerState, rules: ReadonlyRules): void {
+/**
+ * An unbroken champion gets back up instead, once each life. Only call this after a tick's spawn
+ * phase, which counts down the champion's return.
+ */
+export function removeDead(player: PlayerState, clock: number, rules: ReadonlyRules): void {
   if (player.units.every((unit) => unit.health > 0)) return;
-  const champion = findChampion(player.units);
-  if (champion !== undefined && champion.health <= 0) {
-    // One less, because the next tick already counts.
-    player.champion.ticksUntilReturn = rules.champion.returnTicks - 1;
+  const { champion } = player;
+  const fallen = findChampion(player.units);
+  if (fallen !== undefined && fallen.health <= 0) {
+    if (champion.passives.includes('unbroken') && champion.risenAt === null) {
+      const { health: full } = combatStats('champion', champion, rules);
+      fallen.health = Math.max(1, Math.floor((full * rules.champion.unbrokenHealthPercent) / 100));
+      champion.risenAt = clock;
+    } else {
+      // One less, because the next tick already counts.
+      champion.ticksUntilReturn = rules.champion.returnTicks - 1;
+    }
   }
   player.units = player.units.filter((unit) => unit.health > 0);
 }

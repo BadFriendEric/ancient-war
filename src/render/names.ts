@@ -1,11 +1,11 @@
-import type { BuildingType, ElementType } from '../sim';
+import type { ElementType, UnitType } from '../sim';
 
-export const BUILDING_NAMES: Record<BuildingType, string> = {
+/** A building is named after the unit it sends out. */
+export const BUILDING_NAMES: Record<UnitType, string> = {
   melee: 'Melee',
   ranged: 'Ranged',
   armored: 'Armored',
   antiArmor: 'Anti-armor',
-  shrine: 'Shrine',
 };
 
 export const ELEMENT_NAMES: Record<ElementType, string> = {

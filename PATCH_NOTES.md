@@ -6,6 +6,8 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **New**
 
+- **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
+- **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
 - **Every gatherer is someone.** Tap a site to see who works there and what they know, then tap one to move them.
 - **Gatherers evolve.** After 100 seconds with one element, a gatherer glows. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
@@ -17,6 +19,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Changed**
 
+- **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - Selling a building returns half of what you paid for it.
 - A gatherer who is still walking can be sent somewhere else.
@@ -26,7 +29,8 @@ What changed for players, newest first. Each version is one update of the [live 
 **Known issues**
 
 - Building counters to the enemy's units helps less than it should.
-- The great lodge, the glow and the marks on evolved gatherers are simple stand-ins for now.
+- Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
+- The great lodge, the glow, the icons of powers and the marks on evolved gatherers are simple stand-ins for now.
 
 ## 0.4: Elements and beasts (30 December 2026)
 

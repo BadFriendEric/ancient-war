@@ -1,20 +1,19 @@
 import type { PlayerId } from './commands';
-import type { Ability } from './data/abilities';
-import type { BuildingType } from './buildings';
-import type { ChampionLevels } from './data/champion';
+import type { Ability, Passive, Power } from './data/ascensions';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
-import type { CombatantType } from './data/units';
+import type { CombatantType, UnitType } from './data/units';
 import type { UpgradeId } from './data/upgrades';
 import { createGatherers } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
 export interface Building {
-  type: BuildingType;
+  /** A building is named after the unit it sends out. */
+  type: UnitType;
   /** Selling returns a share of this, so a cheaper price can never be turned into a profit. */
   paid: Elements;
-  /** Until its next unit, or its next Favor. */
+  /** Until its next unit. */
   ticksUntilDone: number;
 }
 
@@ -35,12 +34,21 @@ export interface ChampionAbility {
   lastUsed: number | null;
 }
 
-export interface Champion {
-  levels: ChampionLevels;
+/** What decides how strong a champion is. Everyone may know this. */
+export interface ChampionStrength {
+  /** How many times it has grown. */
+  growth: number;
+  /** In the order they were chosen. */
+  passives: Passive[];
+}
+
+export interface Champion extends ChampionStrength {
   /** `null` while it is on the lane, where it is one of the player's units. */
   ticksUntilReturn: number | null;
   /** In the order they were chosen. */
   abilities: ChampionAbility[];
+  /** Match time at which it got back up in this life, with Unbroken. */
+  risenAt: number | null;
 }
 
 export interface Gatherer {
@@ -63,8 +71,6 @@ export interface Gatherer {
 /** What a player owns besides units. */
 export interface Economy {
   resources: Elements;
-  /** Pays for champion upgrades. Separate, because gatherers cannot collect it. */
-  favor: number;
   /** Those who left or arrived last are at the end. */
   gatherers: Gatherer[];
   gatherersBought: number;
@@ -92,11 +98,13 @@ export interface MatchResult {
   reason: 'base' | 'time';
 }
 
-/** The match is stopped while both players choose an ability. */
+/** An Ascension: the match is stopped while both players choose a power. */
 export interface Choice {
+  /** Which one, counted from 0. */
+  ascension: number;
   phase: 'choosing' | 'reveal';
   ticksLeft: number;
-  picks: [Ability | null, Ability | null];
+  picks: [Power | null, Power | null];
 }
 
 /** The whole match. Must stay plain JSON data: no classes, functions, Maps or undefined. */
@@ -124,15 +132,16 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     baseHealth: rules.baseHealth,
     resources: { ...rules.startingResources },
     fractions: eachElement(() => 0),
-    favor: 0,
     gatherers: createGatherers(rules.startingGatherers),
     gatherersBought: 0,
     upgrades: [],
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
-      levels: { fighter: 0, commander: 0 },
-      ticksUntilReturn: rules.champion.returnTicks,
+      growth: 0,
+      passives: [],
+      ticksUntilReturn: rules.ascensions.times[0] ?? rules.champion.returnTicks,
       abilities: [],
+      risenAt: null,
     },
     units: [],
     nextUnitId: 0,

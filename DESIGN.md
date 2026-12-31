@@ -35,8 +35,9 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 Timed events that both players share give a match its shape. They are a tool we can use more.
 
 1. **Opening:** the first 20 seconds, before champions. Economy and first buildings.
-2. **First ability:** at 20 seconds, both players choose an ability, then both champions march out.
-3. **Second ability:** at 2 minutes, both choose again from what they don't have.
+2. **First [Ascension](#ascensions):** at 20 seconds, both champions march out.
+3. **Second Ascension:** at 3 minutes, both champions grow stronger.
+4. **Third Ascension:** at 6 minutes, they grow once more.
 
 ## Combat and pacing
 
@@ -67,7 +68,6 @@ There are four elements. They stand for what a thing is like, not what it is mad
 | Ranged     | 200 Air, 100 Fire   | 300   |
 | Armored    | 200 Earth, 120 Water | 320   |
 | Anti-armor | 140 Water, 100 Air  | 240   |
-| Shrine     | 60 of each          | 240   |
 
 - Each building sends out a unit every 16 seconds.
 - You pay for buildings only. Units are then free. This may be revisited later.
@@ -106,32 +106,30 @@ Numbers in this section are first guesses. **(proposed)**
 - "Your units" doesn't include the champion. Bonuses multiply each other.
 - The enemy can't see any of this yet.
 
-### Favor
-
-- Favor is the champion's own resource. It pays for champion upgrades and nothing else, so powering up the champion competes with building an army.
-- Everyone earns a slow trickle of 1 every 4 seconds. Gatherers can't collect it.
-- A **Shrine** adds 1 more every 3 seconds. It costs some of every element and one of the eight plots, so it takes the place of a production building. Players can build several.
-- The enemy's Favor and Shrines are hidden, like their other buildings.
-
 ## Champion
 
 - Each player has one champion, a strong unit that marches and fights on its own. It has no counter.
-- It joins 20 seconds into the match. When it dies, it returns to its base after 20 seconds and keeps its upgrades.
-- Two upgrade paths with three levels each. Players can mix them freely. Levels cost 20, 40 and 60 Favor.
-  - **Fighter:** the champion gets much more health and attack.
-  - **Commander:** units near the champion do more damage and survive longer.
-- You see the enemy champion's levels while it is on the lane, but not when it will return.
+- It arrives at the first Ascension. When it dies, it returns to its base after 20 seconds, as strong as before.
+- It has nothing to buy. It only gets stronger through Ascensions.
 
-### Abilities
+### Ascensions
 
-- The match stops completely for each choice, and only the choice can be tapped. Players have 5 seconds. If one doesn't choose, a random ability is picked for them.
+- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely. Players have 5 seconds to choose one of three powers. If one doesn't choose, a random power is picked for them.
 - Once both have chosen, both choices are shown for a moment and the match continues.
-- v1 has three abilities, so a full match ends with two of them:
-  - **Heavy Strike:** damages every enemy unit near the champion. Grows with Fighter levels.
-  - **Rally:** heals the player's units near the champion, but not the champion. Grows with Commander levels.
-  - **War Chest:** gives 4 of each element. Works without the champion.
-- Abilities are free. Each has its own 30-second cooldown and can only be used when it would do something.
-- You know which abilities the enemy has, but not their cooldowns or when they use War Chest.
+- Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
+- There is always an ability to use with a button, a passive that always works, and a **wild card** that works once, immediately. The wild cards are simple bonuses for now, until we have better ideas.
+
+**(proposed)**
+
+| Time | Ability                                                            | Passive                                                                                 | Wild card                                                            |
+| ---- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 0:20 | **Heavy Strike:** twice the champion's damage to every enemy nearby | **Warleader:** units nearby do 30% more damage and can take 50% more                    | **Harvest:** 30 of each element                                      |
+| 3:00 | **Rally:** heals your units nearby by 60%, but not the champion    | **Might:** the champion gets 600 more health and 20 more damage                         | **Great Harvest:** 75 of each element                                |
+| 6:00 | **Stampede:** the champion's damage to every enemy nearby, and pushes them back by a tenth of the road | **Unbroken:** once each life, the champion gets back up with half its health | **Mend:** your base heals by 25% of its full health, never above full |
+
+- Each ability has its own 30-second cooldown and can only be used when it would do something. "Nearby" is 15% of the road in both directions.
+- Damage from abilities grows with the champion.
+- You know which powers the enemy chose, but not their cooldowns or when their champion returns.
 
 ## Screen
 
@@ -143,7 +141,8 @@ Numbers in this section are first guesses. **(proposed)**
 - Tapping a site shows everyone there, with a name and a bar for each element they know something about. Tapping one of them lets you move that one, or choose its upgrade. The names are only for show.
 - Tapping a place on your land opens its options next to it.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- A bar at the top shows how far each side has pushed, even while an ability is chosen.
+- The champion's house shows its health. Tapping it shows how strong your champion is and which powers it has.
+- A bar at the top shows how far each side has pushed, even during an Ascension.
 
 ## Information
 
@@ -156,22 +155,21 @@ In v1, before scouting exists, a player sees the enemy's units on the lane and b
 
 - Add gatherers, or move them between sites
 - Send a gatherer who is ready to evolve
-- Build or sell production buildings and Shrines, on a plot of your choice
-- Upgrade the champion with Favor
+- Build or sell production buildings, on a plot of your choice
 - Build a defense
 - Invest in visibility
-- Choose a champion ability when the match stops for it
+- Choose a power at each Ascension
 - Use an ability (cooldown)
 
 ## v1 scope **(proposed)**
 
 - One map, one lane, two bases
 - One AI opponent
-- Four elements for buildings, and Favor for the champion
-- One champion per player with two upgrade paths
+- Four elements for buildings
+- One champion per player, who grows at three Ascensions
 - Four units with clear counter relationships: melee, ranged, armored, anti-armor
-- One production building per unit, the Shrine, one defense, one scouting upgrade
-- Three champion abilities, chosen at two moments in the match
+- One production building per unit, one defense, one scouting upgrade
+- Three powers to choose from at each Ascension: an ability, a passive and a wild card
 - One 10-minute format
 - Simple art. Shapes stand in where there is none yet
 
@@ -181,11 +179,11 @@ Online PvP, skill trees, multiple lanes, factions, extra time formats, final art
 
 ## Future ideas
 
-### Ability choice as a cinematic
+### Ascensions as a cinematic
 
-Use the pause while abilities are chosen and revealed for a cinematic moment, such as both champions stepping forward.
+Use the pause while powers are chosen and revealed for a cinematic moment, such as both champions stepping forward.
 
-### More abilities
+### More powers
 
 Offer a random few from a larger set, so that matches differ more.
 
@@ -237,7 +235,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 - **Unspent resources:** once all eight plots are full, elements have little use.
 - **Snowballing:** an early economy lead may decide the match too soon.
 - **Boredom:** there may be too little to decide between purchases.
-- **Overload:** there may be too much to read on a phone screen, with four elements and Favor to follow.
+- **Overload:** there may be too much to read on a phone screen, with four elements, gatherers and powers to follow.
 
 ## Open questions
 

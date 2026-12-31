@@ -10,12 +10,13 @@ import {
   type SimState,
   step,
 } from '../../src/sim';
+import { stepWithoutGifts } from './helpers';
 
 const { experienceInterval, skilledAt, learnedAt } = DEFAULT_RULES.gatherers;
 
-/** Runs until this much match time has passed. Nobody chooses an ability, so choices time out. */
+/** Runs until this much match time has passed. */
 function runTo(state: SimState, clock: number): void {
-  while (state.clock < clock) step(state, []);
+  while (state.clock < clock) stepWithoutGifts(state);
 }
 
 function gatherer(state: SimState, id: number) {

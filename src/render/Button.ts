@@ -30,6 +30,11 @@ export class Button {
     });
   }
 
+  setVisible(visible: boolean): void {
+    this.#background.setVisible(visible);
+    this.#label.setVisible(visible);
+  }
+
   update(label: string, enabled: boolean, color: number = COLORS.button): void {
     this.#enabled = enabled;
     this.#label.setText(label).setAlpha(enabled ? 1 : 0.5);

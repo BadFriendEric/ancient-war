@@ -1,7 +1,6 @@
-import { heavyStrikeTargets, rallyHealing } from './abilities';
-import { combatStats } from './combat';
+import { rallyHealing, strikeTargets } from './abilities';
 import type { Command, PlayerId } from './commands';
-import type { Ability } from './data/abilities';
+import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
 import { buildingStats } from './buildings';
 import { add, canAfford, eachElement, type Elements, subtract } from './data/elements';
@@ -24,17 +23,17 @@ export function refund({ paid }: DeepReadonly<Building>, rules: ReadonlyRules): 
 /** Whether a command would do anything right now. The simulation, screen and AI all use this. */
 export function canApply(view: PlayerView, command: Command, rules: ReadonlyRules): boolean {
   const { choice, own } = view;
-  if (command.type === 'chooseAbility') {
+  if (command.type === 'choosePower') {
     return (
       choice?.phase === 'choosing' &&
       choice.own === null &&
-      choice.offered.includes(command.ability)
+      Object.values(choice.offered).includes(command.power)
     );
   }
   // Nothing else is possible while the match is stopped.
   if (choice !== null) return false;
 
-  const { resources, favor, gatherers, gatherersBought, buildings, champion } = own;
+  const { resources, gatherers, gatherersBought, buildings, champion } = own;
   switch (command.type) {
     case 'build': {
       const { cost } = buildingStats(command.building, own, rules);
@@ -61,11 +60,6 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
         !isTaken(own, command.upgrade)
       );
     }
-    case 'upgradeChampion': {
-      // No cost means the path is already at its last level.
-      const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
-      return cost !== undefined && favor >= cost;
-    }
     case 'useAbility': {
       const owned = champion.abilities.find(({ type }) => type === command.ability);
       return owned?.ticksUntilReady === 0 && hasEffect(view, command.ability, rules);
@@ -77,11 +71,10 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
 function hasEffect({ own, enemy }: PlayerView, ability: Ability, rules: ReadonlyRules): boolean {
   switch (ability) {
     case 'heavyStrike':
-      return heavyStrikeTargets(own, enemy.units, rules).length > 0;
+    case 'stampede':
+      return strikeTargets(own, enemy.units, rules).length > 0;
     case 'rally':
       return own.units.some((unit) => rallyHealing(own, unit, rules) > 0);
-    case 'warChest':
-      return true;
   }
 }
 
@@ -146,27 +139,15 @@ export function applyCommand(
       moveToEnd(gatherers, gatherer);
       break;
     }
-    case 'upgradeChampion': {
-      const cost = rules.champion.upgradeCosts[champion.levels[command.path]];
-      if (cost === undefined) return;
-      player.favor -= cost;
-      const healthBefore = combatStats('champion', champion.levels, rules).health;
-      champion.levels[command.path] += 1;
-      const healthAfter = combatStats('champion', champion.levels, rules).health;
-      const onLane = player.units.find((unit) => unit.type === 'champion');
-      if (onLane) onLane.health += healthAfter - healthBefore;
-      break;
-    }
-    case 'chooseAbility':
-      if (state.choice) state.choice.picks[playerId] = command.ability;
+    case 'choosePower':
+      if (state.choice) state.choice.picks[playerId] = command.power;
       break;
     case 'useAbility': {
       const ability = champion.abilities.find(({ type }) => type === command.ability);
       if (!ability) return;
-      // Heavy strike and rally take effect in `resolveAbilities`, for both players together.
+      // Takes effect in `resolveAbilities`, for both players together.
       ability.ticksUntilReady = rules.abilities.cooldownTicks;
       ability.lastUsed = state.clock;
-      if (command.ability === 'warChest') add(resources, rules.abilities.warChest);
       break;
     }
   }

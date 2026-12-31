@@ -1,17 +1,35 @@
-import type { Scene } from 'phaser';
-import { canApply, type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
-import { ABILITY_INFO } from './abilityInfo';
+import type { GameObjects, Scene } from 'phaser';
+import {
+  type Ability,
+  canApply,
+  type Command,
+  type DeepReadonly,
+  type PlayerView,
+  type Rules,
+} from '../sim';
 import { Button } from './Button';
-import { formatSeconds } from './format';
+import { formatClock, formatSeconds } from './format';
 import { ABILITY_BUTTONS } from './map';
-import { COLORS } from './style';
+import { POWER_INFO } from './powerInfo';
+import { COLORS, outlinedTextStyle } from './style';
 
-/** One button for each ability your champion has or will get. */
+/** Shown when an ability is ready but would do nothing. */
+const UNUSABLE: Record<Ability, string> = {
+  heavyStrike: 'No enemy',
+  rally: 'No wounded',
+  stampede: 'No enemy',
+};
+
+/** One button for each ability your champion has, and the time until the next Ascension. */
 export class AbilityPanel {
   readonly #buttons: Button[];
+  readonly #next: GameObjects.Text;
   #view: PlayerView | null = null;
 
   constructor(scene: Scene, send: (command: Command) => void) {
+    this.#next = scene.add
+      .text(1270, ABILITY_BUTTONS[0].y - 22, '', outlinedTextStyle(24))
+      .setOrigin(1, 0.5);
     this.#buttons = ABILITY_BUTTONS.map(
       (bounds, index) =>
         new Button(scene, bounds, () => {
@@ -23,19 +41,19 @@ export class AbilityPanel {
 
   update(view: PlayerView, rules: DeepReadonly<Rules>, playing: boolean): void {
     this.#view = view;
+    const next = rules.ascensions.times.find((time) => time > view.clock);
+    this.#next.setText(
+      next === undefined ? '' : `Next Ascension in ${formatClock(next - view.clock)}`,
+    );
     this.#buttons.forEach((button, index) => {
       const ability = view.own.champion.abilities[index];
-      if (ability === undefined) {
-        const milestone = rules.abilities.milestones[index] ?? 0;
-        button.update(`Ability\nin ${formatSeconds(milestone - view.clock)}`, false);
-        return;
-      }
+      button.setVisible(ability !== undefined);
+      if (ability === undefined) return;
       const { type, ticksUntilReady } = ability;
-      const { name, unusable } = ABILITY_INFO[type];
       const usable = playing && canApply(view, { type: 'useAbility', ability: type }, rules);
-      const waiting = ticksUntilReady > 0 ? formatSeconds(ticksUntilReady) : unusable;
+      const waiting = ticksUntilReady > 0 ? formatSeconds(ticksUntilReady) : UNUSABLE[type];
       button.update(
-        `${name}\n${usable ? 'Tap to use' : waiting}`,
+        `${POWER_INFO[type].name}\n${usable ? 'Tap to use' : waiting}`,
         usable,
         usable ? COLORS.ready : COLORS.button,
       );

@@ -62,16 +62,16 @@ describe('applyToSources', () => {
       'units.melee.buildingCost.fire': 45,
       'units.melee.buildingCost.earth': 0,
       'units.melee.buildingCost.air': 25,
-      'favor.shrineCost.fire': 100,
-      'favor.shrineCost.water': 30,
-      'favor.shrineCost.earth': 30,
-      'favor.shrineCost.air': 30,
+      'units.ranged.buildingCost.fire': 30,
+      'units.ranged.buildingCost.water': 30,
+      'units.ranged.buildingCost.earth': 30,
+      'units.ranged.buildingCost.air': 30,
     });
     expect(after['units.ts']).toContain('buildingCost: recipe({ fire: 45, air: 25 })');
-    expect(after['shrine.ts']).toContain(
-      'shrineCost: recipe({ fire: 100, water: 30, earth: 30, air: 30 })',
+    expect(after['units.ts']).toContain('buildingCost: eachElement(() => 30)');
+    expect(after['units.ts']).toContain(
+      "import { type Elements, recipe, eachElement } from './elements';",
     );
-    expect(after['shrine.ts']).toContain("import { type Elements, recipe } from './elements';");
   });
 
   it('leaves files alone that already have the value', () => {

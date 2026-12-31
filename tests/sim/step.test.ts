@@ -53,7 +53,7 @@ describe('determinism', () => {
     expect(state.tick).toBeGreaterThan(1000);
     expect(new Set(commands.map(({ command }) => command.type))).toContain('useAbility');
     expect(new Set(commands.map(({ command }) => command.type))).toContain('moveGatherer');
-    expect(state.players[0].buildings.map((building) => building?.type)).toContain('shrine');
+    expect(new Set(commands.map(({ command }) => command.type))).toContain('choosePower');
     expect(replay).toEqual(state);
   });
 

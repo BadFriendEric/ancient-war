@@ -1,10 +1,7 @@
 import {
-  BUILDING_TYPES,
   buildingStats,
-  type BuildingType,
   canApply,
-  CHAMPION_PATHS,
-  type ChampionPath,
+  combatStats,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -20,19 +17,20 @@ import {
   refund,
   type Rules,
   TICK_RATE,
+  UNIT_TYPES,
+  type UnitType,
   UPGRADE_IDS,
   UPGRADES,
 } from '../sim';
 import type { PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { POWER_INFO, powerLines } from './powerInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
 type OwnGatherer = PlayerView['own']['gatherers'][number];
 
-export type Currency = ElementType | 'favor';
-
 export interface Amount {
-  currency: Currency;
+  element: ElementType;
   text: string;
 }
 
@@ -42,7 +40,7 @@ export interface PlaceOption {
   /** Explains it in a few words. */
   lines: string[];
   /** Shows a building to choose. */
-  building: BuildingType | null;
+  building: UnitType | null;
   amounts: Amount[];
   /** `null` if it only informs. */
   command: Command | null;
@@ -59,22 +57,6 @@ export interface PlaceOption {
   evolved: boolean;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
-}
-
-const PATH_NAMES: Record<ChampionPath, string> = { fighter: 'Fighter', commander: 'Commander' };
-
-/** What one more level gives. */
-function pathEffects(path: ChampionPath, { champion }: DeepReadonly<Rules>): string[] {
-  const { stats } = champion;
-  return path === 'fighter'
-    ? [
-        `+${Math.floor((stats.health * champion.fighterHealthPercent) / 100)} health`,
-        `+${Math.floor((stats.attack * champion.fighterAttackPercent) / 100)} attack`,
-      ]
-    : [
-        `Units +${champion.commanderDamagePercent}% hit`,
-        `+${champion.commanderToughnessPercent}% toughness`,
-      ];
 }
 
 /** Everyone who belongs to a place or is on the way there, always in the same order. */
@@ -116,7 +98,7 @@ export function placeOptions(
     case 'lodge':
       return lodgeOptions(view, rules);
     case 'champion':
-      return CHAMPION_PATHS.map((path) => upgradeOption(path, view, rules));
+      return championOptions(view, rules);
     case 'fire':
     case 'water':
     case 'earth':
@@ -154,24 +136,19 @@ function option(
   return { ...EMPTY, ...details, command, possible: canApply(view, command, rules) };
 }
 
-function upgradeOption(
-  path: ChampionPath,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption {
-  const { upgradeCosts } = rules.champion;
-  const level = view.own.champion.levels[path];
-  const cost = upgradeCosts[level];
-  return option(
-    view,
-    rules,
-    { type: 'upgradeChampion', path },
-    {
-      name: `${PATH_NAMES[path]} ${level}/${upgradeCosts.length}`,
-      lines: cost === undefined ? ['Complete'] : pathEffects(path, rules),
-      amounts: cost === undefined ? [] : [{ currency: 'favor', text: String(cost) }],
-    },
-  );
+/** How strong your champion is, and the powers it keeps. */
+function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const { champion } = own;
+  const { health, attack } = combatStats('champion', champion, rules);
+  const powers = [...champion.abilities.map(({ type }) => type), ...champion.passives];
+  return [
+    { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
+    ...powers.map((power) => ({
+      ...EMPTY,
+      name: POWER_INFO[power].name,
+      lines: powerLines(power, champion, rules),
+    })),
+  ];
 }
 
 function siteOptions(
@@ -203,9 +180,7 @@ function siteOptions(
       {
         name: 'Add',
         lines: [full ? `${rules.gatherers.most} at most` : `+${perSecond}/s`],
-        amounts: full
-          ? []
-          : [{ currency: element, text: String(gathererPrice(gatherersBought, rules)) }],
+        amounts: full ? [] : [{ element, text: String(gathererPrice(gatherersBought, rules)) }],
         small: true,
       },
     ),
@@ -227,7 +202,7 @@ function evolveOptions(
         lines: upgradeEffect(upgrade, rules),
         amounts: [
           {
-            currency: UPGRADES[upgrade].element,
+            element: UPGRADES[upgrade].element,
             text: isTaken(view.own, upgrade)
               ? 'Taken'
               : `${rules.evolving.lodgeTicks / TICK_RATE} s`,
@@ -256,7 +231,7 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
           ...EMPTY,
           name: UPGRADE_NAMES[id],
           lines: [upgradeEffect(id, rules)[1]],
-          amounts: [{ currency: element, text: own.upgrades.includes(id) ? 'Yours' : status }],
+          amounts: [{ element, text: own.upgrades.includes(id) ? 'Yours' : status }],
           // Shows who is evolving, and where they go afterwards.
           opens: evolving === null ? null : (guest?.id ?? null),
           evolved: own.upgrades.includes(id),
@@ -281,14 +256,14 @@ function moveOptions(
       {
         name: gatherer.evolving === null ? 'Move to' : 'Then to',
         lines: [ELEMENT_NAMES[to]],
-        amounts: [{ currency: to, text: String(gatherersOf(view.own, to).length) }],
+        amounts: [{ element: to, text: String(gatherersOf(view.own, to).length) }],
       },
     ),
   );
 }
 
 function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  return BUILDING_TYPES.map((building) =>
+  return UNIT_TYPES.map((building) =>
     option(
       view,
       rules,
@@ -310,11 +285,7 @@ function buildingOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { type } = building;
-  const seconds = buildingStats(type, view.own, rules).interval / TICK_RATE;
-  const lines =
-    type === 'shrine'
-      ? ['1 Favor', `every ${seconds} s`]
-      : ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
+  const lines = ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
   return [
     { ...EMPTY, name: BUILDING_NAMES[type], lines },
     option(
@@ -333,7 +304,7 @@ function buildingOptions(
 
 function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {
   return ELEMENTS.filter((element) => elements[element] > 0).map((element) => ({
-    currency: element,
+    element,
     text: `${sign}${elements[element]}`,
   }));
 }

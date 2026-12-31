@@ -1,16 +1,23 @@
-import { ABILITY_RULES, type AbilityRules } from './abilities';
+import {
+  ABILITY_RULES,
+  type AbilityRules,
+  ASCENSION_RULES,
+  type AscensionRules,
+  WILD_CARDS,
+  type WildCardRules,
+} from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
 import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
-import { FAVOR, type FavorRules } from './shrine';
 import { EVOLVING, type EvolvingRules } from './upgrades';
 import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
   units: Record<UnitType, UnitStats>;
   champion: ChampionRules;
+  ascensions: AscensionRules;
   abilities: AbilityRules;
-  favor: FavorRules;
+  wildCards: WildCardRules;
   gatherers: GathererRules;
   evolving: EvolvingRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
@@ -41,8 +48,9 @@ export interface Rules {
 export const DEFAULT_RULES: Rules = {
   units: UNITS,
   champion: CHAMPION,
+  ascensions: ASCENSION_RULES,
   abilities: ABILITY_RULES,
-  favor: FAVOR,
+  wildCards: WILD_CARDS,
   gatherers: GATHERERS,
   evolving: EVOLVING,
   counterPercent: 200,

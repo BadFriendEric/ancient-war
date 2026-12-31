@@ -1,35 +1,34 @@
 import type { CombatStats } from './units';
 
-export const CHAMPION_PATHS = ['fighter', 'commander'] as const;
-
-export type ChampionPath = (typeof CHAMPION_PATHS)[number];
-
-export type ChampionLevels = Record<ChampionPath, number>;
-
 export interface ChampionRules {
-  /** Without upgrades. */
+  /** When it arrives, at the first Ascension. */
   stats: CombatStats;
-  /** Time before it first appears, and before it returns after dying. */
+  /** Time before it returns after dying. */
   returnTicks: number;
-  /** Favor for each level. Both paths cost the same. */
-  upgradeCosts: number[];
-  /** Added per fighter level, as a percentage of the starting stats. */
-  fighterHealthPercent: number;
-  fighterAttackPercent: number;
-  /** Per commander level, for units within range of the champion: extra damage dealt, and how much
-   *  more damage they can take. 50 means a unit survives 50% more damage. */
-  commanderDamagePercent: number;
-  commanderToughnessPercent: number;
-  commanderRange: number;
+  /** Added at every Ascension after the first, as a percentage of the stats it arrives with. */
+  growthHealthPercent: number;
+  growthAttackPercent: number;
+  /** Warleader, for units within range of the champion: extra damage dealt, and how much more
+   *  damage they can take. 50 means a unit survives 50% more damage. */
+  warleaderDamagePercent: number;
+  warleaderToughnessPercent: number;
+  warleaderRange: number;
+  /** Might: added like growth. */
+  mightHealthPercent: number;
+  mightAttackPercent: number;
+  /** Unbroken: health with which it gets back up, as a percentage of its full health. */
+  unbrokenHealthPercent: number;
 }
 
 export const CHAMPION: ChampionRules = {
   stats: { health: 600, attack: 20, attackInterval: 20, range: 6_000, speed: 120 },
   returnTicks: 400,
-  upgradeCosts: [20, 40, 60],
-  fighterHealthPercent: 100,
-  fighterAttackPercent: 100,
-  commanderDamagePercent: 30,
-  commanderToughnessPercent: 50,
-  commanderRange: 15_000,
+  growthHealthPercent: 100,
+  growthAttackPercent: 100,
+  warleaderDamagePercent: 30,
+  warleaderToughnessPercent: 50,
+  warleaderRange: 15_000,
+  mightHealthPercent: 100,
+  mightAttackPercent: 100,
+  unbrokenHealthPercent: 50,
 };

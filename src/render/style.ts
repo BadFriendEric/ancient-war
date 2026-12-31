@@ -17,7 +17,6 @@ export const COLORS = {
   water: 0x4fb4f0,
   earth: 0x8fbf4a,
   air: 0xdff5ee,
-  favor: 0xb78cf0,
 } as const;
 
 /** By player: blue on the left, red on the right. */

@@ -1,5 +1,5 @@
 import { type GameObjects, Input, Scene } from 'phaser';
-import { CHAMPION_PLANS, createOpponent, type Opponent } from '../ai/opponents';
+import { createOpponent, type Opponent } from '../ai/opponents';
 import {
   type Command,
   DEFAULT_RULES,
@@ -9,8 +9,8 @@ import {
   SimRunner,
   viewFor,
 } from '../sim';
-import { AbilityChoice } from './AbilityChoice';
 import { AbilityPanel } from './AbilityPanel';
+import { AscensionChoice } from './AscensionChoice';
 import { addCalmSwitch } from './effects/CalmSwitch';
 import { LandView } from './LandView';
 import type { PlaceId } from './map';
@@ -43,7 +43,7 @@ export class MatchScene extends Scene {
   private popup!: PlacePopup;
   private status!: StatusBar;
   private abilities!: AbilityPanel;
-  private choice!: AbilityChoice;
+  private choice!: AscensionChoice;
   /** The place whose options are open. */
   private selected!: PlaceId | null;
 
@@ -54,11 +54,9 @@ export class MatchScene extends Scene {
   init(data: { skipIntro?: boolean; seed?: number | undefined }): void {
     // Only picks which match to play. The match itself uses the simulation's seeded RNG.
     const seed = data.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
-    const plans = CHAMPION_PLANS.filter((plan) => plan !== 'none');
-    const championPlan = plans[seed % plans.length];
     this.seed = seed;
     this.runner = new SimRunner(seed, this.startRules);
-    this.opponent = createOpponent('adapter', seed, { champion: championPlan });
+    this.opponent = createOpponent('adapter', seed);
     this.phase = 'ready';
     this.selected = null;
     this.skipIntro = data.skipIntro ?? false;
@@ -84,7 +82,7 @@ export class MatchScene extends Scene {
       select(null);
     });
     this.status = new StatusBar(this);
-    this.choice = new AbilityChoice(this, send);
+    this.choice = new AscensionChoice(this, send);
     addCalmSwitch(this);
 
     if (this.skipIntro) this.start();
@@ -165,8 +163,8 @@ export class MatchScene extends Scene {
       'Ranged beats melee. Melee beats anti-armor.',
       'Anti-armor beats armored. Armored beats ranged.',
       '',
-      'Your champion joins after 20 seconds. Upgrades cost Favor, and Shrines bring more of it.',
-      'The battle stops twice to let you choose an ability: after 20 seconds and 2 minutes.',
+      'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
+      'Your champion arrives, then grows, and you choose one of three powers each time.',
       '',
       'Tap to start',
     ]);

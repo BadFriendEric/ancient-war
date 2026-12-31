@@ -15,6 +15,7 @@ import {
   nextUint32,
   type PlayerCommand,
   type PlayerId,
+  type Power,
   recipe,
   type Rules,
   type SimState,
@@ -37,6 +38,8 @@ export interface Match {
   firstBuildingAt: [number | null, number | null];
   /** Match time at which each upgrade arrived, for each player. */
   evolvedAt: [number[], number[]];
+  /** What both players chose at each Ascension. */
+  picks: [Power, Power][];
   /** Everything both players gathered. */
   gathered: Elements;
 }
@@ -56,6 +59,7 @@ export function playMatch(
     championDeaths: 0,
     firstBuildingAt: [null, null],
     evolvedAt: [[], []],
+    picks: [],
     gathered: eachElement(() => 0),
   };
   let someoneHit = false;
@@ -71,6 +75,11 @@ export function playMatch(
     state.players.forEach(({ champion }, player) => {
       if (onLane[player] && champion.ticksUntilReturn !== null) match.championDeaths += 1;
     });
+
+    if (state.choice?.phase === 'reveal') {
+      const [a, b] = state.choice.picks;
+      if (a !== null && b !== null) match.picks[state.choice.ascension] = [a, b];
+    }
 
     if (!someoneHit) {
       const [a, b] = state.players.map((player) => player.baseHealth < rules.baseHealth);
@@ -116,11 +125,11 @@ export function playOpponents(
   return playMatch(createSim(seed, rules), createPlayers(names, seed), rules);
 }
 
-/** For testing combat between ordinary units on its own, without champions or abilities. */
+/** For testing combat between ordinary units on its own, without champions or Ascensions. */
 export const FREE_BUILDINGS: Rules = {
   ...DEFAULT_RULES,
   champion: { ...DEFAULT_RULES.champion, returnTicks: DEFAULT_RULES.matchTicks + 1 },
-  abilities: { ...DEFAULT_RULES.abilities, milestones: [] },
+  ascensions: { ...DEFAULT_RULES.ascensions, times: [] },
   units: Object.fromEntries(
     UNIT_TYPES.map((type) => [type, { ...DEFAULT_RULES.units[type], buildingCost: recipe({}) }]),
   ) as Rules['units'],

@@ -1,12 +1,20 @@
-import { offeredAbilities } from './choice';
+import { offeredPowers } from './ascension';
 import type { PlayerId } from './commands';
-import type { Ability } from './data/abilities';
-import type { ChampionLevels } from './data/champion';
-import type { Choice, DeepReadonly, Economy, MatchResult, SimState, Unit } from './state';
+import type { Ascension, Power } from './data/ascensions';
+import type {
+  Champion,
+  ChampionAbility,
+  Choice,
+  DeepReadonly,
+  Economy,
+  MatchResult,
+  SimState,
+  Unit,
+} from './state';
 
 /**
  * Everything one player is allowed to know. The screen and the AI use this, never the full
- * state, so nobody sees the enemy's elements, Favor, gatherers, upgrades or buildings.
+ * state, so nobody sees the enemy's elements, gatherers, upgrades or buildings.
  */
 export type PlayerView = DeepReadonly<{
   player: PlayerId;
@@ -15,10 +23,10 @@ export type PlayerView = DeepReadonly<{
   clock: number;
   choice:
     | (Omit<Choice, 'picks'> & {
-        offered: Ability[];
-        own: Ability | null;
+        offered: Ascension;
+        own: Power | null;
         /** Only known from the reveal on. */
-        enemy: Ability | null;
+        enemy: Power | null;
       })
     | null;
   result: MatchResult | null;
@@ -26,10 +34,9 @@ export type PlayerView = DeepReadonly<{
   enemy: {
     baseHealth: number;
     units: Unit[];
-    /** Only known while the champion is on the lane. */
-    championLevels: ChampionLevels | null;
-    /** `lastUsed` stays `null` for a war chest, because its use cannot be seen. */
-    abilities: { type: Ability; lastUsed: number | null }[];
+    /** No secret, because every Ascension shows what both players chose. */
+    champion: Pick<Champion, 'growth' | 'passives' | 'risenAt'>;
+    abilities: Pick<ChampionAbility, 'type' | 'lastUsed'>[];
   };
 }>;
 
@@ -44,16 +51,16 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
     tick: state.tick,
     clock: state.clock,
     choice: choice && {
+      ascension: choice.ascension,
       phase: choice.phase,
       ticksLeft: choice.ticksLeft,
-      offered: offeredAbilities(own.champion),
+      offered: offeredPowers(choice.ascension),
       own: choice.picks[player],
       enemy: choice.phase === 'reveal' ? choice.picks[opponent] : null,
     },
     result: state.result,
     own: {
       resources: own.resources,
-      favor: own.favor,
       gatherers: own.gatherers,
       gatherersBought: own.gatherersBought,
       upgrades: own.upgrades,
@@ -65,11 +72,12 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
     enemy: {
       baseHealth: enemy.baseHealth,
       units: enemy.units,
-      championLevels: enemy.champion.ticksUntilReturn === null ? enemy.champion.levels : null,
-      abilities: enemy.champion.abilities.map(({ type, lastUsed }) => ({
-        type,
-        lastUsed: type === 'warChest' ? null : lastUsed,
-      })),
+      champion: {
+        growth: enemy.champion.growth,
+        passives: enemy.champion.passives,
+        risenAt: enemy.champion.risenAt,
+      },
+      abilities: enemy.champion.abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
     },
   };
 }

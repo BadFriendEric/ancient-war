@@ -1,5 +1,5 @@
 import { resolveAbilities } from './abilities';
-import { advanceChoice, startChoice } from './choice';
+import { advanceChoice, startAscension } from './ascension';
 import { fight, march, unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import { buildingStats } from './buildings';
@@ -14,7 +14,7 @@ import { applyTuning, currentRules } from './tuning';
  * Advances the state by exactly one tick, in place. Commands apply in array order.
  * Commands that are not possible, such as unaffordable ones, are ignored.
  * Changes to the rules apply first, so that the order of commands never favours a player.
- * While players choose an ability, only their choices apply and nothing else moves.
+ * During an Ascension, only their choices apply and nothing else moves.
  * Does nothing once the match has a result.
  */
 export function step(
@@ -47,30 +47,26 @@ export function step(
   if ((state.clock + 1) % rules.gatherers.experienceInterval === 0) {
     for (const player of state.players) gainExperience(player, rules);
   }
-  if ((state.clock + 1) % rules.favor.trickleInterval === 0) {
-    for (const player of state.players) player.favor += 1;
-  }
   for (const player of state.players) {
     runBuildings(player, rules);
     returnChampion(player, rules);
   }
   for (const player of state.players) healUnits(player, state.clock + 1, rules);
   resolveAbilities(state, rules);
-  fight(state.players, rules);
+  fight(state, rules);
   march(state.players, rules);
   state.players.forEach(coolDownAbilities);
   state.clock += 1;
   state.result = findResult(state, rules);
-  if (state.result === null) startChoice(state, rules);
+  if (state.result === null) startAscension(state, rules);
 }
 
 function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const building of player.buildings) {
     if (building === null) continue;
-    // Checked before counting down, so the first result takes one full interval.
+    // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
-      if (building.type === 'shrine') player.favor += 1;
-      else spawnUnit(player, building.type, rules);
+      spawnUnit(player, building.type, rules);
       building.ticksUntilDone = buildingStats(building.type, player, rules).interval;
     }
     building.ticksUntilDone -= 1;
@@ -91,6 +87,7 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
     return;
   }
   champion.ticksUntilReturn = null;
+  champion.risenAt = null;
   spawnUnit(player, 'champion', rules);
 }
 

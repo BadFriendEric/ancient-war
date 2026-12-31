@@ -24,7 +24,6 @@ describe('placeOptions', () => {
       'ranged',
       'armored',
       'antiArmor',
-      'shrine',
     ]);
     for (const { building, command, possible } of options) {
       expect(command).toEqual({ type: 'build', building, slot: 4 });
@@ -39,32 +38,28 @@ describe('placeOptions', () => {
     expect(possible.map(({ building }) => building)).toEqual(['melee']);
   });
 
-  it('offers to sell a shrine for half its cost', () => {
+  it('offers to sell a building for half of what was paid', () => {
     const { own, view } = start();
-    const { shrineCost } = DEFAULT_RULES.favor;
-    own.buildings[2] = { type: 'shrine', paid: shrineCost, ticksUntilDone: 10 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', paid, ticksUntilDone: 10 };
     const [about, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
-    expect(sell?.amounts).toEqual(
-      ELEMENTS.map((element) => ({ currency: element, text: `+${shrineCost[element] / 2}` })),
-    );
+    expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
   });
 
-  it('prices upgrades in Favor until a path is complete', () => {
+  it('shows how strong your champion is, and the powers it keeps', () => {
     const { own, view } = start();
-    const [first, second, third] = DEFAULT_RULES.champion.upgradeCosts;
-    own.favor = 1000;
-    for (const [level, cost] of [first, second, third].entries()) {
-      own.champion.levels.fighter = level;
-      const [fighter] = placeOptions('champion', view(), DEFAULT_RULES);
-      expect(fighter?.amounts).toEqual([{ currency: 'favor', text: String(cost) }]);
-      expect(fighter?.possible).toBe(true);
-    }
-    own.champion.levels.fighter = 3;
-    const [complete] = placeOptions('champion', view(), DEFAULT_RULES);
-    expect(complete?.amounts).toEqual([]);
-    expect(complete?.possible).toBe(false);
+    expect(placeOptions('champion', view(), DEFAULT_RULES).map(({ name }) => name)).toEqual([
+      'Champion',
+    ]);
+    own.champion.abilities.push({ type: 'rally', ticksUntilReady: 0, lastUsed: null });
+    own.champion.passives.push('might');
+    own.champion.growth = 1;
+    const options = placeOptions('champion', view(), DEFAULT_RULES);
+    expect(options.map(({ name }) => name)).toEqual(['Champion', 'Rally', 'Might']);
+    expect(options[0]?.lines).toEqual(['1800 health', '60 damage']);
+    expect(options.every(({ command }) => command === null)).toBe(true);
   });
 
   it('shows everyone at a site, those on their way, and room for one more', () => {
@@ -106,7 +101,7 @@ describe('placeOptions', () => {
       ready: true,
     });
     expect(army).toMatchObject({ possible: false, ready: false });
-    expect(army?.amounts).toEqual([{ currency: 'fire', text: 'Taken' }]);
+    expect(army?.amounts).toEqual([{ element: 'fire', text: 'Taken' }]);
     expect(moves).toHaveLength(3);
   });
 
@@ -118,11 +113,11 @@ describe('placeOptions', () => {
     const options = placeOptions('lodge', view(), DEFAULT_RULES);
     expect(options).toHaveLength(8);
     expect(options.filter(({ opens }) => opens === 3).map(({ amounts }) => amounts)).toEqual([
-      [{ currency: 'earth', text: '10 s' }],
+      [{ element: 'earth', text: '10 s' }],
     ]);
     expect(
       options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
-    ).toEqual([{ currency: 'fire', text: 'Yours' }]);
+    ).toEqual([{ element: 'fire', text: 'Yours' }]);
     // It is in the lodge now, not at its site.
     expect(placeOptions('earth', view(), DEFAULT_RULES)).toHaveLength(1);
     expect(placeOptions('lodge', view(), DEFAULT_RULES, 3).map(({ name }) => name)).toEqual([
