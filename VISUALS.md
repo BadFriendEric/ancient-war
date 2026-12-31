@@ -4,11 +4,12 @@ For the session that develops the art and effects of Ancient War. Another sessio
 
 ## The goal
 
-The owner wants visual effects to be **the most impressive part of the game**: flashy, eye-catching and full of elemental power. The gameplay is simple on purpose, so the spectacle matters a lot. The rest of the art may change to match the effects, including the current mosaic style.
+The owner wants visual effects to be **the most impressive part of the game**: flashy, eye-catching and full of elemental power. The gameplay is simple on purpose, so the spectacle matters a lot. The rest of the art changes to match them.
 
 What they have decided:
 
-- **Theme:** elemental tribal fantasy with fire, water, earth and air. _Avatar: The Last Airbender_ and tribal warfare are the inspiration. Create our own characters and symbols. Don't copy the show, or sacred symbols and dress from real peoples.
+- **Theme:** elemental tribal fantasy with fire, water, earth and air. _Avatar: The Last Airbender_ and tribal warfare are the inspiration. Create our own characters and symbols. Don't copy the show or _Moana_, or sacred symbols, tattoos and dress from real peoples.
+- **Style: cartoon tribal.** Think of the cute, cartoony village feel of _Moana_, but less "Disney cute" and more badass, around PG-13. This replaces the mosaic style, so don't feel bound by it or by `ART.md`.
 - **Recipes decide looks:** a unit made of 100 Air and 50 Fire is about two thirds Air and one third Fire in colour and theme. This applies to everything.
 - **Gatherers** are animated characters working at natural sites, not buildings.
 - **The screen** gets zoomed out, with separate war grounds and gathering grounds.
@@ -19,7 +20,9 @@ They like to choose between rough, visible options before anything is built prop
 
 Run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/effects.html>. The code is `mockups/effects.html`: one throwaway file in Phaser 4, the game's own engine. It has seven effects, a "Battle" mode with ordinary attacks, and switches for daylight, bloom and a calmer version.
 
-The owner has not reacted to it yet. **Ask for their impressions first**: which effects they like, dusk or daylight, and whether dark figures with glowing markings should replace the mosaic style.
+**The owner's reaction:** "an excellent step in the right direction". They very much enjoy the animations. The characters and art style are also a step in the right direction, but need refinement. So keep the effects and their energy, and redesign the figures.
+
+Not decided yet: dusk or daylight. Effects shine in the dark, while a charming village suggests warmth and colour. A warm sunset with lit fires might give both, so show it.
 
 What it showed:
 
@@ -33,7 +36,7 @@ Weak spots to improve:
 
 - Growth is the least impressive, and its flowers hide the units.
 - The finale's charge-up is still a white ball.
-- Figures are stiff. They have no walk or attack poses.
+- Figures are stiff and all built the same. They need character: expressive faces or masks, exaggerated shapes, and walk and attack poses.
 - Magma, Ice, Steam and Sand don't exist yet.
 - Large crowds and real phones are untested. The lab has ten units, and it was only measured on the owner's computer, where it ran at roughly 100 frames per second.
 
@@ -93,7 +96,7 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 ## Suggested order
 
-1. Show the lab to the owner and settle the style. Try two or three options for units if they are unsure.
+1. Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. Build `src/render/effects/` with reusable pieces: glow, burst, trail, shockwave, bolt, flame.
 3. Put ordinary attacks, hits and deaths into the game for today's units, using the recipes planned in `DESIGN-V2.md`.
 4. Redo Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.

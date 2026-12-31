@@ -46,7 +46,7 @@ The four units keep their roles and today's counters. Each element is the main i
 | Anti-armor | 60 Water, 40 Air    | 100   | 50 Food, 50 Iron   | Armored    |
 
 - The Ranged recipe is your example. The others follow its pattern.
-- **You still pay for the building, and its units are then free. (proposed)** Paying for every unit would allow more unusual mixes, but adds many more taps.
+- **You pay for the building, and it then sends out units for free.** This is settled for v2, and may be revisited later.
 - **Elements don't counter each other. (proposed)** "Water beats Fire" on top of the unit counters would mean two systems to remember. Elements decide what you can afford. Unit types decide who wins.
 - **All recipes are visible from the start. (proposed)** Winning should come from planning, not from having looked up a secret.
 
@@ -151,10 +151,13 @@ Near your village they defend. Across the river they help you attack, but only w
 
 ## Theme and art
 
-**Direction:** tribal fantasy in a world where people live with the elements and shape them in battle. Hand-made things, worn earth, bold patterns, and elemental power as the brightest thing on screen.
+**Direction:** a cartoon tribal fantasy, in a world where people live with the elements and shape them in battle. Lively villages, hand-made things, bold patterns, and elemental power as the brightest thing on screen.
 
-- **Inspired by, not copied from.** _Avatar: The Last Airbender_ is a reference for fluid, elemental action. Our names, symbols, characters and nations must be our own.
-- **Invented tribes.** We create our own patterns, masks and stories. We don't borrow sacred symbols or dress from real peoples.
+- **Cartoon with an edge.** The warmth, charm and rounded, expressive shapes of _Moana_'s villages, but tougher. The villages can be charming. The warriors should look dangerous.
+- **About PG-13.** Fierce, intense fights with real impact. **(proposed)** No gore: fallen warriors burst into their elements.
+
+- **Inspired by, not copied from.** _Avatar: The Last Airbender_ is a reference for fluid, elemental action, and _Moana_ for charm and village life. Our names, symbols, characters and nations must be our own.
+- **Invented tribes.** We create our own patterns, masks and stories. We don't borrow sacred symbols, tattoos or dress from real peoples. _Moana_ draws on real Pacific cultures, so take its mood, not its patterns.
 
 ### What replaces what
 
@@ -187,7 +190,7 @@ Near your village they defend. Across the river they help you attack, but only w
 
 ### Visual effects come first
 
-The rules are simple, so spectacle carries much of the fun. **Effects are the most impressive part of the presentation, and the rest of the art adapts to them.** The mosaic style may change or go.
+The rules are simple, so spectacle carries much of the fun. **Effects are the most impressive part of the presentation, and the rest of the art adapts to them.** The mosaic style is being replaced by the cartoon one.
 
 - Effects need darkness to shine. A valley at dusk suits them better than today's bright one. **(proposed)**
 - Bigger moments get bigger effects: a basic attack is a spark, a rare power takes over the screen. If everything is spectacular, nothing is.
@@ -224,10 +227,10 @@ Step 5 tests the main idea, that unusual plans are fun and can win. We should le
 Agreed, but not part of the next steps:
 
 - [ ] **Longer formats: 10, 20 and 30 minutes.** The game should be more fun with time to build towards meaningful upgrades. This needs more than a longer clock: most automated matches end with a destroyed base well before five minutes, so defence, costs and the shared ability choices must also scale with the format.
+- [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
 
 ## Questions for you
 
-1. **Paying:** should a recipe buy a building that keeps sending units, as suggested here, or each unit separately?
-2. **First longer format:** when we get to it, should 10 minutes replace the 5-minute match or be added beside it?
-3. **Tribes:** do both players have the same units, as now, or should each tribe eventually favour an element? This document assumes the same.
-4. **Champion:** should yours be tied to an element you choose, or stay neutral? This document assumes neutral.
+1. **First longer format:** when we get to it, should 10 minutes replace the 5-minute match or be added beside it?
+2. **Tribes:** do both players have the same units, as now, or should each tribe eventually favour an element? This document assumes the same.
+3. **Champion:** should yours be tied to an element you choose, or stay neutral? This document assumes neutral.

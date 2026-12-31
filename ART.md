@@ -1,5 +1,7 @@
 # Art style
 
+**On its way out.** A cartoon tribal style will replace this one. See [VISUALS.md](VISUALS.md). Until then, this describes the art in the game.
+
 Mosaic: warm, muted stone colours, dark outlines and visible tiles. Chosen for now, and may change.
 
 ## Rules
