@@ -11,6 +11,7 @@ import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { EVOLVING, type EvolvingRules } from './upgrades';
 import { LEVELS, type LevelRules } from './levels';
+import { TRICKS, type TrickRules } from './tricks';
 import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
@@ -22,6 +23,7 @@ export interface Rules {
   gatherers: GathererRules;
   evolving: EvolvingRules;
   levels: LevelRules;
+  tricks: TrickRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -56,6 +58,7 @@ export const DEFAULT_RULES: Rules = {
   gatherers: GATHERERS,
   evolving: EVOLVING,
   levels: LEVELS,
+  tricks: TRICKS,
   counterPercent: 200,
   damageVariancePercent: 10,
   baseHealth: 15_000,

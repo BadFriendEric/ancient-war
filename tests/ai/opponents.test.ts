@@ -28,5 +28,5 @@ describe('opponents', () => {
     }
     expect(wins).toBeGreaterThan(85);
     // 200 whole matches.
-  }, 30_000);
+  });
 });

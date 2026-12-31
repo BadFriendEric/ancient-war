@@ -9,6 +9,8 @@ const unit = {
   health: 10,
   progress: 100,
   ticksUntilAttack: 0,
+  attacks: 0,
+  burning: null,
 } as const;
 const STRIDE = 1000;
 

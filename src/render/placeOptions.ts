@@ -31,6 +31,7 @@ import { COMBINATIONS, learnedKey } from './evolutions';
 import type { PlaceId } from './map';
 import { BUILDING_NAMES, gathererName } from './names';
 import { POWER_INFO, powerLines } from './powerInfo';
+import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
 type OwnGatherer = PlayerView['own']['gatherers'][number];
@@ -286,9 +287,10 @@ function buildingOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { type } = building;
+  const learned = rules.units[type].tricks.slice(0, building.level - 1);
   const beats = BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase();
   return [
-    { ...EMPTY, name: 'Beats', lines: [beats] },
+    { ...EMPTY, name: 'Beats', lines: [beats, ...learned.map((trick) => TRICK_NAMES[trick])] },
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     option(
@@ -313,7 +315,8 @@ function levelOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const cost = levelCost(building, view.own, rules);
-  if (cost === null) return [];
+  const trick = rules.units[building.type].tricks[building.level - 1];
+  if (cost === null || trick === undefined) return [];
   return [
     option(
       view,
@@ -321,7 +324,7 @@ function levelOptions(
       { type: 'levelUp', slot },
       {
         name: `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`,
-        lines: ['Health and', 'damage'],
+        lines: [TRICK_NAMES[trick], trickEffect(trick, rules)],
         amounts: amounts(cost),
         closes: true,
       },

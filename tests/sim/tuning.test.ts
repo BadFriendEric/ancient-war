@@ -215,15 +215,16 @@ describe('changing a value during a match', () => {
   });
 
   it('keeps the share of health, and never kills', () => {
+    const { health } = DEFAULT_RULES.units.melee;
     const state = withUnits(
-      [makeUnit('melee', { health: 50 }), makeUnit('melee', { id: 1, health: 1 })],
+      [makeUnit('melee', { health }), makeUnit('melee', { id: 1, health: 1 })],
       [makeUnit('melee'), makeUnit('champion', { id: 1, health: 300 })],
     );
-    tune(state, { 'units.melee.health': 200, 'champion.stats.health': 1_200 });
-    expect(state.players[0].units.map(({ health }) => health)).toEqual([100, 2]);
-    expect(state.players[1].units.map(({ health }) => health)).toEqual([200, 600]);
+    tune(state, { 'units.melee.health': health * 2, 'champion.stats.health': 1_200 });
+    expect(state.players[0].units.map(({ health }) => health)).toEqual([health * 2, 2]);
+    expect(state.players[1].units.map(({ health }) => health)).toEqual([health * 2, 600]);
     tune(state, { 'units.melee.health': 5 });
-    expect(state.players[0].units.map(({ health }) => health)).toEqual([2, 1]);
+    expect(state.players[0].units.map(({ health }) => health)).toEqual([5, 1]);
   });
 
   it('includes how much the champion has grown when it changes health', () => {
@@ -244,7 +245,10 @@ describe('changing a value during a match', () => {
       'units.armored.speed': 500,
       damageVariancePercent: 0,
     });
-    expect(state.players[1].units[0]).toMatchObject({ health: 150, progress: 40_500 });
+    expect(state.players[1].units[0]).toMatchObject({
+      health: DEFAULT_RULES.units.armored.health - 50,
+      progress: 40_500,
+    });
   });
 
   it('cuts running timers to a shorter length, but does not extend them', () => {

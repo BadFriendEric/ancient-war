@@ -62,7 +62,11 @@ Experience and income are counted in hundredths, so that percentages work with w
 
 **The hint:** `evolutions` holds what each gatherer had learned when it finished. It is a copy, because someone who has evolved keeps learning. The enemy's view includes this, but not `upgrades`.
 
-**Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs, and `grows` in `data/units.ts` says whether a unit has levels. `combatStats` and `unitStats` take a unit's type and level, and `levelCost` gives the price of the next level or `null`. The screen marks levels with `LevelMarks.ts`, a stand-in.
+**Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. A unit has one level more than it has tricks. `combatStats` and `unitStats` take a unit's type and level, and `levelCost` gives the price of the next level or `null`.
+
+**Tricks:** `tricks` in `data/units.ts` lists what a unit learns with each level, and `data/tricks.ts` has the numbers. The rules ask `hasTrick(unit, trick, rules)` where a trick matters: mostly `attack`, `reduceByToughness` and `removeDead` in `combat.ts`, with burning and Living Wall in `tricks.ts`. Every attack is worked out for both players before any damage, fire or push applies. `removeDead` takes both players, because an explosion can set off another. To swap a trick, change its entry there, its limits in `tunables.ts` and its texts in `trickInfo.ts`. `TrickMarks.ts` draws simple signs for them, which are stand-ins.
+
+The screen marks levels with `LevelMarks.ts`, a stand-in.
 
 **Unlocking:** `needs` in `data/units.ts` names the upgrade that a building requires. `targets` is how many enemies one attack hits, and `countsAs` is the type that counters look at. `targetsOf` in `combat.ts` chooses who is hit. The effects use the same function, so lightning always strikes the right units.
 

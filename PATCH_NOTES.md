@@ -7,6 +7,7 @@ What changed for players, newest first. Each version is one update of the [live 
 **New**
 
 - **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
+- **Units learn tricks at level 2 and 3.** Melee sets enemies on fire, and later explodes when it falls. Ranged hits two enemies, and later pushes them back. Armored shrugs off ranged attacks, and later protects everyone around it. Anti-armor hurts big units more, and later hits three enemies at once.
 - **Gold marks** show levels above 1, on your buildings and above the units of both players.
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
@@ -26,6 +27,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Changed**
 
+- **Units differ more from each other.** Melee is fast and weak. Ranged is fragile, but reaches much further. Armored is slow and very hard to kill. Anti-armor strikes one heavy blow every 3 seconds.
 - **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - The great lodge now stands beside the gathering sites, and the champion's house below your castle.
@@ -33,17 +35,13 @@ What changed for players, newest first. Each version is one update of the [live 
 - A gatherer who is still walking can be sent somewhere else.
 - Gatherers are a little larger, and spread out more at their site.
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have more than seven times as much health.
-- **Cheaper buildings that work more slowly:** you can afford the first ones right away. Each sends out a third as many units as before, so the road is less crowded and levels matter more.
+- **Cheaper buildings that work more slowly:** you can afford the first ones right away. They send out fewer units than before, so the road is less crowded and levels matter more.
 
 **Known issues**
 
 - Building counters to the enemy's units helps less than it should.
 - Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
 - The icons of powers are simple stand-ins for now.
-
-**Behind the scenes**
-
-- Planned tricks for buildings of level 2 and 3, and units that differ more from each other.
 
 ## 0.4: Elements and beasts (30 December 2026)
 

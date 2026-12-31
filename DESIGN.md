@@ -49,6 +49,18 @@ Timed events that both players share give a match its shape. They are a tool we 
 - In v1, only units and bases can be damaged or destroyed. Other buildings cannot.
 - **(proposed)** Late-game escalation so that every match ends.
 
+### Units
+
+Each unit has its own character. These are the numbers at level 1. **(proposed)**
+
+| Unit        | One every | Health | Damage | Attacks every | Reach | Crosses the road in | Character                        |
+| ----------- | --------- | ------ | ------ | ------------- | ----- | ------------------- | -------------------------------- |
+| Melee       | 18 s      | 85     | 10     | 1 s           | 3%    | 19 s                | Fast, cheap and weak             |
+| Ranged      | 24 s      | 55     | 7      | 1.1 s         | 16%   | 29 s                | Fragile, but hits from far away  |
+| Armored     | 36 s      | 350    | 10     | 1.5 s         | 3%    | 50 s                | Slow and very hard to kill       |
+| Anti-armor  | 24 s      | 100    | 38     | 3 s           | 5%    | 33 s                | One heavy hit, then a long pause |
+| Stormcaller | 32 s      | 200    | 80     | 2 s           | 10%   | 31 s                | Hits three enemies at once       |
+
 ## Economy
 
 There are four elements. They stand for what a thing is like, not what it is made of, so a recipe can be guessed before it is learned.
@@ -70,7 +82,7 @@ There are four elements. They stand for what a thing is like, not what it is mad
 | Anti-armor | 60 Water, 40 Air    | 100   |
 | Stormcaller | 240 Air, 180 Fire  | 420   |
 
-- Each building sends out a unit every 24 seconds, and the Stormcaller's every 32 seconds. That one has to be [unlocked](#evolving).
+- Each building sends out units at its own pace, and units that take longer are stronger. The Stormcaller's has to be [unlocked](#evolving).
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Elements don't counter each other. They decide what you can afford, and unit types decide who wins. **(proposed)**
 - Each player has eight plots and chooses which one to build on. Plots don't differ yet.
@@ -81,6 +93,20 @@ There are four elements. They stand for what a thing is like, not what it is mad
 - Every building except the Stormcaller's has three levels. You start with cheap units early, and raise their buildings during the match.
 - Level 2 costs the recipe again, and level 3 twice the recipe. **(proposed)**
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
+- Each level also teaches the units a **trick**. A unit at level 3 has both. **(proposed)**
+
+| Unit       | Level 2                                                           | Level 3                                                                          |
+| ---------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Melee      | **Kindle:** hits burn for half their damage again over 3 s        | **Last Blaze:** explodes when it falls, for 3 times its damage to enemies nearby |
+| Ranged     | **Twin Blades:** hits the two closest enemies                     | **Whirlwind:** every fourth throw pushes its targets back by 2% of the road      |
+| Armored    | **Stone Skin:** takes half damage from units that count as ranged | **Living Wall:** your other units nearby take 25% less damage                    |
+| Anti-armor | **Undertow:** each hit adds 4% of the target's full health        | **Riptide:** hits the three closest enemies                                      |
+
+- "Nearby" is 5% of the road in both directions.
+- Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
+- Last Blaze ignores counters, hurts champions but not bases, and can set off other explosions.
+- Undertow also works on champions, but not on bases, and counters don't double its share. Whirlwind doesn't move champions.
+- Each trick has a simple sign: flames on burning units, a ring of stone for Stone Skin, a green road around a Living Wall, and short flashes for the others. They are stand-ins.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
 - Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
 - Both players see the level of every unit, but not of the enemy's buildings.
@@ -127,7 +153,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- It attacks every 2 seconds from as far as a ranged unit, and each attack hits the three closest enemies in range. It has 100 health and does 50 damage to each. **(proposed)**
+- It attacks every 2 seconds from as far as a ranged unit, and each attack hits the three closest enemies in range. It has 200 health and does 80 damage to each. **(proposed)**
 - It counts as ranged: strong against melee, and weak against armored.
 
 ## Champion

@@ -241,7 +241,7 @@ describe('upgrades', () => {
       makeUnit('champion').health,
     ]);
     expect(unitStats({ type: 'melee', level: 1 }, player, DEFAULT_RULES).health).toBe(
-      (health * 110) / 100,
+      Math.floor((health * 110) / 100),
     );
   });
 

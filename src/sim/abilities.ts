@@ -90,6 +90,5 @@ export function resolveAbilities(
       unit.progress = Math.max(0, unit.progress - rules.abilities.stampedePush);
     }
   }
-  removeDead(a, clock, rules);
-  removeDead(b, clock, rules);
+  removeDead([a, b], clock, rules);
 }

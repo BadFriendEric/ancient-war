@@ -114,7 +114,7 @@ The balance report has a scripted opponent for each of three plans: evolve early
 
 ## Lodges that grow
 
-**Built so far:** the recipes and the three levels, without tricks. [DESIGN.md](DESIGN.md#levels) describes them. For now every lodge sends out a unit every 24 seconds, because the match ended too soon at 16. The stats and tricks below come next.
+**Built, and ready to playtest.** [DESIGN.md](DESIGN.md#units) describes the units, [levels](DESIGN.md#levels) and tricks. Lodges work about 50% slower than first planned, because matches ended too soon. Still to come: two choices for each level.
 
 Playtests showed that spending is not interesting enough yet. Openings are slow, the road is flooded at the end, and the units feel alike. Every normal lodge sends out one unit every 16 seconds whatever it costs, and 80% of automated players fill all eight plots, half of them by about 6:00. After that, elements have little use.
 
@@ -126,33 +126,6 @@ Playtests showed that spending is not interesting enough yet. Openings are slow,
 - The four units become more different from each other: in reach, pace, toughness and movement.
 - The eight plots stay equal for now, until it is clearer what they should become.
 - Levels and distinct units are built and playtested before any new kind of building.
-
-### Units at level 1 **(proposed)**
-
-| Unit         | Recipe             | One every | Character                                     |
-| ------------ | ------------------ | --------- | --------------------------------------------- |
-| Ember Dancer | 40 Fire, 20 Earth  | 12 s      | Fastest and weakest. Affordable at the start  |
-| Wind Slinger | 80 Air, 40 Fire    | 16 s      | Fragile. Reaches 16% of the road, up from 10% |
-| Tide Spear   | 60 Water, 40 Air   | 16 s      | One heavy hit every 3 s                       |
-| Stone Bearer | 90 Earth, 50 Water | 24 s      | Slowest, about 350 health, low damage         |
-
-Each unit still counters the same one, for double damage.
-
-### Tricks **(proposed)**
-
-A unit at level 3 has both of its tricks.
-
-| Unit         | Level 2                                                           | Level 3                                                                          |
-| ------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Ember Dancer | **Kindle:** hits burn for half their damage again over 3 s        | **Last Blaze:** explodes when it falls, for 3 times its damage to enemies nearby |
-| Wind Slinger | **Twin Blades:** hits the two closest enemies                     | **Whirlwind:** every fourth throw pushes its targets back by 2% of the road      |
-| Stone Bearer | **Stone Skin:** takes half damage from units that count as ranged | **Living Wall:** your other units nearby take 25% less damage                    |
-| Tide Spear   | **Undertow:** each hit adds 4% of the target's full health        | **Riptide:** hits the three closest enemies                                      |
-
-- "Nearby" is 5% of the road in both directions.
-- Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either.
-- Undertow also works on champions, but not on bases.
-- Whirlwind doesn't move champions.
 
 ### What the test should answer about lodges
 
@@ -265,7 +238,7 @@ Each step is playable and gets its own patch notes.
 4. **New art and effects:** units, champion, village, lodges, land and attacks. A separate session works on this at the same time, starting from the effects lab.
 5. **Done: evolving gatherers.** The [test version](#test-version-proposed), with matches of about 10 minutes.
 6. **Done: [Ascensions](#ascensions).** Built in the middle of step 5: after the great lodge and its eight upgrades, and before the enemy's hint and fortifying.
-7. **Lodges that grow:** [levels and distinct units](#lodges-that-grow). This is next for the gameplay session.
+7. **Done: lodges that grow.** [Levels and distinct units](#lodges-that-grow), to be playtested before step 8.
 8. **New kinds of buildings:** for defence and the economy, once it is decided what plots should become.
 9. **More to discover:** rare elements, Growth, more evolutions, and structures that affect the road.
 

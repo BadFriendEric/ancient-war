@@ -29,6 +29,7 @@ export {
   type ElementType,
   recipe,
 } from './data/elements';
+export type { Trick, TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
 export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
 export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
@@ -58,6 +59,7 @@ export {
   type Unit,
 } from './state';
 export { step } from './step';
+export { hasTrick } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export { isReady, isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
 export { type PlayerView, viewFor } from './view';

@@ -21,16 +21,18 @@ export class LevelMarks {
     this.#graphics.clear();
   }
 
-  draw({ x, y }: Point, level: number): void {
+  /** In a row, or in a column upwards where neighbours are close. */
+  draw({ x, y }: Point, level: number, column = false): void {
     if (level < 2) return;
     this.#graphics.fillStyle(COLORS.highlight).lineStyle(4, COLORS.shade);
     for (let i = 0; i < level; i++) {
-      const middle = x + (i - (level - 1) / 2) * SPACING;
+      const middle = column ? x : x + (i - (level - 1) / 2) * SPACING;
+      const height = column ? y - i * SPACING : y;
       const corners = [
-        new PhaserMath.Vector2(middle, y - SIZE),
-        new PhaserMath.Vector2(middle + SIZE - 1, y),
-        new PhaserMath.Vector2(middle, y + SIZE),
-        new PhaserMath.Vector2(middle - SIZE + 1, y),
+        new PhaserMath.Vector2(middle, height - SIZE),
+        new PhaserMath.Vector2(middle + SIZE - 1, height),
+        new PhaserMath.Vector2(middle, height + SIZE),
+        new PhaserMath.Vector2(middle - SIZE + 1, height),
       ];
       this.#graphics.strokePoints(corners, true, true).fillPoints(corners, true);
     }
