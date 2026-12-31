@@ -79,6 +79,7 @@ The new layout needed these small changes. Merge them before you rework the file
 
 - `RoadView.ts`: units are smaller and closer together, and stand on a narrower road.
 - `Terrain.ts`: a meadow for the gathering grounds, without trees. Footpaths lead only from the war plots.
+- `RoadView.ts` also gets the current rules in `draw`. Use those instead of `DEFAULT_RULES`, because testing mode can change them during a match. It can also pause and speed up the match, which is useful for looking at effects.
 - `scenery.ts`: `drawFarm` and `drawMine` are gone. The new `sites.ts` has simple stand-ins for the four sites. It is yours to replace.
 
 ### Working at the same time

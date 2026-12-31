@@ -1,0 +1,268 @@
+import type { MatchScene } from '../render/MatchScene';
+import { formatClock } from '../render/format';
+import {
+  checkStat,
+  DEFAULT_RULES,
+  type Tunable,
+  TUNABLES,
+  TICK_RATE,
+  type Tuning,
+  withStats,
+} from '../sim';
+import './testingMode.css';
+import { changedValues, defaultOf, exportJson, parseSaved } from './values';
+
+// GitHub Pages shares its storage between all projects of the same owner.
+const STORAGE_KEY = 'ancient-war:tuning';
+const SPEEDS = [0.5, 1, 2, 4];
+const REFRESH_MS = 200;
+
+/** Adds the button and panel for changing the game while playing it. Call before the game starts. */
+export function addTestingMode(match: MatchScene): void {
+  let values = loadValues();
+  match.startRules = withStats(DEFAULT_RULES, values);
+
+  const tab = createButton('', () => {
+    setOpen(true);
+  });
+  tab.className = 'testing-tab';
+  const panel = document.createElement('aside');
+  panel.className = 'testing-panel';
+  panel.setAttribute('aria-label', 'Testing mode');
+
+  const setOpen = (open: boolean) => {
+    document.body.classList.toggle('testing-open', open);
+    panel.hidden = !open;
+    // Makes Phaser fit the game to its new size at once.
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  const setValue = (tunable: Tunable, value: number) => {
+    values = changedValues({ ...values, [tunable.path]: value });
+    saveValues(values);
+    match.startRules = withStats(DEFAULT_RULES, values);
+    if (!tunable.needsRestart) match.tune(tunable.path, value);
+    showChanges();
+  };
+  const rows = TUNABLES.map((tunable) => createRow(tunable, setValue));
+  const showChanges = () => {
+    const count = Object.keys(values).length;
+    for (const row of rows) row.show(values[row.tunable.path] ?? defaultOf(row.tunable.path));
+    tab.textContent = count === 0 ? 'Testing mode' : `Testing mode (${count} changed)`;
+    tab.classList.toggle('changed', count > 0);
+    for (const button of [resetAll, copy, download]) button.disabled = count === 0;
+  };
+
+  const pause = createButton('Pause', () => {
+    match.paused = !match.paused;
+    refresh();
+  });
+  pause.className = 'pause';
+  const tick = createButton('1 tick', () => {
+    match.stepOnce();
+    refresh();
+  });
+  const speeds = SPEEDS.map((speed) =>
+    createButton(`${speed}x`, () => {
+      match.speed = speed;
+      refresh();
+    }),
+  );
+  const time = document.createElement('output');
+  const clock = document.createElement('span');
+  const seed = document.createElement('code');
+  const refresh = () => {
+    const { info, paused } = match;
+    pause.textContent = paused ? 'Resume' : 'Pause';
+    pause.setAttribute('aria-pressed', String(paused));
+    tick.disabled = !paused || !info.playing;
+    speeds.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(SPEEDS[i] === match.speed));
+    });
+    setText(time, paused ? 'Changes and taps wait for the next tick' : 'Running');
+    setText(clock, formatClock(info.clock));
+    setText(seed, String(info.seed));
+  };
+
+  const resetAll = createButton('Reset all', () => {
+    for (const { tunable } of rows) {
+      if (values[tunable.path] !== undefined) setValue(tunable, defaultOf(tunable.path));
+    }
+  });
+  const copied = document.createElement('output');
+  const copy = createButton('Copy JSON', () => {
+    navigator.clipboard.writeText(exportJson(values)).then(
+      () => {
+        copied.textContent = 'Copied. Save it as a file, then run: npm run tune -- file.json';
+      },
+      () => {
+        copied.textContent = 'The browser did not allow copying. Use Download JSON.';
+      },
+    );
+  });
+  const download = createButton('Download JSON', () => {
+    const url = URL.createObjectURL(new Blob([exportJson(values)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tuning.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    copied.textContent = 'Now run: npm run tune -- path/to/tuning.json';
+  });
+
+  const title = document.createElement('h2');
+  title.textContent = 'Testing mode';
+  const seedLine = document.createElement('span');
+  seedLine.append('Match time ', clock, ' · Seed ', seed);
+  const header = document.createElement('header');
+  header.append(
+    createLine(
+      title,
+      createButton('Close', () => {
+        setOpen(false);
+      }),
+    ),
+    createLine(pause, tick, ...speeds),
+    time,
+    createLine(seedLine),
+    createLine(
+      createButton('Restart, same seed', () => {
+        match.restart(match.info.seed);
+      }),
+      createButton('Restart, new seed', () => {
+        match.restart();
+      }),
+    ),
+    createLine(resetAll, copy, download),
+    copied,
+  );
+  panel.append(header, ...createGroups(rows));
+  document.body.append(tab, panel);
+  setOpen(false);
+  showChanges();
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+}
+
+interface Row {
+  tunable: Tunable;
+  element: HTMLElement;
+  /** Shows this value, and drops an invalid one that was typed. */
+  show: (value: number) => void;
+}
+
+function createRow(tunable: Tunable, setValue: (tunable: Tunable, value: number) => void): Row {
+  const { path, label, min, max, step, unit, needsRestart } = tunable;
+  const element = document.createElement('div');
+  element.className = 'testing-value';
+  element.dataset['path'] = path;
+  const id = `testing-${path}`;
+  const name = document.createElement('label');
+  name.htmlFor = id;
+  name.textContent = label;
+
+  const createInput = (type: 'number' | 'range') => {
+    const input = document.createElement('input');
+    Object.assign(input, { type, min: String(min), max: String(max), step: String(step) });
+    return input;
+  };
+  const number = createInput('number');
+  number.id = id;
+  const slider = createInput('range');
+  slider.setAttribute('aria-label', label);
+  const note = document.createElement('small');
+  const error = document.createElement('small');
+  error.className = 'error';
+  error.setAttribute('role', 'alert');
+
+  const describe = (value: number) => {
+    const parts = [
+      ...(unit === 'ticks' ? [`${value / TICK_RATE} s`] : []),
+      ...(value === defaultOf(path) ? [] : [`default ${defaultOf(path)}`]),
+      ...(needsRestart ? ['from the next restart'] : []),
+    ];
+    setText(note, parts.join(' · '));
+  };
+  const show = (value: number) => {
+    number.value = String(value);
+    slider.value = String(value);
+    number.removeAttribute('aria-invalid');
+    error.textContent = '';
+    element.classList.toggle('changed', value !== defaultOf(path));
+    describe(value);
+  };
+
+  number.addEventListener('change', () => {
+    // An empty field gives NaN, which is refused like any other invalid value.
+    const value = number.valueAsNumber;
+    const problem = checkStat(path, value);
+    if (problem === null) {
+      setValue(tunable, value);
+      return;
+    }
+    number.setAttribute('aria-invalid', 'true');
+    error.textContent = `${problem}. Not applied.`;
+  });
+  // Only the numbers follow while dragging, so that one drag is one command.
+  slider.addEventListener('input', () => {
+    number.value = slider.value;
+    describe(slider.valueAsNumber);
+  });
+  slider.addEventListener('change', () => {
+    setValue(tunable, slider.valueAsNumber);
+  });
+  const reset = createButton('↺', () => {
+    setValue(tunable, defaultOf(path));
+  });
+  reset.setAttribute('aria-label', `Reset ${label}`);
+  element.append(name, number, reset, slider, note, error);
+  return { tunable, element, show };
+}
+
+function createGroups(rows: readonly Row[]): HTMLElement[] {
+  return [...new Set(rows.map(({ tunable }) => tunable.group))].map((group) => {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = group;
+    const members = rows.filter(({ tunable }) => tunable.group === group);
+    details.append(summary, ...members.map(({ element }) => element));
+    return details;
+  });
+}
+
+function createButton(text: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function createLine(...children: HTMLElement[]): HTMLElement {
+  const line = document.createElement('div');
+  line.className = 'buttons';
+  line.append(...children);
+  return line;
+}
+
+/** Leaves the page alone when nothing changed, so that text can stay selected. */
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+// Storage can be blocked. Testing mode then still works, but forgets its values.
+function loadValues(): Tuning {
+  try {
+    return parseSaved(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return {};
+  }
+}
+
+function saveValues(values: Tuning): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Nothing to do.
+  }
+}

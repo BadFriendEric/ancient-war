@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "balance", "vite.config.ts"]
+  "include": ["src", "tests", "balance", "tune", "vite.config.ts"]
 }
