@@ -281,7 +281,7 @@ Skill trees, multiple lanes, factions and extra time formats.
 
 - **One game for both phones and desktop browsers,** with the same layout and rules. **(proposed)**
   - **Design for the phone:** few decisions, big buttons, readable at a small size. What works there also works on a large screen, but not the other way round.
-  - **Play and test on the desktop** from day to day, and play one match on a real phone before each release.
+  - **Play and test on the desktop** from day to day, and play one match on a real phone before each release. [README.md](../README.md#on-a-phone) says how.
   - A desktop may add comforts, such as more details when pointing at something, keyboard shortcuts and richer effects. Nobody may need them, and they must not give an advantage.
   - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
