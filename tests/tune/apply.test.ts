@@ -1,6 +1,14 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { checkStat, DEFAULT_RULES, readStat, type Rules, TUNABLES, withStats } from '../../src/sim';
+import {
+  checkStat,
+  DEFAULT_RULES,
+  ELEMENTS,
+  readStat,
+  type Rules,
+  TUNABLES,
+  withStats,
+} from '../../src/sim';
 import { applyToSources, mismatches, parseTuning, type Sources } from '../../tune/apply';
 
 const files = import.meta.glob<string>('../../src/sim/data/*.ts', {
@@ -58,19 +66,21 @@ describe('applyToSources', () => {
   });
 
   it('writes recipes with only the elements they use, and imports what it needs', () => {
-    const after = applyToSources(SOURCES, {
-      'units.melee.buildingCost.fire': 45,
-      'units.melee.buildingCost.earth': 0,
-      'units.melee.buildingCost.air': 25,
-      'units.ranged.buildingCost.fire': 30,
-      'units.ranged.buildingCost.water': 30,
-      'units.ranged.buildingCost.earth': 30,
-      'units.ranged.buildingCost.air': 30,
-    });
-    expect(after['units.ts']).toContain('buildingCost: recipe({ fire: 45, air: 25 })');
-    expect(after['units.ts']).toContain('buildingCost: eachElement(() => 30)');
-    expect(after['units.ts']).toContain(
-      "import { type Elements, recipe, eachElement } from './elements';",
+    const cost = (amounts: readonly number[]) =>
+      applyToSources(
+        SOURCES,
+        Object.fromEntries(
+          ELEMENTS.map((element, i) => [
+            `units.stormcaller.specialCost.${element}`,
+            amounts[i] ?? 0,
+          ]),
+        ),
+      )['units.ts'];
+    expect(cost([45, 0, 0, 25])).toContain('specialCost: recipe({ fire: 45, air: 25 })');
+    const equal = cost([30, 30, 30, 30]);
+    expect(equal).toContain('specialCost: eachElement(() => 30)');
+    expect(equal).toContain(
+      "import { type Elements, type ElementType, eachElement } from './elements';",
     );
   });
 

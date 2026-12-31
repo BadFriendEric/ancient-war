@@ -12,6 +12,7 @@ import {
   eachElement,
   ELEMENTS,
   type Elements,
+  type ElementType,
   nextUint32,
   type PlayerCommand,
   type PlayerId,
@@ -20,6 +21,7 @@ import {
   type Rules,
   type SimState,
   step,
+  unitStats,
   UNIT_TYPES,
   type UnitType,
   viewFor,
@@ -148,10 +150,57 @@ export const FREE_BUILDINGS: Rules = {
   units: Object.fromEntries(
     UNIT_TYPES.map((type) => [
       type,
-      { ...DEFAULT_RULES.units[type], buildingCost: recipe({}), needs: null },
+      { ...DEFAULT_RULES.units[type], specialCost: recipe({}), needs: null },
     ]),
   ) as Rules['units'],
 };
+
+/** How many units the same amount of elements brings in the same time, for a usual lodge of 100. */
+export function unitsFor(type: UnitType, ticks: number): number {
+  const { specialCost, spawnInterval } = DEFAULT_RULES.units[type];
+  const price =
+    specialCost === null
+      ? DEFAULT_RULES.lodgePrice
+      : ELEMENTS.reduce((sum, element) => sum + specialCost[element], 0);
+  const share = DEFAULT_RULES.lodgePrice / price;
+  return Math.max(1, Math.round((share * ticks) / spawnInterval));
+}
+
+/** Two groups walk into each other, all at once. Returns who is left, or `null` if nobody is. */
+export function groupFight(
+  groups: readonly [Group, Group],
+  seed: number,
+  rules: DeepReadonly<Rules> = FREE_BUILDINGS,
+): PlayerId | null {
+  const state = createSim(seed, rules);
+  groups.forEach(({ type, count, level = 1, infusion = null }, side) => {
+    const player = state.players[side === 0 ? 0 : 1];
+    const { health } = unitStats({ type, level, infusion }, player, rules);
+    player.units = Array.from({ length: count }, (_, id) => ({
+      id,
+      type,
+      level,
+      infusion,
+      health,
+      // Close behind each other, about as they march.
+      progress: 30_000 - id * 1_200,
+      ticksUntilAttack: 0,
+      attacks: 0,
+      burning: null,
+    }));
+  });
+  const [a, b] = state.players;
+  while (a.units.length > 0 && b.units.length > 0 && state.result === null) step(state, [], rules);
+  if (a.units.length > 0 === b.units.length > 0) return null;
+  return a.units.length > 0 ? 0 : 1;
+}
+
+export interface Group {
+  type: UnitType;
+  count: number;
+  level?: number;
+  infusion?: ElementType | null;
+}
 
 /** One building of the same type per tick, and nothing else. */
 export function buildOnly(unit: UnitType, buildings: number): Opponent {

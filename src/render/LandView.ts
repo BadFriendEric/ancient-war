@@ -20,6 +20,7 @@ import {
 import { CastlePennants } from './CastlePennants';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { UpgradeShows } from './effects/UpgradeShows';
+import { ElementMark } from './ElementMark';
 import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
@@ -53,6 +54,8 @@ import { prepareUnitArt } from './unitArt';
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
 const BAR_WIDTH = 64;
+/** From the middle of a plot to the symbol of its building. */
+const MARK: Point = { x: -44, y: -34 };
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
@@ -64,6 +67,8 @@ interface PlotView {
   bar: GameObjects.Rectangle;
   progress: GameObjects.Rectangle;
   totem: Totem;
+  /** The elements of the building. */
+  mark: ElementMark;
   /** Shown while a selected gatherer can go and help here. */
   destination: GameObjects.Rectangle;
 }
@@ -168,6 +173,7 @@ export class LandView {
         .rectangle(x - BAR_WIDTH / 2, y + 40, BAR_WIDTH, 8, COLORS.highlight)
         .setOrigin(0, 0.5),
       totem: new Totem(scene, { x, y }),
+      mark: new ElementMark(scene, 0.0006),
       destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
     }));
 
@@ -283,7 +289,13 @@ export class LandView {
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
-    if (building === null) return;
+    if (building === null) {
+      plot.mark.hide();
+      return;
+    }
+    const { x, y } = placePosition(slot);
+    const { element } = rules.units[building.type];
+    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, building.infusion);
     const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }

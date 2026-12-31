@@ -76,15 +76,16 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
 
 function spawnUnit(
   player: PlayerState,
-  { type, level }: UnitKind,
+  { type, level, infusion }: UnitKind,
   rules: DeepReadonly<Rules>,
 ): void {
-  const { health } = unitStats({ type, level }, player, rules);
+  const { health } = unitStats({ type, level, infusion }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,
     type,
     level,
+    infusion,
     health,
     progress: 0,
     ticksUntilAttack: 0,
@@ -103,7 +104,7 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
   }
   champion.ticksUntilReturn = null;
   champion.risenAt = null;
-  spawnUnit(player, { type: 'champion', level: 1 }, rules);
+  spawnUnit(player, { type: 'champion', level: 1, infusion: null }, rules);
 }
 
 function coolDownAbilities({ champion }: PlayerState): void {

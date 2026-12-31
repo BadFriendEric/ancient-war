@@ -7,7 +7,6 @@ import {
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
-import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { EVOLVING, type EvolvingRules } from './upgrades';
 import { LEVELS, type LevelRules } from './levels';
@@ -24,15 +23,24 @@ export interface Rules {
   evolving: EvolvingRules;
   levels: LevelRules;
   tricks: TrickRules;
-  /** Damage against a countered unit type, as a percentage of normal damage. */
+  /** Price of a lodge, in its own element. One number, so that no element is a cheaper start. */
+  lodgePrice: number;
+  /** Damage against a unit of an element that the attacker's beats, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
   damageVariancePercent: number;
   baseHealth: number;
   /** Match length in ticks of match time, so pauses do not count. */
   matchTicks: number;
-  startingResources: Elements;
-  startingGatherers: Elements;
+  /** Of each element. */
+  startingAmount: number;
+  /** They wait beside the sites until they are sent to one for the first time. */
+  startingGatherers: number;
+  /**
+   * What comes in of each element even if nobody gathers it, as a percentage of what a gatherer
+   * without experience brings.
+   */
+  freeIncomePercent: number;
   /** Every gatherer brings in 1 of its element, or more with experience, each time this many
    *  ticks pass. */
   gatherInterval: number;
@@ -59,12 +67,14 @@ export const DEFAULT_RULES: Rules = {
   evolving: EVOLVING,
   levels: LEVELS,
   tricks: TRICKS,
+  lodgePrice: 100,
   counterPercent: 200,
   damageVariancePercent: 10,
-  baseHealth: 15_000,
+  baseHealth: 28_000,
   matchTicks: 12_000,
-  startingResources: eachElement(() => 60),
-  startingGatherers: recipe({ fire: 1 }),
+  startingAmount: 60,
+  startingGatherers: 1,
+  freeIncomePercent: 25,
   gatherInterval: 10,
   gathererWalkTicks: 100,
   gathererPrice: 100,

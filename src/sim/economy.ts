@@ -2,7 +2,7 @@ import { rallyHealing, strikeTargets } from './abilities';
 import type { Command, PlayerId } from './commands';
 import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
-import { buildingStats, fortifierOf, isUnlocked, levelCost } from './buildings';
+import { buildingStats, fortifierOf, infusionOf, isUnlocked, levelCost } from './buildings';
 import {
   add,
   canAfford,
@@ -99,7 +99,10 @@ function hasEffect({ own, enemy }: PlayerView, ability: Ability, rules: Readonly
   }
 }
 
-/** To a site. Whoever is still walking turns around, and needs the full time again. */
+/**
+ * To a site. Whoever is still walking turns around, and needs the full time again. Only the very
+ * first way of someone who was waiting takes no time.
+ */
 function sendWalking(
   player: PlayerState,
   gatherer: Gatherer,
@@ -108,7 +111,7 @@ function sendWalking(
 ): void {
   const from = gatherer.fortifying !== null ? 'building' : (gatherer.walking?.from ?? gatherer.at);
   leaveBuilding(player, gatherer, rules);
-  gatherer.walking = { from, ticksLeft: walkTicks(player, rules) };
+  gatherer.walking = from === null ? null : { from, ticksLeft: walkTicks(player, rules) };
   gatherer.at = to;
   moveToEnd(player.gatherers, gatherer);
 }
@@ -131,6 +134,7 @@ export function applyCommand(
       buildings[command.slot] = {
         type: command.building,
         level: 1,
+        infusion: null,
         paid: { ...cost },
         ticksUntilDone: interval,
       };
@@ -142,6 +146,7 @@ export function applyCommand(
       if (!cost) return;
       subtract(resources, cost);
       add(building.paid, cost);
+      building.infusion = infusionOf(building, rules);
       building.level += 1;
       break;
     }
@@ -151,7 +156,7 @@ export function applyCommand(
       add(resources, refund(building, rules));
       buildings[command.slot] = null;
       const helper = fortifierOf(player, command.slot);
-      if (helper) sendWalking(player, helper, helper.at, rules);
+      if (helper?.at) sendWalking(player, helper, helper.at, rules);
       break;
     }
     case 'buyGatherer':

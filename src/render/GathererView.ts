@@ -9,6 +9,7 @@ import {
   type Rules,
   offeredUpgrades,
   UPGRADES,
+  waiting,
   walkTicks,
   workersAt,
 } from '../sim';
@@ -26,6 +27,8 @@ const FRAME: Frame = { width: 108, height: 78, x: 54, y: 68 };
 export const GATHERER_SCALE = 0.36;
 const WORK = { name: 'work', count: 18, seconds: 2.4 };
 const WALK = { name: 'walk', count: 10, seconds: 0.7 };
+/** One picture of the walk, for those who wait. They change their cloak each time. */
+const WAIT = { name: 'walk', count: 1, seconds: 1.2 };
 /** Where they stand at a site, from its middle to their feet. As far apart as possible. */
 const PLACES_AT_SITE = [
   { x: -57, y: 4 },
@@ -38,6 +41,8 @@ const PLACES_AT_SITE = [
 const PATH = 34;
 /** Where they drum for a building, from the middle of its plot. */
 const AT_BUILDING: Point = { x: 36, y: 40 };
+/** Where they wait at the start of a match, between the great lodge and the first site. */
+const WAITING: Point = { x: 160, y: 640 };
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
 
 /** The cloak shows where it works. Whoever has evolved wears a strap for the sign on its back. */
@@ -131,10 +136,19 @@ export class GathererView {
       used += 1;
     };
 
-    const workers = ELEMENTS.flatMap((element) => workersAt(gatherers, element));
-    updateSpots(this.#spots, workers);
-    for (const gatherer of workers) {
-      const element = gatherer.at;
+    waiting(gatherers).forEach((gatherer, i) => {
+      // In every colour, because they could still go anywhere.
+      const cloak = ELEMENTS[Math.floor(seconds / WAIT.seconds) % ELEMENTS.length] ?? 'fire';
+      show(gatherer, cloak, WAIT, [WAITING.x, WAITING.y + i * 32], false);
+    });
+    const workers = ELEMENTS.flatMap((element) =>
+      workersAt(gatherers, element).map((gatherer) => ({ gatherer, element })),
+    );
+    updateSpots(
+      this.#spots,
+      workers.map(({ gatherer }) => gatherer),
+    );
+    for (const { gatherer, element } of workers) {
       const { x, y } = SITES[element];
       const i = this.#spots.get(gatherer.id)?.spot ?? 0;
       // Testing mode allows more than there are places for, so they start again a bit higher.
@@ -144,6 +158,7 @@ export class GathererView {
     }
     for (const gatherer of gatherers) {
       const { id, at, walking, evolving, fortifying } = gatherer;
+      if (at === null) continue;
       if (fortifying?.arrived) {
         this.#walks.delete(id);
         const { x, y } = atBuilding(fortifying.slot);
@@ -175,7 +190,7 @@ export class GathererView {
       const between = (from: number, until: number) => from + (until - from) * share;
       show(
         gatherer,
-        cloakOf(gatherer),
+        cloakOf(gatherer, at),
         WALK,
         [between(start.x, target.x), between(start.y, target.y)],
         target.x < start.x,
@@ -193,7 +208,10 @@ function atBuilding(slot: number): Point {
 }
 
 /** The element whose colours someone wears on the way. */
-function cloakOf({ at, walking, evolving, learned }: DeepReadonly<Gatherer>): ElementType {
+function cloakOf(
+  { walking, evolving, learned }: DeepReadonly<Gatherer>,
+  at: ElementType,
+): ElementType {
   // To the lodge in the colours of what they learned.
   if (evolving !== null) return learned.at(-1) ?? at;
   const from = walking?.from ?? at;

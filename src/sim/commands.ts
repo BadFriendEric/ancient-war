@@ -9,14 +9,15 @@ export type PlayerId = 0 | 1;
 export type Command =
   /** Builds on an empty slot. */
   | { type: 'build'; building: UnitType; slot: number }
-  /** Raises the level of a lodge by one. */
+  /** Raises the level of a lodge by one. Level 2 infuses it with a second element. */
   | { type: 'levelUp'; slot: number }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   | { type: 'buyGatherer'; element: ElementType }
   /**
    * Sends one gatherer walking to another element, even if it is already on its way. While it
-   * evolves, this decides where it goes afterwards.
+   * evolves, this decides where it goes afterwards. Whoever waits at the start of a match begins
+   * to work at once.
    */
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Sends a gatherer to the great lodge for good. It brings back this upgrade. */

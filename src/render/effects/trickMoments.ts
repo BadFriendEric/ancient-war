@@ -1,4 +1,5 @@
 import {
+  combatStats,
   type DeepReadonly,
   hasTrick,
   isWalled,
@@ -8,11 +9,14 @@ import {
 } from '../../sim';
 import type { Moment, Snapshot } from './moments';
 
+/** Only a champion's strength would matter. */
+const NOBODY = { growth: 0, passives: [] };
+
 /** A trick of a unit at work. Units are named by their id. */
 export type TrickMoment =
   /** It fell and exploded. `reached` are the enemies close enough. */
   | { kind: 'lastBlaze'; player: PlayerId; id: number; reached: number[] }
-  /** An attack, with its targets closest first. */
+  /** An attack, with its targets closest first. Twin Blades only names the targets it adds. */
   | {
       kind: 'twinBlades' | 'whirlwind' | 'riptide';
       player: PlayerId;
@@ -20,11 +24,11 @@ export type TrickMoment =
       targets: number[];
     }
   /** Something that happens to this unit. */
-  | { kind: 'undertow' | 'stoneSkin' | 'livingWall'; player: PlayerId; id: number };
+  | { kind: 'stoneSkin' | 'livingWall'; player: PlayerId; id: number };
 
 /**
  * Adds the tricks to what happened in a tick. Some take the place of an ordinary moment: Last Blaze
- * of a death, and Twin Blades and Whirlwind of a shot. Burning lasts, so the view says who burns.
+ * of a death, and Whirlwind of a shot. Burning lasts, so the view says who burns.
  */
 export function withTricks(
   moments: readonly Moment[],
@@ -58,23 +62,20 @@ export function withTricks(
     // Tricks only work against units, not against the castle.
     if (targets.length === 0 || type === 'champion') return [moment];
     const struck = before[other].units.filter((one) => targets.includes(one.id));
-    const shielded =
-      rules.units[type].countsAs === 'ranged'
-        ? struck.filter((one) => hasTrick(one, 'stoneSkin', rules))
-        : [];
-    const pulled = hasTrick(unit, 'undertow', rules) ? struck : [];
+    const shielded = struck.filter((one) => hasTrick(one, 'stoneSkin', rules));
+    // Without the gift, an attack hits this many.
+    const usual = combatStats({ ...unit, infusion: null }, NOBODY, rules).targets;
+    const added = hasTrick(unit, 'twinBlades', rules) ? targets.slice(usual) : [];
     const attacks = after[player].units.find((one) => one.id === id)?.attacks ?? 0;
     const whirls =
       hasTrick(unit, 'whirlwind', rules) && attacks % rules.tricks.whirlwindEvery === 0;
     const attack = { player, id, targets };
     return [
-      ...(whirls
-        ? [{ kind: 'whirlwind' as const, ...attack }]
-        : hasTrick(unit, 'twinBlades', rules)
-          ? [{ kind: 'twinBlades' as const, ...attack }]
-          : [moment]),
+      whirls ? { kind: 'whirlwind' as const, ...attack } : moment,
+      ...(added.length > 0
+        ? [{ kind: 'twinBlades' as const, player, id, targets: [...added] }]
+        : []),
       ...(hasTrick(unit, 'riptide', rules) ? [{ kind: 'riptide' as const, ...attack }] : []),
-      ...pulled.map((one) => ({ kind: 'undertow' as const, player: other, id: one.id }) as const),
       ...shielded.map(
         (one) => ({ kind: 'stoneSkin' as const, player: other, id: one.id }) as const,
       ),

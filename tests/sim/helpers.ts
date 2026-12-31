@@ -1,12 +1,19 @@
 import {
   ASCENSIONS,
+  BEATS,
   type CombatantType,
   combatStats,
+  createGatherer,
   createSim,
   DEFAULT_RULES,
+  type DeepReadonly,
+  ELEMENTS,
+  type Elements,
+  type Gatherer,
   type SimState,
   step,
   type Unit,
+  UNIT_TYPES,
   type UnitType,
 } from '../../src/sim';
 
@@ -14,18 +21,50 @@ import {
 const NEW = { growth: 0, passives: [] };
 
 export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
-  const { level = 1 } = overrides;
+  const { level = 1, infusion = null } = overrides;
   return {
     id: 0,
     type,
     level,
-    health: combatStats({ type, level }, NEW, DEFAULT_RULES).health,
+    infusion,
+    health: combatStats({ type, level, infusion }, NEW, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
     attacks: 0,
     burning: null,
     ...overrides,
   };
+}
+
+/** One gatherer for each of these numbers, already at work. */
+export function createGatherers(counts: DeepReadonly<Elements>): Gatherer[] {
+  const sites = ELEMENTS.flatMap((element) =>
+    Array.from({ length: counts[element] }, () => element),
+  );
+  return sites.map((at, id) => createGatherer(id, at));
+}
+
+/** A match in which both players already sent their first gatherer to Fire. */
+export function createStarted(seed: number): SimState {
+  const state = createSim(seed);
+  for (const player of state.players) player.gatherers = [createGatherer(0, 'fire')];
+  return state;
+}
+
+/** What came in of each element by itself after this many ticks. */
+export function freeIncome(ticks: number): number {
+  const { gatherInterval, freeIncomePercent } = DEFAULT_RULES;
+  return Math.floor((Math.floor(ticks / gatherInterval) * freeIncomePercent) / 100);
+}
+
+/** The unit available from the start whose element this one beats. */
+export function beatenBy(type: UnitType): UnitType {
+  const { units } = DEFAULT_RULES;
+  const beaten = UNIT_TYPES.find(
+    (other) => units[other].needs === null && units[other].element === BEATS[units[type].element],
+  );
+  if (beaten === undefined) throw new Error('No such unit');
+  return beaten;
 }
 
 /** Steps once. During an Ascension, both players choose the passive, which brings no elements. */

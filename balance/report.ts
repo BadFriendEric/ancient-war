@@ -6,6 +6,7 @@ import {
 } from '../src/ai/opponents';
 import {
   ASCENSIONS,
+  BEATS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -14,15 +15,16 @@ import {
   POWER_KINDS,
   TICK_RATE,
   UNIT_TYPES,
-  type UnitType,
 } from '../src/sim';
 import {
   buildOnly,
   createPlayers,
   FREE_BUILDINGS,
+  groupFight,
   type Match,
   playMatch,
   playOpponents,
+  unitsFor,
 } from './scenarios';
 
 const percent = (part: number, whole: number): string =>
@@ -49,6 +51,43 @@ function table(names: readonly string[], cell: (row: number, column: number) => 
       (name, row) =>
         name.padEnd(11) + names.map((_, column) => cell(row, column).padStart(11)).join(''),
     ),
+  ];
+}
+
+/** Every unit against those it beats: one against one, and as many as the same amount pays for. */
+function wheelFights(matches: number): string[] {
+  const TICKS = 3_000;
+  const rows = UNIT_TYPES.flatMap((type) =>
+    UNIT_TYPES.filter(
+      (other) => BEATS[DEFAULT_RULES.units[type].element] === DEFAULT_RULES.units[other].element,
+    ).map((other) => {
+      const rate = (a: number, b: number) => {
+        const left = Array.from({ length: matches }, (_, seed) =>
+          groupFight(
+            [
+              { type, count: a },
+              { type: other, count: b },
+            ],
+            seed,
+          ),
+        );
+        return percent(
+          count(left, (side) => side === 0),
+          matches,
+        );
+      };
+      const [a, b] = [unitsFor(type, TICKS), unitsFor(other, TICKS)];
+      return (
+        `${type} > ${other}`.padEnd(26) +
+        rate(1, 1).padStart(8) +
+        `${rate(a, b)}  (${a} against ${b})`.padStart(30)
+      );
+    }),
+  );
+  return [
+    `WHEEL: how often each unit beats the one it should (${matches} fights each)`,
+    `${' '.repeat(26)}   alone   groups of equal cost, all at once`,
+    ...rows,
   ];
 }
 
@@ -80,6 +119,8 @@ function comparePreferences<T extends string>(
   options: readonly T[],
   prefer: (option: T) => Preferences,
   matches: number,
+  /** Called once for each pair, with the wins of `a`. Draws count as half. */
+  onPair?: (a: T, b: T, wins: number) => void,
 ): string[] {
   const played = new Map<string, { wins: number; draws: number }>();
   const play = (a: T, b: T) => {
@@ -97,6 +138,7 @@ function comparePreferences<T extends string>(
     }
     // The other player's result needs no second round of matches.
     played.set(`${b} ${a}`, { wins: 2 * matches - wins - draws, draws });
+    onPair?.(a, b, wins + draws / 2);
     return { wins, draws };
   };
   return table(options, (row, column) => {
@@ -176,17 +218,35 @@ function levelPlans(matches: number): string[] {
   ];
 }
 
-/** Which recipes work best together, and whether every element is worth gathering. */
-function recipes(matches: number, played: readonly Played[]): string[] {
-  // Those that everyone can build from the start.
-  const units = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
-  const pairs = new Map<string, UnitType[]>(
-    units
-      .flatMap((a, i) =>
-        units.slice(i + 1).map((b) => [`${a.slice(0, 4)}+${b.slice(0, 4)}`, [a, b]] as const),
-      )
-      .map(([name, units]) => [name, [...units]]),
+/** Adapters that open with a certain element, and what that decides. */
+function openings(matches: number): string[] {
+  let decided = 0;
+  let won = 0;
+  const table = comparePreferences(
+    ELEMENTS,
+    (opening) => ({ opening }),
+    matches,
+    (a, b, wins) => {
+      if (BEATS[a] !== b && BEATS[b] !== a) return;
+      decided += 2 * matches;
+      won += BEATS[a] === b ? wins : 2 * matches - wins;
+    },
   );
+  return [
+    `OPENINGS: adapter against adapter, win rate of the row's first element (${2 * matches} matches per pair)`,
+    ...table,
+    `Opening with the element that beats the enemy's wins ${percent(won, decided)}. 50% would mean that it never matters.`,
+  ];
+}
+
+/** Whether one element can do without the others. */
+function singleElements(matches: number, played: readonly Played[]): string[] {
+  const units = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
+  const options = ['mixed', ...units.map((type) => DEFAULT_RULES.units[type].element)] as const;
+  const unitsOf = (option: string) =>
+    option === 'mixed'
+      ? undefined
+      : units.filter((type) => DEFAULT_RULES.units[type].element === option);
   const byAdapter = played.flatMap(({ names, match }) =>
     match.commands.flatMap(({ player, command }) =>
       names[player] === 'adapter' && command.type === 'build' ? [command.building] : [],
@@ -197,9 +257,10 @@ function recipes(matches: number, played: readonly Played[]): string[] {
   );
   const total = gathered.reduce((sum, amount) => sum + amount, 0);
   return [
-    `RECIPES: adapter limited to two unit types, win rate of the row (${2 * matches} matches per pair)`,
-    ...comparePreferences([...pairs.keys()], (name) => ({ units: pairs.get(name) }), matches),
-    `Unit buildings of the adapter: ${UNIT_TYPES.map(
+    `SINGLE ELEMENTS: adapter that only builds one kind of lodge, win rate of the row (${2 * matches} matches per pair)`,
+    '"mixed" may build all of them, and looks at what the enemy sends',
+    ...comparePreferences(options, (option) => ({ units: unitsOf(option) }), matches),
+    `Lodges the adapter builds: ${UNIT_TYPES.map(
       (type) =>
         `${type} ${percent(
           count(byAdapter, (built) => built === type),
@@ -292,6 +353,10 @@ function endings(played: readonly Played[]): string[] {
     )}`,
     `Draws                    ${percent(total - decided.length, total)}`,
     `Median length            ${seconds(median(lengths))}`,
+    `Longer than 7 minutes    ${percent(
+      count(lengths, (ticks) => ticks > 420 * TICK_RATE),
+      total,
+    )} (should be at least half)`,
     `Winner's base untouched  ${percent(count(decided, untouched), decided.length)} of decided matches`,
     `Comebacks                ${percent(count(decided, comeback), decided.length)} won by the player whose base was hit first`,
     `Left side wins           ${percent(
@@ -323,7 +388,7 @@ function earlyLeads(matches: number): string[] {
     for (let seed = 0; seed < matches; seed++) {
       const side = sideFor(seed);
       const state = createSim(seed);
-      // Spread out, so that no recipe is favoured.
+      // Spread out, so that no element is favoured.
       ELEMENTS.slice(0, gatherers).forEach((_, i) => {
         const element = ELEMENTS[(seed + 2 * i) % ELEMENTS.length];
         const { gatherers } = state.players[side];
@@ -346,21 +411,27 @@ function earlyLeads(matches: number): string[] {
   ];
 }
 
-export function createReport(matches: number): string {
-  const perPair = Math.ceil(matches / 5);
-  const played = playAllPairs(perPair);
-  return [
-    counters(Math.ceil(matches / 10)),
-    powerPlans(perPair),
-    ascensions(played),
-    evolvingPlans(perPair),
-    fortifying(perPair),
-    levelPlans(perPair),
-    recipes(perPair, played),
-    strategies(played, perPair),
-    endings(played),
-    earlyLeads(matches),
-  ]
-    .map((section) => section.join('\n'))
-    .join('\n\n');
+/** Independent of each other, so `run.mjs` can work on several at the same time. */
+export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = {
+  units: (matches) => [wheelFights(Math.ceil(matches / 5)), counters(Math.ceil(matches / 10))],
+  openings: (matches) => [openings(Math.ceil(matches / 5))],
+  played: (matches) => {
+    const perPair = Math.ceil(matches / 5);
+    const played = playAllPairs(perPair);
+    return [
+      singleElements(perPair, played),
+      ascensions(played),
+      strategies(played, perPair),
+      endings(played),
+    ];
+  },
+  powers: (matches) => [powerPlans(Math.ceil(matches / 5))],
+  evolving: (matches) => [evolvingPlans(Math.ceil(matches / 5))],
+  fortifying: (matches) => [fortifying(Math.ceil(matches / 5))],
+  levels: (matches) => [levelPlans(Math.ceil(matches / 5))],
+  leads: (matches) => [earlyLeads(matches)],
+};
+
+export function createPart(part: string, matches: number): string {
+  return (PARTS[part]?.(matches) ?? []).map((section) => section.join('\n')).join('\n\n');
 }

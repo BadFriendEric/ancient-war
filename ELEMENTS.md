@@ -4,6 +4,8 @@ A version of the game to test on the branch `feature/element-wheel`. If it is fu
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
+**Built so far:** everything except choosing the infusion. For now, each lodge has a fixed second element: Earth for Ember Dancers, Air for Tide Spears, Fire for Wind Slingers and Water for Stone Bearers. [Changed numbers](#changed-numbers) lists what the balance report made us change.
+
 ## Why
 
 - "Anti-armor beats armored" has to be learned. "Water beats Fire" doesn't.
@@ -74,10 +76,10 @@ Agreed:
 | ------------ | ------- | ----- | --------- | ----- |
 | Ember Dancer | Fire    | 100   | 11 s      | 18 s  |
 | Tide Spear   | Water   | 100   | 24 s      | 24 s  |
-| Wind Slinger | Air     | 100   | 29 s      | 24 s  |
-| Stone Bearer | Earth   | 100   | 50 s      | 36 s  |
+| Wind Slinger | Air     | 100   | 32 s      | 24 s  |
+| Stone Bearer | Earth   | 100   | 24 s      | 36 s  |
 
-- All prices are the same, so the units have to be worth the same another way. Weak units come often and strong ones rarely. These times keep the strength for each element spent about as it is today.
+- All prices are the same, so the units have to be worth the same another way. Weak units come often and strong ones rarely.
 - For example, a Wind Slinger lodge costs 100 Air. Infusing it with Fire costs 100 Fire, and level 3 then costs 100 Air and 100 Fire.
 - In total, a lodge with all three levels costs 400.
 - The choice of the second element is made once for each lodge and can't be changed.
@@ -90,12 +92,12 @@ This keeps openings simple, because one element is enough to start. It gets rich
 
 The same gift for every unit, so there are only four to learn. They fit the character each element already has.
 
-| Infused with | Gift            | Effect                                         | Based on                                    |
-| ------------ | --------------- | ---------------------------------------------- | ------------------------------------------- |
-| **Fire**     | **Kindle**      | Hits burn for half their damage again over 3 s | The Ember Dancer's trick today              |
-| **Water**    | **Wellspring**  | Heals 3% of its full health each second        | New, like the healing upgrade of a gatherer |
-| **Earth**    | **Stone Skin**  | Takes 25% less damage from everything          | The Stone Bearer's trick today, but broader |
-| **Air**      | **Twin Blades** | Each attack hits one more enemy                | The Wind Slinger's trick today              |
+| Infused with | Gift            | Effect                                                                             | Based on                                    |
+| ------------ | --------------- | ---------------------------------------------------------------------------------- | ------------------------------------------- |
+| **Fire**     | **Kindle**      | Hits burn for half their damage again over 3 s                                     | The Ember Dancer's trick today              |
+| **Water**    | **Wellspring**  | Heals 3% of its full health each second                                            | New, like the healing upgrade of a gatherer |
+| **Earth**    | **Stone Skin**  | Takes 25% less damage from everything, also from burning, explosions and abilities | The Stone Bearer's trick today, but broader |
+| **Air**      | **Twin Blades** | Each attack hits one more enemy                                                    | The Wind Slinger's trick today              |
 
 - A lodge can't be infused with its own element.
 - Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
@@ -104,6 +106,19 @@ The same gift for every unit, so there are only four to learn. They fit the char
 ### Great tricks at level 3
 
 These stay as they are, and don't depend on the infusion: **Last Blaze** (Ember Dancer), **Whirlwind** (Wind Slinger), **Living Wall** (Stone Bearer) and **Riptide** (Tide Spear).
+
+## Changed numbers
+
+The first guesses and the units on `dev`, next to what the test uses now:
+
+| What         | Before                            | Now                               | Why                                                                      |
+| ------------ | --------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| Ember Dancer | 85 health                         | 60 health                         | One heavy hit of a Tide Spear should be enough                           |
+| Wind Slinger | 7 damage, every 29 s              | 11 damage, every 32 s             | One alone lost to the Stone Bearer it should beat                        |
+| Stone Bearer | 350 health, 10 damage, every 50 s | 240 health, 12 damage, every 24 s | Lost to Tide Spears in groups, and to almost everything in whole matches |
+| Last Blaze   | 300% of its damage                | 150%                              | Dancers come so often that their explosions beat the Tide Spears         |
+| Harvest      | 30 of each                        | 25 of each                        | With 30, three more lodges at 0:20 won almost every match                |
+| Base health  | 15,000                            | 28,000                            | Matches ended too early                                                  |
 
 ## What this does to the economy
 
@@ -124,13 +139,11 @@ These stay as they are, and don't depend on the infusion: **Last Blaze** (Ember 
 
 ## Risks
 
-- **Wind Slingers may not beat Stone Bearers yet.** With double damage, one Slinger needs about 27 seconds for a Bearer. The Bearer reaches it in about 7, and then needs about 8 to win. Slingers probably need more damage.
+- **One Wind Slinger loses to one Stone Bearer from level 2 on,** because Wellspring heals the Bearer. Groups still win.
 - **Whirlwind** pushes back the Ember Dancers that should beat Wind Slingers.
 - **The circle may decide too much.** If guessing the first element wrong loses the match, lower the double damage.
 - **Everyone may play the same opening.** All four elements are now equally fast, but one may still win more often.
 - **Income by itself may make gathering matter less.** At 0.5 per second, all four together bring in as much as one gatherer. If everyone ends up with one lodge of each type, lower it.
-- **Harvest may be too strong at 0:20.** Its 30 of each element is just enough to afford all four lodges at once for someone who has bought nothing yet. If so, lower it.
-- **Stone Bearers may feel absent,** with one every 50 seconds. If so, send them out more often and make them weaker.
 - **One best infusion.** Twin Blades and Stone Skin are the likeliest to be better than the rest.
 
 ## What the test should answer

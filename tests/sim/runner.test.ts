@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createSim,
-  DEFAULT_RULES,
-  eachElement,
-  MAX_CATCH_UP_MS,
-  SimRunner,
-  step,
-  TICK_MS,
-} from '../../src/sim';
+import { createSim, DEFAULT_RULES, MAX_CATCH_UP_MS, SimRunner, step, TICK_MS } from '../../src/sim';
 
 describe('SimRunner', () => {
   it('gives the same state whatever the frame rate', () => {
@@ -34,8 +26,7 @@ describe('SimRunner', () => {
   });
 
   it('applies a command once, on the next tick', () => {
-    const startingResources = eachElement(() => 1000);
-    const runner = new SimRunner(1, { ...DEFAULT_RULES, startingResources });
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, startingAmount: 1000 });
     runner.send(0, { type: 'build', building: 'melee', slot: 0 });
     expect(runner.state.players[0].buildings[0]).toBeNull();
     runner.advance(TICK_MS * 3);

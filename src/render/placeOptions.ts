@@ -1,4 +1,5 @@
 import {
+  BEATS,
   buildingStats,
   canApply,
   championStats,
@@ -9,6 +10,8 @@ import {
   type ElementType,
   fortifierOf,
   gathererPrice,
+  GIFTS,
+  infusionOf,
   isFortified,
   isReady,
   isTaken,
@@ -16,12 +19,14 @@ import {
   levelCost,
   learningShare,
   lodgeGuest,
+  losesTo,
   offeredUpgrades,
   type PlayerView,
   refund,
   type Rules,
   TICK_RATE,
   topLevel,
+  type Trick,
   UNIT_TYPES,
   type UnitType,
   UPGRADE_IDS,
@@ -29,7 +34,7 @@ import {
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
 import type { PlaceId } from './map';
-import { BUILDING_NAMES, gathererName } from './names';
+import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { POWER_INFO, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
@@ -46,8 +51,13 @@ export interface PlaceOption {
   name: string;
   /** Explains it in a few words. */
   lines: string[];
-  /** Shows a building to choose. */
-  building: UnitType | null;
+  /** Shows a building to choose, with its element, which one it beats, and which one beats it. */
+  building: {
+    type: UnitType;
+    element: ElementType;
+    beats: ElementType;
+    weakTo: ElementType;
+  } | null;
   amounts: Amount[];
   /** `null` if it only informs. */
   command: Command | null;
@@ -66,6 +76,14 @@ export interface PlaceOption {
   small: boolean;
 }
 
+/** Every element, each before the one it beats. */
+export function wheel(): ElementType[] {
+  return ELEMENTS.reduce<ElementType[]>(
+    (circle) => [...circle, BEATS[circle.at(-1) ?? ELEMENTS[0]]],
+    [ELEMENTS[0]],
+  );
+}
+
 export function popupTitle(
   id: PlaceId,
   { own }: PlayerView,
@@ -82,6 +100,7 @@ export function popupTitle(
 /** Says what you can do with a selected gatherer. */
 export function gathererTitle(gatherer: OwnGatherer, own: PlayerView['own']): string {
   const name = gathererName(gatherer.id);
+  if (gatherer.at === null) return `Tap where ${name} starts`;
   if (gatherer.evolved !== null) {
     return `${name} (${UPGRADE_NAMES[gatherer.evolved]}): tap a site or a building`;
   }
@@ -116,7 +135,7 @@ export function placeOptions(
 }
 
 /**
- * Nothing for someone who has evolved, because the panel would hide the buildings to send them to.
+ * Nothing for someone who waits to be sent to a first site. Nothing for someone who has evolved, because the panel would hide the buildings to send them to.
  * Otherwise: what a selected gatherer knows, its upgrades if it is ready, and adding another one beside it.
  * Moving has no option here, because you tap the site itself.
  */
@@ -126,7 +145,7 @@ export function gathererOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { at, evolved, walking, evolving } = gatherer;
-  if (evolved !== null) return [];
+  if (evolved !== null || at === null) return [];
   const experience = ELEMENTS.map((element) => ({
     element,
     // In steps, so that the panel is not drawn again every second.
@@ -265,19 +284,20 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
 }
 
 function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  return UNIT_TYPES.filter((type) => isUnlocked(type, view.own, rules)).map((building) =>
-    option(
+  return UNIT_TYPES.filter((type) => isUnlocked(type, view.own, rules)).map((building) => {
+    const { element } = rules.units[building];
+    return option(
       view,
       rules,
       { type: 'build', building, slot },
       {
         name: BUILDING_NAMES[building],
-        building,
+        building: { type: building, element, beats: BEATS[element], weakTo: losesTo(element) },
         amounts: amounts(buildingStats(building, view.own, rules).cost),
         closes: true,
       },
-    ),
-  );
+    );
+  });
 }
 
 function buildingOptions(
@@ -287,10 +307,16 @@ function buildingOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { type } = building;
-  const learned = rules.units[type].tricks.slice(0, building.level - 1);
-  const beats = BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase();
+  const { element } = rules.units[type];
+  const learned = Array.from({ length: building.level }, (_, i) => trickAt(i + 1, building, rules))
+    .filter((trick) => trick !== null)
+    .map((trick) => TRICK_NAMES[trick]);
   return [
-    { ...EMPTY, name: 'Beats', lines: [beats, ...learned.map((trick) => TRICK_NAMES[trick])] },
+    {
+      ...EMPTY,
+      name: `Beats ${ELEMENT_NAMES[BEATS[element]]}`,
+      lines: [`weak to ${ELEMENT_NAMES[losesTo(element)]}`, ...learned],
+    },
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     option(
@@ -307,6 +333,17 @@ function buildingOptions(
   ];
 }
 
+/** What the units of a lodge learn at a level: first the gift of its infusion, then a great trick. */
+function trickAt(
+  level: number,
+  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  rules: DeepReadonly<Rules>,
+): Trick | null {
+  const infusion = infusionOf(building, rules);
+  if (level === 2) return infusion && GIFTS[infusion];
+  return level === 3 ? rules.units[building.type].greatTrick : null;
+}
+
 /** The next level of a lodge, if there is one. */
 function levelOptions(
   slot: number,
@@ -315,8 +352,8 @@ function levelOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const cost = levelCost(building, view.own, rules);
-  const trick = rules.units[building.type].tricks[building.level - 1];
-  if (cost === null || trick === undefined) return [];
+  const trick = trickAt(building.level + 1, building, rules);
+  if (cost === null || trick === null) return [];
   return [
     option(
       view,

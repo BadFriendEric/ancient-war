@@ -55,10 +55,10 @@ const PERCENT = { min: 0, max: 300, step: 5 };
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
 const UNIT_NAMES = {
-  melee: 'Melee',
-  ranged: 'Ranged',
-  armored: 'Armored',
-  antiArmor: 'Anti-armor',
+  melee: 'Ember Dancer',
+  ranged: 'Wind Slinger',
+  armored: 'Stone Bearer',
+  antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
 };
 
@@ -76,37 +76,41 @@ export const TUNABLES: readonly Tunable[] = [
       speed: { label: 'Speed', ...SPEED },
       targets: TARGETS,
       spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
-      ...perElement('buildingCost', 'Cost', COST),
     }),
   ),
+  ...group(UNIT_NAMES.stormcaller, 'units.stormcaller.', perElement('specialCost', 'Cost', COST)),
   ...group('Levels', 'levels.', {
     strengthPercent: { label: 'Strength of each level (%)', min: 100, max: 300, step: 5 },
-    'costPercents.0': { label: 'Level 2: % of the recipe', ...PERCENT },
-    'costPercents.1': { label: 'Level 3: % of the recipe', ...PERCENT, max: 600 },
+    'costPercents.0': { label: 'Level 2: % of the price', ...PERCENT },
+    'costPercents.1': { label: 'Level 3: % of the price, twice', ...PERCENT },
   }),
   ...group('Tricks', 'tricks.', {
     nearby: { label: 'How far "nearby" is', min: 500, max: 50_000, step: 500 },
     kindlePercent: { label: 'Kindle: burns for (% of the hit)', ...PERCENT },
     kindleTicks: { label: 'Kindle: burns for', min: 20, max: 200, step: 20, unit: 'ticks' },
     lastBlazePercent: { label: 'Last Blaze: % of its damage', ...PERCENT, max: 1_000 },
-    twinBladesTargets: { ...TARGETS, label: 'Twin Blades: enemies hit' },
+    wellspringPercent: { label: 'Wellspring: healing a second (%)', min: 0, max: 20, step: 1 },
+    twinBladesExtra: { label: 'Twin Blades: more enemies hit', min: 0, max: 10, step: 1 },
     whirlwindEvery: { label: 'Whirlwind: every so many throws', min: 1, max: 20, step: 1 },
     whirlwindPush: { label: 'Whirlwind: push back', min: 0, max: 20_000, step: 500 },
     stoneSkinPercent: { label: 'Stone Skin: less damage (%)', min: 0, max: 100, step: 5 },
     livingWallPercent: { label: 'Living Wall: less damage (%)', min: 0, max: 100, step: 5 },
-    undertowPercent: { label: 'Undertow: % of full health', min: 0, max: 50, step: 1 },
     riptideTargets: { ...TARGETS, label: 'Riptide: enemies hit' },
   }),
   ...group('Combat', '', {
     counterPercent: { label: 'Damage when countering (%)', min: 100, max: 500, step: 5 },
     damageVariancePercent: { label: 'Luck, up or down (%)', min: 0, max: 50, step: 1 },
   }),
+  ...group('Lodges', '', {
+    lodgePrice: { label: 'Price of level 1', ...COST },
+    refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
+  }),
   ...group('Gathering', '', {
+    freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
     gathererWalkTicks: { label: 'Walk to another site', min: 0, max: 400, step: 5, unit: 'ticks' },
     gathererPrice: { label: 'First new gatherer', min: 0, max: 300, step: 5 },
     gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 200, step: 5 },
-    refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
   }),
   ...group('Experience', 'gatherers.', {
     most: { label: 'Most gatherers', min: 1, max: 12, step: 1 },
@@ -175,17 +179,13 @@ export const TUNABLES: readonly Tunable[] = [
   ...group('Match', '', {
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
     baseHealth: { label: 'Base health', min: 100, max: 50_000, step: 100, needsRestart: true },
-    ...perElement('startingResources', 'Start with', {
+    startingAmount: {
+      label: 'Start with this much of each',
       min: 0,
       max: 1_000,
       step: 5,
       needsRestart: true,
-    }),
-    ...perElement('startingGatherers', 'First gatherers', {
-      min: 0,
-      max: 3,
-      step: 1,
-      needsRestart: true,
-    }),
+    },
+    startingGatherers: { label: 'First gatherers', min: 0, max: 3, step: 1, needsRestart: true },
   }),
 ];

@@ -4,7 +4,7 @@ import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
 import type { UpgradeId } from './data/upgrades';
-import { createGatherers } from './gatherers';
+import { createGatherer } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
@@ -13,6 +13,8 @@ export interface Building {
   type: UnitType;
   /** From 1 up. The units it sends out have the same. */
   level: number;
+  /** The second element of the lodge, from level 2 on. */
+  infusion: ElementType | null;
   /** Selling returns a share of this, so a cheaper price can never be turned into a profit. */
   paid: Elements;
   /** Until its next unit. */
@@ -23,8 +25,9 @@ export interface Unit {
   /** Unique per player, not across players. */
   id: number;
   type: CombatantType;
-  /** That of its lodge when it was sent out. Always 1 for a champion. */
+  /** Both are those of its lodge when it was sent out. Always 1 and `null` for a champion. */
   level: number;
+  infusion: ElementType | null;
   health: number;
   /** Distance travelled from the unit's own base. */
   progress: number;
@@ -62,8 +65,11 @@ export interface Champion extends ChampionStrength {
 export interface Gatherer {
   /** Unique per player, and never changes. */
   id: number;
-  /** Where it works or is going, or where it will go after the great lodge or a building. */
-  at: ElementType;
+  /**
+   * Where it works or is going, or where it will go after the great lodge or a building. `null` at
+   * the start of a match, until it is sent somewhere for the first time.
+   */
+  at: ElementType | null;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
   walking: { from: ElementType | 'lodge' | 'building'; ticksLeft: number } | null;
   /** In hundredths, so that it can grow at any speed. Read it with `experienceIn`. */
@@ -145,9 +151,9 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const seeds = createRng(seed);
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
-    resources: { ...rules.startingResources },
+    resources: eachElement(() => rules.startingAmount),
     fractions: eachElement(() => 0),
-    gatherers: createGatherers(rules.startingGatherers),
+    gatherers: Array.from({ length: rules.startingGatherers }, (_, id) => createGatherer(id, null)),
     gatherersBought: 0,
     upgrades: [],
     evolutions: [],

@@ -2,10 +2,10 @@ import type { ElementType, UnitType } from '../sim';
 
 /** A building is named after the unit it sends out. */
 export const BUILDING_NAMES: Record<UnitType, string> = {
-  melee: 'Melee',
-  ranged: 'Ranged',
-  armored: 'Armored',
-  antiArmor: 'Anti-armor',
+  melee: 'Ember Dancer',
+  ranged: 'Wind Slinger',
+  armored: 'Stone Bearer',
+  antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
 };
 

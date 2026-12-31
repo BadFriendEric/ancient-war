@@ -74,7 +74,7 @@ export interface WildCardRules {
 }
 
 export const WILD_CARDS: WildCardRules = {
-  harvest: 30,
+  harvest: 25,
   greatHarvest: 75,
   mendPercent: 25,
 };

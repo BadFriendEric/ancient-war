@@ -10,6 +10,7 @@ import {
   type Rules,
   SimRunner,
   viewFor,
+  waiting,
 } from '../sim';
 import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
@@ -56,6 +57,8 @@ export class MatchScene extends Scene {
   private choice!: AscensionChoice;
   private selected!: Selection;
   private lastTap!: Point | null;
+  /** Those who waited at the start of the match, once you have sent them somewhere. */
+  private started!: Set<number>;
 
   constructor() {
     super('Match');
@@ -71,6 +74,7 @@ export class MatchScene extends Scene {
     this.phase = 'ready';
     this.selected = null;
     this.lastTap = null;
+    this.started = new Set();
     this.skipIntro = data.skipIntro ?? false;
   }
 
@@ -111,6 +115,11 @@ export class MatchScene extends Scene {
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
 
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
+    else if (this.selected === null) {
+      // The first decision of a match, so it is already waiting for you.
+      const starter = waiting(view.own.gatherers).find(({ id }) => !this.started.has(id));
+      if (starter !== undefined) this.selected = { kind: 'gatherer', id: starter.id };
+    }
     const { rules, alpha } = this.runner;
     const stopped = view.result !== null || this.paused;
     const elapsed = this.paused ? 0 : delta * this.speed;
@@ -170,6 +179,7 @@ export class MatchScene extends Scene {
           : { type: 'fortify', gatherer, slot: Number(place) };
       if (canApply(this.view(), command, this.runner.rules)) {
         this.send(command);
+        this.started.add(gatherer);
         this.selected = null;
         return;
       }
@@ -213,14 +223,14 @@ export class MatchScene extends Scene {
     const card = this.createCard('Ancient War', [
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
-      'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
-      'Tap a gatherer, then the site where they should work. You can also add more of them.',
+      'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
+      'First choose where your gatherer starts. Their element pays for your first lodge.',
       'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
       'Then they can also help in a building, which makes it faster.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
-      'Ranged beats melee. Melee beats anti-armor.',
-      'Anti-armor beats armored. Armored beats ranged.',
+      'Water beats Fire. Fire beats Air. Air beats Earth. Earth beats Water.',
+      'A second element makes a lodge stronger, and gives its units a gift.',
       '',
       'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
       'Your champion arrives, then grows, and you choose one of three powers each time.',

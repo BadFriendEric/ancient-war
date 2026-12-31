@@ -4,8 +4,10 @@ import {
   gathererTitle,
   placeOptions,
   popupTitle,
+  wheel,
 } from '../../src/render/placeOptions';
 import {
+  BEATS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -25,29 +27,36 @@ describe('placeOptions', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
     const options = placeOptions(4, view(), DEFAULT_RULES);
-    expect(options.map(({ building }) => building)).toEqual([
+    expect(options.map(({ building }) => building?.type)).toEqual([
       'melee',
       'ranged',
       'armored',
       'antiArmor',
     ]);
     for (const { building, command, possible } of options) {
-      expect(command).toEqual({ type: 'build', building, slot: 4 });
+      expect(command).toEqual({ type: 'build', building: building?.type, slot: 4 });
       expect(possible).toBe(true);
     }
+    // What its element is strong and weak against.
+    expect(options[0]?.building).toEqual({
+      type: 'melee',
+      element: 'fire',
+      beats: 'air',
+      weakTo: 'water',
+    });
   });
 
   it('marks what you cannot afford as impossible', () => {
     const { own, view } = start();
-    own.resources = { ...eachElement(() => 0), ...DEFAULT_RULES.units.melee.buildingCost };
+    own.resources = { ...eachElement(() => 0), fire: DEFAULT_RULES.lodgePrice };
     const possible = placeOptions(0, view(), DEFAULT_RULES).filter((option) => option.possible);
-    expect(possible.map(({ building }) => building)).toEqual(['melee']);
+    expect(possible.map(({ building }) => building?.type)).toEqual(['melee']);
   });
 
   it('offers to sell a building for half of what was paid', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 1, paid, ticksUntilDone: 10 };
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
     const [about, , sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
@@ -57,8 +66,13 @@ describe('placeOptions', () => {
   it('names the level of a lodge and offers the next one, until the last', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
-    own.buildings[2] = { type: 'melee', level: 2, paid: eachElement(() => 60), ticksUntilDone: 10 };
-    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Melee, level 2 of 3');
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 2, infusion: 'earth', paid, ticksUntilDone: 10 };
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Ember Dancer, level 2 of 3');
+    expect(placeOptions(2, view(), DEFAULT_RULES)[0]).toMatchObject({
+      name: 'Beats Air',
+      lines: ['weak to Water', 'Stone Skin'],
+    });
     const command = { type: 'levelUp', slot: 2 };
     expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
     own.buildings[2].level = 3;
@@ -70,12 +84,13 @@ describe('placeOptions', () => {
   it('offers the Stormcaller only once it is unlocked', () => {
     const { own, view } = start();
     own.upgrades = ['stormcaller'];
-    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building).toBe('stormcaller');
+    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building?.type).toBe('stormcaller');
   });
 
   it('offers to fortify a building, and then selects whoever helps there', () => {
     const { own, view } = start();
-    own.buildings[2] = { type: 'melee', level: 1, paid: eachElement(() => 60), ticksUntilDone: 10 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
     const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
     own.gatherers = [createGatherer(0, 'fire'), evolved];
     const [, , fortify] = placeOptions(2, view(), DEFAULT_RULES);
@@ -128,6 +143,15 @@ describe('placeOptions', () => {
   });
 });
 
+describe('the wheel', () => {
+  it('names every element right before the one it beats, and closes the circle', () => {
+    const shown = wheel();
+    expect(shown).toHaveLength(ELEMENTS.length + 1);
+    expect(new Set(shown).size).toBe(ELEMENTS.length);
+    expect(shown.slice(1)).toEqual(shown.slice(0, -1).map((element) => BEATS[element]));
+  });
+});
+
 describe('a selected gatherer', () => {
   function select(changes: Partial<ReturnType<typeof createGatherer>>, upgrades: UpgradeId[] = []) {
     const { own, view } = start();
@@ -140,6 +164,12 @@ describe('a selected gatherer', () => {
       title: gathererTitle(gatherer, view().own),
     };
   }
+
+  it('only has a title while it waits to start somewhere', () => {
+    const { options, title } = select({ at: null });
+    expect(options).toEqual([]);
+    expect(title).toMatch(/^Tap where \w+ starts$/);
+  });
 
   it('shows what it knows, and can get company at its site', () => {
     const { options } = select({ learned: ['water'] });

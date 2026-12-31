@@ -3,15 +3,24 @@ import { formation, MOST_SHOWN, stackUnits } from '../../src/render/stacks';
 
 describe('stackUnits', () => {
   it('groups units of one type at the same spot', () => {
-    const melee = { type: 'melee', level: 1, progress: 50 } as const;
+    const melee = { type: 'melee', level: 1, infusion: null, progress: 50 } as const;
     const behind = { ...melee, progress: 45 };
     expect(stackUnits([melee, behind, melee], 10)).toEqual([
-      { type: 'melee', level: 1, count: 3, units: [melee, melee, behind], progress: 50 },
+      {
+        type: 'melee',
+        level: 1,
+        infusion: null,
+        count: 3,
+        units: [melee, melee, behind],
+        progress: 50,
+      },
     ]);
   });
 
   it('keeps levels apart', () => {
-    const units = [1, 2, 1].map((level) => ({ type: 'melee', level, progress: 50 }) as const);
+    const units = [1, 2, 1].map(
+      (level) => ({ type: 'melee', level, infusion: null, progress: 50 }) as const,
+    );
     const stacks = stackUnits(units, 10);
     expect(stacks.map(({ level, count }) => [level, count])).toEqual([
       [1, 2],
@@ -19,8 +28,20 @@ describe('stackUnits', () => {
     ]);
   });
 
+  it('keeps infusions apart', () => {
+    const units = (['air', 'water', 'air'] as const).map(
+      (infusion) => ({ type: 'melee', level: 2, infusion, progress: 50 }) as const,
+    );
+    expect(stackUnits(units, 10).map(({ infusion, count }) => [infusion, count])).toEqual([
+      ['air', 2],
+      ['water', 1],
+    ]);
+  });
+
   it('keeps units of one type apart when they are far apart', () => {
-    const units = [20, 50].map((progress) => ({ type: 'melee', level: 1, progress }) as const);
+    const units = [20, 50].map(
+      (progress) => ({ type: 'melee', level: 1, infusion: null, progress }) as const,
+    );
     const stacks = stackUnits(units, 10);
     expect(stacks.map(({ count, progress }) => [count, progress])).toEqual([
       [1, 50],
@@ -31,10 +52,13 @@ describe('stackUnits', () => {
   it('draws groups one behind the other in lane order, with room for every row', () => {
     const stacks = stackUnits(
       [
-        ...Array.from({ length: 4 }, () => ({ type: 'melee', level: 1, progress: 90 }) as const),
-        { type: 'armored', level: 1, progress: 89 },
-        { type: 'champion', level: 1, progress: 88 },
-        { type: 'ranged', level: 1, progress: 87 },
+        ...Array.from(
+          { length: 4 },
+          () => ({ type: 'melee', level: 1, infusion: null, progress: 90 }) as const,
+        ),
+        { type: 'armored', level: 1, infusion: null, progress: 89 },
+        { type: 'champion', level: 1, infusion: null, progress: 88 },
+        { type: 'ranged', level: 1, infusion: null, progress: 87 },
       ],
       10,
     );

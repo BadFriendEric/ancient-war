@@ -3,11 +3,11 @@ import type { DeepReadonly, Rules, Trick } from '../sim';
 export const TRICK_NAMES: Record<Trick, string> = {
   kindle: 'Kindle',
   lastBlaze: 'Last Blaze',
+  wellspring: 'Wellspring',
   twinBlades: 'Twin Blades',
   whirlwind: 'Whirlwind',
   stoneSkin: 'Stone Skin',
   livingWall: 'Living Wall',
-  undertow: 'Undertow',
   riptide: 'Riptide',
 };
 
@@ -18,16 +18,16 @@ export function trickEffect(trick: Trick, { tricks }: DeepReadonly<Rules>): stri
       return 'Hits burn';
     case 'lastBlaze':
       return 'Dies exploding';
+    case 'wellspring':
+      return `Heals ${tricks.wellspringPercent}% a second`;
     case 'twinBlades':
-      return `Hits ${tricks.twinBladesTargets} enemies`;
+      return `Hits ${tricks.twinBladesExtra} more`;
     case 'whirlwind':
       return 'Pushes back';
     case 'stoneSkin':
-      return 'Resists ranged';
+      return `${tricks.stoneSkinPercent}% less damage`;
     case 'livingWall':
       return 'Shields others';
-    case 'undertow':
-      return `+${tricks.undertowPercent}% of health`;
     case 'riptide':
       return `Hits ${tricks.riptideTargets} enemies`;
   }

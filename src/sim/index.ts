@@ -15,6 +15,7 @@ export {
 export {
   buildingStats,
   fortifierOf,
+  infusionOf,
   isFortified,
   isUnlocked,
   levelCost,
@@ -22,24 +23,27 @@ export {
 } from './buildings';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
+  BEATS,
   canAfford,
   eachElement,
   ELEMENTS,
   type Elements,
   type ElementType,
+  losesTo,
   recipe,
 } from './data/elements';
-export type { Trick, TrickRules } from './data/tricks';
+export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
 export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
 export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
 export { canApply, gathererPrice, refund } from './economy';
 export {
   createGatherer,
-  createGatherers,
   experienceIn,
   gatherPercent,
+  incomePerSecond,
   learningShare,
+  waiting,
   walkersTo,
   walkTicks,
   workersAt,
