@@ -1,8 +1,7 @@
 import {
   type Ability,
-  ABILITIES,
+  ASCENSIONS,
   buildingStats,
-  type BuildingType,
   canAfford,
   canApply,
   type Command,
@@ -13,14 +12,15 @@ import {
   type Elements,
   type ElementType,
   gathererPrice,
-  heavyStrikeTargets,
   nextInt,
   offeredUpgrades,
   type PlayerView,
+  POWER_KINDS,
+  type PowerKind,
   rallyHealing,
   recipe,
-  type RngState,
   type Rules,
+  strikeTargets,
   TICK_RATE,
   UNIT_TYPES,
   type UnitType,
@@ -39,14 +39,6 @@ export type OpponentName = (typeof OPPONENT_NAMES)[number];
  */
 export type Opponent = (view: PlayerView, rules: DeepReadonly<Rules>) => Command | null;
 
-export const CHAMPION_PLANS = ['none', 'fighter', 'commander', 'mixed'] as const;
-
-/** Which champion upgrades to buy. Mixed alternates between the two paths. */
-export type ChampionPlan = (typeof CHAMPION_PLANS)[number];
-
-/** Which ability to choose first, or `unused` to never use any. */
-export type AbilityPlan = Ability | 'unused';
-
 export const EVOLVING_PLANS = ['none', 'army', 'economy'] as const;
 
 /** Which kind of upgrade a gatherer chooses if both are left, or `none` to never evolve. */
@@ -54,9 +46,8 @@ export type EvolvingPlan = (typeof EVOLVING_PLANS)[number];
 
 /** Replaces parts of an opponent's normal plan. */
 export interface Preferences {
-  champion?: ChampionPlan | undefined;
-  ability?: AbilityPlan | undefined;
-  shrines?: number | undefined;
+  /** What to choose at every Ascension, instead of something random each time. */
+  power?: PowerKind | undefined;
   evolving?: EvolvingPlan | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
@@ -71,14 +62,9 @@ interface Plan {
   units: readonly UnitType[];
   maxGatherersBought: number;
   adapts: boolean;
-  champion: ChampionPlan;
-  /** How many shrines to build in total, spread between the unit buildings. */
-  shrines: number;
 }
 
 const BALANCED: Omit<Plan, 'adapts'> = {
-  champion: 'mixed',
-  shrines: 1,
   opening: [
     'building',
     'gatherer',
@@ -99,16 +85,12 @@ const PLANS: Record<OpponentName, Plan> = {
     units: ['melee', 'ranged'],
     maxGatherersBought: 2,
     adapts: false,
-    champion: 'fighter',
-    shrines: 0,
   },
   economist: {
     opening: ['building', 'gatherer', 'gatherer', 'gatherer', 'gatherer'],
     units: ['armored', 'antiArmor', 'ranged', 'melee'],
     maxGatherersBought: 4,
     adapts: false,
-    champion: 'mixed',
-    shrines: 2,
   },
   steady: { ...BALANCED, adapts: false },
   adapter: { ...BALANCED, adapts: true },
@@ -131,11 +113,6 @@ const WAIT_PENALTY = 0.05;
 /** Only sell a building with a matchup below this. Selling costs half the building. */
 const WORST_KEPT_MATCHUP = -3;
 
-const FAVOURITE_ABILITY: Partial<Record<ChampionPlan, Ability>> = {
-  fighter: 'heavyStrike',
-  commander: 'rally',
-};
-
 /** Below this, an ability is saved for a better moment. */
 const MIN_STRIKE_TARGETS = 3;
 const MIN_RALLY_HEALING = 100;
@@ -156,14 +133,15 @@ export function createOpponent(
   preferences: Preferences = {},
 ): Opponent {
   const plan = { ...PLANS[name], units: preferences.units ?? PLANS[name].units };
-  const championPlan = preferences.champion ?? plan.champion;
-  const plannedShrines = preferences.shrines ?? (championPlan === 'none' ? 0 : plan.shrines);
   // The seed varies which building comes first, so matches differ.
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
   const evolvingPlan = preferences.evolving ?? 'army';
-  const favourite = preferences.ability ?? FAVOURITE_ABILITY[championPlan];
-  const choose = abilityChooser(favourite, rng);
+  // Takes one to three seconds to choose, like a player would.
+  const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
+  const kinds = ASCENSIONS.map(
+    () => preferences.power ?? POWER_KINDS[nextInt(rng, POWER_KINDS.length)] ?? 'active',
+  );
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
@@ -181,14 +159,19 @@ export function createOpponent(
   };
 
   return (view, rules) => {
-    if (view.choice !== null) return choose(view.choice, rules);
+    if (view.choice !== null) {
+      const { ascension, ticksLeft, offered } = view.choice;
+      if (ticksLeft > rules.ascensions.choiceTicks - thinkingTicks) return null;
+      const power = offered[kinds[ascension] ?? 'active'];
+      return ifPossible(view, { type: 'choosePower', power }, rules);
+    }
     if (view.clock % DECISION_TICKS !== 0) return null;
     const enemies = recentEnemies(view, sightings);
     const { own } = view;
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
 
-    const ability = favourite === 'unused' ? undefined : usefulAbility(view, rules);
+    const ability = usefulAbility(view, rules);
     if (ability !== undefined) return { type: 'useAbility', ability };
 
     if (response !== null && view.clock - lastSale >= TICKS_BETWEEN_SALES) {
@@ -198,10 +181,6 @@ export function createOpponent(
         return sale;
       }
     }
-
-    // Favor has no other use, so there is no reason to wait.
-    const upgrade = nextUpgrade(view, championPlan, rules);
-    if (upgrade !== null) return upgrade;
 
     const evolution = nextEvolution(view, evolvingPlan, rules);
     if (evolution !== null) return evolution;
@@ -223,45 +202,16 @@ export function createOpponent(
         saveFor(view, priceIn(element), rules)
       );
     }
-    const shrines = own.buildings.filter((building) => building?.type === 'shrine').length;
-    const empty = own.buildings.length - built;
-    const shrineDue = built - shrines >= 2 * (shrines + 1) || empty <= plannedShrines - shrines;
     // The first units decide the start, so they come from whatever is ready soonest.
     const nextUnit =
       built === 0
         ? least(plan.units, (unit) => workSeconds(own, buildingStats(unit, own, rules).cost, rules))
-        : (plan.units[(firstUnit + built - shrines) % plan.units.length] ?? 'melee');
-    const building: BuildingType =
-      shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
+        : (plan.units[(firstUnit + built) % plan.units.length] ?? 'melee');
+    const building = response ?? nextUnit;
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
       saveFor(view, buildingStats(building, own, rules).cost, rules)
     );
-  };
-}
-
-/** Takes one to three seconds to choose, like a player would. */
-function abilityChooser(favourite: AbilityPlan | undefined, rng: RngState) {
-  const order = [...ABILITIES];
-  for (let last = order.length - 1; last > 0; last--) {
-    const other = nextInt(rng, last + 1);
-    const swapped = order[other];
-    const moved = order[last];
-    if (swapped !== undefined && moved !== undefined)
-      [order[last], order[other]] = [swapped, moved];
-  }
-  const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
-
-  return (
-    { phase, ticksLeft, offered, own }: NonNullable<PlayerView['choice']>,
-    rules: DeepReadonly<Rules>,
-  ): Command | null => {
-    if (phase !== 'choosing' || own !== null) return null;
-    if (ticksLeft > rules.abilities.choiceTicks - thinkingTicks) return null;
-    const ability =
-      offered.find((offer) => offer === favourite) ??
-      order.find((candidate) => offered.includes(candidate));
-    return ability === undefined ? null : { type: 'chooseAbility', ability };
   };
 }
 
@@ -270,10 +220,9 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
   const { own, enemy } = view;
   const worthwhile = (ability: Ability): boolean => {
     switch (ability) {
-      case 'warChest':
-        return true;
-      case 'heavyStrike': {
-        const targets = heavyStrikeTargets(own, enemy.units, rules);
+      case 'heavyStrike':
+      case 'stampede': {
+        const targets = strikeTargets(own, enemy.units, rules);
         return (
           targets.length >= MIN_STRIKE_TARGETS || targets.some(({ type }) => type === 'champion')
         );
@@ -289,19 +238,6 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
     .find(
       (ability) => canApply(view, { type: 'useAbility', ability }, rules) && worthwhile(ability),
     );
-}
-
-/** The plan's next champion upgrade, if there is enough Favor for it. */
-function nextUpgrade(
-  view: PlayerView,
-  plan: ChampionPlan,
-  rules: DeepReadonly<Rules>,
-): Command | null {
-  if (plan === 'none') return null;
-  const { fighter, commander } = view.own.champion.levels;
-  const mixed = fighter <= commander ? 'fighter' : 'commander';
-  const path = plan === 'mixed' ? mixed : plan;
-  return ifPossible(view, { type: 'upgradeChampion', path }, rules);
 }
 
 /** Sends the first gatherer who is ready to the great lodge, as soon as it is free. */
@@ -455,9 +391,7 @@ function sellWeakest(
   const { buildings, resources } = view.own;
   if (buildings.includes(null)) return null;
   const scores = buildings.map((building) =>
-    building === null || building.type === 'shrine'
-      ? Infinity
-      : matchup(building.type, enemies, rules),
+    building === null ? Infinity : matchup(building.type, enemies, rules),
   );
   const worst = Math.min(...scores);
   const affordable = canAfford(resources, buildingStats(replacement, view.own, rules).cost);

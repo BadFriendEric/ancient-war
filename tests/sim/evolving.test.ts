@@ -21,7 +21,7 @@ import {
   viewFor,
   walkTicks,
 } from '../../src/sim';
-import { makeUnit } from './helpers';
+import { stepWithoutGifts, makeUnit } from './helpers';
 
 const { gathererWalkTicks, evolving } = DEFAULT_RULES;
 
@@ -42,7 +42,7 @@ function send(state: SimState, command: Command): void {
 
 function run(state: SimState, ticks: number): void {
   const end = state.clock + ticks;
-  while (state.clock < end) step(state, []);
+  while (state.clock < end) stepWithoutGifts(state);
 }
 
 const evolve = (gatherer: number, upgrade: UpgradeId): Command => ({
@@ -119,7 +119,7 @@ describe('evolving', () => {
     expect(find(state, 0)).toMatchObject({ at: 'air', walking: null, evolved: 'damage' });
   });
 
-  it('stops while players choose an ability', () => {
+  it('stops during an Ascension', () => {
     const state = village([learned(0, 'fire', ['fire'])]);
     run(state, 398);
     send(state, evolve(0, 'damage'));
@@ -133,12 +133,7 @@ describe('evolving', () => {
   it('is hidden from the enemy', () => {
     const state = village([learned(0, 'fire', ['fire'])], [...UPGRADE_IDS]);
     const { enemy } = viewFor(state, 1);
-    expect(Object.keys(enemy).sort()).toEqual([
-      'abilities',
-      'baseHealth',
-      'championLevels',
-      'units',
-    ]);
+    expect(Object.keys(enemy).sort()).toEqual(['abilities', 'baseHealth', 'champion', 'units']);
   });
 });
 

@@ -1,7 +1,6 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import {
   buildingStats,
-  type BuildingType,
   combatStats,
   type DeepReadonly,
   ELEMENTS,
@@ -10,6 +9,7 @@ import {
   lodgeGuest,
   type PlayerView,
   type Rules,
+  type UnitType,
   walkersTo,
   workersAt,
 } from '../sim';
@@ -27,7 +27,7 @@ const BAR_WIDTH = 64;
 
 interface PlotView {
   /** What is drawn now. `undefined` before the first update. */
-  shown: BuildingType | null | undefined;
+  shown: UnitType | null | undefined;
   art: GameObjects.Sprite | null;
   plus: GameObjects.Text;
   bar: GameObjects.Rectangle;
@@ -44,7 +44,7 @@ export class LandView {
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
   readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
-  readonly #champion: { levels: GameObjects.Text; status: GameObjects.Text };
+  readonly #championStatus: GameObjects.Text;
 
   constructor(scene: Scene, select: (id: PlaceId) => void) {
     this.#scene = scene;
@@ -65,12 +65,9 @@ export class LandView {
 
     const { champion } = PLACES;
     addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
-    const label = (x: number, y: number, color?: string) =>
-      scene.add.text(x, y, '', outlinedTextStyle(24, color)).setOrigin(0.5);
-    this.#champion = {
-      levels: label(champion.x, champion.y - 78, COLORS.highlightText),
-      status: label(champion.x, champion.y + 48),
-    };
+    const label = (x: number, y: number) =>
+      scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
+    this.#championStatus = label(champion.x, champion.y + 48);
 
     const { lodge } = PLACES;
     addGreatLodge(scene);
@@ -161,15 +158,14 @@ export class LandView {
   }
 
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {
-    const { levels, ticksUntilReturn } = own.champion;
-    const { levels: levelText, status } = this.#champion;
-    levelText.setText(`F${levels.fighter} C${levels.commander}`);
+    const { ticksUntilReturn } = own.champion;
+    const status = this.#championStatus;
     if (ticksUntilReturn === null) {
       const health = own.units.find(({ type }) => type === 'champion')?.health ?? 0;
-      const { health: full } = combatStats('champion', levels, rules);
+      const { health: full } = combatStats('champion', own.champion, rules);
       status.setText(`${health}/${full}`);
     } else {
-      const first = clock <= rules.champion.returnTicks;
+      const first = clock <= (rules.ascensions.times[0] ?? 0);
       status.setText(`${first ? 'In' : 'Back in'} ${formatSeconds(ticksUntilReturn)}`);
     }
   }
@@ -204,7 +200,7 @@ export class LandView {
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }
 
-  #redrawPlot(plot: PlotView, slot: number, type: BuildingType | null): void {
+  #redrawPlot(plot: PlotView, slot: number, type: UnitType | null): void {
     const position = placePosition(slot);
     plot.shown = type;
     plot.art?.destroy();

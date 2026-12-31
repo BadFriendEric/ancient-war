@@ -44,7 +44,7 @@ function tune(state: SimState, changes: Tuning, rules = DEFAULT_RULES): void {
 /** Changes made during a match, by tick. Every kind of effect on living things is in here. */
 const CHANGES: Record<number, Tuning> = {
   150: { 'units.melee.speed': 400, 'units.ranged.buildingCost.air': 40 },
-  410: { 'abilities.choiceTicks': 60 },
+  410: { 'ascensions.choiceTicks': 60 },
   700: { 'units.melee.health': 250, 'units.armored.attackInterval': 7 },
   900: { 'champion.stats.health': 300, 'units.antiArmor.spawnInterval': 40, gatherInterval: 10 },
   1300: { 'units.melee.health': 60, gathererWalkTicks: 10, 'abilities.cooldownTicks': 100 },
@@ -94,6 +94,13 @@ describe('the list of tunable values', () => {
     },
   );
 
+  it('keeps the Ascensions in order, whatever the values', () => {
+    const times = TUNABLES.filter(({ path }) => path.startsWith('ascensions.times'));
+    times.slice(1).forEach(({ min }, i) => {
+      expect(min).toBeGreaterThan(times[i]?.max ?? Infinity);
+    });
+  });
+
   it('never lets enemies pass each other in one tick, whatever the values', () => {
     const limits = (key: string) => TUNABLES.filter(({ path }) => path.endsWith(`.${key}`));
     const topSpeed = Math.max(...limits('speed').map(({ max }) => max));
@@ -133,10 +140,10 @@ describe('withStats', () => {
     const before = JSON.stringify(DEFAULT_RULES);
     const rules = withStats(DEFAULT_RULES, {
       'units.melee.health': 150,
-      'champion.upgradeCosts.1': 55,
+      'ascensions.times.1': 4_020,
     });
     expect(rules.units.melee).toEqual({ ...DEFAULT_RULES.units.melee, health: 150 });
-    expect(rules.champion.upgradeCosts).toEqual([20, 55, 60]);
+    expect(rules.ascensions.times).toEqual([400, 4_020, 7_200]);
     expect(rules.units.ranged).toEqual(DEFAULT_RULES.units.ranged);
     expect(JSON.stringify(DEFAULT_RULES)).toBe(before);
   });
@@ -219,10 +226,10 @@ describe('changing a value during a match', () => {
     expect(state.players[0].units.map(({ health }) => health)).toEqual([2, 1]);
   });
 
-  it('includes champion upgrades when it changes health', () => {
+  it('includes how much the champion has grown when it changes health', () => {
     const state = withUnits([makeUnit('champion', { health: 600 })], []);
-    state.players[0].champion.levels.fighter = 1;
-    tune(state, { 'champion.fighterHealthPercent': 200 });
+    state.players[0].champion.growth = 1;
+    tune(state, { 'champion.growthHealthPercent': 200 });
     expect(state.players[0].units[0]?.health).toBe(900);
   });
 
@@ -244,13 +251,13 @@ describe('changing a value during a match', () => {
     const state = withUnits([makeUnit('melee', { ticksUntilAttack: 20 })], []);
     const { buildings, gatherers, champion } = state.players[0];
     buildings[0] = { type: 'melee', paid: recipe({}), ticksUntilDone: 150 };
-    buildings[1] = { type: 'shrine', paid: recipe({}), ticksUntilDone: 50 };
+    // After the first arrival.
+    state.clock = 1_000;
     gatherers[0] = { ...createGatherer(0, 'air'), walking: { from: 'fire', ticksLeft: 90 } };
     champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
     tune(state, {
       'units.melee.attackInterval': 5,
       'units.melee.spawnInterval': 40,
-      'favor.shrineInterval': 20,
       gathererWalkTicks: 30,
       'abilities.cooldownTicks': 100,
       'champion.returnTicks': 60,
@@ -261,21 +268,26 @@ describe('changing a value during a match', () => {
       return [
         own.units[0]?.ticksUntilAttack,
         own.buildings[0]?.ticksUntilDone,
-        own.buildings[1]?.ticksUntilDone,
         own.gatherers[0]?.walking?.ticksLeft,
         own.champion.abilities[0]?.ticksUntilReady,
         enemy.champion.ticksUntilReturn,
       ];
     };
-    expect(timers()).toEqual([4, 39, 19, 29, 99, 59]);
+    expect(timers()).toEqual([4, 39, 29, 99, 59]);
     tune(state, { 'units.melee.spawnInterval': 600, 'champion.returnTicks': 2_000 });
-    expect(timers()).toEqual([3, 38, 18, 28, 98, 58]);
+    expect(timers()).toEqual([3, 38, 28, 98, 58]);
   });
 
-  it('shortens a running ability choice', () => {
+  it('leaves the first arrival of a champion alone', () => {
     const state = createSim(1);
-    state.choice = { phase: 'choosing', ticksLeft: 90, picks: [null, null] };
-    tune(state, { 'abilities.choiceTicks': 40 });
+    tune(state, { 'champion.returnTicks': 60 });
+    expect(state.players[0].champion.ticksUntilReturn).toBe(399);
+  });
+
+  it('shortens a running choice', () => {
+    const state = createSim(1);
+    state.choice = { ascension: 0, phase: 'choosing', ticksLeft: 90, picks: [null, null] };
+    tune(state, { 'ascensions.choiceTicks': 40 });
     expect(state.choice).toMatchObject({ phase: 'choosing', ticksLeft: 39 });
   });
 

@@ -1,4 +1,5 @@
 import {
+  ASCENSIONS,
   type CombatantType,
   combatStats,
   createSim,
@@ -9,17 +10,30 @@ import {
   type UnitType,
 } from '../../src/sim';
 
-const NO_LEVELS = { fighter: 0, commander: 0 };
+/** A champion that just arrived. */
+const NEW = { growth: 0, passives: [] };
 
 export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
   return {
     id: 0,
     type,
-    health: combatStats(type, NO_LEVELS, DEFAULT_RULES).health,
+    health: combatStats(type, NEW, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
     ...overrides,
   };
+}
+
+/** Steps once. During an Ascension, both players choose the passive, which brings no elements. */
+export function stepWithoutGifts(state: SimState): void {
+  const { tick, choice } = state;
+  const power = ASCENSIONS[choice?.ascension ?? 0]?.passive ?? 'might';
+  const commands = ([0, 1] as const).map((player) => ({
+    tick,
+    player,
+    command: { type: 'choosePower', power } as const,
+  }));
+  step(state, choice === null ? [] : commands);
 }
 
 /** A match with units already on the lane and no buildings. */

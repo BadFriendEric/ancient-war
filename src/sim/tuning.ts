@@ -98,12 +98,14 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
     for (const ability of champion.abilities) {
       ability.ticksUntilReady = Math.min(ability.ticksUntilReady, after.abilities.cooldownTicks);
     }
-    if (champion.ticksUntilReturn !== null) {
+    // Its first arrival has a fixed time instead.
+    const arrived = state.clock > (after.ascensions.times[0] ?? 0);
+    if (champion.ticksUntilReturn !== null && arrived) {
       champion.ticksUntilReturn = Math.min(champion.ticksUntilReturn, after.champion.returnTicks);
     }
   }
   if (state.choice !== null) {
-    const { choiceTicks, revealTicks } = after.abilities;
+    const { choiceTicks, revealTicks } = after.ascensions;
     const length = state.choice.phase === 'choosing' ? choiceTicks : revealTicks;
     state.choice.ticksLeft = Math.min(state.choice.ticksLeft, length);
   }

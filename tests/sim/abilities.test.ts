@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ABILITIES,
   type Ability,
   canApply,
   type Command,
-  createSim,
   DEFAULT_RULES,
-  eachElement,
   LANE_LENGTH,
   type PlayerId,
   type SimState,
@@ -17,7 +14,7 @@ import {
 import { makeUnit, withUnits } from './helpers';
 
 const { abilities: rules, champion, units } = DEFAULT_RULES;
-const [firstMilestone = 0, secondMilestone = 0] = rules.milestones;
+const [firstAscension = 0] = DEFAULT_RULES.ascensions.times;
 const middle = LANE_LENGTH / 2;
 
 function send(state: SimState, ...commands: [PlayerId, Command][]): void {
@@ -27,15 +24,7 @@ function send(state: SimState, ...commands: [PlayerId, Command][]): void {
   );
 }
 
-const choose = (ability: Ability): Command => ({ type: 'chooseAbility', ability });
 const use = (ability: Ability): Command => ({ type: 'useAbility', ability });
-
-function atMilestone(clock = firstMilestone): SimState {
-  const state = createSim(1);
-  state.clock = clock - 1;
-  step(state, []);
-  return state;
-}
 
 function own(state: SimState, player: PlayerId, ability: Ability): void {
   const { abilities } = state.players[player].champion;
@@ -49,92 +38,28 @@ const possible = (state: SimState, command: Command) =>
 const idle = (type: Unit['type'], overrides: Partial<Unit> = {}): Unit =>
   makeUnit(type, { ticksUntilAttack: 99, ...overrides });
 
-describe('the choice', () => {
-  it.each(rules.milestones)('stops the match at %i, and only choosing is possible', (milestone) => {
-    const state = atMilestone(milestone);
-    state.players[0].resources = eachElement(() => 1000);
-    const before = structuredClone(state.players);
-    expect(state.choice?.phase).toBe('choosing');
-
-    send(state, [0, { type: 'build', building: 'melee', slot: 0 }]);
-    for (let i = 2; i < rules.choiceTicks; i++) step(state, []);
-    expect(state.clock).toBe(milestone);
-    expect(state.players).toEqual(before);
-    expect(state.choice?.phase).toBe('choosing');
-  });
-
-  it('picks for players who run out of time, then reveals and hands out', () => {
-    const state = atMilestone();
-    for (let i = 0; i < rules.choiceTicks; i++) step(state, []);
-    const picks = state.choice?.picks;
-    expect(state.choice?.phase).toBe('reveal');
-    for (const pick of picks ?? []) expect(ABILITIES).toContain(pick);
-
-    for (let i = 1; i < rules.revealTicks; i++) step(state, []);
-    expect(state.choice).not.toBeNull();
-    step(state, []);
-    expect(state.choice).toBeNull();
-    expect(state.clock).toBe(firstMilestone);
-    const owned = state.players.map((player) => player.champion.abilities.map(({ type }) => type));
-    expect(owned).toEqual([[picks?.[0]], [picks?.[1]]]);
-    step(state, []);
-    expect(state.clock).toBe(firstMilestone + 1);
-  });
-
-  it('moves on as soon as both players have chosen, and hides choices until then', () => {
-    const state = atMilestone();
-    send(state, [0, choose('rally')]);
-    expect(viewFor(state, 0).choice).toMatchObject({ phase: 'choosing', own: 'rally' });
-    expect(viewFor(state, 1).choice).toMatchObject({ own: null, enemy: null });
-
-    // The first choice is final.
-    send(state, [0, choose('warChest')], [1, choose('heavyStrike')]);
-    expect(viewFor(state, 1).choice).toMatchObject({
-      phase: 'reveal',
-      own: 'heavyStrike',
-      enemy: 'rally',
-    });
-    expect(possible(state, choose('warChest'))).toBe(false);
-  });
-
-  it('offers only abilities you do not have', () => {
-    const state = createSim(1);
-    own(state, 0, 'rally');
-    own(state, 1, 'warChest');
-    state.clock = secondMilestone - 1;
-    step(state, []);
-    expect(viewFor(state, 0).choice?.offered).toEqual(['heavyStrike', 'warChest']);
-    expect(possible(state, choose('rally'))).toBe(false);
-    expect(possible(state, choose('warChest'))).toBe(true);
-  });
-
-  it('is only possible while the match is stopped for it', () => {
-    expect(possible(createSim(1), choose('rally'))).toBe(false);
-  });
-});
-
 describe('heavy strike', () => {
   const { attack } = champion.stats;
 
   /** Health one enemy armored unit loses, with the champion this far away. */
-  function damage(distance: number, fighter = 0, enemyCommander = 0): number {
+  function damage(distance: number, growth = 0, enemyLeads = false): number {
     const target = idle('armored', { progress: middle, health: 9999 });
     const theirs = [target, idle('champion', { id: 1, progress: middle - 1 })];
     const state = withUnits([idle('champion', { progress: middle - distance })], theirs);
-    state.players[0].champion.levels.fighter = fighter;
-    state.players[1].champion.levels.commander = enemyCommander;
+    state.players[0].champion.growth = growth;
+    if (enemyLeads) state.players[1].champion.passives = ['warleader'];
     own(state, 0, 'heavyStrike');
     send(state, [0, use('heavyStrike')]);
     return 9999 - target.health;
   }
 
-  it('hits in range only, and grows with fighter levels', () => {
+  it('hits in range only, and grows with the champion', () => {
     const expected = (attack * rules.heavyStrikePercent) / 100;
     expect(damage(rules.range)).toBe(expected);
     expect(damage(rules.range + 2)).toBe(0);
-    expect(damage(rules.range, 2)).toBe(expected * (1 + (2 * champion.fighterAttackPercent) / 100));
-    const toughness = 1 + (2 * champion.commanderToughnessPercent) / 100;
-    expect(damage(rules.range, 0, 2)).toBe(Math.ceil(expected / toughness));
+    expect(damage(rules.range, 2)).toBe(expected * (1 + (2 * champion.growthAttackPercent) / 100));
+    const toughness = 1 + champion.warleaderToughnessPercent / 100;
+    expect(damage(rules.range, 0, true)).toBe(Math.ceil(expected / toughness));
   });
 
   it('hits every enemy in range, but not the base', () => {
@@ -161,22 +86,19 @@ describe('heavy strike', () => {
 
 describe('rally', () => {
   /** Health after a rally of a melee unit this far from its champion. */
-  function healed(distance: number, health: number, commander = 0): number {
+  function healed(distance: number, health: number): number {
     const unit = idle('melee', { progress: middle - distance, health });
     const state = withUnits([idle('champion', { id: 1, progress: middle }), unit], []);
-    state.players[0].champion.levels.commander = commander;
     own(state, 0, 'rally');
     send(state, [0, use('rally')]);
     return unit.health;
   }
   const full = units.melee.health;
 
-  it('heals in range only, up to full health, and grows with commander levels', () => {
+  it('heals in range only, up to full health', () => {
     expect(healed(rules.range, 10)).toBe(10 + (full * rules.rallyPercent) / 100);
     expect(healed(rules.range + 1, 10)).toBe(10);
     expect(healed(0, full - 1)).toBe(full);
-    const upgraded = rules.rallyPercent + rules.rallyPercentPerCommanderLevel;
-    expect(healed(0, 10, 1)).toBe(10 + (full * upgraded) / 100);
   });
 
   it('does not heal the champion', () => {
@@ -186,20 +108,53 @@ describe('rally', () => {
   });
 });
 
-it('war chest pays the exact amount, even without a champion on the lane', () => {
-  const state = createSim(1);
-  own(state, 0, 'warChest');
-  const before = { ...state.players[0].resources };
-  send(state, [0, use('warChest')]);
-  expect(state.players[0].resources).toEqual(
-    eachElement((element) => before[element] + rules.warChest[element]),
-  );
+describe('stampede', () => {
+  const { stampedePush: push } = rules;
+
+  it('damages enemies in range and pushes them back, but no further than their base', () => {
+    const enemies = [
+      idle('armored', { progress: middle }),
+      idle('melee', { id: 1, progress: middle - rules.range - 1 }),
+    ];
+    const state = withUnits([idle('champion', { progress: middle })], enemies);
+    own(state, 0, 'stampede');
+    // Slow units march a little on the same tick.
+    send(state, [0, use('stampede')]);
+    const [near, far] = enemies;
+    expect(near?.health).toBe(
+      units.armored.health - (champion.stats.attack * rules.stampedePercent) / 100,
+    );
+    expect(near?.progress).toBe(middle - push + units.armored.speed);
+    expect(far?.health).toBe(units.melee.health);
+
+    const besieging = withUnits(
+      [idle('champion', { progress: LANE_LENGTH - 5000 })],
+      [idle('armored', { progress: 3000 })],
+    );
+    own(besieging, 0, 'stampede');
+    send(besieging, [0, use('stampede')]);
+    expect(besieging.players[1].units[0]?.progress).toBeLessThanOrEqual(units.armored.speed);
+  });
+
+  it('reaches both champions when both use it on the same tick', () => {
+    const state = withUnits(
+      [idle('champion', { progress: middle - rules.range / 2 })],
+      [idle('champion', { progress: middle - rules.range / 2 })],
+    );
+    own(state, 0, 'stampede');
+    own(state, 1, 'stampede');
+    send(state, [0, use('stampede')], [1, use('stampede')]);
+    const [a, b] = state.players.map((player) => player.units[0]);
+    expect(a).toEqual(b);
+    expect(a?.health).toBeLessThan(champion.stats.health);
+    expect(a?.progress).toBeLessThan(middle - rules.range / 2);
+  });
 });
 
 describe('using abilities', () => {
   it('needs the ability, and something for it to do', () => {
     const state = withUnits([idle('champion', { progress: middle })], []);
-    expect(possible(state, use('warChest'))).toBe(false);
+    expect(possible(state, use('heavyStrike'))).toBe(false);
     own(state, 0, 'heavyStrike');
     expect(possible(state, use('heavyStrike'))).toBe(false);
     state.players[1].units = [idle('melee', { progress: middle })];
@@ -209,34 +164,44 @@ describe('using abilities', () => {
   });
 
   it('is possible again after the cooldown, which does not run while the match is stopped', () => {
-    const state = createSim(1);
-    own(state, 0, 'warChest');
-    state.clock = firstMilestone - 1;
-    send(state, [0, use('warChest')]);
+    const state = withUnits(
+      [idle('champion', { id: 1, progress: middle }), idle('melee', { progress: middle })],
+      [],
+    );
+    const wounded = () => {
+      for (const unit of state.players[0].units)
+        Object.assign(unit, { health: 5, progress: middle });
+    };
+    own(state, 0, 'rally');
+    wounded();
+    state.clock = firstAscension - 1;
+    send(state, [0, use('rally')]);
     const [ability] = state.players[0].champion.abilities;
     const waiting = ability?.ticksUntilReady;
     expect(waiting).toBe(rules.cooldownTicks - 1);
     while (state.choice !== null) step(state, []);
     expect(ability?.ticksUntilReady).toBe(waiting);
 
-    while (state.clock < firstMilestone - 1 + rules.cooldownTicks) {
-      expect(possible(state, use('warChest'))).toBe(false);
+    while (state.clock < firstAscension - 1 + rules.cooldownTicks) {
+      wounded();
+      expect(possible(state, use('rally'))).toBe(false);
       step(state, []);
     }
-    expect(possible(state, use('warChest'))).toBe(true);
+    wounded();
+    expect(possible(state, use('rally'))).toBe(true);
   });
 
-  it('shows the enemy which abilities you have, but not that you used a war chest', () => {
+  it('shows the enemy which abilities you have, and when you used them', () => {
     const state = withUnits(
       [idle('champion', { progress: middle })],
       [idle('armored', { progress: middle })],
     );
     own(state, 0, 'heavyStrike');
-    own(state, 0, 'warChest');
-    send(state, [0, use('heavyStrike')], [0, use('warChest')]);
+    own(state, 0, 'rally');
+    send(state, [0, use('heavyStrike')]);
     expect(viewFor(state, 1).enemy.abilities).toEqual([
       { type: 'heavyStrike', lastUsed: 0 },
-      { type: 'warChest', lastUsed: null },
+      { type: 'rally', lastUsed: null },
     ]);
   });
 });

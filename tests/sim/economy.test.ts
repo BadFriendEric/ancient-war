@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_TYPES,
   buildingStats,
   type Command,
   createGatherers,
@@ -12,6 +11,7 @@ import {
   type PlayerId,
   type SimState,
   step,
+  UNIT_TYPES,
   viewFor,
   walkersTo,
   workersAt,
@@ -42,13 +42,12 @@ const working = (state: SimState) =>
 
 /** Everything a command could change. */
 const economy = (state: SimState) => {
-  const { resources, gatherers, gatherersBought, buildings, champion } = state.players[0];
+  const { resources, gatherers, gatherersBought, buildings } = state.players[0];
   return structuredClone({
     resources,
     gatherers,
     gatherersBought,
     buildings,
-    levels: champion.levels,
   });
 };
 
@@ -66,7 +65,7 @@ describe('income', () => {
 });
 
 describe('buildings', () => {
-  it.each(BUILDING_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
+  it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
     const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     const state = rich(cost);
     send(state, [{ type: 'build', building, slot: 0 }]);
@@ -90,54 +89,6 @@ describe('buildings', () => {
     ]);
     const built = state.players[0].buildings.map((building) => building?.type);
     expect(built.slice(0, 3)).toEqual(['ranged', undefined, 'armored']);
-  });
-});
-
-describe('Favor', () => {
-  const { trickleInterval, shrineInterval } = DEFAULT_RULES.favor;
-
-  it('trickles in for everyone', () => {
-    const state = createSim(1);
-    for (let i = 1; i < trickleInterval; i++) step(state, []);
-    expect(state.players.map(({ favor }) => favor)).toEqual([0, 0]);
-    step(state, []);
-    expect(state.players.map(({ favor }) => favor)).toEqual([1, 1]);
-  });
-
-  it('comes faster with shrines', () => {
-    const state = rich();
-    send(state, [
-      { type: 'build', building: 'shrine', slot: 0 },
-      { type: 'build', building: 'shrine', slot: 1 },
-    ]);
-    const gained = () => (state.players[0].favor - state.players[1].favor) / 2;
-    while (state.clock < shrineInterval) step(state, []);
-    expect(gained()).toBe(0);
-    step(state, []);
-    expect(gained()).toBe(1);
-    while (state.clock <= 5 * shrineInterval) step(state, []);
-    expect(gained()).toBe(5);
-    expect(state.players[0].units).toEqual([]);
-  });
-
-  it('stops while players choose an ability', () => {
-    const state = rich();
-    send(state, [{ type: 'build', building: 'shrine', slot: 0 }]);
-    while (state.choice === null) step(state, []);
-    const before = structuredClone(state.players[0]);
-    while (state.choice.phase === 'choosing') step(state, []);
-    expect(state.players[0].favor).toBe(before.favor);
-    expect(state.players[0].buildings).toEqual(before.buildings);
-  });
-
-  it('is hidden from the enemy, and so are shrines', () => {
-    const state = rich();
-    send(state, [{ type: 'build', building: 'shrine', slot: 0 }]);
-    state.players[0].favor = 7;
-    expect(viewFor(state, 0).own.favor).toBe(7);
-    const { enemy } = viewFor(state, 1);
-    expect(enemy).not.toHaveProperty('favor');
-    expect(enemy).not.toHaveProperty('buildings');
   });
 });
 
@@ -216,7 +167,7 @@ describe('gatherers', () => {
     expect(walkersTo(player.gatherers, 'water')).toEqual([]);
   });
 
-  it('stop walking while players choose an ability', () => {
+  it('stop walking during an Ascension', () => {
     const state = rich();
     while (state.clock < 399) step(state, []);
     send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'water' }]);
@@ -242,7 +193,6 @@ describe('impossible commands', () => {
       { type: 'buyGatherer', element: 'fire' },
       () => rich({ fire: DEFAULT_RULES.gathererPrice - 1 }),
     ],
-    ['an upgrade without enough Favor', { type: 'upgradeChampion', path: 'fighter' }, () => rich()],
     [
       'a building on a slot that does not exist',
       { type: 'build', building: 'melee', slot: DEFAULT_RULES.buildingSlots },
@@ -276,7 +226,7 @@ describe('impossible commands', () => {
     expect(economy(state)).toEqual(before);
   });
 
-  it.each(BUILDING_TYPES)('ignores a %s building if any one element is short', (building) => {
+  it.each(UNIT_TYPES)('ignores a %s building if any one element is short', (building) => {
     const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     for (const element of ELEMENTS.filter((used) => cost[used] > 0)) {
       const state = rich({ [element]: cost[element] - 1 });

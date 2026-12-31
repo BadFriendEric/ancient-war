@@ -1,10 +1,18 @@
-export { heavyStrikeDamage, heavyStrikeTargets, rallyHealing, rallyPercent } from './abilities';
+export { rallyHealing, strikeDamage, strikeTargets } from './abilities';
 export { combatStats, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
-export { ABILITIES, type Ability } from './data/abilities';
-export { BUILDING_TYPES, buildingStats, type BuildingType } from './buildings';
-export { CHAMPION_PATHS, type ChampionLevels, type ChampionPath } from './data/champion';
+export {
+  type Ability,
+  type Ascension,
+  ASCENSIONS,
+  type Passive,
+  type Power,
+  POWER_KINDS,
+  type PowerKind,
+  type WildCard,
+} from './data/ascensions';
+export { buildingStats } from './buildings';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   canAfford,
@@ -33,6 +41,7 @@ export { SimRunner } from './runner';
 export {
   createSim,
   type Building,
+  type ChampionStrength,
   type DeepReadonly,
   type Economy,
   type Gatherer,

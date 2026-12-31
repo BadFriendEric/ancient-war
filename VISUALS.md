@@ -76,7 +76,7 @@ What it showed:
 | A unit is hit      | Its `health` drops                                                                                                                                                      |
 | A unit dies        | Its `id` disappears from `units`. Ids are only unique per player                                                                                                        |
 | A base is hit      | `baseHealth` drops                                                                                                                                                      |
-| An ability is used | `lastUsed` changes. War Chest is hidden for the enemy on purpose, so don't show it                                                                                      |
+| An ability is used | `lastUsed` changes. Unbroken is shown by `risenAt` of `champion`, for both players                                                                                      |
 | A gatherer moves   | Its `walking` in `own.gatherers` is no longer `null`: `from` is the site it left, `at` is where it is going, and `ticksLeft` counts down from `rules.gathererWalkTicks` |
 | Gatherers at work  | Those in `own.gatherers` whose `walking` and `evolving` are `null`. `at` is their site, and `id` stays the same for the whole match. The enemy's are hidden             |
 | A gatherer evolves | Its `evolving` in `own.gatherers` is no longer `null`. It walks until `walkTicksLeft` is 0, then stays in the lodge until `ticksLeft` is 0                              |
@@ -163,12 +163,16 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 From the owner, on 30 December 2026:
 
 - Players start with one gatherer and can have five at most, so each can be more distinctive.
-- Shrines, Favor and War Chest are going away. Don't make effects or art for them.
-- **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose an ability. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
+- Shrines, Favor and War Chest are gone. `drawShrine` and the Favor icon in `drawings` are no longer used, so you can delete them.
+- **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose a power. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
 
 ## Requests to the gameplay session
 
-- New abilities: tell this session what each does and who it reaches. Until it has an entry in `effects/abilityShows.ts`, the road shows its name and reach.
+- **Ascensions are in the game** (see `DESIGN.md`), with simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
+- **Stampede** is a new ability without an entry in `effects/abilityShows.ts`. It reaches the same enemies as Heavy Strike, does less damage, and moves the survivors back by `rules.abilities.stampedePush` in a single tick. Being thrown or driven back should look different from walking.
+- **Unbroken** makes a fallen champion get back up where it stands. `champion.risenAt` is the match time at which it did, or `null`.
+- **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
+- Small changes in your files: `moments.ts` and `RoadView.ts` use `champion` (growth and passives) instead of levels, and the label with levels above champions is gone.
 - **Gatherers evolve now**, with simple stand-ins for you to replace: `greatLodge.ts` draws the great lodge, and `gathererMarks.ts` the glow and star of a gatherer who is ready, and the beads of one who has evolved. The bar at each site is there too.
 - `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.

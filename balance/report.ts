@@ -1,18 +1,17 @@
 import {
-  type AbilityPlan,
-  CHAMPION_PLANS,
   EVOLVING_PLANS,
   OPPONENT_NAMES,
   type OpponentName,
   type Preferences,
 } from '../src/ai/opponents';
 import {
-  ABILITIES,
+  ASCENSIONS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
   ELEMENTS,
   type PlayerId,
+  POWER_KINDS,
   TICK_RATE,
   UNIT_TYPES,
   type UnitType,
@@ -108,27 +107,41 @@ function comparePreferences<T extends string>(
   });
 }
 
-function championPlans(matches: number): string[] {
+function powerPlans(matches: number): string[] {
   return [
-    `CHAMPIONS: adapter against adapter, win rate of the row's upgrades (${2 * matches} matches per pair)`,
-    ...comparePreferences(CHAMPION_PLANS, (champion) => ({ champion }), matches),
+    `POWERS: adapter against adapter, win rate of always choosing the row's kind (${2 * matches} matches per pair)`,
+    ...comparePreferences(POWER_KINDS, (power) => ({ power }), matches),
   ];
 }
 
-function abilityPlans(matches: number): string[] {
-  const plans: AbilityPlan[] = ['unused', ...ABILITIES];
+/** Both players choose at random, so this shows how strong each power is on its own. */
+function ascensions(played: readonly Played[]): string[] {
+  const rows = ASCENSIONS.flatMap((offered, ascension) => {
+    const reached = played.flatMap(({ match }) => {
+      const picks = match.picks[ascension];
+      return picks === undefined ? [] : [{ picks, result: match.state.result }];
+    });
+    const chosenDifferently = reached.filter(({ picks: [a, b] }) => a !== b);
+    const cells = POWER_KINDS.map((kind) => {
+      let chosen = 0;
+      let wins = 0;
+      let draws = 0;
+      for (const { picks, result } of chosenDifferently) {
+        const player = picks.indexOf(offered[kind]);
+        if (player === -1) continue;
+        chosen += 1;
+        if (result?.winner === player) wins += 1;
+        if (result?.winner === null) draws += 1;
+      }
+      return `${offered[kind]} ${winRate(wins, draws, chosen)}`.padEnd(21);
+    });
+    const share = percent(reached.length, played.length);
+    return [`${ascension + 1}. ${cells.join('')} reached by ${share} of matches`];
+  });
   return [
-    `ABILITIES: adapter against adapter, win rate of the row's first choice (${2 * matches} matches per pair)`,
-    'The second choice is random. "unused" never uses abilities.',
-    ...comparePreferences(plans, (ability) => ({ ability }), matches),
-  ];
-}
-
-function shrineCounts(matches: number): string[] {
-  const names = ['0 shrines', '1 shrine', '2 shrines', '3 shrines'];
-  return [
-    `SHRINES: adapter against adapter, win rate of the row's number of shrines (${2 * matches} matches per pair)`,
-    ...comparePreferences(names, (name) => ({ shrines: names.indexOf(name) }), matches),
+    'ASCENSIONS: how often each power is on the winning side, all strategies, choosing at random',
+    'Only matches where the players chose differently. Draws count as half',
+    ...rows,
   ];
 }
 
@@ -149,9 +162,7 @@ function recipes(matches: number, played: readonly Played[]): string[] {
   );
   const byAdapter = played.flatMap(({ names, match }) =>
     match.commands.flatMap(({ player, command }) =>
-      names[player] === 'adapter' && command.type === 'build' && command.building !== 'shrine'
-        ? [command.building]
-        : [],
+      names[player] === 'adapter' && command.type === 'build' ? [command.building] : [],
     ),
   );
   const gathered = ELEMENTS.map((element) =>
@@ -180,13 +191,13 @@ interface Played {
 }
 
 function playAllPairs(matches: number): Played[] {
-  return OPPONENT_NAMES.flatMap((a) =>
-    OPPONENT_NAMES.flatMap((b) =>
-      Array.from({ length: matches }, (_, seed) => {
-        const names = [a, b] as const;
-        return { names, match: playOpponents(seed, names) };
-      }),
-    ),
+  const pairs = OPPONENT_NAMES.flatMap((a) => OPPONENT_NAMES.map((b) => [a, b] as const));
+  return pairs.flatMap((names, pair) =>
+    // Never the same seed twice, because it also decides which powers are chosen.
+    Array.from({ length: matches }, (_, i) => ({
+      names,
+      match: playOpponents(pair * matches + i, names),
+    })),
   );
 }
 
@@ -224,9 +235,6 @@ function endings(played: readonly Played[]): string[] {
       ELEMENTS.reduce((sum, element) => sum + resources[element], 0),
     ),
   );
-  const upgrades = results.flatMap(({ state }) =>
-    state.players.map(({ champion }) => champion.levels.fighter + champion.levels.commander),
-  );
   const evolved = results.flatMap(({ evolvedAt }) => evolvedAt);
   const deaths = results.reduce((sum, { championDeaths }) => sum + championDeaths, 0);
   const first = results.flatMap(({ firstBuildingAt }) =>
@@ -254,7 +262,6 @@ function endings(played: readonly Played[]): string[] {
     `Evolved gatherers        median ${median(evolved.map((times) => times.length))} per player, the first at ${seconds(
       median(evolved.flatMap(([first]) => (first === undefined ? [] : [first]))),
     )}`,
-    `Champion upgrades        median ${median(upgrades)} per player`,
     `Champion deaths          ${(deaths / total).toFixed(1)} per match, both sides together`,
   ];
 }
@@ -300,9 +307,8 @@ export function createReport(matches: number): string {
   const played = playAllPairs(perPair);
   return [
     counters(Math.ceil(matches / 10)),
-    championPlans(perPair),
-    abilityPlans(perPair),
-    shrineCounts(perPair),
+    powerPlans(perPair),
+    ascensions(played),
     evolvingPlans(perPair),
     recipes(perPair, played),
     strategies(played, perPair),

@@ -53,9 +53,11 @@ export const PLOTS: readonly Point[] = [
 /** The area that reacts to taps, around the point of a place. */
 export const PLACE_AREA = { width: 116, height: 128 };
 
+/** From the right, because most players have fewer than three abilities. */
 export const ABILITY_BUTTONS = [
-  { x: 900, y: 614, width: 180, height: 98 },
-  { x: 1090, y: 614, width: 180, height: 98 },
+  { x: 1122, y: 614, width: 148, height: 98 },
+  { x: 966, y: 614, width: 148, height: 98 },
+  { x: 810, y: 614, width: 148, height: 98 },
 ] as const;
 
 export function placePosition(id: PlaceId): Point {

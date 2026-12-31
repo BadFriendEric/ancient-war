@@ -66,7 +66,9 @@ export class PlacePopup {
     }
 
     const small = options.every((option) => option.small);
-    const cardWidth = small || options.length > 2 ? 132 : 196;
+    // The names of powers need more room.
+    const wide = !small && (options.length <= 2 || place === 'champion');
+    const cardWidth = wide ? 196 : 132;
     const cardHeight = small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'lodge' && open === undefined ? PER_ROW_IN_LODGE : PER_ROW;
     const columns = Math.min(perRow, options.length);
@@ -179,7 +181,6 @@ export class PlacePopup {
     rules: DeepReadonly<Rules>,
   ) {
     const scene = this.#scene;
-    if (building === 'shrine') return [addIcon(scene, 'favor', 1.4).setPosition(middle, 26)];
     const { strongAgainst } = rules.units[building];
     return [
       addUnitArt(scene, building, 0, 0.5).setPosition(middle - 38, 46),
@@ -204,9 +205,9 @@ export class PlacePopup {
     );
   }
 
-  #amount({ currency, text }: Amount, x: number, y: number): GameObjects.GameObject[] {
+  #amount({ element, text }: Amount, x: number, y: number): GameObjects.GameObject[] {
     return [
-      addIcon(this.#scene, currency).setPosition(x, y),
+      addIcon(this.#scene, element).setPosition(x, y),
       this.#scene.add.text(x + 18, y, text, textStyle(24)).setOrigin(0, 0.5),
     ];
   }

@@ -10,7 +10,7 @@ it('shows only the units and base health of the enemy', () => {
   expect(view.enemy).toEqual({
     baseHealth: 123,
     units: state.players[1].units,
-    championLevels: null,
+    champion: { growth: 0, passives: [], risenAt: null },
     abilities: [],
   });
   expect(view.own.resources).toEqual(state.players[0].resources);
@@ -20,13 +20,15 @@ it('shows only the units and base health of the enemy', () => {
   expect(Object.keys(view).sort()).toEqual(keys);
 });
 
-it('shows enemy champion levels only while it is on the lane', () => {
+it('shows the powers of the enemy champion, but not when it returns', () => {
   const state = createSim(1);
   const { champion } = state.players[1];
-  champion.levels = { fighter: 2, commander: 1 };
-  expect(viewFor(state, 0).enemy.championLevels).toBeNull();
-  champion.ticksUntilReturn = null;
-  expect(viewFor(state, 0).enemy.championLevels).toEqual({ fighter: 2, commander: 1 });
+  Object.assign(champion, { growth: 1, passives: ['might'] });
+  champion.abilities.push({ type: 'rally', ticksUntilReady: 50, lastUsed: 3 });
+  const { enemy } = viewFor(state, 0);
+  expect(enemy.champion).toEqual({ growth: 1, passives: ['might'], risenAt: null });
+  // The cooldown can be worked out from this, but the button is not theirs.
+  expect(enemy.abilities).toEqual([{ type: 'rally', lastUsed: 3 }]);
 });
 
 it('shows each player their own side', () => {

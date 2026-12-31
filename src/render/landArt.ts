@@ -5,7 +5,6 @@ import {
   drawChampionLodge,
   drawEmptyPlot,
   drawLodge,
-  drawShrine,
   drawStronghold,
   LOOP_SECONDS,
 } from './drawings/buildings';
@@ -13,18 +12,18 @@ import { drawIcon } from './drawings/icons';
 import { drawSite } from './drawings/sites';
 
 export type LandPicture =
-  UnitType | ElementType | 'shrine' | 'championLodge' | 'castle0' | 'castle1' | 'emptyPlot';
+  UnitType | ElementType | 'championLodge' | 'castle0' | 'castle1' | 'emptyPlot';
 
 const LOOP = 'loop';
 const LOOP_FRAMES = 16;
 const landKey = (picture: LandPicture) => `land-${picture}`;
-const iconKey = (icon: ElementType | 'favor') => `icon-${icon}`;
+const iconKey = (icon: ElementType) => `icon-${icon}`;
 
 const PLOT: Frame = { width: 160, height: 136, x: 74, y: 118 };
 const SITE: Frame = { width: 136, height: 122, x: 66, y: 100 };
 const CASTLE: Frame = { width: 190, height: 162, x: 95, y: 142 };
 const ICON: Frame = { width: 72, height: 72, x: 36, y: 36 };
-/** Texture pixels per game pixel, because the shrine and the menus show icons in several sizes. */
+/** Texture pixels per game pixel, so that they stay sharp on large screens. */
 const ICON_SHARPNESS = 2;
 
 /** Draws buildings, gathering sites and icons once. They stay for the whole session. */
@@ -59,7 +58,6 @@ export function createLandArt(scene: Scene): void {
       drawLodge(g, type, time);
     });
   }
-  moving('shrine', PLOT, 0.35, drawShrine);
   moving('championLodge', PLOT, 0.33, drawChampionLodge);
   moving('emptyPlot', PLOT, 0.35, drawEmptyPlot, 1);
   for (const player of [0, 1] as const) {
@@ -72,7 +70,7 @@ export function createLandArt(scene: Scene): void {
       drawSite(g, element, time);
     });
   }
-  for (const icon of [...ELEMENTS, 'favor'] as const) {
+  for (const icon of ELEMENTS) {
     bake(scene, iconKey(icon), ICON, ICON_SHARPNESS, [
       {
         name: LOOP,
@@ -96,8 +94,8 @@ export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Spri
 }
 
 /** About 28 game pixels tall at scale 1. */
-export function addIcon(scene: Scene, icon: ElementType | 'favor', scale = 1): GameObjects.Image {
-  return scene.add.image(0, 0, iconKey(icon), frameKey(LOOP, 0)).setScale(scale / ICON_SHARPNESS);
+export function addIcon(scene: Scene, icon: ElementType): GameObjects.Image {
+  return scene.add.image(0, 0, iconKey(icon), frameKey(LOOP, 0)).setScale(1 / ICON_SHARPNESS);
 }
 
 function frameOf(picture: LandPicture): Frame {

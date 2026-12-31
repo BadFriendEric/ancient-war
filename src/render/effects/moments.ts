@@ -1,6 +1,6 @@
 import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
 import { showOf } from './abilityShows';
-import type { Ability, ChampionLevels, PlayerId, PlayerView, Rules } from '../../sim';
+import type { Ability, ChampionStrength, PlayerId, PlayerView, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
@@ -27,28 +27,26 @@ type Unit = PlayerView['own']['units'][number];
 /** What one side looked like after a tick. A copy, because the state changes in place. */
 export interface Snapshot {
   units: Unit[];
-  levels: ChampionLevels;
-  /** When each ability was last used. The view hides the secret ones of the enemy. */
+  strength: ChampionStrength;
+  /** When each ability was last used. */
   uses: { type: Ability; lastUsed: number | null }[];
 }
 
 type Both<T> = readonly [T, T];
 
-const NO_LEVELS: ChampionLevels = { fighter: 0, commander: 0 };
-
 export function snapshot({ own, enemy }: PlayerView): Both<Snapshot> {
   const copy = (
     units: readonly Unit[],
-    levels: DeepReadonly<ChampionLevels> | null,
+    { growth, passives }: DeepReadonly<ChampionStrength>,
     abilities: PlayerView['enemy']['abilities'],
   ) => ({
     units: units.map((unit) => ({ ...unit })),
-    levels: { ...(levels ?? NO_LEVELS) },
+    strength: { growth, passives: [...passives] },
     uses: abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
   });
   return [
-    copy(own.units, own.champion.levels, own.champion.abilities),
-    copy(enemy.units, enemy.championLevels, enemy.abilities),
+    copy(own.units, own.champion, own.champion.abilities),
+    copy(enemy.units, enemy.champion, enemy.abilities),
   ];
 }
 
@@ -63,7 +61,7 @@ export function battleMoments(
   const deaths: Moment[] = [];
   for (const player of [0, 1] as const) {
     const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
-    const { levels } = before[player];
+    const { strength } = before[player];
     // Everyone attacks the closest enemy, which is the one furthest along the road.
     const target = front(before[player === 0 ? 1 : 0].units);
 
@@ -74,7 +72,7 @@ export function battleMoments(
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
       if (ticksUntilAttack <= old.ticksUntilAttack) continue;
-      const { range } = combatStats(type, levels, rules);
+      const { range } = combatStats(type, strength, rules);
       const reaches = target !== undefined && LANE_LENGTH - old.progress - target.progress <= range;
       attacks.push({ kind: 'attack', player, id, type, target: reaches ? target.id : 'base' });
     }

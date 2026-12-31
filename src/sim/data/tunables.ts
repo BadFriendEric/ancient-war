@@ -42,6 +42,8 @@ const SPEED = { min: 20, max: 800, step: 10 };
 const MAX_MARCHING = 20;
 const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
+/** Their limits must not overlap, so that they always come in order. */
+const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
 const UNIT_NAMES = {
   melee: 'Melee',
@@ -102,11 +104,6 @@ export const TUNABLES: readonly Tunable[] = [
     'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
     'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
   }),
-  ...group('Favor', 'favor.', {
-    trickleInterval: { label: 'Time per free Favor', min: 10, max: 400, step: 5, unit: 'ticks' },
-    shrineInterval: { label: 'Shrine: time per Favor', min: 10, max: 400, step: 5, unit: 'ticks' },
-    ...perElement('shrineCost', 'Shrine cost', COST),
-  }),
   ...group('Champion', 'champion.', {
     'stats.health': { label: 'Health', min: 50, max: 3_000, step: 10 },
     'stats.attack': { label: 'Damage', min: 1, max: 200, step: 1 },
@@ -120,45 +117,34 @@ export const TUNABLES: readonly Tunable[] = [
     'stats.range': { label: 'Range', ...RANGE },
     'stats.speed': { label: 'Speed', ...SPEED },
     returnTicks: { label: 'Time to return', min: 20, max: 2_400, step: 20, unit: 'ticks' },
-    'upgradeCosts.0': { label: 'Level 1 cost', min: 0, max: 200, step: 5 },
-    'upgradeCosts.1': { label: 'Level 2 cost', min: 0, max: 200, step: 5 },
-    'upgradeCosts.2': { label: 'Level 3 cost', min: 0, max: 200, step: 5 },
-    fighterHealthPercent: { label: 'Fighter: health per level (%)', ...PERCENT },
-    fighterAttackPercent: { label: 'Fighter: damage per level (%)', ...PERCENT },
-    commanderDamagePercent: { label: 'Commander: damage per level (%)', ...PERCENT },
-    commanderToughnessPercent: { label: 'Commander: toughness per level (%)', ...PERCENT },
-    commanderRange: { label: 'Commander: reach', min: 1_000, max: 50_000, step: 500 },
+    growthHealthPercent: { label: 'Health per Ascension (%)', ...PERCENT },
+    growthAttackPercent: { label: 'Damage per Ascension (%)', ...PERCENT },
+    warleaderDamagePercent: { label: 'Warleader: unit damage (%)', ...PERCENT },
+    warleaderToughnessPercent: { label: 'Warleader: unit toughness (%)', ...PERCENT },
+    warleaderRange: { label: 'Warleader: reach', min: 1_000, max: 50_000, step: 500 },
+    mightHealthPercent: { label: 'Might: health (%)', ...PERCENT },
+    mightAttackPercent: { label: 'Might: damage (%)', ...PERCENT },
+    unbrokenHealthPercent: { label: 'Unbroken: health (%)', min: 0, max: 100, step: 5 },
   }),
   ...group('Abilities', 'abilities.', {
     cooldownTicks: { label: 'Cooldown', min: 20, max: 2_400, step: 20, unit: 'ticks' },
     range: { label: 'Reach', min: 1_000, max: 50_000, step: 500 },
     heavyStrikePercent: { label: "Heavy Strike: % of champion's damage", ...PERCENT, max: 1_000 },
     rallyPercent: { label: 'Rally: healing (%)', min: 0, max: 100, step: 5 },
-    rallyPercentPerCommanderLevel: {
-      label: 'Rally: more per Commander level (%)',
-      min: 0,
-      max: 100,
-      step: 5,
-    },
-    ...perElement('warChest', 'War Chest', { min: 0, max: 100, step: 1 }),
+    stampedePercent: { label: "Stampede: % of champion's damage", ...PERCENT, max: 1_000 },
+    stampedePush: { label: 'Stampede: push back', min: 0, max: 50_000, step: 500 },
+  }),
+  ...group('Wild cards', 'wildCards.', {
+    harvest: { label: 'Harvest: of each element', min: 0, max: 300, step: 5 },
+    greatHarvest: { label: 'Great Harvest: of each element', min: 0, max: 300, step: 5 },
+    mendPercent: { label: 'Mend: base health (%)', min: 0, max: 100, step: 5 },
+  }),
+  ...group('Ascensions', 'ascensions.', {
     choiceTicks: { label: 'Time to choose', min: 20, max: 600, step: 5, unit: 'ticks' },
     revealTicks: { label: 'Time to show choices', min: 5, max: 100, step: 5, unit: 'ticks' },
-    'milestones.0': {
-      label: 'First choice',
-      min: 20,
-      max: 1_200,
-      step: 20,
-      unit: 'ticks',
-      needsRestart: true,
-    },
-    'milestones.1': {
-      label: 'Second choice',
-      min: 1_220,
-      max: 6_000,
-      step: 20,
-      unit: 'ticks',
-      needsRestart: true,
-    },
+    'times.0': { label: 'First', min: 20, max: 1_200, ...ASCENSION_TIME },
+    'times.1': { label: 'Second', min: 1_220, max: 6_000, ...ASCENSION_TIME },
+    'times.2': { label: 'Third', min: 6_020, max: 12_000, ...ASCENSION_TIME },
   }),
   ...group('Match', '', {
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },

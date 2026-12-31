@@ -25,32 +25,34 @@ Keeping the simulation separate lets it run without a browser for balance testin
 
 `SimState` is plain JSON data and includes the tick number and the RNG state, so a saved match continues exactly where it left off.
 
-The state has two clocks. `tick` counts every step and is what commands and replays refer to. `clock` is match time, which stands still while players choose an ability. Rules, and anything that shows or measures time, use `clock`.
+The state has two clocks. `tick` counts every step and is what commands and replays refer to. `clock` is match time, which stands still during an Ascension. Rules, and anything that shows or measures time, use `clock`.
 
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Bring gatherers who have finished walking to their site, and finish evolving. Then collect income and experience, once per second, and the Favor everyone earns.
-3. Run buildings whose timer is up: each sends out a unit or, for a shrine, adds 1 Favor. Bring back champions.
-4. Heal units if their owner has that upgrade. Then resolve abilities used this tick: heals, then strikes.
+2. Bring gatherers who have finished walking to their site, and finish evolving. Then collect income and experience, once per second.
+3. Run buildings whose timer is up: each sends out a unit. Bring back champions.
+4. Heal units if their owner has that upgrade. Then resolve abilities used this tick: heals, then strikes, then pushes.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
 7. Check whether the match is over. After that, `step` does nothing.
-8. Start an ability choice if match time has reached a milestone.
+8. Start an Ascension if it is time for one.
 
-During a choice, a tick only applies choices and counts down (`choice.ts`). When time runs out, each player without a choice gets one from their own random sequence. The choice then stays in a separate `reveal` phase, where a cinematic could go later.
+During an Ascension, a tick only applies choices and counts down (`ascension.ts`). When time runs out, each player without a choice gets one from their own random sequence. The choice then stays in a separate `reveal` phase, where a cinematic could go later. After it, both champions ascend.
 
-Most commands only change their own player. Heavy Strike also changes the enemy, so using it only marks the ability as used, and `resolveAbilities` then handles both players together. **Any new command that affects the enemy must work this way.** Otherwise the player whose command comes first gets an advantage.
+`data/ascensions.ts` lists what is offered at each Ascension: an ability, a passive and a wild card. Passives are names in `champion.passives`, and the rules check for them where they matter. **To swap a wild card**, change its name and number there, its effect in `useWildCard`, its limits in `tunables.ts`, and its texts in `powerInfo.ts`. The compiler points at each place.
+
+Most commands only change their own player. Heavy Strike and Stampede also change the enemy, so using an ability only marks it as used, and `resolveAbilities` then handles both players together. **Any new command that affects the enemy must work this way.** Otherwise the player whose command comes first gets an advantage.
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
-A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes champion levels and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
+A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. How much it has grown, its powers and its return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes the champion's growth and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
 
-`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost for its owner and its timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Elements`, because gatherers cannot collect it.
+A building is named after the unit it sends out, so its type is a `UnitType`. `buildingStats` returns its cost for its owner and its timer.
 
 `data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
 
-Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an ability choice. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
+Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an Ascension. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what a player's gatherers brought in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
 
@@ -83,17 +85,17 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 ## Player views and opponents
 
-`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy champion's levels are included only while it is on the lane, and the enemy's ability choice only once both have chosen. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
+`viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only once both have chosen. After that, their champion's powers are known. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
 An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
 
-Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random. The plan also decides which ability it chooses first. Each strategy builds a set number of shrines, or none if its champion plan is none.
+All opponents choose at random at each Ascension, so the report can compare the powers. A preference makes one always choose the same kind.
 
 Views control what is drawn, not what a browser knows. In a match against the AI, the full state is still in memory. PvP will need a server that sends each player only their own view.
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path, number of shrines and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The RECIPES section makes opponents use only two unit types, to compare every pair, and shows what the adapter builds and gathers. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The RECIPES section makes opponents use only two unit types, to compare every pair, and shows what the adapter builds and gathers. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -109,19 +111,20 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                  | Role                                                               |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `map.ts`                              | Where everything is, and the curve of the road                     |
-| `Terrain.ts`, `landArt.ts`            | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                         |
-| `unitArt.ts`, `unitMotion.ts`         | Pictures of the units, and which movement to show                  |
-| `effects/`                            | Battle effects, their speed and flash limits, and the calm version |
-| `LandView.ts`                         | Castles, plots, gathering sites and the champion's house           |
-| `GathererView.ts`                     | Gatherers at work and walking                                      |
-| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                              |
-| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting           |
-| `StatusBar.ts`                        | Elements, Favor, the front line and the clock                      |
-| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped      |
+| File                                    | Role                                                               |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `map.ts`                                | Where everything is, and the curve of the road                     |
+| `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons               |
+| `RoadView.ts`, `stacks.ts`              | The battle, with units grouped into crowds                         |
+| `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
+| `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
+| `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
+| `GathererView.ts`                       | Gatherers at work and walking                                      |
+| `PlacePopup.ts`, `placeOptions.ts`      | What you can do at the selected place                              |
+| `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
+| `StatusBar.ts`                          | Elements, the front line and the clock                             |
+| `AbilityPanel.ts`, `AscensionChoice.ts` | Using abilities, and choosing powers during an Ascension           |
+| `powerInfo.ts`                          | Names, texts and simple icons of all powers                        |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
