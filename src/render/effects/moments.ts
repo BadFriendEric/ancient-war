@@ -88,7 +88,7 @@ export function battleMoments(
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
       if (ticksUntilAttack <= old.ticksUntilAttack) continue;
-      const targets = targetsOf(old, combatStats(type, strength, rules), enemies);
+      const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
     for (const { id, type } of known.values()) deaths.push({ kind: 'death', player, id, type });

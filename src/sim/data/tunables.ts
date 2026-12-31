@@ -41,6 +41,14 @@ const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
 const MAX_MARCHING = 20;
 const TARGETS = { label: 'Enemies hit at once', min: 1, max: 10, step: 1 };
+/** No unit may attack faster than its animation on screen, which takes 18 ticks. */
+const ATTACK_INTERVAL = {
+  label: 'Time between attacks',
+  min: 18,
+  max: 100,
+  step: 1,
+  unit: 'ticks',
+} as const;
 const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** Their limits must not overlap, so that they always come in order. */
@@ -63,7 +71,7 @@ export const TUNABLES: readonly Tunable[] = [
     group(UNIT_NAMES[type], `units.${type}.`, {
       health: { label: 'Health', min: 5, max: 1_000, step: 5 },
       attack: { label: 'Damage', min: 1, max: 100, step: 1 },
-      attackInterval: { label: 'Time between attacks', min: 2, max: 100, step: 1, unit: 'ticks' },
+      attackInterval: ATTACK_INTERVAL,
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
       targets: TARGETS,
@@ -71,6 +79,11 @@ export const TUNABLES: readonly Tunable[] = [
       ...perElement('buildingCost', 'Cost', COST),
     }),
   ),
+  ...group('Levels', 'levels.', {
+    strengthPercent: { label: 'Strength of each level (%)', min: 100, max: 300, step: 5 },
+    'costPercents.0': { label: 'Level 2: % of the recipe', ...PERCENT },
+    'costPercents.1': { label: 'Level 3: % of the recipe', ...PERCENT, max: 600 },
+  }),
   ...group('Combat', '', {
     counterPercent: { label: 'Damage when countering (%)', min: 100, max: 500, step: 5 },
     damageVariancePercent: { label: 'Luck, up or down (%)', min: 0, max: 50, step: 1 },
@@ -112,13 +125,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...group('Champion', 'champion.', {
     'stats.health': { label: 'Health', min: 50, max: 3_000, step: 10 },
     'stats.attack': { label: 'Damage', min: 1, max: 200, step: 1 },
-    'stats.attackInterval': {
-      label: 'Time between attacks',
-      min: 2,
-      max: 100,
-      step: 1,
-      unit: 'ticks',
-    },
+    'stats.attackInterval': ATTACK_INTERVAL,
     'stats.range': { label: 'Range', ...RANGE },
     'stats.speed': { label: 'Speed', ...SPEED },
     'stats.targets': TARGETS,

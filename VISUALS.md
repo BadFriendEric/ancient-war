@@ -194,4 +194,5 @@ From the owner, on 30 December 2026:
   - `totems.ts` and `CastlePennants.ts` show the drawings. `effects/rush.ts` is the burst of the great lodge, now shared with the castles.
   - `evolving.ts` has a new `drawStormLodge`, a stand-in: the Ranged lodge under a thundercloud. A pennant can show more than two elements, because gatherers can learn more.
   - `effects/Bolts.ts` draws lightning, and `Effects.ts` has the cloud and the hits. An attack in `moments.ts` now has `targets`, because it can hit several enemies.
+- **Lodges and units have levels now,** as `level` from 1 to 3 on both. `LevelMarks.ts` shows them with gold marks, a stand-in for your three looks. `stacks.ts` keeps levels in separate groups.
 - Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed, totem and great lodge by itself, but needs its own sign.

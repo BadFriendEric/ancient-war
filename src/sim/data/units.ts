@@ -33,6 +33,8 @@ export interface UnitStats extends CombatStats {
   countsAs: UnitType;
   /** The upgrade its building needs, or `null`. */
   needs: UpgradeId | null;
+  /** Whether its lodge has levels. */
+  grows: boolean;
 }
 
 export const UNITS: Record<UnitType, UnitStats> = {
@@ -43,11 +45,12 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 3_000,
     speed: 200,
     targets: 1,
-    spawnInterval: 320,
-    buildingCost: recipe({ fire: 90, earth: 40 }),
+    spawnInterval: 480,
+    buildingCost: recipe({ fire: 40, earth: 20 }),
     strongAgainst: 'antiArmor',
     countsAs: 'melee',
     needs: null,
+    grows: true,
   },
   ranged: {
     health: 60,
@@ -56,11 +59,12 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 10_000,
     speed: 180,
     targets: 1,
-    spawnInterval: 320,
-    buildingCost: recipe({ air: 200, fire: 100 }),
+    spawnInterval: 480,
+    buildingCost: recipe({ air: 80, fire: 40 }),
     strongAgainst: 'melee',
     countsAs: 'ranged',
     needs: null,
+    grows: true,
   },
   armored: {
     health: 200,
@@ -69,11 +73,12 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 3_000,
     speed: 120,
     targets: 1,
-    spawnInterval: 320,
-    buildingCost: recipe({ earth: 200, water: 120 }),
+    spawnInterval: 480,
+    buildingCost: recipe({ earth: 90, water: 50 }),
     strongAgainst: 'ranged',
     countsAs: 'armored',
     needs: null,
+    grows: true,
   },
   antiArmor: {
     health: 80,
@@ -82,11 +87,12 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 5_000,
     speed: 160,
     targets: 1,
-    spawnInterval: 320,
-    buildingCost: recipe({ water: 140, air: 100 }),
+    spawnInterval: 480,
+    buildingCost: recipe({ water: 60, air: 40 }),
     strongAgainst: 'armored',
     countsAs: 'antiArmor',
     needs: null,
+    grows: true,
   },
   stormcaller: {
     health: 100,
@@ -95,10 +101,11 @@ export const UNITS: Record<UnitType, UnitStats> = {
     range: 10_000,
     speed: 160,
     targets: 3,
-    spawnInterval: 480,
-    buildingCost: recipe({ air: 400, fire: 300 }),
+    spawnInterval: 640,
+    buildingCost: recipe({ air: 240, fire: 180 }),
     strongAgainst: 'melee',
     countsAs: 'ranged',
     needs: 'stormcaller',
+    grows: false,
   },
 };

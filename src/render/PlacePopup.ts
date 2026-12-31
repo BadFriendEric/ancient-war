@@ -72,7 +72,7 @@ export class PlacePopup {
       gatherer !== undefined
         ? gathererTitle(gatherer, view.own)
         : place !== null
-          ? popupTitle(place)
+          ? popupTitle(place, view, rules)
           : null;
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) return;

@@ -101,7 +101,7 @@ export function leaveBuilding(player: PlayerState, gatherer: Gatherer, rules: Re
 
 /** Units on the lane benefit at once, and keep the same share of their health. */
 function gainUpgrade(player: PlayerState, upgrade: UpgradeId, rules: ReadonlyRules): void {
-  const fullHealth = () => player.units.map(({ type }) => unitStats(type, player, rules).health);
+  const fullHealth = () => player.units.map((unit) => unitStats(unit, player, rules).health);
   const before = fullHealth();
   player.upgrades.push(upgrade);
   const after = fullHealth();
@@ -180,7 +180,7 @@ export function healUnits(player: PlayerState, clock: number, rules: ReadonlyRul
   const seconds = clock / TICK_RATE;
   for (const unit of player.units) {
     if (unit.type === 'champion') continue;
-    const { health: full } = unitStats(unit.type, player, rules);
+    const { health: full } = unitStats(unit, player, rules);
     const healed = (until: number) => Math.floor((full * percent * until) / 100);
     unit.health = Math.min(full, unit.health + healed(seconds) - healed(seconds - 1));
   }

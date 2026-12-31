@@ -32,6 +32,7 @@ function village(): SimState {
   for (const slot of [0, 1]) {
     player.buildings[slot] = {
       type: 'melee',
+      level: 1,
       paid: { ...units.melee.buildingCost },
       ticksUntilDone: units.melee.spawnInterval,
     };
@@ -76,11 +77,11 @@ describe('fortifying', () => {
     expect(ticks(0) / ticks(1)).toBeCloseTo(2 / 3, 1);
 
     const { interval } = buildingStats('melee', player, DEFAULT_RULES, true);
-    expect(interval).toBe(213);
+    expect(interval).toBe(320);
     const before = player.nextUnitId;
     run(state, 1500);
-    // Seven from the fortified building and five from the other, with the champion.
-    expect(player.nextUnitId - before).toBe(7 + 5 + 1);
+    // Four from the fortified building and three from the other, with the champion.
+    expect(player.nextUnitId - before).toBe(4 + 3 + 1);
   });
 
   it('gathers and learns nothing meanwhile', () => {

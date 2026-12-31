@@ -10,6 +10,7 @@ import { CHAMPION, type ChampionRules } from './champion';
 import { eachElement, type Elements, recipe } from './elements';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { EVOLVING, type EvolvingRules } from './upgrades';
+import { LEVELS, type LevelRules } from './levels';
 import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
@@ -20,6 +21,7 @@ export interface Rules {
   wildCards: WildCardRules;
   gatherers: GathererRules;
   evolving: EvolvingRules;
+  levels: LevelRules;
   /** Damage against a countered unit type, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -53,9 +55,10 @@ export const DEFAULT_RULES: Rules = {
   wildCards: WILD_CARDS,
   gatherers: GATHERERS,
   evolving: EVOLVING,
+  levels: LEVELS,
   counterPercent: 200,
   damageVariancePercent: 10,
-  baseHealth: 10_000,
+  baseHealth: 15_000,
   matchTicks: 12_000,
   startingResources: eachElement(() => 60),
   startingGatherers: recipe({ fire: 1 }),

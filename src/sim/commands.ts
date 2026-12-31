@@ -9,6 +9,8 @@ export type PlayerId = 0 | 1;
 export type Command =
   /** Builds on an empty slot. */
   | { type: 'build'; building: UnitType; slot: number }
+  /** Raises the level of a lodge by one. */
+  | { type: 'levelUp'; slot: number }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   | { type: 'buyGatherer'; element: ElementType }

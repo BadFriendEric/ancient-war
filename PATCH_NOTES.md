@@ -6,6 +6,8 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **New**
 
+- **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
+- **Gold marks** show levels above 1, on your buildings and above the units of both players.
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
@@ -30,8 +32,8 @@ What changed for players, newest first. Each version is one update of the [live 
 - Selling a building returns half of what you paid for it.
 - A gatherer who is still walking can be sent somewhere else.
 - Gatherers are a little larger, and spread out more at their site.
-- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
-- Buildings cost twice as much and send out units half as often, so each one matters more.
+- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have more than seven times as much health.
+- **Cheaper buildings that work more slowly:** you can afford the first ones right away. Each sends out a third as many units as before, so the road is less crowded and levels matter more.
 
 **Known issues**
 
@@ -41,7 +43,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Behind the scenes**
 
-- Planned lodges that you upgrade during a match, and units that differ more from each other.
+- Planned tricks for buildings of level 2 and 3, and units that differ more from each other.
 
 ## 0.4: Elements and beasts (30 December 2026)
 

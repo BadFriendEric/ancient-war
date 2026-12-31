@@ -13,6 +13,7 @@ import {
 } from '../sim';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
+import { LevelMarks } from './LevelMarks';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { POWER_INFO } from './powerInfo';
 import { depth, formation, type Stack, stackUnits } from './stacks';
@@ -48,7 +49,7 @@ const LEAN = 26;
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Pick<Units[number], 'id' | 'type' | 'progress'>;
+type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'progress'>;
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface HealthBar {
@@ -79,6 +80,7 @@ interface Side {
 export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
+  readonly #levels: LevelMarks;
   readonly #sides: readonly [Side, Side];
   readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
@@ -87,6 +89,7 @@ export class RoadView {
     this.#scene = scene;
     // Below the castles, which stand on the ends of the road.
     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
+    this.#levels = new LevelMarks(scene, 0.2);
     this.#sides = [this.#createSide(0), this.#createSide(1)];
     this.effects = new BattleEffects(scene);
   }
@@ -109,13 +112,14 @@ export class RoadView {
     this.#rules = rules;
     this.effects.play([this.#sides[0].spots, this.#sides[1].spots], GATES, rules, elapsed);
     this.#ground.clear();
+    this.#levels.clear();
     return this.#withUnits(view).flatMap(([side, { units }]) => {
-      const moving = units.map(({ id, type, progress }) => {
+      const moving = units.map(({ id, type, level, progress }) => {
         const motion = side.motions.get(id);
-        if (motion === undefined) return { id, type, progress };
+        if (motion === undefined) return { id, type, level, progress };
         const { previous, current } = motion;
         const { ahead } = slideOf(motion, alpha);
-        return { id, type, progress: previous + (current - previous) * alpha + ahead };
+        return { id, type, level, progress: previous + (current - previous) * alpha + ahead };
       });
       const stacks = stackUnits(moving, ROW);
       const isOwn = side.player === 0;
@@ -192,7 +196,7 @@ export class RoadView {
     let numbers = 0;
     side.spots.clear();
     for (const stack of stacks) {
-      const { type, count, progress, units } = stack;
+      const { type, level, count, progress, units } = stack;
       const drawn: Point[] = [];
       for (const [i, { back, across }] of formation(count).entries()) {
         const picture = (pictures[type][used[type]] ??= addUnitArt(
@@ -226,17 +230,19 @@ export class RoadView {
         const spot = drawn[i % drawn.length];
         if (spot !== undefined) side.spots.set(id, { ...spot, shown: i < drawn.length });
       });
+      const centre = roadPosition(player, progress - (depth(stack) * ROW) / 2);
+      // Above your own number, if there is one.
+      const above = player === 0 && count > EASY_TO_COUNT ? ABOVE - 24 : ABOVE;
+      this.#levels.draw({ x: centre.x, y: centre.y + above }, level);
       if (count <= EASY_TO_COUNT) continue;
       const number = (side.counts[numbers] ??= this.#scene.add
         .text(0, 0, '', outlinedTextStyle(24))
         .setOrigin(0.5)
         .setDepth(0.2));
       numbers += 1;
-      const centre = progress - (depth(stack) * ROW) / 2;
-      const { x, y } = roadPosition(player, centre);
       // Above the road for you and below it for the enemy, so that they never overlap.
       number
-        .setPosition(x, y + (player === 0 ? ABOVE : BELOW + 18))
+        .setPosition(centre.x, centre.y + (player === 0 ? ABOVE : BELOW + 18))
         .setText(String(count))
         .setVisible(true);
     }
@@ -317,7 +323,7 @@ export class RoadView {
     back.setVisible(unit !== undefined).setPosition(x, y + offset);
     fill.setVisible(unit !== undefined).setPosition(x - fill.width / 2, y + offset);
     if (unit === undefined) return;
-    const { health } = combatStats(unit.type, strength, this.#rules);
+    const { health } = combatStats(unit, strength, this.#rules);
     // Hidden upgrades can give units more health than anyone may know.
     fill.setScale(Math.min(1, unit.health / health), 1);
   }

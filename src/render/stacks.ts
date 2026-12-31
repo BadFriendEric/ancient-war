@@ -6,11 +6,13 @@ export const MOST_SHOWN = 9;
 
 interface Placed {
   type: CombatantType;
+  level: number;
   progress: number;
 }
 
 export interface Stack<Unit extends Placed = Placed> {
   type: CombatantType;
+  level: number;
   count: number;
   /** Front to back. */
   units: Unit[];
@@ -24,7 +26,7 @@ export function depth({ type, count }: Pick<Stack, 'type' | 'count'>): number {
 }
 
 /**
- * Groups units of the same type standing within `spacing` of each other, front to back. Groups
+ * Groups units of the same type and level standing within `spacing` of each other, front to back. Groups
  * march behind each other, with `spacing` for every row of units.
  */
 export function stackUnits<Unit extends Placed>(
@@ -33,15 +35,16 @@ export function stackUnits<Unit extends Placed>(
 ): Stack<Unit>[] {
   const stacks: Stack<Unit>[] = [];
   for (const unit of [...units].sort((a, b) => b.progress - a.progress)) {
-    const { type, progress } = unit;
+    const { type, level, progress } = unit;
     const joined = stacks.find(
-      (stack) => stack.type === type && stack.progress - progress < spacing,
+      (stack) =>
+        stack.type === type && stack.level === level && stack.progress - progress < spacing,
     );
     if (joined) {
       joined.count += 1;
       joined.units.push(unit);
     } else {
-      stacks.push({ type, count: 1, units: [unit], progress });
+      stacks.push({ type, level, count: 1, units: [unit], progress });
     }
   }
   let free = Infinity;

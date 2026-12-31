@@ -16,6 +16,7 @@ import {
   gathererPrice,
   isTaken,
   isUnlocked,
+  levelCost,
   nextInt,
   offeredUpgrades,
   type PlayerView,
@@ -59,6 +60,11 @@ export interface Preferences {
   evolving?: EvolvingPlan | undefined;
   /** Whether evolved gatherers help in buildings once every slot is full. */
   fortifies?: boolean | undefined;
+  /**
+   * After this many lodges, buy one level for each further lodge. Once every slot is full, only
+   * levels. With `Infinity`, never buy any.
+   */
+  lodgesFirst?: number | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
 }
@@ -132,6 +138,10 @@ const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
 
+const LODGES_FIRST = 4;
+/** How much each level counts against selling a lodge. */
+const LEVEL_BONUS = 6;
+
 const DECISION_TICKS = TICK_RATE;
 const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
 const TICKS_BETWEEN_MOVES = 5 * TICK_RATE;
@@ -152,6 +162,7 @@ export function createOpponent(
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
   const evolvingPlan = preferences.evolving ?? 'army';
+  const lodgesFirst = preferences.lodgesFirst ?? LODGES_FIRST;
   const fortifies = preferences.fortifies ?? true;
   // Takes one to three seconds to choose, like a player would.
   const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
@@ -218,11 +229,19 @@ export function createOpponent(
     const help = fortifies ? nextHelper(view, rules) : null;
     if (help !== null) return help;
 
+    const levels = own.buildings.reduce((sum, one) => sum + (one === null ? 0 : one.level - 1), 0);
+    const noSlots = built === own.buildings.length;
+    if (levels < built - lodgesFirst || (noSlots && lodgesFirst !== Infinity)) {
+      const next = nextLevel(view, plan.adapts ? enemies : null, rules);
+      if (next !== null) {
+        return ifPossible(view, next.command, rules) ?? saveFor(view, next.cost, rules);
+      }
+    }
+
     const planned =
-      plan.opening[built + own.gatherersBought] ??
-      (built < own.buildings.length ? 'building' : 'gatherer');
+      plan.opening[built + own.gatherersBought] ?? (noSlots ? 'gatherer' : 'building');
     const full = own.gatherers.length >= rules.gatherers.most;
-    const purchase = full && built < own.buildings.length ? 'building' : planned;
+    const purchase = full && !noSlots ? 'building' : planned;
 
     if (purchase === 'gatherer') {
       if (full || own.gatherersBought >= plan.maxGatherersBought) return null;
@@ -271,6 +290,24 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
     .find(
       (ability) => canApply(view, { type: 'useAbility', ability }, rules) && worthwhile(ability),
     );
+}
+
+/** The best lodge to raise: soon affordable, and good against these enemies. */
+function nextLevel(
+  { own }: PlayerView,
+  enemies: Record<UnitType, number> | null,
+  rules: DeepReadonly<Rules>,
+): { command: Command; cost: Elements } | null {
+  const possible = own.buildings.flatMap((building, slot) => {
+    const cost = building && levelCost(building, own, rules);
+    if (!building || !cost) return [];
+    const fits = enemies === null ? 0 : matchup(building.type, enemies, rules);
+    const score = fits - workSeconds(own, cost, rules) * WAIT_PENALTY;
+    return [{ command: { type: 'levelUp', slot } as const, cost, score }];
+  });
+  const [first] = possible;
+  if (first === undefined) return null;
+  return possible.reduce((best, one) => (one.score > best.score ? one : best), first);
 }
 
 type Own = PlayerView['own'];
@@ -487,7 +524,7 @@ function weakest(
   const scores = own.buildings.map((building) =>
     building === null || rules.units[building.type].needs !== null
       ? Infinity
-      : matchup(building.type, enemies, rules),
+      : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );
   const score = Math.min(...scores);
   return { slot: scores.indexOf(score), score };

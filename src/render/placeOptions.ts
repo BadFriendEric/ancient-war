@@ -1,7 +1,7 @@
 import {
   buildingStats,
   canApply,
-  combatStats,
+  championStats,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -13,6 +13,7 @@ import {
   isReady,
   isTaken,
   isUnlocked,
+  levelCost,
   learningShare,
   lodgeGuest,
   offeredUpgrades,
@@ -20,6 +21,7 @@ import {
   refund,
   type Rules,
   TICK_RATE,
+  topLevel,
   UNIT_TYPES,
   type UnitType,
   UPGRADE_IDS,
@@ -63,8 +65,17 @@ export interface PlaceOption {
   small: boolean;
 }
 
-export function popupTitle(id: PlaceId): string | null {
-  return id === 'lodge' ? 'The great lodge' : null;
+export function popupTitle(
+  id: PlaceId,
+  { own }: PlayerView,
+  rules: DeepReadonly<Rules>,
+): string | null {
+  if (id === 'lodge') return 'The great lodge';
+  const building = typeof id === 'number' ? own.buildings[id] : null;
+  if (!building) return null;
+  const { type, level } = building;
+  const top = topLevel(type, rules);
+  return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
 }
 
 /** Says what you can do with a selected gatherer. */
@@ -161,7 +172,7 @@ function option(
 /** How strong your champion is, and the powers it keeps. */
 function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   const { champion } = own;
-  const { health, attack } = combatStats('champion', champion, rules);
+  const { health, attack } = championStats(champion, rules);
   const powers = [...champion.abilities.map(({ type }) => type), ...champion.passives];
   return [
     { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
@@ -275,9 +286,10 @@ function buildingOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const { type } = building;
-  const lines = ['Beats', BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase()];
+  const beats = BUILDING_NAMES[rules.units[type].strongAgainst].toLowerCase();
   return [
-    { ...EMPTY, name: BUILDING_NAMES[type], lines },
+    { ...EMPTY, name: 'Beats', lines: [beats] },
+    ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     option(
       view,
@@ -287,6 +299,30 @@ function buildingOptions(
         name: 'Sell',
         lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
         amounts: amounts(refund(building, rules), '+'),
+        closes: true,
+      },
+    ),
+  ];
+}
+
+/** The next level of a lodge, if there is one. */
+function levelOptions(
+  slot: number,
+  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const cost = levelCost(building, view.own, rules);
+  if (cost === null) return [];
+  return [
+    option(
+      view,
+      rules,
+      { type: 'levelUp', slot },
+      {
+        name: `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`,
+        lines: ['Health and', 'damage'],
+        amounts: amounts(cost),
         closes: true,
       },
     ),

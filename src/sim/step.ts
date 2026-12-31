@@ -1,10 +1,9 @@
 import { resolveAbilities } from './abilities';
 import { advanceChoice, startAscension } from './ascension';
-import { fight, march, unitStats } from './combat';
+import { fight, march, type UnitKind, unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import { buildingStats, isFortified } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
-import type { CombatantType } from './data/units';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
@@ -66,7 +65,7 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
     if (building === null) continue;
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
-      spawnUnit(player, building.type, rules);
+      spawnUnit(player, building, rules);
       const fortified = isFortified(player, slot);
       building.ticksUntilDone = buildingStats(building.type, player, rules, fortified).interval;
     }
@@ -74,9 +73,14 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
   }
 }
 
-function spawnUnit(player: PlayerState, type: CombatantType, rules: DeepReadonly<Rules>): void {
-  const { health } = unitStats(type, player, rules);
-  player.units.push({ id: player.nextUnitId, type, health, progress: 0, ticksUntilAttack: 0 });
+function spawnUnit(
+  player: PlayerState,
+  { type, level }: UnitKind,
+  rules: DeepReadonly<Rules>,
+): void {
+  const { health } = unitStats({ type, level }, player, rules);
+  const id = player.nextUnitId;
+  player.units.push({ id, type, level, health, progress: 0, ticksUntilAttack: 0 });
   player.nextUnitId += 1;
 }
 
@@ -89,7 +93,7 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
   }
   champion.ticksUntilReturn = null;
   champion.risenAt = null;
-  spawnUnit(player, 'champion', rules);
+  spawnUnit(player, { type: 'champion', level: 1 }, rules);
 }
 
 function coolDownAbilities({ champion }: PlayerState): void {
