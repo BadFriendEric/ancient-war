@@ -7,25 +7,31 @@ import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { CombatantType } from './data/units';
 import { applyCommand, collectIncome, walkGatherers } from './economy';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
+import { applyTuning, currentRules } from './tuning';
 
 /**
  * Advances the state by exactly one tick, in place. Commands apply in array order.
  * Commands that are not possible, such as unaffordable ones, are ignored.
+ * Changes to the rules apply first, so that the order of commands never favours a player.
  * While players choose an ability, only their choices apply and nothing else moves.
  * Does nothing once the match has a result.
  */
 export function step(
   state: SimState,
   commands: readonly ScheduledCommand[],
-  rules: DeepReadonly<Rules> = DEFAULT_RULES,
+  startRules: DeepReadonly<Rules> = DEFAULT_RULES,
 ): void {
   if (state.result !== null) return;
 
-  for (const scheduled of commands) {
-    if (scheduled.tick !== state.tick) {
-      throw new Error(`Command for tick ${scheduled.tick} applied at tick ${state.tick}`);
+  for (const { tick } of commands) {
+    if (tick !== state.tick) {
+      throw new Error(`Command for tick ${tick} applied at tick ${state.tick}`);
     }
-    applyCommand(state, scheduled.player, scheduled.command, rules);
+  }
+  applyTuning(state, commands, startRules);
+  const rules = currentRules(state, startRules);
+  for (const { player, command } of commands) {
+    if (player !== null) applyCommand(state, player, command, rules);
   }
   state.tick += 1;
   if (state.choice !== null) {

@@ -27,6 +27,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Behind the scenes**
 
+- **Testing mode** for development: change values during a match, pause, step and speed up time, and export what works. It is on the live site only with `?dev` at the end of the address.
 - Wrote the [plan for v2](DESIGN-V2.md): elemental tribes and rare elements to unlock.
 - Made a test page with elemental effects, from fire waves to chain lightning. It is not part of the game yet.
 - A cartoon tribal style with an edge will replace the mosaic style.

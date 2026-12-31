@@ -11,7 +11,7 @@ describe('placeOptions', () => {
   it('offers every building on an empty plot, and builds on that plot', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
-    const options = placeOptions(4, view());
+    const options = placeOptions(4, view(), DEFAULT_RULES);
     expect(options.map(({ building }) => building)).toEqual([
       'melee',
       'ranged',
@@ -28,14 +28,14 @@ describe('placeOptions', () => {
   it('marks what you cannot afford as impossible', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 0), fire: 100, earth: 25 };
-    const possible = placeOptions(0, view()).filter((option) => option.possible);
+    const possible = placeOptions(0, view(), DEFAULT_RULES).filter((option) => option.possible);
     expect(possible.map(({ building }) => building)).toEqual(['melee']);
   });
 
   it('offers to sell a shrine for half its cost', () => {
     const { own, view } = start();
     own.buildings[2] = { type: 'shrine', ticksUntilDone: 10 };
-    const [about, sell] = placeOptions(2, view());
+    const [about, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
     expect(sell?.amounts).toEqual([
@@ -52,12 +52,12 @@ describe('placeOptions', () => {
     own.favor = 1000;
     for (const [level, cost] of [first, second, third].entries()) {
       own.champion.levels.fighter = level;
-      const [fighter] = placeOptions('champion', view());
+      const [fighter] = placeOptions('champion', view(), DEFAULT_RULES);
       expect(fighter?.amounts).toEqual([{ currency: 'favor', text: String(cost) }]);
       expect(fighter?.possible).toBe(true);
     }
     own.champion.levels.fighter = 3;
-    const [complete] = placeOptions('champion', view());
+    const [complete] = placeOptions('champion', view(), DEFAULT_RULES);
     expect(complete?.amounts).toEqual([]);
     expect(complete?.possible).toBe(false);
   });
@@ -65,7 +65,7 @@ describe('placeOptions', () => {
   it('offers to add a gatherer, or to move one from each other site', () => {
     const { own, view } = start();
     own.gatherers = { fire: 0, water: 2, earth: 1, air: 1 };
-    const options = placeOptions('air', view());
+    const options = placeOptions('air', view(), DEFAULT_RULES);
     expect(options.map(({ command }) => command)).toEqual([
       { type: 'buyGatherer', element: 'air' },
       { type: 'moveGatherer', from: 'fire', to: 'air' },

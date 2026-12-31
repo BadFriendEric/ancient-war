@@ -88,7 +88,7 @@ function comparePreferences<T extends string>(
       for (const side of [0, 1] as const) {
         const [left, right] = side === 0 ? [a, b] : [b, a];
         const preferences = [prefer(left), prefer(right)] as const;
-        const players = createPlayers(['adapter', 'adapter'], seed, DEFAULT_RULES, preferences);
+        const players = createPlayers(['adapter', 'adapter'], seed, preferences);
         const { result } = playMatch(createSim(seed), players).state;
         if (result?.winner === side) wins += 1;
         if (result?.winner === null) draws += 1;
@@ -265,7 +265,7 @@ function earlyLeads(matches: number): string[] {
       });
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {
-        return (view) => (view.clock < delay ? null : player(view));
+        return (view, rules) => (view.clock < delay ? null : player(view, rules));
       };
       playMatch(state, side === 0 ? [left, late(right)] : [late(left), right]);
       if (state.result?.winner === side) wins += 1;

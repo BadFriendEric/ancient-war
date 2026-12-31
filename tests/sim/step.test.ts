@@ -15,13 +15,14 @@ const NAMES = ['adapter', 'economist'] as const;
 
 const play = (seed: number) => playMatch(createSim(seed), createPlayers(NAMES, seed));
 
-function mirrored({ tick, clock, choice, players: [a, b], result }: SimState): SimState {
+function mirrored({ tick, clock, choice, players: [a, b], tuning, result }: SimState): SimState {
   const winner = result?.winner;
   return {
     tick,
     clock,
     choice: choice && { ...choice, picks: [choice.picks[1], choice.picks[0]] },
     players: [b, a],
+    tuning,
     result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
   };
 }
@@ -83,7 +84,7 @@ describe('step', () => {
       const [first, second] = createPlayers(NAMES, seed);
       let closest = LANE_LENGTH;
       let poorest = Infinity;
-      const observed: typeof first = (view) => {
+      const observed: typeof first = (view, rules) => {
         const front = (units: typeof view.own.units) =>
           Math.max(0, ...units.map((unit) => unit.progress));
         closest = Math.min(closest, LANE_LENGTH - front(view.own.units) - front(view.enemy.units));
@@ -91,7 +92,7 @@ describe('step', () => {
           const { resources } = viewFor(state, player).own;
           poorest = Math.min(poorest, ...ELEMENTS.map((element) => resources[element]));
         }
-        return first(view);
+        return first(view, rules);
       };
       playMatch(state, [observed, second]);
       expect(closest).toBeGreaterThan(0);

@@ -3,10 +3,11 @@ import {
   buildingStats,
   type BuildingType,
   combatStats,
-  DEFAULT_RULES,
+  type DeepReadonly,
   ELEMENTS,
   type ElementType,
   type PlayerView,
+  type Rules,
 } from '../sim';
 import { addCurrencyIcon, addFavorIcon } from './currencyIcons';
 import { formatSeconds } from './format';
@@ -122,9 +123,13 @@ export class LandView {
     }
   }
 
-  update({ clock, own, enemy }: PlayerView, selected: PlaceId | null): void {
+  update(
+    { clock, own, enemy }: PlayerView,
+    rules: DeepReadonly<Rules>,
+    selected: PlaceId | null,
+  ): void {
     [own, enemy].forEach(({ baseHealth }, player) => {
-      this.#castles[player]?.fill.setScale(baseHealth / DEFAULT_RULES.baseHealth, 1);
+      this.#castles[player]?.fill.setScale(baseHealth / rules.baseHealth, 1);
       this.#castles[player]?.health.setText(String(baseHealth));
     });
 
@@ -136,21 +141,21 @@ export class LandView {
 
     for (const element of ELEMENTS) this.#updateSite(element, own);
     this.#plots.forEach((plot, slot) => {
-      this.#updatePlot(plot, slot, own.buildings[slot] ?? null);
+      this.#updatePlot(plot, slot, own.buildings[slot] ?? null, rules);
     });
-    this.#updateChampion(own, clock);
+    this.#updateChampion(own, clock, rules);
   }
 
-  #updateChampion(own: PlayerView['own'], clock: number): void {
+  #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {
     const { levels, ticksUntilReturn } = own.champion;
     const { levels: levelText, status } = this.#champion;
     levelText.setText(`F${levels.fighter} C${levels.commander}`);
     if (ticksUntilReturn === null) {
       const health = own.units.find(({ type }) => type === 'champion')?.health ?? 0;
-      const { health: full } = combatStats('champion', levels, DEFAULT_RULES);
+      const { health: full } = combatStats('champion', levels, rules);
       status.setText(`${health}/${full}`);
     } else {
-      const first = clock <= DEFAULT_RULES.champion.returnTicks;
+      const first = clock <= rules.champion.returnTicks;
       status.setText(`${first ? 'In' : 'Back in'} ${formatSeconds(ticksUntilReturn)}`);
     }
   }
@@ -176,11 +181,12 @@ export class LandView {
     plot: PlotView,
     slot: number,
     building: PlayerView['own']['buildings'][number],
+    rules: DeepReadonly<Rules>,
   ): void {
     const type = building?.type ?? null;
     if (plot.shown !== type) this.#redrawPlot(plot, slot, type);
     if (building === null) return;
-    const { interval } = buildingStats(building.type, DEFAULT_RULES);
+    const { interval } = buildingStats(building.type, rules);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }
 

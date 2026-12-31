@@ -4,10 +4,11 @@ import {
   type ChampionLevels,
   type CombatantType,
   combatStats,
-  DEFAULT_RULES,
+  type DeepReadonly,
   LANE_LENGTH,
   type PlayerId,
   type PlayerView,
+  type Rules,
   UNIT_TYPES,
 } from '../sim';
 import { ABILITY_INFO } from './abilityInfo';
@@ -61,6 +62,7 @@ export class RoadView {
   readonly #scene: Scene;
   readonly #ground: GameObjects.Graphics;
   readonly #sides: readonly [Side, Side];
+  #rules!: DeepReadonly<Rules>;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -85,7 +87,8 @@ export class RoadView {
    * Call every frame. `alpha` is how far time is between the last tick and the next. Returns
    * where the units are on screen.
    */
-  draw(view: PlayerView, alpha: number): Point[] {
+  draw(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number): Point[] {
+    this.#rules = rules;
     this.#ground.clear();
     return this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, progress }) => {
@@ -222,7 +225,7 @@ export class RoadView {
       .setPosition(position.x, position.y - 78)
       .setText(`F${fighter} C${commander}`);
     if (champion === undefined || commander === 0) return;
-    const { from, to } = reach(progress, DEFAULT_RULES.champion.commanderRange);
+    const { from, to } = reach(progress, this.#rules.champion.commanderRange);
     this.#paintRoad(side.player, from, to, COLORS.highlight, 0.18);
   }
 
@@ -236,7 +239,7 @@ export class RoadView {
     back.setVisible(unit !== undefined).setPosition(x, y + offset);
     fill.setVisible(unit !== undefined).setPosition(x - fill.width / 2, y + offset);
     if (unit === undefined) return;
-    const { health } = combatStats(unit.type, levels ?? NO_LEVELS, DEFAULT_RULES);
+    const { health } = combatStats(unit.type, levels ?? NO_LEVELS, this.#rules);
     fill.setScale(unit.health / health, 1);
   }
 
@@ -249,7 +252,7 @@ export class RoadView {
 
       const { flash, flashName, player, championProgress } = side;
       const { name, color } = ABILITY_INFO[type];
-      const { from, to } = reach(championProgress, DEFAULT_RULES.abilities.range);
+      const { from, to } = reach(championProgress, this.#rules.abilities.range);
       flash.clear().setAlpha(0.75);
       strokeLine(flash, roadSection(player, from, to), ROAD_WIDTH, color);
       const { x, y } = roadPosition(player, championProgress);

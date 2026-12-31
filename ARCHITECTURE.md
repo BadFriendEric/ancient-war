@@ -10,9 +10,11 @@ input or AI -> Command -> SimRunner -> step() -> SimState -> PlayerView -> scree
 | ------------- | ---------------------------------------- | ------------------------------------ |
 | `src/sim`     | Game rules and state                     | Only itself                          |
 | `src/render`  | Phaser scenes: drawing and input         | Phaser, `src/ai`, `src/sim/index.ts` |
-| `src/main.ts` | Starts the game                          | `src/render`                         |
+| `src/dev`     | Testing mode: a panel in HTML            | `src/render`, `src/sim/index.ts`     |
+| `src/main.ts` | Starts the game                          | `src/render`, `src/dev`              |
 | `src/ai`      | Scripted opponents                       | `src/sim/index.ts`                   |
 | `balance`     | Automated matches and the balance report | `src/ai`, `src/sim/index.ts`         |
+| `tune`        | Writes tuned values into the data files  | `src/sim/index.ts`                   |
 | `art`         | Script that draws the SVGs               | Only itself                          |
 | `tests`       | Tests, run in Node                       | Anything that does not import Phaser |
 
@@ -51,9 +53,9 @@ A champion on the lane is an ordinary entry in its player's `units`, so targetin
 
 A gatherer on its way to another site is an entry in `economy.walking` with a countdown. It counts in match time, so walks also stop during an ability choice.
 
-Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report uses for experiments. A replay needs the same rules as the original match.
+Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report and testing mode use for experiments. A replay needs the same rules as the original match.
 
-`SimRunner` connects real time to ticks. Each frame, the scene passes in the elapsed time, and the runner executes every tick now due. It also stamps each command with the tick it applies to and logs it. **The seed, the rules and the command log reproduce the whole match.**
+`SimRunner` connects real time to ticks. Each frame, the scene passes in the elapsed time, and the runner executes every tick now due. It also stamps each command with the tick it applies to and logs it. **The seed, the starting rules and the command log reproduce the whole match.**
 
 ### Determinism
 
@@ -66,11 +68,21 @@ They cannot catch everything. Array sorts with inconsistent comparators, and sta
 
 Luck uses a separate random sequence for each player, so one player's hits never change the other's rolls.
 
+### Changing rules during a match
+
+A `tune` command changes one number of the rules for both players. It is stamped with its tick and logged like every other command, so a tuned match replays exactly. Its `player` is `null` and it is not a `Command`, so the compiler stops players and opponents from sending one.
+
+- `data/tunables.ts` lists every number that can change, with its limits. Values are checked one at a time, so **the limits must be safe in every combination**.
+- `state.tuning` holds the changes made during the match. The rules that apply now are the starting rules plus these. `SimRunner.rules` returns them.
+- `step` applies all `tune` commands before any player's command.
+- `adjustToRules` in `tuning.ts` fits what already exists: units keep their share of health, and running timers are cut to a shorter length. Everything else reads the rules when it needs them.
+- Some values, such as base health, are only read when a match starts, and are marked `needsRestart`.
+
 ## Player views and opponents
 
 `viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy champion's levels are included only while it is on the lane, and the enemy's ability choice only once both have chosen. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
-An opponent is a function from a view to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
+An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
 
 Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random. The plan also decides which ability it chooses first. Each strategy builds a set number of shrines, or none if its champion plan is none.
 
@@ -104,6 +116,16 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
+The views get the current rules together with the `PlayerView`, because testing mode can change them.
+
+## Testing mode
+
+`main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel.
+
+The panel builds one row for each entry in `TUNABLES`. It never touches the state: it calls a few public methods of `MatchScene`, which sends `tune` commands, pauses, runs single ticks or changes the speed. Speed changes how many ticks run in a frame, never their length. Changed values are saved in the browser and become the starting rules of the next match.
+
+`npm run tune -- file.json` checks an exported file and writes its values into `src/sim/data`. It finds the numbers with the TypeScript compiler, so comments and layout stay. Then it loads the result, compares every value, and puts the old files back if anything is wrong.
+
 ## Tradeoffs
 
 | Choice                                        | Benefit                                          | Cost                                                                                             |
@@ -115,7 +137,9 @@ The simulation only knows distances along a straight lane. **`map.ts` is the onl
 | Phaser's `AUTO` renderer                      | Still runs without WebGL                         | Phaser 4 deprecates Canvas, so avoid WebGL-only features or guard them                           |
 | The balance script uses Vite's `runnerImport` | Runs TypeScript in Node with no extra dependency | Vite marks it experimental, so an upgrade could break the script                                 |
 | Drawing has no automated tests                | No fake DOM or browser in CI                     | Check visual changes by running the game. Files without Phaser, such as `map.ts`, are tested     |
-| TypeScript 6.0, not 7                         | Type-aware linting works                         | Slower compiler until `typescript-eslint` supports 7                                             |
+| TypeScript 6.0, not 7                         | Type-aware linting works                         | Slower compiler until `typescript-eslint` supports 7. `tune` also uses the compiler's 6.0 API    |
+| Tuned values stay in TypeScript, not JSON     | Comments and type checks stay                    | An export needs `npm run tune`                                                                   |
+| A changed health keeps each unit's share      | A change never kills, and bars don't jump        | Rounding down can cost a unit 1 health per change                                                |
 
 ## Build and deployment
 

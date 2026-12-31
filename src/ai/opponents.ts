@@ -28,8 +28,11 @@ export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as co
 
 export type OpponentName = (typeof OPPONENT_NAMES)[number];
 
-/** Looks at what its player can see and gives at most one command. Call it on every tick. */
-export type Opponent = (view: PlayerView) => Command | null;
+/**
+ * Looks at what its player can see and gives at most one command. Call it on every tick, with the
+ * rules that apply now.
+ */
+export type Opponent = (view: PlayerView, rules: DeepReadonly<Rules>) => Command | null;
 
 export const CHAMPION_PLANS = ['none', 'fighter', 'commander', 'mixed'] as const;
 
@@ -130,7 +133,6 @@ const MEMORY_TICKS = 15 * TICK_RATE;
 export function createOpponent(
   name: OpponentName,
   seed: number,
-  rules: DeepReadonly<Rules>,
   preferences: Preferences = {},
 ): Opponent {
   const plan = { ...PLANS[name], units: preferences.units ?? PLANS[name].units };
@@ -140,25 +142,25 @@ export function createOpponent(
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
   const favourite = preferences.ability ?? FAVOURITE_ABILITY[championPlan];
-  const choose = abilityChooser(favourite, rng, rules);
+  const choose = abilityChooser(favourite, rng);
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
   const sightings = new Map<number, Sighting>();
 
-  const demand = eachElement((element) =>
-    plan.units.reduce((sum, unit) => sum + rules.units[unit].buildingCost[element], 0),
-  );
-
-  const saveFor = (view: PlayerView, cost: DeepReadonly<Elements>): Command | null => {
+  const saveFor = (
+    view: PlayerView,
+    cost: DeepReadonly<Elements>,
+    rules: DeepReadonly<Rules>,
+  ): Command | null => {
     if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
     const move = moveTowards(view, cost, rules);
     if (move !== null) lastMove = view.clock;
     return move;
   };
 
-  return (view) => {
-    if (view.choice !== null) return choose(view.choice);
+  return (view, rules) => {
+    if (view.choice !== null) return choose(view.choice, rules);
     if (view.clock % DECISION_TICKS !== 0) return null;
     const enemies = recentEnemies(view, sightings);
     const { own } = view;
@@ -186,6 +188,9 @@ export function createOpponent(
 
     if (purchase === 'gatherer') {
       if (own.gatherersBought >= plan.maxGatherersBought) return null;
+      const demand = eachElement((element) =>
+        plan.units.reduce((sum, unit) => sum + rules.units[unit].buildingCost[element], 0),
+      );
       const element = mostNeeded(own, demand);
       const price = gathererPrice(own.gatherersBought, rules);
       return (
@@ -193,6 +198,7 @@ export function createOpponent(
         saveFor(
           view,
           eachElement((other) => (other === element ? price : 0)),
+          rules,
         )
       );
     }
@@ -204,17 +210,13 @@ export function createOpponent(
       shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
-      saveFor(view, buildingStats(building, rules).cost)
+      saveFor(view, buildingStats(building, rules).cost, rules)
     );
   };
 }
 
 /** Takes one to three seconds to choose, like a player would. */
-function abilityChooser(
-  favourite: AbilityPlan | undefined,
-  rng: RngState,
-  rules: DeepReadonly<Rules>,
-) {
+function abilityChooser(favourite: AbilityPlan | undefined, rng: RngState) {
   const order = [...ABILITIES];
   for (let last = order.length - 1; last > 0; last--) {
     const other = nextInt(rng, last + 1);
@@ -225,12 +227,10 @@ function abilityChooser(
   }
   const thinkingTicks = TICK_RATE + nextInt(rng, 2 * TICK_RATE + 1);
 
-  return ({
-    phase,
-    ticksLeft,
-    offered,
-    own,
-  }: NonNullable<PlayerView['choice']>): Command | null => {
+  return (
+    { phase, ticksLeft, offered, own }: NonNullable<PlayerView['choice']>,
+    rules: DeepReadonly<Rules>,
+  ): Command | null => {
     if (phase !== 'choosing' || own !== null) return null;
     if (ticksLeft > rules.abilities.choiceTicks - thinkingTicks) return null;
     const ability =

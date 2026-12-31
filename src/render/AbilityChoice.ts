@@ -3,9 +3,10 @@ import {
   ABILITIES,
   type Ability,
   type Command,
-  DEFAULT_RULES,
+  type DeepReadonly,
   type PlayerId,
   type PlayerView,
+  type Rules,
 } from '../sim';
 import { ABILITY_INFO, abilityEffect, addAbilityIcon } from './abilityInfo';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
@@ -59,7 +60,7 @@ export class AbilityChoice {
       .setVisible(false);
   }
 
-  update(view: PlayerView): void {
+  update(view: PlayerView, rules: DeepReadonly<Rules>): void {
     const { choice } = view;
     this.#screen.setVisible(choice !== null);
     if (choice === null) {
@@ -67,13 +68,17 @@ export class AbilityChoice {
       return;
     }
     this.#openedAt ??= this.#scene.time.now;
-    if (choice.phase === 'choosing') this.#showChoosing(choice, view);
+    if (choice.phase === 'choosing') this.#showChoosing(choice, view, rules);
     else this.#showReveal(choice);
   }
 
-  #showChoosing({ offered, own, ticksLeft }: ChoiceView, view: PlayerView): void {
+  #showChoosing(
+    { offered, own, ticksLeft }: ChoiceView,
+    view: PlayerView,
+    rules: DeepReadonly<Rules>,
+  ): void {
     this.#title.setText(own === null ? 'Choose an ability' : 'Waiting for the enemy');
-    this.#timer.setVisible(true).setScale(ticksLeft / DEFAULT_RULES.abilities.choiceTicks, 1);
+    this.#timer.setVisible(true).setScale(ticksLeft / rules.abilities.choiceTicks, 1);
     this.#layOut(offered.length);
     offered.forEach((ability, index) => {
       const card = this.#cards[index];
@@ -81,7 +86,7 @@ export class AbilityChoice {
       this.#showAbility(card, ability);
       const { pro, con } = ABILITY_INFO[ability];
       card.owner.setText('');
-      card.effect.setText(abilityEffect(ability, view.own));
+      card.effect.setText(abilityEffect(ability, view.own, rules));
       card.pro.setText(`+ ${pro}`);
       card.con.setText(`\u2212 ${con}`);
       card.background.setStrokeStyle(own === ability ? 8 : 4, ABILITY_INFO[ability].color);
