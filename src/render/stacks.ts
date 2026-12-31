@@ -1,4 +1,4 @@
-import type { CombatantType } from '../sim';
+import type { CombatantType, ElementType } from '../sim';
 
 const ROWS = 3;
 /** More units than this are drawn as this many, with a number. */
@@ -7,12 +7,14 @@ export const MOST_SHOWN = 9;
 interface Placed {
   type: CombatantType;
   level: number;
+  infusion: ElementType | null;
   progress: number;
 }
 
 export interface Stack<Unit extends Placed = Placed> {
   type: CombatantType;
   level: number;
+  infusion: ElementType | null;
   count: number;
   /** Front to back. */
   units: Unit[];
@@ -26,8 +28,8 @@ export function depth({ type, count }: Pick<Stack, 'type' | 'count'>): number {
 }
 
 /**
- * Groups units of the same type and level standing within `spacing` of each other, front to back. Groups
- * march behind each other, with `spacing` for every row of units.
+ * Groups units of the same type, level and infusion standing within `spacing` of each other, front
+ * to back. Groups march behind each other, with `spacing` for every row of units.
  */
 export function stackUnits<Unit extends Placed>(
   units: readonly Unit[],
@@ -35,16 +37,19 @@ export function stackUnits<Unit extends Placed>(
 ): Stack<Unit>[] {
   const stacks: Stack<Unit>[] = [];
   for (const unit of [...units].sort((a, b) => b.progress - a.progress)) {
-    const { type, level, progress } = unit;
+    const { type, level, infusion, progress } = unit;
     const joined = stacks.find(
       (stack) =>
-        stack.type === type && stack.level === level && stack.progress - progress < spacing,
+        stack.type === type &&
+        stack.level === level &&
+        stack.infusion === infusion &&
+        stack.progress - progress < spacing,
     );
     if (joined) {
       joined.count += 1;
       joined.units.push(unit);
     } else {
-      stacks.push({ type, level, count: 1, units: [unit], progress });
+      stacks.push({ type, level, infusion, count: 1, units: [unit], progress });
     }
   }
   let free = Infinity;

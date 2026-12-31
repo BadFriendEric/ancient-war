@@ -41,7 +41,7 @@ export function offeredUpgrades(
     return elements.length > 1 && elements.every((element) => learned.includes(element));
   });
   if (mixed.some((id) => !isTaken(village, id))) return mixed;
-  const main = learned.includes(at) ? at : learned.at(-1);
+  const main = at !== null && learned.includes(at) ? at : learned.at(-1);
   return UPGRADE_IDS.filter((id) => {
     const [element, second] = UPGRADES[id].elements;
     return element === main && second === undefined;

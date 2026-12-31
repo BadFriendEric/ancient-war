@@ -2,6 +2,19 @@ export const ELEMENTS = ['fire', 'water', 'earth', 'air'] as const;
 
 export type ElementType = (typeof ELEMENTS)[number];
 
+/** The wheel: each element does more damage to units of the one it beats. */
+export const BEATS: Readonly<Record<ElementType, ElementType>> = {
+  water: 'fire',
+  fire: 'air',
+  air: 'earth',
+  earth: 'water',
+};
+
+/** The element that beats this one. */
+export function losesTo(element: ElementType): ElementType {
+  return ELEMENTS.find((other) => BEATS[other] === element) ?? element;
+}
+
 /** An amount of each element, such as a recipe or what a player owns. */
 export type Elements = Record<ElementType, number>;
 

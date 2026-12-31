@@ -1,25 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import { createSim, createGatherers, createStarted, freeIncome } from './helpers';
 import {
   buildingStats,
+  canApply,
+  createSim as createWithCountdown,
   type Command,
-  createGatherers,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
   type Elements,
+  incomePerSecond,
   type PlayerId,
   type SimState,
   step,
+  TICK_RATE,
   UNIT_TYPES,
   viewFor,
   walkersTo,
   workersAt,
 } from '../../src/sim';
 
-const { startingResources, startingGatherers, gatherInterval, gathererWalkTicks } = DEFAULT_RULES;
+const { startingAmount, startingGatherers, lodgePrice } = DEFAULT_RULES;
+const { gatherInterval, gathererWalkTicks, freeIncomePercent } = DEFAULT_RULES;
 const ONE_EACH = eachElement(() => 1);
-const melee = DEFAULT_RULES.units.melee.buildingCost;
+const { cost: melee } = buildingStats('melee', { upgrades: [] }, DEFAULT_RULES);
 
 function send(state: SimState, commands: Command[], player: PlayerId = 0): void {
   step(
@@ -52,19 +56,126 @@ const economy = (state: SimState) => {
 };
 
 describe('income', () => {
-  it('adds one per gatherer every interval', () => {
-    const state = createSim(1);
+  it('comes in of every element, and a gatherer adds to it', () => {
+    const state = createStarted(1);
     const { resources } = state.players[0];
-    for (let i = 1; i < gatherInterval; i++) step(state, []);
-    expect(resources).toEqual(startingResources);
+    expect(resources).toEqual(eachElement(() => startingAmount));
+    // The first whole number of what comes in by itself.
+    const intervals = 100 / freeIncomePercent;
+    for (let i = 1; i < intervals * gatherInterval; i++) step(state, []);
+    expect(resources).toEqual({
+      ...eachElement(() => startingAmount),
+      fire: startingAmount + intervals - 1,
+    });
     step(state, []);
-    expect(resources).toEqual(
-      eachElement((element) => startingResources[element] + startingGatherers[element]),
-    );
+    expect(resources).toEqual({
+      ...eachElement(() => startingAmount + 1),
+      fire: startingAmount + intervals + 1,
+    });
+  });
+
+  it('shown per second is what really comes in', () => {
+    const state = createStarted(1);
+    const [player] = state.players;
+    const before = { ...player.resources };
+    const perSecond = eachElement((element) => incomePerSecond(player, element, DEFAULT_RULES));
+    expect(perSecond).toEqual({ fire: 2.5, water: 0.5, earth: 0.5, air: 0.5 });
+    for (let i = 0; i < 10 * TICK_RATE; i++) step(state, []);
+    for (const element of ELEMENTS) {
+      expect(player.resources[element] - before[element]).toBe(10 * perSecond[element]);
+    }
+  });
+});
+
+describe('the first gatherer', () => {
+  it('waits until it is sent to a site, and then starts at once', () => {
+    const state = createSim(1);
+    const [player] = state.players;
+    expect(player.gatherers).toHaveLength(startingGatherers);
+    expect(player.gatherers[0]).toMatchObject({ at: null, walking: null });
+    for (let i = 0; i < 40; i++) step(state, []);
+    // Only what comes in by itself.
+    expect(player.resources).toEqual(eachElement(() => startingAmount + freeIncome(40)));
+    expect(player.gatherers[0]?.experience).toEqual(eachElement(() => 0));
+
+    for (const to of ELEMENTS) {
+      expect(
+        canApply(viewFor(state, 0), { type: 'moveGatherer', gatherer: 0, to }, DEFAULT_RULES),
+      ).toBe(true);
+    }
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'earth' }]);
+    expect(player.gatherers[0]).toMatchObject({ at: 'earth', walking: null });
+    expect(working(state).earth).toBe(1);
+  });
+
+  it('needs the usual time for every later walk', () => {
+    const state = createSim(1);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'earth' }]);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'air' }]);
+    expect(state.players[0].gatherers[0]?.walking?.ticksLeft).toBe(gathererWalkTicks - 1);
+  });
+
+  it('pays for the first lodge after 16 seconds, wherever it starts', () => {
+    for (const to of ELEMENTS) {
+      const state = createSim(1);
+      send(state, [{ type: 'moveGatherer', gatherer: 0, to }]);
+      while (state.players[0].resources[to] < lodgePrice) step(state, []);
+      expect(state.clock).toBe(16 * TICK_RATE);
+    }
+  });
+});
+
+describe('the countdown', () => {
+  const { countdownTicks } = DEFAULT_RULES;
+
+  it('stops the match, and lasts equally long whatever players do', () => {
+    const state = createWithCountdown(1);
+    const [player] = state.players;
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'air' }]);
+    while (state.countdown > 0) step(state, []);
+    expect(state.tick).toBe(countdownTicks);
+    expect(state.clock).toBe(0);
+    expect(player.resources).toEqual(eachElement(() => startingAmount));
+    expect(player.gatherers[0]?.experience).toEqual(eachElement(() => 0));
+    step(state, []);
+    expect(state.clock).toBe(1);
+  });
+
+  it('lets players change where they start, but nothing else', () => {
+    const state = createWithCountdown(1);
+    const [player] = state.players;
+    player.resources = eachElement(() => 1000);
+    for (const to of ['air', 'water', 'fire'] as const) {
+      send(state, [{ type: 'moveGatherer', gatherer: 0, to }]);
+      expect(player.gatherers[0]).toMatchObject({ at: to, walking: null });
+    }
+    const before = economy(state);
+    send(state, [
+      { type: 'buyGatherer' },
+      { type: 'build', building: 'melee', slot: 0 },
+      { type: 'moveGatherer', gatherer: 0, to: 'fire' },
+    ]);
+    expect(economy(state)).toEqual(before);
+  });
+
+  it('still lets players choose afterwards, at no cost', () => {
+    const state = createWithCountdown(1);
+    while (state.clock < 10) step(state, []);
+    send(state, [{ type: 'moveGatherer', gatherer: 0, to: 'earth' }]);
+    expect(state.players[0].gatherers[0]).toMatchObject({ at: 'earth', walking: null });
   });
 });
 
 describe('buildings', () => {
+  it('cost the same in their own element, except for the Stormcaller', () => {
+    for (const type of UNIT_TYPES) {
+      const { element, specialCost } = DEFAULT_RULES.units[type];
+      const { cost } = buildingStats(type, { upgrades: [] }, DEFAULT_RULES);
+      if (type === 'stormcaller') expect(cost).toEqual(specialCost);
+      else expect(cost).toEqual({ ...eachElement(() => 0), [element]: lodgePrice });
+    }
+  });
+
   it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
     const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     const state = rich(cost);
@@ -94,31 +205,37 @@ describe('buildings', () => {
 });
 
 describe('gatherers', () => {
-  it('are paid for with their own element, and cost more each time', () => {
+  it('cost the same of every element, and more each time, whatever the upgrades', () => {
     const state = rich();
-    state.players[0].gatherers = createGatherers(startingGatherers);
-    send(state, [
-      { type: 'buyGatherer', element: 'fire' },
-      { type: 'buyGatherer', element: 'air' },
-    ]);
+    const [player] = state.players;
+    player.gatherers = createGatherers({ ...ONE_EACH, water: 0 });
+    player.upgrades = ['building'];
+    send(state, [{ type: 'buyGatherer' }, { type: 'buyGatherer' }]);
     const { gathererPrice: price, gathererPriceIncrease: increase } = DEFAULT_RULES;
-    expect(state.players[0].resources).toEqual({
-      ...eachElement(() => 1000),
-      fire: 1000 - price,
-      air: 1000 - price - increase,
-    });
-    expect(working(state)).toEqual({
-      ...startingGatherers,
-      fire: startingGatherers.fire + 1,
-      air: startingGatherers.air + 1,
-    });
+    expect(player.resources).toEqual(eachElement(() => 1000 - 2 * price - increase));
+    // Nobody else came, because the village is full.
+    expect(player.gatherers).toHaveLength(5);
+  });
+
+  it('wait for you once they are called, and their first walk takes no time', () => {
+    const state = rich();
+    const [player] = state.players;
+    send(state, [{ type: 'buyGatherer' }]);
+    for (let i = 0; i < 40; i++) step(state, []);
+    const newcomer = () => player.gatherers.find(({ id }) => id === 4);
+    expect(newcomer()).toMatchObject({ at: null, walking: null, experience: eachElement(() => 0) });
+    expect(working(state)).toEqual(ONE_EACH);
+    send(state, [{ type: 'moveGatherer', gatherer: 4, to: 'air' }]);
+    expect(newcomer()).toMatchObject({ at: 'air', walking: null });
+    expect(working(state)).toEqual({ ...ONE_EACH, air: 2 });
   });
 
   it('each have their own ID, which they keep wherever they go', () => {
     const state = rich();
     const [player] = state.players;
     send(state, [
-      { type: 'buyGatherer', element: 'fire' },
+      { type: 'buyGatherer' },
+      { type: 'moveGatherer', gatherer: 4, to: 'fire' },
       { type: 'moveGatherer', gatherer: 0, to: 'air' },
     ]);
     expect(player.gatherers.map(({ id }) => id).sort()).toEqual([0, 1, 2, 3, 4]);
@@ -151,7 +268,8 @@ describe('gatherers', () => {
     // Exactly the income of the walking time is lost.
     const incomes = Math.floor(state.clock / gatherInterval);
     const total = ELEMENTS.reduce((sum, element) => sum + player.resources[element] - 1000, 0);
-    expect(total).toBe(4 * incomes - gathererWalkTicks / gatherInterval);
+    const free = 4 * freeIncome(state.clock);
+    expect(total).toBe(4 * incomes + free - gathererWalkTicks / gatherInterval);
   });
 
   it('can turn around, which takes the full time again', () => {
@@ -190,8 +308,8 @@ describe('gatherers', () => {
 describe('impossible commands', () => {
   it.each<[string, Command, () => SimState]>([
     [
-      'a gatherer without enough of its element',
-      { type: 'buyGatherer', element: 'fire' },
+      'a gatherer without enough of one element',
+      { type: 'buyGatherer' },
       () => rich({ fire: DEFAULT_RULES.gathererPrice - 1 }),
     ],
     [
@@ -208,7 +326,7 @@ describe('impossible commands', () => {
     ],
     [
       'more gatherers than a village has room for',
-      { type: 'buyGatherer', element: 'fire' },
+      { type: 'buyGatherer' },
       () => {
         const state = rich();
         state.players[0].gatherers = createGatherers({ ...ONE_EACH, fire: 2 });

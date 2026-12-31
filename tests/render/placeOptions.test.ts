@@ -4,8 +4,10 @@ import {
   gathererTitle,
   placeOptions,
   popupTitle,
+  wheel,
 } from '../../src/render/placeOptions';
 import {
+  BEATS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -17,6 +19,7 @@ import {
 
 function start() {
   const state = createSim(1);
+  state.countdown = 0;
   return { own: state.players[0], view: () => viewFor(state, 0) };
 }
 
@@ -25,31 +28,39 @@ describe('placeOptions', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
     const options = placeOptions(4, view(), DEFAULT_RULES);
-    expect(options.map(({ building }) => building)).toEqual([
+    expect(options.map(({ building }) => building?.type)).toEqual([
       'melee',
       'ranged',
       'armored',
       'antiArmor',
     ]);
     for (const { building, command, possible } of options) {
-      expect(command).toEqual({ type: 'build', building, slot: 4 });
+      expect(command).toEqual({ type: 'build', building: building?.type, slot: 4 });
       expect(possible).toBe(true);
     }
+    // What its element is strong and weak against.
+    expect(options[0]?.building).toEqual({
+      type: 'melee',
+      element: 'fire',
+      beats: 'air',
+      weakTo: 'water',
+    });
   });
 
   it('marks what you cannot afford as impossible', () => {
     const { own, view } = start();
-    own.resources = { ...eachElement(() => 0), ...DEFAULT_RULES.units.melee.buildingCost };
+    own.resources = { ...eachElement(() => 0), fire: DEFAULT_RULES.lodgePrice };
     const possible = placeOptions(0, view(), DEFAULT_RULES).filter((option) => option.possible);
-    expect(possible.map(({ building }) => building)).toEqual(['melee']);
+    expect(possible.map(({ building }) => building?.type)).toEqual(['melee']);
   });
 
   it('offers to sell a building for half of what was paid', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
-    own.buildings[2] = { type: 'melee', level: 1, paid, ticksUntilDone: 10 };
-    const [about, , sell] = placeOptions(2, view(), DEFAULT_RULES);
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    const [about, infuse, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
+    expect(infuse?.name).toBe('Infuse');
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
     expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
   });
@@ -57,9 +68,14 @@ describe('placeOptions', () => {
   it('names the level of a lodge and offers the next one, until the last', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
-    own.buildings[2] = { type: 'melee', level: 2, paid: eachElement(() => 60), ticksUntilDone: 10 };
-    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Melee, level 2 of 3');
-    const command = { type: 'levelUp', slot: 2 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 2, infusion: 'earth', paid, ticksUntilDone: 10 };
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Ember Dancer, level 2 of 3');
+    expect(placeOptions(2, view(), DEFAULT_RULES)[0]).toMatchObject({
+      name: 'Beats Air',
+      lines: ['weak to Water', 'Stone Skin'],
+    });
+    const command = { type: 'levelUp', slot: 2, infusion: null };
     expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
     own.buildings[2].level = 3;
     expect(placeOptions(2, view(), DEFAULT_RULES)).not.toContainEqual(
@@ -67,15 +83,35 @@ describe('placeOptions', () => {
     );
   });
 
+  it('lets you choose one of three infusions for a lodge of level 1', () => {
+    const { own, view } = start();
+    own.resources = { ...eachElement(() => 0), water: 1000 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    const infuse = placeOptions(2, view(), DEFAULT_RULES)[1];
+    expect(infuse?.opens).toEqual({ kind: 'place', place: 2, infusing: true });
+    const cards = placeOptions(2, view(), DEFAULT_RULES, true);
+    expect(cards.map(({ name, lines, possible }) => [name, lines[0], possible])).toEqual([
+      ['Water', 'Wellspring', true],
+      ['Earth', 'Stone Skin', false],
+      ['Air', 'Twin Blades', false],
+    ]);
+    expect(cards[0]?.command).toEqual({ type: 'levelUp', slot: 2, infusion: 'water' });
+    // Once it is infused, the usual cards are back.
+    Object.assign(own.buildings[2], { level: 2, infusion: 'water' });
+    expect(placeOptions(2, view(), DEFAULT_RULES, true)[0]?.name).toBe('Beats Air');
+  });
+
   it('offers the Stormcaller only once it is unlocked', () => {
     const { own, view } = start();
     own.upgrades = ['stormcaller'];
-    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building).toBe('stormcaller');
+    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building?.type).toBe('stormcaller');
   });
 
   it('offers to fortify a building, and then selects whoever helps there', () => {
     const { own, view } = start();
-    own.buildings[2] = { type: 'melee', level: 1, paid: eachElement(() => 60), ticksUntilDone: 10 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
     const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
     own.gatherers = [createGatherer(0, 'fire'), evolved];
     const [, , fortify] = placeOptions(2, view(), DEFAULT_RULES);
@@ -85,7 +121,10 @@ describe('placeOptions', () => {
     });
     const fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
     own.gatherers = [createGatherer(0, 'fire'), { ...evolved, fortifying }];
-    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({ command: null, opens: 3 });
+    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({
+      command: null,
+      opens: { kind: 'gatherer', id: 3 },
+    });
   });
 
   it('shows how strong your champion is, and the powers it keeps', () => {
@@ -102,14 +141,23 @@ describe('placeOptions', () => {
     expect(options.every(({ command }) => command === null)).toBe(true);
   });
 
-  it('offers one more gatherer at a site, until the village is full', () => {
+  it('calls a gatherer at the great lodge, names what is missing, and stops at five', () => {
     const { own, view } = start();
-    own.resources = eachElement(() => 1000);
-    const [add, ...others] = placeOptions('air', view(), DEFAULT_RULES);
-    expect(others).toEqual([]);
-    expect(add).toMatchObject({ possible: true, command: { type: 'buyGatherer', element: 'air' } });
+    own.resources = { ...eachElement(() => 1000), water: 10 };
+    const call = () => placeOptions('lodge', view(), DEFAULT_RULES).find(({ banner }) => banner);
+    expect(call()).toMatchObject({
+      possible: false,
+      command: { type: 'buyGatherer' },
+      lines: ['needs Water'],
+    });
+    const missing = call()?.amounts.filter((amount) => amount.missing);
+    expect(missing).toEqual([{ element: 'water', text: '75', missing: true }]);
+    own.resources.water = 75;
+    expect(call()?.possible).toBe(true);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
-    expect(placeOptions('air', view(), DEFAULT_RULES)[0]?.possible).toBe(false);
+    expect(call()).toBeUndefined();
+    // The sites no longer sell any.
+    expect(placeOptions('air', view(), DEFAULT_RULES)).toEqual([]);
   });
 
   it('shows all upgrades in the great lodge, and whoever is evolving there', () => {
@@ -118,13 +166,24 @@ describe('placeOptions', () => {
     own.gatherers = [{ ...createGatherer(3, 'earth'), learned: ['earth'], evolving }];
     own.upgrades = ['damage'];
     const options = placeOptions('lodge', view(), DEFAULT_RULES);
-    expect(options).toHaveLength(10);
-    expect(options.filter(({ opens }) => opens === 3).map(({ amounts }) => amounts)).toEqual([
-      [{ element: 'earth', text: '10 s' }],
-    ]);
+    expect(options.filter(({ banner }) => !banner)).toHaveLength(10);
+    expect(
+      options
+        .filter(({ opens }) => opens?.kind === 'gatherer' && opens.id === 3)
+        .map(({ amounts }) => amounts),
+    ).toEqual([[{ element: 'earth', text: '10 s' }]]);
     expect(
       options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
     ).toEqual([{ element: 'fire', text: 'Yours' }]);
+  });
+});
+
+describe('the wheel', () => {
+  it('names every element right before the one it beats, and closes the circle', () => {
+    const shown = wheel();
+    expect(shown).toHaveLength(ELEMENTS.length + 1);
+    expect(new Set(shown).size).toBe(ELEMENTS.length);
+    expect(shown.slice(1)).toEqual(shown.slice(0, -1).map((element) => BEATS[element]));
   });
 });
 
@@ -137,17 +196,30 @@ describe('a selected gatherer', () => {
     own.upgrades = upgrades;
     return {
       options: gathererOptions(gatherer, view(), DEFAULT_RULES),
-      title: gathererTitle(gatherer, view().own),
+      title: gathererTitle(gatherer, view()),
     };
   }
 
-  it('shows what it knows, and can get company at its site', () => {
+  it('only has a title while it waits to start somewhere', () => {
+    const { options, title } = select({ at: null });
+    expect(options).toEqual([]);
+    expect(title).toMatch(/^Tap where \w+ starts$/);
+  });
+
+  it('says where it starts during the countdown, while you can still change it', () => {
+    const { view } = start();
+    const counting = { ...view(), countdown: 20 };
+    const gatherer = createGatherer(0, 'fire');
+    expect(gathererOptions(gatherer, counting, DEFAULT_RULES)).toEqual([]);
+    expect(gathererTitle(gatherer, counting)).toMatch(/starts at Fire/);
+  });
+
+  it('shows what it knows', () => {
     const { options } = select({ learned: ['water'] });
     expect(options.map(({ command }) => command)).toMatchObject([
       null,
       { type: 'evolve' },
       { type: 'evolve' },
-      { type: 'buyGatherer', element: 'fire' },
     ]);
     expect(options[0]?.experience).toEqual([{ element: 'water', share: 1 }]);
     expect(options[0]?.name).toBe('Learned');

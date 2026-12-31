@@ -185,6 +185,11 @@ export function addIcon(scene: Scene, icon: ElementType): GameObjects.Image {
   return scene.add.image(0, 0, iconKey(icon), frameKey(LOOP, 0)).setScale(1 / ICON_SHARPNESS);
 }
 
+/** Changes which element a symbol from `addIcon` shows. */
+export function setIcon(image: GameObjects.Image, icon: ElementType): void {
+  image.setTexture(iconKey(icon), frameKey(LOOP, 0));
+}
+
 function frameOf(picture: LandPicture): Frame {
   if (picture === 'castle0' || picture === 'castle1') return CASTLE;
   const lodge = LODGES.get(picture);

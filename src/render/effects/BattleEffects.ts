@@ -169,7 +169,7 @@ export class BattleEffects {
       const enemy = player === 0 ? 1 : 0;
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
-      const mix = mixOf(type, rules);
+      const mix = mixOf(type);
       if (moment.kind === 'use') {
         this.#use(moment, spot, spots, rules);
       } else if (moment.kind === 'attack') {
@@ -207,8 +207,7 @@ export class BattleEffects {
     } else if ('targets' in moment) {
       tricks[moment.kind](player, spot, landing(enemy, moment.targets), forward);
     } else if (moment.kind === 'stoneSkin') tricks.stoneSkin(standing(player, id, spot), forward);
-    else if (moment.kind === 'livingWall') tricks.guard(standing(player, id, spot), forward);
-    else tricks.undertow(standing(player, id, spot));
+    else tricks.guard(standing(player, id, spot), forward);
   }
 
   /**

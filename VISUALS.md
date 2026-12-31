@@ -209,6 +209,63 @@ The game with 80 units, 41 of them at level 3, on the owner's computer without a
 
 The last row includes a single stall of 2.6 seconds, so only compare its last column. Drawing a new sheet takes about 50 ms spread over several frames, or 300 to 400 ms on the slowed processor with one slow frame of 28 to 49 ms. No real phone was tested.
 
+## The clash
+
+The cinematic of [ASCENSION.md](ASCENSION.md). **Step 3 of 4: the first clash is in the game, waiting for the owner to play it.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
+
+### "They meet"
+
+<http://localhost:5173/ancient-war/mockups/clash-scene.html> runs the scene of the game at any moment, with any two powers. The code is in `src/render/effects/clash`:
+
+| File               | What it does                                                                    |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `story.ts`         | Turns the moment into plain numbers: camera, poses, cracks, darkness. Has tests |
+| `champion.ts`      | The poses, and where every part of the body is in them                          |
+| `ClashChampion.ts` | Puts a champion together from prepared parts                                    |
+| `spirit.ts`        | The light of an awakened champion: crown, mane, eye and breath                  |
+| `powers.ts`        | What each of the nine powers looks like at the reveal                           |
+| `FirstClash.ts`    | The place, the leap, the blow, the lock and the way back to the road            |
+| `Gaze.ts`          | The two strips with their eyes                                                  |
+
+`drawings/clash.ts` has the drawings, which are prepared when the game loads. The older mockup at <http://localhost:5173/ancient-war/mockups/first-clash.html> draws everything anew each frame.
+
+| Time         | What happens                                                                          |
+| ------------ | ------------------------------------------------------------------------------------- |
+| 0.0 - 0.95 s | The battle goes dark. Two strips show only their empty eyes, which catch fire         |
+| 0.95 - 1.3 s | They face each other in front of a red moon, look as on the road, and then **awaken** |
+| 1.3 - 1.9 s  | Both leap, hang in the air for a moment, and strike                                   |
+| 1.9 - 2.36 s | The blow, with the only flash. It cracks the moon, and they fall with weapons locked  |
+| 2.36 - 3.0 s | They crash into the ground. The camera pulls back, and the choices rise               |
+| Choosing     | They push back and forth evenly. In the last 2 seconds they shake and the cracks glow |
+| Reveal       | They throw each other back, and each shows its choice. Their light flies to the road  |
+
+- **Awakened** is a form that only the clash shows: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. It is smooth and blue, or jagged and red.
+- **The calm version** has the same length: a slow face-off that fades into the lock, without flash, shaking or leap.
+- **Later clashes** can add to this: giant spirits behind them, then all four elements.
+- **Cost,** measured on the owner's computer: the drawings take about 30 ms when the game loads (75 ms with the processor slowed 4 times) and 17 MB of graphics memory. The scene ran at 144 frames per second, the limit of the screen, and at 77 to 93 with the processor slowed 4 times. No real phone was measured.
+- **If the scene cannot be shown,** the picture stays dark and the choices still work.
+- **Parts of the arms and legs** are lit as they are in the lock, because that is what players see longest.
+
+### The options before it
+
+The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and made the Living Beast the champion's look everywhere. The rest stays at <http://localhost:5173/ancient-war/mockups/clash.html>. It can be replayed, slowed down and stepped through, also with the arrow keys.
+
+| Design of the champion | Idea                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| A: Bone Mask           | As on the road, up close. Only the eyes show under the skull |
+| B: Face Beneath        | The skull is pushed up, with a painted, scowling face below  |
+| C: Living Beast        | The skull is its face. Light burns inside, and the jaws roar |
+
+| Staging of the 3 seconds  | Idea                                                          | Ends in            |
+| ------------------------- | ------------------------------------------------------------- | ------------------ |
+| 1: The Tear               | A crack splits the screen, they taunt, then run at each other | Weapons crossed    |
+| 2: The Leap               | Two pairs of eyes, then both jump and collide in the air      | Feet in the ground |
+| 3: Giants over the Valley | They rise behind the battle and ram each other like stags     | Antler to antler   |
+
+- All designs, stagings and locks can be combined, because they share one figure and its poses in `champion.js`.
+- Both tribes wear the same things. Yours has round shells, dots and smooth lines in blue, and the enemy's has spikes, triangles and zigzags in red.
+- Everything follows from the time it is given, so it can start anywhere.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
@@ -223,7 +280,15 @@ From the owner, on 30 December 2026:
 
 ## Requests to the gameplay session
 
-None are open. What changed in your files:
+Open:
+
+- **The clash.** All of these are in `AscensionChoice.ts`, except the last:
+  - Let the panel sink during the last 0.45 seconds of the reveal. The road already comes back above it, but the lower half then appears at once.
+  - At the reveal, put each card below its champion: 300 to the left and right of the middle.
+  - `CinematicMoment` could tell where both champions stand on the road, or where they arrive. Their light flies there at the end, for now to where a champion usually arrives (`ARRIVAL` in `FirstClash.ts`).
+- `AscensionCinematic` now gets the `FlashLimiter` as well: one changed line in `MatchScene.ts`.
+
+What changed in your files:
 
 - **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.

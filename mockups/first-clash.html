@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: they meet</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1280px;
+        padding: 10px;
+        background: #16121c;
+        color: #f5ecdd;
+        font:
+          500 17px/1.4 system-ui,
+          sans-serif;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 22px;
+        background: #37415a;
+        color: inherit;
+        font: inherit;
+      }
+      button[aria-pressed='true'] {
+        background: #d08a34;
+        color: #1a0f14;
+      }
+      canvas {
+        display: block;
+        width: min(100%, calc(100vh * 16 / 9));
+        margin: 0 auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #bar {
+        width: 100%;
+        height: 44px;
+      }
+      #time {
+        align-self: center;
+        min-width: 9em;
+      }
+      #note {
+        margin: 10px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The first clash, as a mockup. Not in the game yet. Run `npm run dev`, then open /ancient-war/mockups/first-clash.html -->
+    <nav id="version"></nav>
+    <canvas width="1280" height="720"></canvas>
+    <div id="player">
+      <input id="bar" type="range" min="0" step="0.01" aria-label="Time" />
+      <nav>
+        <button id="play">Pause</button>
+
+        <button id="back" aria-label="One step back">&#9664; Step</button>
+        <button id="next" aria-label="One step forward">Step &#9654;</button>
+        <button id="whole">Full screen</button>
+        <span id="time"></span>
+      </nav>
+      <nav id="parts" aria-label="Jump to"></nav>
+      <nav id="speeds"></nav>
+    </div>
+    <p id="note">Tap a card to choose. You can change your choice until time runs out.</p>
+    <script type="module" src="./clash/play.js"></script>
+  </body>
+</html>

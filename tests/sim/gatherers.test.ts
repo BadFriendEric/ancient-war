@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createSim,
   DEFAULT_RULES,
   type ElementType,
   experienceIn,
@@ -10,7 +9,7 @@ import {
   type SimState,
   step,
 } from '../../src/sim';
-import { stepWithoutGifts } from './helpers';
+import { createStarted, freeIncome, stepWithoutGifts } from './helpers';
 
 const { experienceInterval, skilledAt, learnedAt } = DEFAULT_RULES.gatherers;
 
@@ -32,14 +31,14 @@ const move = (state: SimState, id: number, to: ElementType) => {
 
 describe('experience', () => {
   it('grows by 1 a second, only in the element that is gathered', () => {
-    const state = createSim(1);
+    const state = createStarted(1);
     runTo(state, 10 * experienceInterval);
     expect(gatherer(state, 0).experience).toEqual({ fire: 1000, water: 0, earth: 0, air: 0 });
     expect(experienceIn(gatherer(state, 0), 'fire')).toBe(10);
   });
 
   it('does not grow while walking, and is kept when leaving', () => {
-    const state = createSim(1);
+    const state = createStarted(1);
     runTo(state, 5 * experienceInterval);
     move(state, 0, 'air');
     while (gatherer(state, 0).walking !== null) step(state, []);
@@ -51,15 +50,15 @@ describe('experience', () => {
   });
 
   it('makes gathering faster twice, then stops', () => {
-    const state = createSim(1);
+    const state = createStarted(1);
     runTo(state, skilledAt * experienceInterval - 1);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(100);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(100);
     step(state, []);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(110);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(110);
     runTo(state, learnedAt * experienceInterval - 1);
     expect(isReady(gatherer(state, 0), state.players[0])).toBe(false);
     step(state, []);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(120);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(120);
     expect(isReady(gatherer(state, 0), state.players[0])).toBe(true);
     runTo(state, (learnedAt + 20) * experienceInterval);
     expect(experienceIn(gatherer(state, 0), 'fire')).toBe(learnedAt);
@@ -67,16 +66,18 @@ describe('experience', () => {
   });
 
   it('adds up fractions of an element exactly', () => {
-    const state = createSim(1);
+    const state = createStarted(1);
     const before = state.players[0].resources.fire;
     runTo(state, (skilledAt + 10) * experienceInterval);
     const perSecond = experienceInterval / DEFAULT_RULES.gatherInterval;
     // 60 seconds, of which the last 10 bring in 10% more.
-    expect(state.players[0].resources.fire - before).toBe((skilledAt + 11) * perSecond);
+    expect(state.players[0].resources.fire - before).toBe(
+      (skilledAt + 11) * perSecond + freeIncome(state.clock),
+    );
   });
 
   it('remembers the order in which elements were learned', () => {
-    const state = createSim(1);
+    const state = createStarted(1);
     gatherer(state, 0).experience.air = 9_900;
     gatherer(state, 0).experience.fire = 9_900;
     move(state, 0, 'air');

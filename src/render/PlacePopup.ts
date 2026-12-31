@@ -1,5 +1,11 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
-import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
+import {
+  type Command,
+  type DeepReadonly,
+  type ElementType,
+  type PlayerView,
+  type Rules,
+} from '../sim';
 import { COMBINATIONS } from './evolutions';
 import { addIcon } from './landArt';
 import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
@@ -10,23 +16,25 @@ import {
   type PlaceOption,
   placeOptions,
   popupTitle,
+  type Selection,
+  wheel,
 } from './placeOptions';
 import { popupPosition } from './popupPosition';
-import { COLORS, outlinedTextStyle, textStyle } from './style';
+import { ELEMENT_NAMES } from './names';
+import { COLORS, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
 const CARD_HEIGHT = 144;
 /** Two rows of these fit between the road and the gathering sites. */
 const SMALL_CARD_HEIGHT = 88;
+/** Of a building to choose, with its element and what that is strong and weak against. */
+const BUILDING_CARD = { width: 176, height: 178 };
 const PER_ROW = 5;
 /** One column for each element, and for each mixture of two. */
 const PER_ROW_IN_LODGE = COMBINATIONS.length;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 const PADDING = 8;
-
-/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
-export type Selection = { kind: 'place'; place: PlaceId } | { kind: 'gatherer'; id: number } | null;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
 export class PlacePopup {
@@ -62,17 +70,18 @@ export class PlacePopup {
       selection?.kind === 'gatherer'
         ? view.own.gatherers.find(({ id }) => id === selection.id)
         : undefined;
+    const infusing = selection?.kind === 'place' && selection.infusing === true;
     const options =
       gatherer !== undefined
         ? gathererOptions(gatherer, view, rules)
         : place !== null
-          ? placeOptions(place, view, rules)
+          ? placeOptions(place, view, rules, infusing)
           : [];
     const title =
       gatherer !== undefined
-        ? gathererTitle(gatherer, view.own)
+        ? gathererTitle(gatherer, view)
         : place !== null
-          ? popupTitle(place, view, rules)
+          ? popupTitle(place, view, rules, infusing)
           : null;
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) return;
@@ -84,22 +93,27 @@ export class PlacePopup {
       return;
     }
 
+    const banner = options.find((option) => option.banner);
+    const usual = options.filter((option) => !option.banner);
     const small = options.every((option) => option.small);
     // Words and refunds need more room than a picture.
     const wide = !small && options.every(({ building }) => building === null);
-    const cardWidth = wide ? 196 : 132;
-    const cardHeight = small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
+    const choosing = options.some(({ building }) => building !== null);
+    const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : 132;
+    const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
-    const columns = Math.min(perRow, options.length);
-    const rows = Math.ceil(options.length / perRow);
-    const top = PADDING + (title === null ? 0 : TITLE_HEIGHT);
-    const heading =
-      title === null
+    const columns = Math.min(perRow, usual.length);
+    const rows = Math.ceil(usual.length / perRow);
+    const heading = choosing
+      ? this.#wheel()
+      : title === null
         ? null
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
+    const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
+    const top = bannerTop + (banner === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
     const cards = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
-    heading?.setPosition(width / 2, top - TITLE_HEIGHT / 2);
+    heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
@@ -122,8 +136,11 @@ export class PlacePopup {
           .setStrokeStyle(3, COLORS.highlight)
           .setInteractive(),
         ...(heading === null ? [] : [heading]),
-        ...options.map((option, index) =>
-          this.#createCard(option, cardWidth, cardHeight, rules).setPosition(
+        ...(banner === undefined
+          ? []
+          : [this.#createCard(banner, cards, SMALL_CARD_HEIGHT).setPosition(PADDING, bannerTop)]),
+        ...usual.map((option, index) =>
+          this.#createCard(option, cardWidth, cardHeight).setPosition(
             (width - cards) / 2 + (index % perRow) * (cardWidth + GAP),
             top + Math.floor(index / perRow) * (cardHeight + GAP),
           ),
@@ -132,12 +149,7 @@ export class PlacePopup {
       .setDepth(0.8);
   }
 
-  #createCard(
-    option: PlaceOption,
-    width: number,
-    height: number,
-    rules: DeepReadonly<Rules>,
-  ): GameObjects.Container {
+  #createCard(option: PlaceOption, width: number, height: number): GameObjects.Container {
     const scene = this.#scene;
     const { name, lines, building, amounts, command, possible, closes, opens } = option;
     const middle = width / 2;
@@ -152,14 +164,20 @@ export class PlacePopup {
       background
         .setInteractive({ useHandCursor: true })
         .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-          if (opens !== null) this.#select({ kind: 'gatherer', id: opens });
+          if (opens !== null) this.#select(opens);
           if (command !== null) this.#send(command);
           if (closes) this.#select(null);
         });
     }
 
     const parts: GameObjects.GameObject[] = [background];
-    if (option.small) {
+    if (option.banner) {
+      parts.push(
+        scene.add.text(24, 28, name, textStyle(28, COLORS.highlightText)).setOrigin(0, 0.5),
+        scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
+        ...this.#amountsInRow(amounts, width * 0.65, height / 2),
+      );
+    } else if (option.small) {
       parts.push(
         text(18, name, option.evolved ? COLORS.highlightText : undefined),
         ...this.#experience(option.experience, middle),
@@ -175,15 +193,26 @@ export class PlacePopup {
           : this.#amountsInRow(amounts, middle, 121)),
       );
     } else {
-      parts.push(...this.#picture(building, middle, rules), text(64, name));
-      if (amounts.length > 2) parts.push(...this.#amountsInPairs(amounts, width));
-      else {
-        amounts.forEach((amount, i) => {
-          parts.push(...this.#amount(amount, middle - 22, 94 + i * 30));
-        });
-      }
+      const { type, element, beats, weakTo } = building;
+      const symbol = addIcon(scene, element);
+      const versus = (y: number, words: string, other: ElementType) => {
+        const line = scene.add.text(0, y, words, textStyle(24, '#b8bfcc')).setOrigin(0, 0.5);
+        const left = middle - (line.width + 32) / 2;
+        const icon = addIcon(scene, other).setPosition(left + line.width + 18, y);
+        return [line.setX(left), icon];
+      };
+      parts.push(
+        symbol.setPosition(48, 34).setScale(symbol.scale * 1.6),
+        addUnitArt(scene, type, 1, 0, 0.75).setPosition(width - 58, 58),
+        text(74, name),
+        ...versus(102, 'beats', beats),
+        ...versus(130, 'weak to', weakTo),
+        ...this.#amountsInRow(amounts, middle, 160),
+      );
     }
-    return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : 0.5);
+    // Buildings stay easy to read, because you plan the next one while you save for it.
+    const faded = building === null && !option.banner ? 0.5 : 0.8;
+    return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
   }
 
   /** What a gatherer has learned: a symbol for each element, with a bar below it. */
@@ -199,20 +228,24 @@ export class PlacePopup {
     });
   }
 
-  /** The unit a building sends out, and the enemy it beats. */
-  #picture(
-    building: NonNullable<PlaceOption['building']>,
-    middle: number,
-    rules: DeepReadonly<Rules>,
-  ) {
+  /** Which element beats which, in one line. */
+  #wheel(): GameObjects.Container {
     const scene = this.#scene;
-    const { strongAgainst } = rules.units[building];
-    return [
-      addUnitArt(scene, building, 1, 0, 0.5).setPosition(middle - 38, 46),
-      addUnitArt(scene, strongAgainst, 1, 1, 0.5).setPosition(middle + 38, 46),
-      // Last, so that a long spear does not cover it.
-      scene.add.text(middle, 24, '>', outlinedTextStyle(24)).setOrigin(0.5),
-    ];
+    const parts: (GameObjects.Text | GameObjects.Image)[] = [];
+    let x = 0;
+    wheel().forEach((element, i) => {
+      const add = (content: string, color?: string) => {
+        const text = scene.add.text(x, 0, content, textStyle(24, color)).setOrigin(0, 0.5);
+        parts.push(text);
+        x += text.width;
+      };
+      if (i > 0) add('  beats  ', '#b8bfcc');
+      parts.push(addIcon(scene, element).setPosition(x + 14, 0));
+      x += 32;
+      add(ELEMENT_NAMES[element], COLORS.highlightText);
+    });
+    for (const part of parts) part.x -= x / 2;
+    return scene.add.container(0, 0, parts).setSize(x, TITLE_HEIGHT);
   }
 
   /** Two by two, for recipes with more than two elements. */
@@ -236,10 +269,12 @@ export class PlacePopup {
     );
   }
 
-  #amount({ element, text }: Amount, x: number, y: number): GameObjects.GameObject[] {
+  #amount({ element, text, missing }: Amount, x: number, y: number): GameObjects.GameObject[] {
     return [
       addIcon(this.#scene, element).setPosition(x, y),
-      this.#scene.add.text(x + 18, y, text, textStyle(24)).setOrigin(0, 0.5),
+      this.#scene.add
+        .text(x + 18, y, text, textStyle(24, missing ? '#ff9c8a' : undefined))
+        .setOrigin(0, 0.5),
     ];
   }
 }

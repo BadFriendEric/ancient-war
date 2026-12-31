@@ -14,6 +14,7 @@ import { applyTuning, currentRules } from './tuning';
  * Commands that are not possible, such as unaffordable ones, are ignored.
  * Changes to the rules apply first, so that the order of commands never favours a player.
  * During an Ascension, only their choices apply and nothing else moves.
+ * During the countdown, players only send their first gatherers.
  * Does nothing once the match has a result.
  */
 export function step(
@@ -34,6 +35,10 @@ export function step(
     if (player !== null) applyCommand(state, player, command, rules);
   }
   state.tick += 1;
+  if (state.countdown > 0) {
+    state.countdown -= 1;
+    return;
+  }
   if (state.choice !== null) {
     advanceChoice(state, rules);
     return;
@@ -76,15 +81,16 @@ function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
 
 function spawnUnit(
   player: PlayerState,
-  { type, level }: UnitKind,
+  { type, level, infusion }: UnitKind,
   rules: DeepReadonly<Rules>,
 ): void {
-  const { health } = unitStats({ type, level }, player, rules);
+  const { health } = unitStats({ type, level, infusion }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,
     type,
     level,
+    infusion,
     health,
     progress: 0,
     ticksUntilAttack: 0,
@@ -103,7 +109,7 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
   }
   champion.ticksUntilReturn = null;
   champion.risenAt = null;
-  spawnUnit(player, { type: 'champion', level: 1 }, rules);
+  spawnUnit(player, { type: 'champion', level: 1, infusion: null }, rules);
 }
 
 function coolDownAbilities({ champion }: PlayerState): void {

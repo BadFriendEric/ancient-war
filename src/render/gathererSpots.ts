@@ -12,7 +12,7 @@ export function updateSpots(spots: Spots, workers: readonly DeepReadonly<Gathere
     if (!workers.some((worker) => worker.id === id && worker.at === at)) spots.delete(id);
   }
   for (const { id, at } of workers) {
-    if (spots.has(id)) continue;
+    if (at === null || spots.has(id)) continue;
     const taken = [...spots.values()].filter((other) => other.at === at).map(({ spot }) => spot);
     let spot = 0;
     while (taken.includes(spot)) spot += 1;

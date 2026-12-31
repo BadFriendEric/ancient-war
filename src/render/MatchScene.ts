@@ -10,6 +10,7 @@ import {
   type Rules,
   SimRunner,
   viewFor,
+  waiting,
 } from '../sim';
 import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
@@ -22,7 +23,9 @@ import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { isSite, type PlaceId, type Point } from './map';
-import { PlacePopup, type Selection } from './PlacePopup';
+import type { Selection } from './placeOptions';
+import { Countdown } from './Countdown';
+import { PlacePopup } from './PlacePopup';
 import { RoadView } from './RoadView';
 import { StatusBar } from './StatusBar';
 import { COLORS, textStyle } from './style';
@@ -60,6 +63,11 @@ export class MatchScene extends Scene {
   private choice!: AscensionChoice;
   private selected!: Selection;
   private lastTap!: Point | null;
+  /** Those who waited at the start of the match, once you have sent them somewhere. */
+  /** Those who were selected once because they wait to be sent. After that, you tap them. */
+  private introduced!: Set<number>;
+  private counting = false;
+  private countdown!: Countdown;
 
   constructor() {
     super('Match');
@@ -75,6 +83,8 @@ export class MatchScene extends Scene {
     this.phase = 'ready';
     this.selected = null;
     this.lastTap = null;
+    this.introduced = new Set();
+    this.counting = false;
     this.skipIntro = data.skipIntro ?? false;
   }
 
@@ -99,8 +109,9 @@ export class MatchScene extends Scene {
       this.selected = selection;
     });
     this.status = new StatusBar(this);
-    this.cinematic = new AscensionCinematic(this);
+    this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
+    this.countdown = new Countdown(this);
     addCalmSwitch(this);
 
     if (this.skipIntro) this.start();
@@ -116,6 +127,7 @@ export class MatchScene extends Scene {
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
 
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
+    else this.selectNewcomer(view);
     const { rules, alpha } = this.runner;
     const stopped = view.result !== null || this.paused;
     const elapsed = this.paused ? 0 : delta * this.speed;
@@ -128,6 +140,7 @@ export class MatchScene extends Scene {
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
+    this.countdown.update(view);
   }
 
   /** What testing mode shows about this match. */
@@ -163,6 +176,27 @@ export class MatchScene extends Scene {
     if (this.phase === 'playing') this.runner.send(YOU, command);
   }
 
+  /**
+   * Selects whoever was just called, so that the next tap can send them. Only once, because you may
+   * want to do something else first. During the countdown, there is nothing else to do.
+   */
+  private selectNewcomer({ own, countdown }: PlayerView): void {
+    const { selected } = this;
+    if (this.counting && countdown === 0 && selected?.kind === 'gatherer') {
+      const sent = own.gatherers.some(({ id, at }) => id === selected.id && at !== null);
+      if (sent) this.selected = null;
+    }
+    this.counting = countdown > 0;
+    if (this.selected !== null) return;
+    const idle = waiting(own.gatherers);
+    const newcomer =
+      idle.find(({ id }) => !this.introduced.has(id)) ??
+      (countdown > 0 ? (idle[0] ?? own.gatherers[0]) : undefined);
+    if (newcomer === undefined) return;
+    this.introduced.add(newcomer.id);
+    this.selected = { kind: 'gatherer', id: newcomer.id };
+  }
+
   /** Selects a gatherer or a place, or sends the selected gatherer to the tapped site or building. */
   private tapLand(place: PlaceId | null, at: Point): void {
     const { selected, lastTap } = this;
@@ -176,7 +210,9 @@ export class MatchScene extends Scene {
           : { type: 'fortify', gatherer, slot: Number(place) };
       if (canApply(this.view(), command, this.runner.rules)) {
         this.send(command);
-        this.selected = null;
+        // Until the match begins, you can still change your mind.
+        const { countdown, own } = this.view();
+        if (countdown === 0 || own.gatherers.length > 1) this.selected = null;
         return;
       }
     }
@@ -196,7 +232,9 @@ export class MatchScene extends Scene {
         return;
       }
     }
-    const again = selected?.kind === 'place' && selected.place === place;
+    // While you choose an infusion, tapping the lodge goes one step back.
+    const again =
+      selected?.kind === 'place' && selected.place === place && selected.infusing !== true;
     this.selected = place === null || again ? null : { kind: 'place', place };
   }
 
@@ -219,14 +257,14 @@ export class MatchScene extends Scene {
     const card = this.createCard('Ancient War', [
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
-      'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
-      'Tap a gatherer, then the site where they should work. You can also add more of them.',
+      'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
+      'Choose where your gatherer starts. Call more at the great lodge, with some of each.',
       'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
       'Then they can also help in a building, which makes it faster.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
-      'Ranged beats melee. Melee beats anti-armor.',
-      'Anti-armor beats armored. Armored beats ranged.',
+      'Water beats Fire. Fire beats Air. Air beats Earth. Earth beats Water.',
+      'A second element makes a lodge stronger, and gives its units a gift.',
       '',
       'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
       'Your champion arrives, then grows, and you choose one of three powers each time.',
@@ -235,6 +273,8 @@ export class MatchScene extends Scene {
     ]);
     this.input.once(Input.Events.POINTER_DOWN, () => {
       card.destroy();
+      // This tap also reached the land behind the card.
+      this.selected = null;
       this.start();
     });
   }

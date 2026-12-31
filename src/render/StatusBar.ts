@@ -3,6 +3,7 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  incomePerSecond,
   LANE_LENGTH,
   type PlayerView,
   type Rules,
@@ -19,6 +20,8 @@ const CHAMPION_SCALE = 0.4;
 /** Your elements, the clock, and the whole battle as one straight bar. */
 export class StatusBar {
   readonly #amounts: Record<ElementType, GameObjects.Text>;
+  /** What each one gains per second. */
+  readonly #incomes: Record<ElementType, GameObjects.Text>;
   readonly #clock: GameObjects.Text;
   readonly #territories: readonly [GameObjects.Rectangle, GameObjects.Rectangle];
   readonly #champions: readonly [GameObjects.Image, GameObjects.Image];
@@ -26,19 +29,30 @@ export class StatusBar {
   constructor(scene: Scene) {
     // Above the shade of an Ascension, so that the battle can still be read there.
     const layer = scene.add.container(0, 0).setDepth(1.1);
-    const pill = (x: number, width: number) =>
+    const pill = (x: number, width: number, height = 54) =>
       layer.add(
-        scene.add.rectangle(x, Y, width, 54, COLORS.shade, 0.8).setOrigin(0, 0.5).setRounded(27),
+        scene.add
+          .rectangle(x, Y, width, height, COLORS.shade, 0.8)
+          .setOrigin(0, 0.5)
+          .setRounded(27),
       );
     const add = <T extends GameObjects.GameObject>(object: T): T => {
       layer.add(object);
       return object;
     };
 
-    pill(12, 470);
+    pill(12, 470, 62);
     const amount = (x: number, element: ElementType) => {
       add(addIcon(scene, element).setPosition(x, Y));
-      return add(scene.add.text(x + 20, Y, '', textStyle(28)).setOrigin(0, 0.5));
+      return add(scene.add.text(x + 20, Y - 13, '', textStyle(28)).setOrigin(0, 0.5));
+    };
+    const income = (x: number) =>
+      add(scene.add.text(x + 20, Y + 15, '', textStyle(24, '#b8bfcc')).setOrigin(0, 0.5));
+    this.#incomes = {
+      fire: income(40),
+      water: income(155),
+      earth: income(270),
+      air: income(385),
     };
     this.#amounts = {
       fire: amount(40, 'fire'),
@@ -67,6 +81,8 @@ export class StatusBar {
   update({ clock, own, enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
     for (const element of ELEMENTS) {
       this.#amounts[element].setText(String(own.resources[element]));
+      const perSecond = Number(incomePerSecond(own, element, rules).toFixed(1));
+      this.#incomes[element].setText(`+${perSecond}`);
     }
     this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
 

@@ -1,4 +1,4 @@
-import type { Scene } from 'phaser';
+import type { GameObjects, Scene } from 'phaser';
 
 /** Size of one picture, in texture pixels, and where 0,0 of the drawing is in it. */
 export interface Frame {
@@ -130,4 +130,67 @@ export function bakeWaiting(ms: number): void {
       return;
     }
   } while (performance.now() < until);
+}
+
+/** One drawing of a sheet where every drawing has its own size. */
+export interface Piece {
+  name: string;
+  extent: Extent;
+  /** Texture pixels per unit of the drawing. */
+  scale: number;
+  paint: (g: CanvasRenderingContext2D) => void;
+}
+
+/** Draws pieces of different sizes into one texture, in rows with the tallest first. */
+export function bakePieces(
+  scene: Scene,
+  key: string,
+  pieces: readonly Piece[],
+  widest = 2048,
+): void {
+  if (scene.textures.exists(key)) return;
+  let [left, top, row, width] = [0, 0, 0, 0];
+  const places = pieces
+    .map((piece) => ({ piece, frame: frameAround(piece.extent, piece.scale) }))
+    .sort((a, b) => b.frame.height - a.frame.height)
+    .map(({ piece, frame }) => {
+      if (left + frame.width > widest) [left, top, row] = [0, top + row, 0];
+      const place = { piece, frame, left, top };
+      left += frame.width;
+      width = Math.max(width, left);
+      row = Math.max(row, frame.height);
+      return place;
+    });
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = top + row;
+  const g = canvas.getContext('2d');
+  if (g === null) return;
+  for (const { piece, frame, left: x, top: y } of places) {
+    g.save();
+    g.beginPath();
+    g.rect(x + 1, y + 1, frame.width - 2, frame.height - 2);
+    g.clip();
+    g.translate(x + frame.x, y + frame.y);
+    g.scale(piece.scale, piece.scale);
+    piece.paint(g);
+    g.restore();
+  }
+  const texture = scene.textures.create(key, canvas);
+  for (const { piece, frame, left: x, top: y } of places) {
+    texture?.add(piece.name, 0, x, y, frame.width, frame.height);
+  }
+}
+
+/** Shows a piece so that 0,0 of its drawing is where the image is, in the units of the drawing. */
+export function addPiece(
+  scene: Scene,
+  key: string,
+  { name, extent, scale }: Piece,
+): GameObjects.Image {
+  const { x, y, width, height } = frameAround(extent, scale);
+  return scene.make
+    .image({ key, frame: name }, false)
+    .setOrigin(x / width, y / height)
+    .setScale(1 / scale);
 }

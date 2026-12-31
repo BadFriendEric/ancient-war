@@ -1,16 +1,17 @@
 import { setHelp } from './buildings';
 import { unitStats } from './combat';
 import { TICK_RATE } from './constants';
-import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
+import { eachElement, ELEMENTS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { type UpgradeId, UPGRADES } from './data/upgrades';
 import type { DeepReadonly, Economy, Gatherer, PlayerState } from './state';
+import { hasTrick } from './tricks';
 import { bonus, type Owner } from './upgrades';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-/** One without any experience, already at work. */
-export function createGatherer(id: number, at: ElementType): Gatherer {
+/** One without any experience, already at work, or waiting to be sent somewhere if `at` is `null`. */
+export function createGatherer(id: number, at: ElementType | null): Gatherer {
   return {
     id,
     at,
@@ -23,17 +24,14 @@ export function createGatherer(id: number, at: ElementType): Gatherer {
   };
 }
 
-/** One gatherer for each of these numbers, already at work. */
-export function createGatherers(counts: DeepReadonly<Elements>): Gatherer[] {
-  const sites = ELEMENTS.flatMap((element) =>
-    Array.from({ length: counts[element] }, () => element),
-  );
-  return sites.map((at, id) => createGatherer(id, at));
+/** Those who were never sent anywhere. */
+export function waiting<G extends DeepReadonly<Gatherer>>(gatherers: readonly G[]): G[] {
+  return gatherers.filter(({ at }) => at === null);
 }
 
 /** Only those at work gather and learn. */
-function isWorking({ walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean {
-  return walking === null && evolving === null && fortifying === null;
+function isWorking({ at, walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean {
+  return at !== null && walking === null && evolving === null && fortifying === null;
 }
 
 /** Those at work on an element, whoever has been there longest first. */
@@ -130,9 +128,10 @@ export function experienceIn({ experience }: DeepReadonly<Gatherer>, element: El
 export function gatherPercent(
   gatherer: DeepReadonly<Gatherer>,
   rules: ReadonlyRules,
-  element = gatherer.at,
+  element: ElementType,
 ): number {
   const { at, learned, evolved } = gatherer;
+  if (at === null) return 0;
   const { skilledAt, skilledPercent, learnedPercent } = rules.gatherers;
   const skill = learned.includes(element)
     ? learnedPercent
@@ -148,13 +147,33 @@ export function gatherPercent(
   return Math.floor((base * (100 + skill) * (100 + extra)) / 10_000);
 }
 
+/** What comes in of an element each time, by itself and from everyone at work, as a percentage of 1. */
+function incomePercent(
+  { gatherers }: DeepReadonly<Pick<Economy, 'gatherers'>>,
+  element: ElementType,
+  rules: ReadonlyRules,
+): number {
+  return gatherers
+    .filter(isWorking)
+    .reduce(
+      (sum, gatherer) => sum + gatherPercent(gatherer, rules, element),
+      rules.freeIncomePercent,
+    );
+}
+
+/** What a player gains of an element each second right now. */
+export function incomePerSecond(
+  owner: DeepReadonly<Pick<Economy, 'gatherers'>>,
+  element: ElementType,
+  rules: ReadonlyRules,
+): number {
+  return (incomePercent(owner, element, rules) * TICK_RATE) / (100 * rules.gatherInterval);
+}
+
 export function collectIncome(player: PlayerState, rules: ReadonlyRules): void {
-  const { resources, gatherers, fractions } = player;
-  for (const gatherer of gatherers) {
-    if (!isWorking(gatherer)) continue;
-    for (const element of ELEMENTS) fractions[element] += gatherPercent(gatherer, rules, element);
-  }
+  const { resources, fractions } = player;
   for (const element of ELEMENTS) {
+    fractions[element] += incomePercent(player, element, rules);
     resources[element] += Math.floor(fractions[element] / 100);
     fractions[element] %= 100;
   }
@@ -165,7 +184,7 @@ export function gainExperience(player: Economy, rules: ReadonlyRules): void {
   const full = rules.gatherers.learnedAt * 100;
   for (const gatherer of player.gatherers) {
     const { at, experience, learned, evolved } = gatherer;
-    if (!isWorking(gatherer) || learned.includes(at)) continue;
+    if (at === null || !isWorking(gatherer) || learned.includes(at)) continue;
     // The teacher only helps the others.
     const faster = evolved === 'learning' ? 0 : bonus(player, 'learning', rules);
     experience[at] = Math.min(full, experience[at] + 100 + faster);
@@ -175,11 +194,13 @@ export function gainExperience(player: Economy, rules: ReadonlyRules): void {
 
 /** Once a second. Whole numbers that add up exactly over time, whatever a unit's health. */
 export function healUnits(player: PlayerState, clock: number, rules: ReadonlyRules): void {
-  const percent = bonus(player, 'healing', rules);
-  if (percent === 0 || clock % TICK_RATE !== 0) return;
+  if (clock % TICK_RATE !== 0) return;
+  const forAll = bonus(player, 'healing', rules);
   const seconds = clock / TICK_RATE;
   for (const unit of player.units) {
-    if (unit.type === 'champion') continue;
+    const own = hasTrick(unit, 'wellspring', rules) ? rules.tricks.wellspringPercent : 0;
+    const percent = forAll + own;
+    if (unit.type === 'champion' || percent === 0) continue;
     const { health: full } = unitStats(unit, player, rules);
     const healed = (until: number) => Math.floor((full * percent * until) / 100);
     unit.health = Math.min(full, unit.health + healed(seconds) - healed(seconds - 1));

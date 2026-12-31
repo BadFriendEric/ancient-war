@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { choicesRisen, cinematicMoment } from '../../src/render/ascensionTiming';
 import {
-  createSim,
   type DeepReadonly,
   DEFAULT_RULES,
   type Rules,
@@ -10,6 +9,7 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
+import { createSim } from '../sim/helpers';
 
 const moment = (state: SimState, alpha: number, rules: DeepReadonly<Rules> = DEFAULT_RULES) =>
   cinematicMoment(viewFor(state, 0), rules, alpha, false);

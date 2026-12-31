@@ -20,6 +20,7 @@ import {
 import { CastlePennants } from './CastlePennants';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { UpgradeShows } from './effects/UpgradeShows';
+import { ElementMark } from './ElementMark';
 import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
@@ -47,12 +48,15 @@ import {
   SITES,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { VillageSigns } from './VillageSigns';
 import { Totem } from './totems';
 import { prepareUnitArt } from './unitArt';
 
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
 const BAR_WIDTH = 64;
+/** From the middle of a plot to the symbol of its building. */
+const MARK: Point = { x: -44, y: -34 };
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
@@ -64,6 +68,8 @@ interface PlotView {
   bar: GameObjects.Rectangle;
   progress: GameObjects.Rectangle;
   totem: Totem;
+  /** The elements of the building. */
+  mark: ElementMark;
   /** Shown while a selected gatherer can go and help here. */
   destination: GameObjects.Rectangle;
 }
@@ -86,6 +92,7 @@ export class LandView {
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
   readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
+  readonly #signs: VillageSigns;
   readonly #championStatus: GameObjects.Text;
 
   constructor(scene: Scene, flashes: FlashLimiter, onTap: (id: PlaceId, at: Point) => void) {
@@ -157,6 +164,7 @@ export class LandView {
       air: createDestination('air'),
     };
     this.#gatherers = new GathererView(scene);
+    this.#signs = new VillageSigns(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
       built: undefined,
@@ -168,6 +176,7 @@ export class LandView {
         .rectangle(x - BAR_WIDTH / 2, y + 40, BAR_WIDTH, 8, COLORS.highlight)
         .setOrigin(0, 0.5),
       totem: new Totem(scene, { x, y }),
+      mark: new ElementMark(scene, 0.0006),
       destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
     }));
 
@@ -210,6 +219,7 @@ export class LandView {
 
     for (const element of ELEMENTS) this.#updateSite(element, own, rules);
     this.#gatherers.update(own, rules, gatherer);
+    this.#signs.update(view, rules, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
     for (const to of ELEMENTS) {
       const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
@@ -283,7 +293,13 @@ export class LandView {
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
-    if (building === null) return;
+    if (building === null) {
+      plot.mark.hide();
+      return;
+    }
+    const { x, y } = placePosition(slot);
+    const { element } = rules.units[building.type];
+    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, building.infusion);
     const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }

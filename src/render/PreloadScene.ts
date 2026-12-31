@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { createClashArt } from './effects/clash/clashArt';
 import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
 import { createGreatLodgeArt } from './greatLodge';
@@ -19,6 +20,12 @@ export class PreloadScene extends Scene {
     createGreatLodgeArt(this);
     createTotemArt(this);
     createEffectArt(this);
+    try {
+      createClashArt(this);
+    } catch (error) {
+      // The choices of an Ascension work without the scene behind them.
+      console.error('The clash cannot be drawn.', error);
+    }
     this.scene.start('Match');
   }
 }

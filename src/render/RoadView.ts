@@ -13,6 +13,7 @@ import {
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
+import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { POWER_INFO } from './powerInfo';
 import { depth, formation, type Stack, stackUnits } from './stacks';
@@ -56,7 +57,7 @@ const LEAN = 26;
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'progress'>;
+type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'infusion' | 'progress'>;
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface HealthBar {
@@ -68,7 +69,7 @@ interface Side {
   player: PlayerId;
   /** Reused every frame, for any unit. */
   pictures: GameObjects.Image[];
-  counts: GameObjects.Text[];
+  marks: ElementMark[];
   frontHealth: HealthBar;
   championHealth: HealthBar;
   /** Where the champion was last seen, as progress from its own castle. */
@@ -120,12 +121,13 @@ export class RoadView {
     this.#ground.clear();
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
-      const moving = units.map(({ id, type, level, progress }) => {
+      const moving = units.map(({ id, type, level, infusion, progress }) => {
         const motion = side.motions.get(id);
-        if (motion === undefined) return { id, type, level, progress };
+        if (motion === undefined) return { id, type, level, infusion, progress };
         const { previous, current } = motion;
         const { ahead } = slideOf(motion, alpha);
-        return { id, type, level, progress: previous + (current - previous) * alpha + ahead };
+        const between = previous + (current - previous) * alpha + ahead;
+        return { id, type, level, infusion, progress: between };
       });
       // Where their feet are drawn: half a row behind their front.
       for (const unit of moving) progress[side.player].set(unit.id, unit.progress - ROW / 2);
@@ -169,7 +171,7 @@ export class RoadView {
     return {
       player,
       pictures: [],
-      counts: [],
+      marks: [],
       frontHealth: createHealth(36),
       championHealth: createHealth(60),
       championProgress: 0,
@@ -187,12 +189,12 @@ export class RoadView {
   }
 
   #drawStacks(side: Side, stacks: readonly Stack<MovingUnit>[], alpha: number): void {
-    const { player, pictures } = side;
+    const { player, pictures, marks } = side;
     let used = 0;
-    let numbers = 0;
+    let marked = 0;
     side.spots.clear();
     for (const stack of stacks) {
-      const { type, level, count, progress, units } = stack;
+      const { type, level, infusion, count, progress, units } = stack;
       const drawn: Point[] = [];
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
       prepareUnitArt(this.#scene, type, level);
@@ -232,23 +234,16 @@ export class RoadView {
         }
       });
       const centre = roadPosition(player, progress - (depth(stack) * ROW) / 2);
-      if (count <= EASY_TO_COUNT) continue;
-      const number = (side.counts[numbers] ??= this.#scene.add
-        .text(0, 0, '', outlinedTextStyle(24))
-        .setOrigin(0.5)
-        .setDepth(0.2));
-      numbers += 1;
+      if (type === 'champion') continue;
+      const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
+      marked += 1;
       // Above the road for you and below it for the enemy, so that they never overlap.
-      number
-        .setPosition(
-          centre.x,
-          centre.y + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 18),
-        )
-        .setText(String(count))
-        .setVisible(true);
+      const y = centre.y + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
+      const number = count > EASY_TO_COUNT ? String(count) : '';
+      mark.show({ x: centre.x, y }, this.#rules.units[type].element, infusion, number);
     }
     for (const picture of pictures.slice(used)) picture.setVisible(false);
-    for (const number of side.counts.slice(numbers)) number.setVisible(false);
+    for (const mark of marks.slice(marked)) mark.hide();
   }
 
   #animate(

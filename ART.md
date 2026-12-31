@@ -2,7 +2,7 @@
 
 **Beast Cloaks:** lean hunters under the hides and skulls of invented beasts. A cartoon tribal look, cute but badass. Only their glowing eyes show.
 
-**Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere.
+**Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
 ## Rules
 
