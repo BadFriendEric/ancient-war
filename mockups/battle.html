@@ -60,6 +60,7 @@
       <button id="rally">Rally</button>
       <button id="stampede">Stampede</button>
       <button id="unbroken">Unbroken</button>
+      <button id="levels">Level</button>
       <button id="slow">Slow motion</button>
       <button id="calm">Calm</button>
       <output id="speed"></output>
@@ -72,7 +73,7 @@
       import { MatchScene } from '/src/render/MatchScene';
       import { combatStats, DEFAULT_RULES as rules, UNIT_TYPES } from '/src/sim';
 
-      const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Extreme: 60 };
+      const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Crowded: 40, Extreme: 60 };
       const DUEL = [
         ['melee', 'ranged'],
         ['armored', 'antiArmor'],
@@ -85,10 +86,16 @@
       const match = new MatchScene();
       const game = (window.game = new Game(createGameConfig('game', match)));
 
+      /** 1 to 3, or 0 for a mix with many at level 3. */
+      let level = Number(new URLSearchParams(location.search).get('level') ?? 1);
+      const levelOf = (id) => level || [3, 2, 3, 1, 3, 2][id % 6];
+
       function add(player, type, progress) {
-        const { health } = combatStats(type, player.champion, rules);
         const id = player.nextUnitId++;
-        player.units.push({ id, type, health, progress, ticksUntilAttack: id % 20 });
+        const unit = { type, level: type === 'champion' ? 1 : levelOf(Math.floor(id / 4)) };
+        const { health } = combatStats(unit, player.champion, rules);
+        const ready = { ticksUntilAttack: id % 20, attacks: 0, burning: null };
+        player.units.push({ id, ...unit, health, progress, ...ready });
       }
 
       function fill(state) {
@@ -117,7 +124,8 @@
 
       function begin() {
         const { state } = match.runner;
-        const types = [...UNIT_TYPES, ...UNIT_TYPES];
+        const kinds = UNIT_TYPES.filter((type) => type !== 'stormcaller');
+        const types = [...kinds, ...kinds];
         state.players.forEach((player) => {
           player.units.length = 0;
           player.champion.ticksUntilReturn = null;
@@ -126,7 +134,12 @@
             ticksUntilReady: 0,
             lastUsed: null,
           }));
-          player.buildings = types.map((type) => ({ type, ticksUntilDone: 60 }));
+          player.buildings = types.map((type, i) => ({
+            type,
+            level: levelOf(i),
+            paid: { fire: 0, water: 0, earth: 0, air: 0 },
+            ticksUntilDone: 60,
+          }));
         });
         fill(state);
       }
@@ -153,8 +166,15 @@
           button.setAttribute('aria-pressed', SIZES[button.textContent] === size);
         calm.setAttribute('aria-pressed', isCalm());
         slow.setAttribute('aria-pressed', match.speed < 1);
+        levels.textContent = `Level: ${level || 'mixed'}`;
       };
       const [slow, calm] = [document.querySelector('#slow'), document.querySelector('#calm')];
+      const levels = document.querySelector('#levels');
+      levels.onclick = () => {
+        level = (level + 1) % 4;
+        begin();
+        mark();
+      };
       for (const name of Object.keys(SIZES)) {
         const button = document.createElement('button');
         button.textContent = name;

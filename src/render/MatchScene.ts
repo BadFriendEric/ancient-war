@@ -13,7 +13,9 @@ import {
 } from '../sim';
 import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
+import { bakeWaiting } from './bake';
 import { addCalmSwitch } from './effects/CalmSwitch';
+import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { isSite, type PlaceId, type Point } from './map';
@@ -22,11 +24,14 @@ import { RoadView } from './RoadView';
 import { StatusBar } from './StatusBar';
 import { COLORS, textStyle } from './style';
 import { addTerrain } from './Terrain';
+import { prepareUnitArt } from './unitArt';
 
 const YOU = 0;
 const OPPONENT = 1;
 /** Stops a tap meant for a button from skipping the result. */
 const RESULT_DELAY_MS = 1000;
+/** Time in each frame for drawing how levels look that are needed soon. */
+const BAKING_MS = 4;
 /** The seed decides which one the opponent follows. */
 const OPPONENT_PLANS: readonly EvolvingPlan[] = ['army', 'economy', 'storm'];
 
@@ -79,10 +84,12 @@ export class MatchScene extends Scene {
       .on(Input.Events.GAMEOBJECT_POINTER_DOWN, ({ worldX, worldY }: Input.Pointer) => {
         this.tapLand(null, { x: worldX, y: worldY });
       });
-    this.land = new LandView(this, (place, at) => {
+    // One for everything on screen.
+    const flashes = new FlashLimiter();
+    this.land = new LandView(this, flashes, (place, at) => {
       this.tapLand(place, at);
     });
-    this.road = new RoadView(this);
+    this.road = new RoadView(this, flashes);
     this.abilities = new AbilityPanel(this, send);
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
@@ -96,6 +103,7 @@ export class MatchScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
+    bakeWaiting(BAKING_MS);
     if (this.phase === 'playing' && !this.paused) {
       this.runner.advance(delta, this.afterTick, this.speed);
     }
@@ -109,7 +117,7 @@ export class MatchScene extends Scene {
     const units = this.road.draw(view, rules, stopped ? 1 : alpha, elapsed);
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
-    this.land.update(view, rules, place, gatherer);
+    this.land.update(view, rules, place, gatherer, elapsed);
     this.popup.update(view, rules, this.selected, units);
     this.abilities.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
@@ -187,7 +195,12 @@ export class MatchScene extends Scene {
   }
 
   private askOpponent(): void {
-    const command = this.opponent(viewFor(this.runner.state, OPPONENT), this.runner.rules);
+    const view = viewFor(this.runner.state, OPPONENT);
+    // Only gets their pictures ready. You still don't learn what the enemy has built.
+    for (const building of view.own.buildings) {
+      if (building !== null) prepareUnitArt(this, building.type, building.level);
+    }
+    const command = this.opponent(view, this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);
   }
 

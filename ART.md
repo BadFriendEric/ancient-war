@@ -23,7 +23,9 @@
 
 ## Levels
 
-Chosen, but not in the game yet. The higher the level, the more **the element takes over**. Level 1 is plain, level 2 has caught its element, and level 3 is a dark, cracked shell with the element around it. Each level 3 has its own outline: a wheel of fire, a whirlwind, a wave or a mountain. Lodges follow their units. See "Levels of units and lodges" in [VISUALS.md](VISUALS.md).
+The higher the level, the more **the element takes over**. Level 1 is plain, level 2 has caught its element, and level 3 is a dark, cracked shell with the element around it. Each level 3 has its own outline: a wheel of fire, a whirlwind, a wave or a mountain. Lodges follow their units. The champion, the Stormcaller and its lodge look the same at every level.
+
+Level 3 units show their large shapes everywhere on the road, by the owner's choice.
 
 ## Buildings and land
 
@@ -47,7 +49,10 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Health bars stay in front** of effects.
 - **Safety:** anything bright asks `FlashLimiter` first, which allows three flashes a second for the whole screen. The calm version has none, and no push back.
 
-`mockups/battle.html` shows duels and crowds, also in slow motion.
+- **Tricks are smaller than any power of a champion.** Each kind shows once at a time, per target or per side, or they would pile up on the unit in front. Last Blaze and Living Wall show their true reach.
+- **Everything has a calm version.**
+
+`mockups/battle.html` shows duels and crowds at every level, also in slow motion.
 
 ## Making changes
 
@@ -55,14 +60,17 @@ The game draws everything in code when it starts, so there are no picture files.
 
 | File in `src/render`                | Holds                                                               |
 | ----------------------------------- | ------------------------------------------------------------------- |
-| `drawings/drawFigure.ts`            | Characters, weapons, headwear and the element colours               |
+| `drawings/drawFigure.ts`            | Champions, gatherers, headwear and the element colours              |
+| `drawings/levelUnits.ts`            | The other units at each level, and how each of them moves           |
+| `drawings/levelDancer.ts`           | The same for the Ember Dancer                                       |
+| `drawings/levelLodges.ts`           | Their lodges at each level                                          |
 | `drawings/poses.ts`                 | How they stand, walk, attack and gather                             |
-| `drawings/buildings.ts`             | Lodges, strongholds, the shrine and empty plots                     |
+| `drawings/buildings.ts`             | The champion's lodge, strongholds and empty plots                   |
 | `drawings/sites.ts`                 | The four gathering sites                                            |
 | `drawings/land.ts`                  | Ground, road, river, bridge and trees                               |
 | `drawings/icons.ts`                 | Elements and Favor                                                  |
 | `drawings/draw.ts`                  | Drawing tools and the shading                                       |
-| `drawings/sparks.ts`                | The pieces that effects are made of                                 |
+| `drawings/sparks.ts`, `tricks.ts`   | The pieces that effects are made of                                 |
 | `effects/`                          | When effects appear, and how they move                              |
 | `bake.ts`                           | Turns drawings into textures with a picture per movement            |
 | `unitArt.ts`, `landArt.ts`          | Which pictures exist, and how large they are                        |
@@ -74,7 +82,7 @@ To see the units large, at game size and as black shapes, run `npm run dev` and 
 
 - An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
 - Everyone faces right. The game flips the enemy.
-- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`.
+- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`. Units and lodges have an entry in `EXTENTS` for each level, in the units of the drawing. Keep them tight, because they decide how much memory a sheet needs.
 - Prettier skips `drawings/`, because it would put each coordinate on its own line.
 
 ## Not drawn yet

@@ -64,9 +64,7 @@ Experience and income are counted in hundredths, so that percentages work with w
 
 **Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. A unit has one level more than it has tricks. `combatStats` and `unitStats` take a unit's type and level, and `levelCost` gives the price of the next level or `null`.
 
-**Tricks:** `tricks` in `data/units.ts` lists what a unit learns with each level, and `data/tricks.ts` has the numbers. The rules ask `hasTrick(unit, trick, rules)` where a trick matters: mostly `attack`, `reduceByToughness` and `removeDead` in `combat.ts`, with burning and Living Wall in `tricks.ts`. Every attack is worked out for both players before any damage, fire or push applies. `removeDead` takes both players, because an explosion can set off another. To swap a trick, change its entry there, its limits in `tunables.ts` and its texts in `trickInfo.ts`. `TrickMarks.ts` draws simple signs for them, which are stand-ins.
-
-The screen marks levels with `LevelMarks.ts`, a stand-in.
+**Tricks:** `tricks` in `data/units.ts` lists what a unit learns with each level, and `data/tricks.ts` has the numbers. The rules ask `hasTrick(unit, trick, rules)` where a trick matters: mostly `attack`, `reduceByToughness` and `removeDead` in `combat.ts`, with burning and Living Wall in `tricks.ts`. Every attack is worked out for both players before any damage, fire or push applies. `removeDead` takes both players, because an explosion can set off another. To swap a trick, change its entry there, its limits in `tunables.ts` and its texts in `trickInfo.ts`.
 
 **Unlocking:** `needs` in `data/units.ts` names the upgrade that a building requires. `targets` is how many enemies one attack hits, and `countsAs` is the type that counters look at. `targetsOf` in `combat.ts` chooses who is hit. The effects use the same function, so lightning always strikes the right units.
 
@@ -113,11 +111,13 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-`PreloadScene` draws all characters, buildings, sites and icons into textures once, then starts `MatchScene`. The drawing code is in `drawings/`. This takes about a second or less, needs no picture files, and keeps showing them as cheap as any other picture.
+`PreloadScene` draws all characters, buildings, sites and icons into textures once, then starts `MatchScene`. The drawing code is in `drawings/`. This takes about a second, needs no picture files, and keeps showing them as cheap as any other picture.
 
-The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then.
+**Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
-Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. The next frame plays them at the places where the units were drawn. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow.
+The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
+
+Effects work the same way. After every tick, `effects/moments.ts` compares the units with the tick before to find attacks, hits and deaths. `effects/trickMoments.ts` then adds the units' tricks, some of which replace an ordinary attack or death. The next frame plays them at the places where the units were drawn. What lasts, such as burning and Living Walls, is read from the view in every frame. Effects move on play time, so they stop with the match, and have a budget of pieces that shrinks when frames are slow. `MatchScene` creates one `FlashLimiter` for everything on screen.
 
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
 
@@ -131,6 +131,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
 | `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
+| `lodgeChanges.ts`                       | When a building reaches its next level                             |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
 | `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
 | `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |

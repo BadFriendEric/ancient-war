@@ -56,20 +56,22 @@ export interface Place extends Point {
  */
 export class Effects {
   readonly #scene: Scene;
-  readonly #pieces: Pieces;
+  /** Shared with the tricks, so that all effects have one budget. */
+  readonly pieces: Pieces;
   readonly #shade: GameObjects.Rectangle;
   #mood = { color: 0, alpha: 0, ms: 1, age: Infinity };
   readonly #bolts: Bolts;
-  readonly #flashes = new FlashLimiter();
+  readonly #flashes: FlashLimiter;
   /** What starts later, in play time. */
   #later: { left: number; run: () => void }[] = [];
   /** What this device can handle. Shrinks when frames take too long. */
   #budget = BUDGET.most;
   #frames = { time: 0, count: 0 };
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, flashes = new FlashLimiter()) {
     this.#scene = scene;
-    this.#pieces = new Pieces(scene, DEPTHS);
+    this.#flashes = flashes;
+    this.pieces = new Pieces(scene, DEPTHS);
     this.#bolts = new Bolts(scene, DEPTHS.air);
     const { width, height } = scene.scale.gameSize;
     this.#shade = scene.add
@@ -81,13 +83,13 @@ export class Effects {
 
   /** For measuring. */
   get status(): { pieces: number; budget: number } {
-    return { pieces: this.#pieces.count, budget: this.#pieces.budget };
+    return { pieces: this.pieces.count, budget: this.pieces.budget };
   }
 
   /** `elapsed` is play time in milliseconds, which stands still while the match is paused. */
   update(elapsed: number): void {
     this.#review(this.#scene.game.loop.rawDelta);
-    this.#pieces.update(elapsed);
+    this.pieces.update(elapsed);
     this.#bolts.update(elapsed);
     for (const one of this.#later) one.left -= elapsed;
     const due = this.#later.filter(({ left }) => left <= 0);
@@ -179,7 +181,7 @@ export class Effects {
     });
     // Some of it rises, as if set free.
     for (const element of divide(mix, big ? 12 : 5)) {
-      this.#pieces.add({
+      this.pieces.add({
         picture: `${element}-shard`,
         x: feet.x + random(-22, 22) * size,
         y: feet.y - random(10, 70) * size,
@@ -285,7 +287,7 @@ export class Effects {
       const delay = (i / count) * HERD.spread;
       const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
       const y = from.y + across;
-      this.#pieces.add({
+      this.pieces.add({
         picture: `${element}-beast`,
         frames: BEAST_FRAMES,
         repeats: 3,
@@ -324,7 +326,7 @@ export class Effects {
       const far = random(110, 240);
       const life = ms * random(0.45, 0.8);
       const from = { x: to.x + Math.cos(angle) * far, y: to.y + Math.sin(angle) * far * 0.7 };
-      this.#pieces.add({
+      this.pieces.add({
         picture: `${element}-${i % 3 === 0 ? 'streak' : 'shard'}`,
         ...from,
         vx: ((to.x - from.x) * 1000) / life,
@@ -340,7 +342,7 @@ export class Effects {
     });
     // Rings that close around it, instead of opening.
     EVERYTHING.slice(0, isCalm() ? 1 : 3).forEach(({ element }, i) => {
-      this.#pieces.add({
+      this.pieces.add({
         picture: `${element}-ring`,
         x,
         y,
@@ -361,7 +363,7 @@ export class Effects {
   #leaves(places: readonly Place[]): void {
     for (const { x, y, share } of places) {
       for (let i = 0; i < (isCalm() ? 1 : 4); i++) {
-        this.#pieces.add({
+        this.pieces.add({
           picture: 'leaf',
           x: x + random(-22, 22),
           y: y - random(0, 16),
@@ -389,7 +391,7 @@ export class Effects {
     // Those close by are reached first.
     const delay = 60 + Math.abs(to.x - from.x) * 1.1 + random(0, 70);
     const gravity = 900;
-    this.#pieces.add({
+    this.pieces.add({
       picture: `${main}-streak`,
       x: from.x,
       y: from.y,
@@ -407,7 +409,7 @@ export class Effects {
     this.#ring(feet, main, 0.75, 0.36, delay + seconds * 1000, 520);
     divide(mix, isCalm() ? 3 : 8).forEach((element, i) => {
       const turning = i % 2 === 0;
-      this.#pieces.add({
+      this.pieces.add({
         // Life itself, when it is Earth.
         picture: turning ? (main === 'earth' ? 'leaf' : `${main}-shard`) : `${element}-streak`,
         x: feet.x + random(-24, 24),
@@ -426,7 +428,7 @@ export class Effects {
   /** Rises out of the champion, grows and lunges. Without the lunge in the calm version. */
   #spirit(picture: string, { x, y }: Point, forward: number): void {
     const calm = isCalm();
-    this.#pieces.add({
+    this.pieces.add({
       picture,
       x: x + forward * 10,
       y: y - 120,
@@ -452,7 +454,7 @@ export class Effects {
     const size = calm ? fullSize * 0.7 : fullSize;
     const alpha = calm ? 0.75 : 1;
     if (element === 'earth') {
-      this.#pieces.add({
+      this.pieces.add({
         picture: `rock${Math.floor(random(0, ROCKS - 0.01))}`,
         x,
         y,
@@ -468,7 +470,7 @@ export class Effects {
       });
       return;
     }
-    this.#pieces.add({
+    this.pieces.add({
       picture: `${element}-bloom`,
       frames: BLOOM_FRAMES,
       alpha,
@@ -490,7 +492,7 @@ export class Effects {
       const angle = random(-Math.PI, Math.PI);
       const speed = random(90, 260) * force;
       const light = element === 'fire' || element === 'air';
-      this.#pieces.add({
+      this.pieces.add({
         picture: i % 3 === 0 ? `${element}-streak` : `${element}-shard`,
         x,
         y,
@@ -507,7 +509,7 @@ export class Effects {
 
   #chip({ x, y }: Point, picture: string): void {
     if (isCalm() && Math.random() < 0.6) return;
-    this.#pieces.add({
+    this.pieces.add({
       picture,
       x,
       y: y - 40,
@@ -524,7 +526,7 @@ export class Effects {
 
   #cloud({ x, y }: Point, picture: 'dust' | 'smoke', count: number, delay = 0): void {
     for (let i = 0; i < count; i++) {
-      this.#pieces.add({
+      this.pieces.add({
         picture,
         x: x + random(-20, 20),
         y: y - random(0, 10),
@@ -549,7 +551,7 @@ export class Effects {
     delay = 0,
     life = 380,
   ): void {
-    this.#pieces.add({
+    this.pieces.add({
       picture: `${element}-ring`,
       x,
       y,
@@ -567,7 +569,7 @@ export class Effects {
   /** A comic-book burst. Bright, so it counts as a flash, in real time even at higher speeds. */
   #pop({ x, y }: Point, element: ElementType, size: number): boolean {
     if (!this.#flashes.allow(this.#scene.time.now, isCalm())) return false;
-    this.#pieces.add({
+    this.pieces.add({
       picture: `${element}-star`,
       x,
       y,
@@ -587,7 +589,7 @@ export class Effects {
     const x = enemies.reduce((sum, one) => sum + one.x, 0) / enemies.length;
     const y = Math.min(...enemies.map((one) => one.y)) - CHEST - CLOUD.above;
     const size = 0.55 + enemies.length * 0.17;
-    this.#pieces.add({
+    this.pieces.add({
       picture: 'storm-cloud',
       x,
       y,
@@ -613,7 +615,7 @@ export class Effects {
 
   #jet(element: ElementType, from: Point, to: Point, forward: number): void {
     const x = from.x + forward * 62;
-    this.#pieces.add({
+    this.pieces.add({
       picture: `${element}-jet`,
       x,
       y: from.y - CHEST + 4,
@@ -633,7 +635,7 @@ export class Effects {
     const gravity = 1500;
     const start = random(0, 360);
     divide(mix, 3).forEach((element, i) => {
-      this.#pieces.add({
+      this.pieces.add({
         picture: `${element}-blade`,
         x: from.x,
         y: from.y,
@@ -668,6 +670,6 @@ export class Effects {
   }
 
   #limit(): void {
-    this.#pieces.budget = isCalm() ? Math.min(BUDGET.calm, this.#budget) : this.#budget;
+    this.pieces.budget = isCalm() ? Math.min(BUDGET.calm, this.#budget) : this.#budget;
   }
 }

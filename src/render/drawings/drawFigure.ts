@@ -31,7 +31,7 @@ const LEGS = '#4a3a4c';
 const NIGHT = '#201028';
 export const HOLLOW = '#0b0713';
 
-interface Build {
+export interface Build {
   /** The larger share of the recipe, then the smaller one. */
   main: ElementType;
   second: ElementType;

@@ -8,7 +8,10 @@ What changed for players, newest first. Each version is one update of the [live 
 
 - **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
 - **Units learn tricks at level 2 and 3.** Melee sets enemies on fire, and later explodes when it falls. Ranged hits two enemies, and later pushes them back. Armored shrugs off ranged attacks, and later protects everyone around it. Anti-armor hurts big units more, and later hits three enemies at once.
-- **Gold marks** show levels above 1, on your buildings and above the units of both players.
+- **Every level has its own look.** Level 1 is plain, level 2 has caught its element, and at level 3 only a dark shell is left with the element around it: a wheel of fire, a whirlwind, a great wave or a mountain. Units and their buildings match.
+- **Upgrading is a big moment.** The elements rush into the building, and the next level bursts out.
+- **Every trick has its own effect:** clinging flames, a burning skull, twin blades, a twister, slabs of stone, a wall of standing stones, a whirlpool and a breaking wave. The burning skull and the standing stones show exactly how far they reach.
+- **Each unit moves in its own way.** Melee is quick, Ranged skips and twirls, Armored stomps, and Anti-armor coils up slowly before it strikes.
 - **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.

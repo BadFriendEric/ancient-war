@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STRIKE } from '../../src/render/drawings/poses';
-import { type Motion, movementOf, recordMotion, slideOf } from '../../src/render/unitMotion';
+import {
+  attackTicks,
+  type Motion,
+  movementOf as anyMovementOf,
+  recordMotion,
+  slideOf,
+} from '../../src/render/unitMotion';
+import { UNIT_TYPES } from '../../src/sim';
 
 const unit = {
   id: 1,
@@ -13,6 +20,10 @@ const unit = {
   burning: null,
 } as const;
 const STRIDE = 1000;
+
+/** For a melee unit that attacks once a second. */
+const movementOf = (motion: Motion, alpha: number, stride: number) =>
+  anyMovementOf(motion, alpha, stride, { type: 'melee', attackInterval: 20 });
 
 /** Plays one tick for each countdown to the next attack, standing still. */
 function fight(countdowns: number[]): Motion {
@@ -63,6 +74,35 @@ describe('unit movement', () => {
     const drawingBack = phases.filter((phase) => phase !== null && phase < STRIKE);
     expect(drawingBack.length).toBeGreaterThan(5);
     expect(movementOf(fight(countdown), 1, STRIDE)?.phase).toBe(STRIKE);
+  });
+
+  it('always fits one attack in before the next', () => {
+    for (const type of [...UNIT_TYPES, 'champion'] as const) {
+      for (const interval of [1, 10, 20, 60, 200]) {
+        expect(attackTicks(type, interval)).toBeLessThanOrEqual(interval);
+        expect(attackTicks(type, interval)).toBeGreaterThan(0);
+      }
+    }
+    // Heavy units take their time when they have it.
+    expect(attackTicks('antiArmor', 60)).toBeGreaterThan(attackTicks('melee', 60));
+  });
+
+  it('moves through slow attacks without a jump, and strikes when they land', () => {
+    const slow = { type: 'antiArmor', attackInterval: 60 } as const;
+    const countdown = [...Array.from({ length: 60 }, (_, i) => 60 - i), 60];
+    const phases = countdown.map(
+      (_, i) => anyMovementOf(fight(countdown.slice(0, i + 1)), 0, STRIDE, slow)?.phase ?? 0,
+    );
+    expect(phases[0]).toBe(STRIKE);
+    expect(phases.at(-1)).toBe(STRIKE);
+    // Coils up for most of a second first.
+    const coiling = phases.slice(1, -1).filter((phase) => phase > 0 && phase < STRIKE);
+    expect(coiling.length).toBeGreaterThan(15);
+    phases.slice(1).forEach((phase, i) => {
+      const step = phase - (phases[i] ?? 0);
+      // From the end of one attack to its rest is the only step back.
+      if (step > 0) expect(step).toBeLessThan(0.06);
+    });
   });
 
   it('rests once the fight is over', () => {

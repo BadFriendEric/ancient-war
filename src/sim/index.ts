@@ -59,7 +59,7 @@ export {
   type Unit,
 } from './state';
 export { step } from './step';
-export { hasTrick } from './tricks';
+export { hasTrick, isWalled } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export { isReady, isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
 export { type PlayerView, viewFor } from './view';
