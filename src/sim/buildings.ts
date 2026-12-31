@@ -1,6 +1,6 @@
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import type { Rules } from './data/rules';
-import { eachElement, type Elements, type ElementType } from './data/elements';
+import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
 import type { UnitType } from './data/units';
 import { bonus, type Owner } from './upgrades';
 
@@ -75,29 +75,30 @@ export function buildingStats(
   return { cost, interval };
 }
 
-/** The second element of a lodge: the one it has, or the one it would get at level 2. */
-export function infusionOf(
-  { type, infusion }: DeepReadonly<Pick<Building, 'type' | 'infusion'>>,
-  rules: DeepReadonly<Rules>,
-): ElementType | null {
-  return infusion ?? rules.units[type].infusion;
+/** The elements a lodge can be infused with at level 2: all but its own, if it has levels. */
+export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): ElementType[] {
+  if (topLevel(type, rules) === 1) return [];
+  return ELEMENTS.filter((element) => element !== rules.units[type].element);
 }
 
 /**
- * What the next level of a lodge costs its owner, or `null` if there is none. The element of the
- * infusion pays for level 2, and both elements for level 3.
+ * What the next level of a lodge costs its owner, or `null` if it is not possible. The infusion
+ * pays for level 2, and must be chosen then and only then. Both elements pay for level 3.
  */
 export function levelCost(
-  building: DeepReadonly<Pick<Building, 'type' | 'level' | 'infusion'>>,
+  { type, level, infusion }: DeepReadonly<Pick<Building, 'type' | 'level' | 'infusion'>>,
+  chosen: ElementType | null,
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements | null {
-  const { type, level } = building;
-  const infusion = infusionOf(building, rules);
   const percent = level < topLevel(type, rules) ? rules.levels.costPercents[level - 1] : undefined;
-  if (percent === undefined || infusion === null) return null;
-  const { element } = rules.units[type];
-  return priceIn(level === 1 ? [infusion] : [element, infusion], percent, owner, rules);
+  if (percent === undefined) return null;
+  if (infusion === null) {
+    if (chosen === null || !infusionsFor(type, rules).includes(chosen)) return null;
+    return priceIn([chosen], percent, owner, rules);
+  }
+  if (chosen !== null) return null;
+  return priceIn([rules.units[type].element, infusion], percent, owner, rules);
 }
 
 /** The highest level a lodge can reach. */

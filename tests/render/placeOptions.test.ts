@@ -57,8 +57,9 @@ describe('placeOptions', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
     own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
-    const [about, , sell] = placeOptions(2, view(), DEFAULT_RULES);
+    const [about, infuse, sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
+    expect(infuse?.name).toBe('Infuse');
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
     expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
   });
@@ -73,12 +74,31 @@ describe('placeOptions', () => {
       name: 'Beats Air',
       lines: ['weak to Water', 'Stone Skin'],
     });
-    const command = { type: 'levelUp', slot: 2 };
+    const command = { type: 'levelUp', slot: 2, infusion: null };
     expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
     own.buildings[2].level = 3;
     expect(placeOptions(2, view(), DEFAULT_RULES)).not.toContainEqual(
       expect.objectContaining({ command }),
     );
+  });
+
+  it('lets you choose one of three infusions for a lodge of level 1', () => {
+    const { own, view } = start();
+    own.resources = { ...eachElement(() => 0), water: 1000 };
+    const paid = eachElement(() => 60);
+    own.buildings[2] = { type: 'melee', level: 1, infusion: null, paid, ticksUntilDone: 10 };
+    const infuse = placeOptions(2, view(), DEFAULT_RULES)[1];
+    expect(infuse?.opens).toEqual({ kind: 'place', place: 2, infusing: true });
+    const cards = placeOptions(2, view(), DEFAULT_RULES, true);
+    expect(cards.map(({ name, lines, possible }) => [name, lines[0], possible])).toEqual([
+      ['Water', 'Wellspring', true],
+      ['Earth', 'Stone Skin', false],
+      ['Air', 'Twin Blades', false],
+    ]);
+    expect(cards[0]?.command).toEqual({ type: 'levelUp', slot: 2, infusion: 'water' });
+    // Once it is infused, the usual cards are back.
+    Object.assign(own.buildings[2], { level: 2, infusion: 'water' });
+    expect(placeOptions(2, view(), DEFAULT_RULES, true)[0]?.name).toBe('Beats Air');
   });
 
   it('offers the Stormcaller only once it is unlocked', () => {
@@ -100,7 +120,10 @@ describe('placeOptions', () => {
     });
     const fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
     own.gatherers = [createGatherer(0, 'fire'), { ...evolved, fortifying }];
-    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({ command: null, opens: 3 });
+    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({
+      command: null,
+      opens: { kind: 'gatherer', id: 3 },
+    });
   });
 
   it('shows how strong your champion is, and the powers it keeps', () => {
@@ -134,9 +157,11 @@ describe('placeOptions', () => {
     own.upgrades = ['damage'];
     const options = placeOptions('lodge', view(), DEFAULT_RULES);
     expect(options).toHaveLength(10);
-    expect(options.filter(({ opens }) => opens === 3).map(({ amounts }) => amounts)).toEqual([
-      [{ element: 'earth', text: '10 s' }],
-    ]);
+    expect(
+      options
+        .filter(({ opens }) => opens?.kind === 'gatherer' && opens.id === 3)
+        .map(({ amounts }) => amounts),
+    ).toEqual([[{ element: 'earth', text: '10 s' }]]);
     expect(
       options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
     ).toEqual([{ element: 'fire', text: 'Yours' }]);

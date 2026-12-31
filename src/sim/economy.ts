@@ -2,7 +2,7 @@ import { rallyHealing, strikeTargets } from './abilities';
 import type { Command, PlayerId } from './commands';
 import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
-import { buildingStats, fortifierOf, infusionOf, isUnlocked, levelCost } from './buildings';
+import { buildingStats, fortifierOf, isUnlocked, levelCost } from './buildings';
 import {
   add,
   canAfford,
@@ -49,7 +49,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'levelUp': {
       const building = buildings[command.slot] ?? null;
-      const cost = building && levelCost(building, own, rules);
+      const cost = building && levelCost(building, command.infusion, own, rules);
       return cost !== null && canAfford(resources, cost);
     }
     case 'sell':
@@ -142,11 +142,11 @@ export function applyCommand(
     }
     case 'levelUp': {
       const building = buildings[command.slot];
-      const cost = building && levelCost(building, player, rules);
+      const cost = building && levelCost(building, command.infusion, player, rules);
       if (!cost) return;
       subtract(resources, cost);
       add(building.paid, cost);
-      building.infusion = infusionOf(building, rules);
+      building.infusion ??= command.infusion;
       building.level += 1;
       break;
     }

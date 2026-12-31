@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch, playOpponents } from '../../balance/scenarios';
-import { OPPONENT_NAMES, type Opponent } from '../../src/ai/opponents';
+import { OPPONENT_NAMES, type Opponent, type Preferences } from '../../src/ai/opponents';
 import { canApply, createSim } from '../../src/sim';
 
 const pairs = OPPONENT_NAMES.flatMap((a) => OPPONENT_NAMES.map((b) => [a, b] as const));
@@ -18,6 +18,23 @@ describe('opponents', () => {
     const { state, commands } = playMatch(createSim(3), [checked(first), checked(second)]);
     expect(state.result).not.toBeNull();
     expect(new Set(commands.map(({ player }) => player)).size).toBe(2);
+  });
+
+  it('infuse the same unit in different ways, or as preferred', () => {
+    const chosen = (preferences: Preferences) => {
+      const seen = new Set<string>();
+      for (let seed = 0; seed < 4; seed++) {
+        const players = createPlayers(['adapter', 'adapter'], seed, [preferences, preferences]);
+        for (const { buildings } of playMatch(createSim(seed), players).state.players) {
+          for (const one of buildings) {
+            if (one?.type === 'melee' && one.infusion !== null) seen.add(one.infusion);
+          }
+        }
+      }
+      return [...seen].sort();
+    };
+    expect(chosen({})).toEqual(['air', 'earth', 'water']);
+    expect(chosen({ infusions: { melee: 'water' } })).toEqual(['water']);
   });
 
   it('do at least about as well by adapting as by not adapting', () => {

@@ -11,7 +11,7 @@ import {
   fortifierOf,
   gathererPrice,
   GIFTS,
-  infusionOf,
+  infusionsFor,
   isFortified,
   isReady,
   isTaken,
@@ -41,6 +41,17 @@ import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
 type OwnGatherer = PlayerView['own']['gatherers'][number];
 
+/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
+export type Selection =
+  | {
+      kind: 'place';
+      place: PlaceId;
+      /** Whether you are choosing the second element of this lodge. */
+      infusing?: boolean;
+    }
+  | { kind: 'gatherer'; id: number }
+  | null;
+
 export interface Amount {
   element: ElementType;
   text: string;
@@ -64,8 +75,8 @@ export interface PlaceOption {
   possible: boolean;
   /** Whether you are done here after choosing it. */
   closes: boolean;
-  /** The ID of the gatherer this selects, instead of giving a command. */
-  opens: number | null;
+  /** What this selects, instead of giving a command. */
+  opens: Selection;
   /** Bars for what a gatherer has learned, from 0 to 1. */
   experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
@@ -88,11 +99,13 @@ export function popupTitle(
   id: PlaceId,
   { own }: PlayerView,
   rules: DeepReadonly<Rules>,
+  infusing = false,
 ): string | null {
   if (id === 'lodge') return 'The great lodge';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
   const { type, level } = building;
+  if (infusing && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
   const top = topLevel(type, rules);
   return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
 }
@@ -114,6 +127,7 @@ export function placeOptions(
   id: PlaceId,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
+  infusing = false,
 ): PlaceOption[] {
   switch (id) {
     case 'lodge':
@@ -127,8 +141,9 @@ export function placeOptions(
       return [addOption(id, view, rules)];
     default: {
       const building = view.own.buildings[id] ?? null;
-      return building === null
-        ? buildOptions(id, view, rules)
+      if (building === null) return buildOptions(id, view, rules);
+      return infusing && building.level === 1
+        ? infusionOptions(id, building, view, rules)
         : buildingOptions(id, building, view, rules);
     }
   }
@@ -273,7 +288,7 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
             text: i < elements.length - 1 ? '' : own.upgrades.includes(id) ? 'Yours' : status,
           })),
           // Shows who is evolving, and where they go afterwards.
-          opens: evolving === null ? null : (guest?.id ?? null),
+          opens: evolving === null || !guest ? null : { kind: 'gatherer', id: guest.id },
           evolved: own.upgrades.includes(id),
           ready: evolving !== null,
           small: true,
@@ -339,28 +354,57 @@ function trickAt(
   building: NonNullable<PlayerView['own']['buildings'][number]>,
   rules: DeepReadonly<Rules>,
 ): Trick | null {
-  const infusion = infusionOf(building, rules);
-  if (level === 2) return infusion && GIFTS[infusion];
+  if (level === 2) return building.infusion && GIFTS[building.infusion];
   return level === 3 ? rules.units[building.type].greatTrick : null;
 }
 
-/** The next level of a lodge, if there is one. */
+/** The elements to infuse a lodge with, and the gift of each. */
+function infusionOptions(
+  slot: number,
+  building: NonNullable<PlayerView['own']['buildings'][number]>,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  return infusionsFor(building.type, rules).map((infusion) => {
+    const gift = GIFTS[infusion];
+    const cost = levelCost(building, infusion, view.own, rules);
+    return option(
+      view,
+      rules,
+      { type: 'levelUp', slot, infusion },
+      {
+        name: ELEMENT_NAMES[infusion],
+        lines: [TRICK_NAMES[gift], trickEffect(gift, rules)],
+        amounts: cost === null ? [] : amounts(cost),
+        closes: true,
+      },
+    );
+  });
+}
+
+/** The next level of a lodge, if there is one. For level 2, you choose an infusion first. */
 function levelOptions(
   slot: number,
   building: NonNullable<PlayerView['own']['buildings'][number]>,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  const cost = levelCost(building, view.own, rules);
+  const stronger = `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`;
+  if (building.level === 1) {
+    if (infusionsFor(building.type, rules).length === 0) return [];
+    const opens: Selection = { kind: 'place', place: slot, infusing: true };
+    return [{ ...EMPTY, name: 'Infuse', lines: [stronger, 'and a gift'], opens }];
+  }
+  const cost = levelCost(building, null, view.own, rules);
   const trick = trickAt(building.level + 1, building, rules);
   if (cost === null || trick === null) return [];
   return [
     option(
       view,
       rules,
-      { type: 'levelUp', slot },
+      { type: 'levelUp', slot, infusion: null },
       {
-        name: `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`,
+        name: stronger,
         lines: [TRICK_NAMES[trick], trickEffect(trick, rules)],
         amounts: amounts(cost),
         closes: true,
@@ -378,7 +422,15 @@ function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>)
     const status = isFortified(own, slot) ? 'helps here' : 'on the way';
     const name = gathererName(helper.id);
     // Selects them, to send them elsewhere.
-    return [{ ...EMPTY, name, lines: [status, faster], opens: helper.id, evolved: true }];
+    return [
+      {
+        ...EMPTY,
+        name,
+        lines: [status, faster],
+        opens: { kind: 'gatherer', id: helper.id },
+        evolved: true,
+      },
+    ];
   }
   const free = own.gatherers.find(
     ({ evolved, fortifying }) => evolved !== null && fortifying === null,

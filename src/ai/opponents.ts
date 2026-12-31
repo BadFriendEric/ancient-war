@@ -15,6 +15,7 @@ import {
   fortifierOf,
   type Gatherer,
   gathererPrice,
+  infusionsFor,
   isTaken,
   isUnlocked,
   levelCost,
@@ -71,6 +72,8 @@ export interface Preferences {
   units?: readonly UnitType[] | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
   opening?: ElementType | undefined;
+  /** What to infuse the lodges of a type with. Otherwise random for each slot. */
+  infusions?: Partial<Record<UnitType, ElementType>> | undefined;
 }
 
 type Purchase = 'gatherer' | 'building';
@@ -174,6 +177,14 @@ export function createOpponent(
   const kinds = ASCENSIONS.map(
     () => preferences.power ?? POWER_KINDS[nextInt(rng, POWER_KINDS.length)] ?? 'active',
   );
+  /** One choice for each slot, kept so that it can gather for it. */
+  const picks: number[] = [];
+  const infusionFor = (type: UnitType, slot: number, rules: DeepReadonly<Rules>) => {
+    const possible = infusionsFor(type, rules);
+    if (possible.length === 0) return null;
+    const pick = (picks[slot] ??= nextInt(rng, possible.length));
+    return preferences.infusions?.[type] ?? possible[pick % possible.length] ?? null;
+  };
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
@@ -244,7 +255,7 @@ export function createOpponent(
     const levels = own.buildings.reduce((sum, one) => sum + (one === null ? 0 : one.level - 1), 0);
     const noSlots = built === own.buildings.length;
     if (levels < built - lodgesFirst || (noSlots && lodgesFirst !== Infinity)) {
-      const next = nextLevel(view, plan.adapts ? enemies : null, rules);
+      const next = nextLevel(view, plan.adapts ? enemies : null, infusionFor, rules);
       if (next !== null) {
         return ifPossible(view, next.command, rules) ?? saveFor(view, next.cost, rules);
       }
@@ -305,14 +316,17 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
 function nextLevel(
   { own }: PlayerView,
   enemies: Elements | null,
+  infusionFor: (type: UnitType, slot: number, rules: DeepReadonly<Rules>) => ElementType | null,
   rules: DeepReadonly<Rules>,
 ): { command: Command; cost: Elements } | null {
   const possible = own.buildings.flatMap((building, slot) => {
-    const cost = building && levelCost(building, own, rules);
-    if (!building || !cost) return [];
+    if (building === null) return [];
+    const infusion = building.infusion === null ? infusionFor(building.type, slot, rules) : null;
+    const cost = levelCost(building, infusion, own, rules);
+    if (cost === null) return [];
     const fits = enemies === null ? 0 : matchup(building.type, enemies, rules);
     const score = fits - workSeconds(own, cost, rules) * WAIT_PENALTY;
-    return [{ command: { type: 'levelUp', slot } as const, cost, score }];
+    return [{ command: { type: 'levelUp', slot, infusion } as const, cost, score }];
   });
   const [first] = possible;
   if (first === undefined) return null;

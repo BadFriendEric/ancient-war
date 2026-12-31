@@ -4,6 +4,7 @@ import {
   createSim,
   DEFAULT_RULES,
   eachElement,
+  ELEMENTS,
   levelCost,
   refund,
   type SimState,
@@ -34,8 +35,8 @@ function withLodge(type: 'melee' | 'stormcaller' = 'melee') {
 describe('levels of a lodge', () => {
   it('cost the second element, and then both', () => {
     const { state, player, lodge } = withLodge();
-    const { element, infusion } = units.melee;
-    if (infusion === null) throw new Error('No infusion');
+    const { element } = units.melee;
+    const infusion = 'water';
     const spent = (command: Command) => {
       const before = { ...player.resources };
       const income = { ...player.fractions };
@@ -46,9 +47,12 @@ describe('levels of a lodge', () => {
     };
     const nothing = eachElement(() => 0);
     expect(lodge.infusion).toBeNull();
-    expect(spent({ type: 'levelUp', slot: 0 })).toEqual({ ...nothing, [infusion]: lodgePrice });
+    expect(spent({ type: 'levelUp', slot: 0, infusion })).toEqual({
+      ...nothing,
+      [infusion]: lodgePrice,
+    });
     expect(lodge.infusion).toBe(infusion);
-    expect(spent({ type: 'levelUp', slot: 0 })).toEqual({
+    expect(spent({ type: 'levelUp', slot: 0, infusion: null })).toEqual({
       ...nothing,
       [element]: lodgePrice,
       [infusion]: lodgePrice,
@@ -66,9 +70,31 @@ describe('levels of a lodge', () => {
     });
   });
 
+  it('take each infusion but their own element, and only at level 2', () => {
+    for (const infusion of ELEMENTS) {
+      const { state, lodge } = withLodge();
+      // Without a choice, nothing happens.
+      send(state, { type: 'levelUp', slot: 0, infusion: null });
+      expect(lodge).toMatchObject({ level: 1, infusion: null });
+      send(state, { type: 'levelUp', slot: 0, infusion });
+      if (infusion === units.melee.element) {
+        expect(lodge).toMatchObject({ level: 1, infusion: null });
+        continue;
+      }
+      expect(lodge).toMatchObject({ level: 2, infusion });
+      // It can't be changed, and a tap too many buys nothing.
+      send(state, { type: 'levelUp', slot: 0, infusion });
+      send(state, { type: 'levelUp', slot: 0, infusion: 'earth' });
+      expect(lodge).toMatchObject({ level: 2, infusion });
+      send(state, { type: 'levelUp', slot: 0, infusion: null });
+      expect(lodge).toMatchObject({ level: 3, infusion });
+    }
+  });
+
   it('end at the third', () => {
     const { state, player, lodge } = withLodge();
-    for (let i = 0; i < 3; i++) send(state, { type: 'levelUp', slot: 0 });
+    send(state, { type: 'levelUp', slot: 0, infusion: 'air' });
+    for (let i = 0; i < 3; i++) send(state, { type: 'levelUp', slot: 0, infusion: null });
     expect(lodge.level).toBe(3);
     expect(player.buildings.filter(Boolean)).toHaveLength(1);
   });
@@ -76,21 +102,21 @@ describe('levels of a lodge', () => {
   it('need enough elements and a lodge', () => {
     const { state, player, lodge } = withLodge();
     player.resources = eachElement(() => 0);
-    send(state, { type: 'levelUp', slot: 0 });
-    send(state, { type: 'levelUp', slot: 1 });
+    send(state, { type: 'levelUp', slot: 0, infusion: 'air' });
+    send(state, { type: 'levelUp', slot: 1, infusion: 'air' });
     expect(lodge.level).toBe(1);
   });
 
   it('do not exist for the Stormcaller', () => {
     const { state, lodge } = withLodge('stormcaller');
-    send(state, { type: 'levelUp', slot: 0 });
+    send(state, { type: 'levelUp', slot: 0, infusion: 'air' });
     expect(lodge.level).toBe(1);
   });
 
   it('are cheaper with the Earth upgrade', () => {
     const lodge = { type: 'armored', level: 2, infusion: 'water' } as const;
-    const full = levelCost(lodge, { upgrades: [] }, DEFAULT_RULES);
-    const reduced = levelCost(lodge, { upgrades: ['building'] }, DEFAULT_RULES);
+    const full = levelCost(lodge, null, { upgrades: [] }, DEFAULT_RULES);
+    const reduced = levelCost(lodge, null, { upgrades: ['building'] }, DEFAULT_RULES);
     expect(reduced?.earth).toBeLessThan(full?.earth ?? 0);
   });
 
@@ -99,11 +125,11 @@ describe('levels of a lodge', () => {
     while (player.units.length === 0) step(state, []);
     // Almost done already.
     lodge.ticksUntilDone = 1;
-    send(state, { type: 'levelUp', slot: 0 });
+    send(state, { type: 'levelUp', slot: 0, infusion: 'air' });
     while (player.units.length === 1) step(state, []);
     const [old, grown] = player.units;
     expect([old?.level, grown?.level]).toEqual([1, 2]);
-    expect([old?.infusion, grown?.infusion]).toEqual([null, units.melee.infusion]);
+    expect([old?.infusion, grown?.infusion]).toEqual([null, 'air']);
     const { health } = units.melee;
     expect([old?.health, grown?.health]).toEqual([
       health,
