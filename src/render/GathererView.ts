@@ -20,7 +20,9 @@ import { type Pose, poseOf } from './drawings/poses';
 import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
 import { type Spots, updateSpots } from './gathererSpots';
 import type { Standing } from './gathererTaps';
+import { isCalm } from './effects/calm';
 import { PLACES, PLOTS, type Point, SITES } from './map';
+import { swayOf } from './unitMotion';
 
 const FRAME: Frame = { width: 108, height: 78, x: 54, y: 68 };
 /** With this, `BODY` in `gathererTaps.ts` is the middle of a gatherer. */
@@ -37,8 +39,8 @@ const PLACES_AT_SITE = [
   { x: 31, y: 21 },
   { x: 0, y: 34 },
 ] as const;
-/** From the middle of a site down to the feet of those who walk past. */
-const PATH = 34;
+/** How far down the path between two sites bends, so that nobody walks through what they gather. */
+const PATH = 30;
 /** Where they drum for a building, from the middle of its plot. */
 const AT_BUILDING: Point = { x: 36, y: 40 };
 /** Where they wait to be sent, around the great lodge. Clear of the areas that react to taps. */
@@ -99,7 +101,13 @@ export class GathererView {
     this.#selection = new SelectionMark(scene);
   }
 
-  update(own: PlayerView['own'], rules: DeepReadonly<Rules>, selected: number | null): void {
+  /** Call every frame. `alpha` is how far time is between the last tick and the next. */
+  update(
+    own: PlayerView['own'],
+    rules: DeepReadonly<Rules>,
+    selected: number | null,
+    alpha: number,
+  ): void {
     const { gatherers } = own;
     this.standing = [];
     const seconds = this.#scene.time.now / 1000;
@@ -123,6 +131,12 @@ export class GathererView {
         .setFlipX(facingLeft)
         .setDepth(y / 100_000)
         .setVisible(true);
+      // Those who wait have a single picture, so they breathe like units do.
+      const { stretch, tilt } =
+        movement === WORK || isCalm()
+          ? { stretch: 1, tilt: 0 }
+          : swayOf(movement === WALK ? 'walk' : 'idle', phase);
+      picture.setScale(1, stretch).setAngle(tilt);
       const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
       const [offered] = isReady(gatherer, own) ? offeredUpgrades(gatherer, own) : [];
       mark.update({
@@ -152,15 +166,12 @@ export class GathererView {
     );
     updateSpots(
       this.#spots,
-      workers.map(({ gatherer }) => gatherer),
+      // Whoever is on the way walks straight to a spot of their own.
+      [...workers.map(({ gatherer }) => gatherer), ...gatherers.filter(isHeadingToSite)],
     );
     for (const { gatherer, element } of workers) {
-      const { x, y } = SITES[element];
-      const i = this.#spots.get(gatherer.id)?.spot ?? 0;
-      // Testing mode allows more than there are places for, so they start again a bit higher.
-      const place = PLACES_AT_SITE[i % PLACES_AT_SITE.length] ?? PLACES_AT_SITE[0];
-      const higher = Math.floor(i / PLACES_AT_SITE.length) * 12;
-      show(gatherer, element, WORK, [x + place.x + higher, y + place.y - higher], place.x > 0);
+      const { x, y } = this.#spotAt(element, gatherer.id);
+      show(gatherer, element, WORK, [x, y], x > SITES[element].x);
     }
     for (const gatherer of gatherers) {
       const { id, at, walking, evolving, fortifying } = gatherer;
@@ -191,14 +202,18 @@ export class GathererView {
           ? LODGE_DOOR
           : typeof to === 'number'
             ? atBuilding(to)
-            : { x: SITES[to].x, y: SITES[to].y + PATH };
-      const share = 1 - Math.min(1, ticksLeft / Math.max(1, walkTicks(own, rules)));
+            : this.#spotAt(to, id);
+      // Drawn between the last two ticks, like the units on the road.
+      const left = ticksLeft + 1 - alpha;
+      const share = 1 - Math.min(1, left / Math.max(1, walkTicks(own, rules)));
       const between = (from: number, until: number) => from + (until - from) * share;
+      const betweenSites = isHeadingToSite(gatherer) && isSite(walking?.from);
+      const bend = betweenSites ? Math.sin(share * Math.PI) * PATH : 0;
       show(
         gatherer,
         cloakOf(gatherer, at),
         WALK,
-        [between(start.x, target.x), between(start.y, target.y)],
+        [between(start.x, target.x), between(start.y, target.y) + bend],
         target.x < start.x,
       );
     }
@@ -206,7 +221,23 @@ export class GathererView {
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
     for (const mark of this.#marks.slice(used)) mark.hide();
   }
+
+  /** Where a gatherer stands at a site, down to its feet. */
+  #spotAt(element: ElementType, id: number): Point {
+    const { x, y } = SITES[element];
+    const i = this.#spots.get(id)?.spot ?? 0;
+    // Testing mode allows more than there are places for, so they start again a bit higher.
+    const place = PLACES_AT_SITE[i % PLACES_AT_SITE.length] ?? PLACES_AT_SITE[0];
+    const higher = Math.floor(i / PLACES_AT_SITE.length) * 12;
+    return { x: x + place.x + higher, y: y + place.y - higher };
+  }
 }
+
+const isHeadingToSite = ({ walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean =>
+  walking !== null && evolving === null && fortifying === null;
+
+const isSite = (place: string | undefined): boolean =>
+  ELEMENTS.some((element) => element === place);
 
 function atBuilding(slot: number): Point {
   const { x, y } = PLOTS[slot] ?? PLACES.lodge;

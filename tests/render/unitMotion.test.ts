@@ -6,6 +6,7 @@ import {
   movementOf as anyMovementOf,
   recordMotion,
   slideOf,
+  swayOf,
 } from '../../src/render/unitMotion';
 import { UNIT_TYPES } from '../../src/sim';
 
@@ -108,5 +109,18 @@ describe('unit movement', () => {
 
   it('rests once the fight is over', () => {
     expect(movementOf(fight([20, ...Array.from({ length: 50 }, () => 0)]), 0, STRIDE)).toBeNull();
+  });
+
+  it('sways only a little, repeats without a jump, and never moves an attack', () => {
+    for (const action of ['idle', 'walk', 'attack'] as const) {
+      const { stretch, tilt } = swayOf(action, 0);
+      expect(swayOf(action, 1).stretch).toBeCloseTo(stretch);
+      expect(swayOf(action, 1).tilt).toBeCloseTo(tilt);
+      for (let phase = 0; phase < 1; phase += 0.05) {
+        expect(Math.abs(swayOf(action, phase).stretch - 1)).toBeLessThan(0.03);
+        expect(Math.abs(swayOf(action, phase).tilt)).toBeLessThan(2);
+      }
+    }
+    expect(swayOf('attack', 0.3)).toEqual({ stretch: 1, tilt: 0 });
   });
 });

@@ -129,7 +129,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | --------------------------------------- | ------------------------------------------------------------------ |
 | `map.ts`                                | Where everything is, and the curve of the road                     |
 | `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`              | The battle, with units grouped into crowds                         |
+| `RoadView.ts`, `stacks.ts`, `steps.ts`  | The battle, with units grouped into crowds                         |
 | `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
 | `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |

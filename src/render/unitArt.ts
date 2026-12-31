@@ -21,6 +21,8 @@ export const UNIT_SCALE = 1.3;
 const FIGURE_SCALE = 0.35;
 /** Texture pixels per game pixel at scale 1. As sharp as the largest units on the road. */
 const SHARPNESS = 1.3;
+/** What a picture on the road is scaled by. */
+export const PICTURE_SCALE = UNIT_SCALE / SHARPNESS;
 const ACTIONS = ['idle', 'walk', 'attack'] as const;
 /** Seconds that the idle movement takes. */
 export const IDLE_SECONDS = 2;
