@@ -280,6 +280,19 @@ Nothing here is decided, and none of it is in the game. [mockups/styles.html](mo
 
 The scripts are in `mockups/styles`. They use the game's drawings but don't change them.
 
+### Second round: anime
+
+The owner likes the effects of A2 and the art of B1, and not C for now. They want to go further into anime, compare several kinds, and see women and men in costumes up to PG-13. [mockups/anime.html](mockups/anime.html) shows four, with the effects of A2 in the colour of each element:
+
+| Style                                                     | Reads when small          | Effort                |
+| --------------------------------------------------------- | ------------------------- | --------------------- |
+| 1 Battle anime: bold ink, hard tones, sharp hair          | Very good                 | High                  |
+| 2 Painted fantasy: fine lines, soft shading, flowing hair | Fair: fine lines get lost | Highest               |
+| 3 Small heroes: big heads and eyes                        | Best for faces, but cute  | Medium: simple bodies |
+| 4 Dark ink: black shadows, colour only in magic           | Fair: units look alike    | High                  |
+
+All four use one skeleton and the same four warriors: a woman of Fire, a man of Earth, a woman of Air and a man of Water. A style is only a set of values and a few rules in `mockups/anime/people.js`, so mixes are easy to try.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

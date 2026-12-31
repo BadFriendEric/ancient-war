@@ -35,7 +35,7 @@ function lodge(g, x, y, scale, type, shade) {
   l.globalCompositeOperation = 'destination-in'; l.drawImage(copy, 0, 0);
   g.drawImage(c, x - 170 * scale, y - 300 * scale, 340 * scale, 340 * scale);
 }
-function blast(g, s, { colors, width, height, count }) {
+export function blast(g, s, { colors, width, height, count }) {
   const b = s.blast;
   if (b < 0) return;
   const rise = out(part(b, 0, 0.28));
@@ -74,7 +74,7 @@ function cracks(g, power, colors) {
   g.restore();
   light(g, TARGET, GROUND, 110, colors[2], power * 0.8, 40);
 }
-function slash(g, s, colors, extra = 0) {
+export function slash(g, s, colors, extra = 0) {
   const k = part(s.hit, -0.06, 0.3);
   if (k <= 0 || k >= 1) return;
   const [x, y] = [372, GROUND - 82];
@@ -144,7 +144,7 @@ const beast = canvas(900, 800);
 }
 
 /** A circle of signs on the ground, slowly turning. */
-function runes(g, x, y, r, t, color, alpha) {
+export function runes(g, x, y, r, t, color, alpha) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha; g.translate(x, y); g.scale(1, 0.25); g.strokeStyle = color; g.lineWidth = Math.max(2, r * 0.035);
   for (const k of [1, 0.72]) { g.beginPath(); g.arc(0, 0, r * k, 0, TAU); g.stroke(); }
   g.rotate(t * 0.5); g.beginPath(); for (let i = 0; i <= 7; i++) { const a = ((i * 3) / 7) * TAU; g.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72); } g.stroke();
