@@ -1,0 +1,73 @@
+# Patch notes
+
+What changed for players, newest first. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
+
+## Next
+
+**New**
+
+- **Four elements:** Fire, Water, Earth and Air replace Food and Iron. Every building has a recipe that combines them. For example, a Ranged building takes 100 Air and 50 Fire.
+- **Gathering grounds:** a separate part of your land with a site for each element.
+- **A wider view:** everything is drawn smaller, so the whole battle and your land fit on one screen.
+- **Two more plots:** you now have eight.
+
+**Changed**
+
+- Harvesters are now called gatherers. You start with one at each site. A new one costs the element it will gather.
+- Moving a gatherer is still free, but it walks for 5 seconds first and gathers nothing on the way.
+- When you move a gatherer, you choose which site it comes from.
+- Melee and Armored buildings are cheaper. Ranged and Anti-armor cost a little more.
+- Shrines cost 30 of each element, and War Chest gives 4 of each.
+- The opponent plans which elements it needs and moves its gatherers to match.
+
+**Known issues**
+
+- The player who falls behind recovers even less often than before.
+- The gathering sites are simple stand-in drawings.
+
+**Behind the scenes**
+
+- Wrote the [plan for v2](DESIGN-V2.md): elemental tribes and rare elements to unlock.
+- Made a test page with elemental effects, from fire waves to chain lightning. It is not part of the game yet.
+- A cartoon tribal style with an edge will replace the mosaic style.
+- Matches of 10, 20 and 30 minutes are planned for later.
+
+## 0.3: The valley (30 December 2026)
+
+**New**
+
+- **Valley screen:** the whole screen is now one place, with two castles, a winding road and a river. You build on plots around the battle. Tap a place on your land to see what you can do there.
+- **Choose your plot:** you decide which of your six plots to build on.
+- **Favor:** a new resource that pays for champion upgrades instead of Food and Iron. Everyone earns a little over time.
+- **Shrines:** a building that earns more Favor, but takes up a plot.
+- **Abilities:** the match stops at 0:20 and 2:00 so that both players can choose Heavy Strike, Rally or War Chest.
+- **Mosaic art:** units and champions are now drawn characters instead of simple shapes.
+- **Front line bar:** shows how far each side has pushed.
+
+**Changed**
+
+- The opponent keeps a more varied army and sells buildings less often.
+
+**Known issues**
+
+- Food and Iron have little use once all six plots are full.
+- The player who falls behind rarely recovers.
+- Units overlap in large crowds.
+
+## 0.2: Economy and champions (30 December 2026)
+
+**New**
+
+- **Playable matches** against a computer opponent that builds counters to the units you send.
+- **Food and Iron**, gathered by harvesters that you buy and move.
+- **Production buildings** in six slots. Sell one to get half its cost back.
+- **Champions:** a strong unit for each player that joins after 20 seconds and returns after dying.
+- **Champion upgrades:** Fighter makes the champion stronger. Commander makes the units around it stronger.
+
+## 0.1: First battles (30 December 2026)
+
+**New**
+
+- **Automatic battles** on one lane between melee, ranged, armored and anti-armor units, each strong against one other.
+- **Match rules:** destroy the enemy base, or have the healthier one after five minutes.
+- The web page shows a demo battle to watch.

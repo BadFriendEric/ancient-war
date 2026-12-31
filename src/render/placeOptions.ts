@@ -7,17 +7,18 @@ import {
   type ChampionPath,
   type Command,
   DEFAULT_RULES,
-  harvesterPrice,
+  ELEMENTS,
+  type Elements,
+  type ElementType,
+  gathererPrice,
   type PlayerView,
   refund,
-  type Resource,
   TICK_RATE,
 } from '../sim';
-import { RESOURCE_NAMES, RESOURCES } from './format';
 import type { PlaceId } from './map';
-import { BUILDING_NAMES } from './names';
+import { BUILDING_NAMES, ELEMENT_NAMES } from './names';
 
-export type Currency = Resource | 'favor';
+export type Currency = ElementType | 'favor';
 
 export interface Amount {
   currency: Currency;
@@ -61,10 +62,11 @@ export function placeOptions(id: PlaceId, view: PlayerView): PlaceOption[] {
   switch (id) {
     case 'champion':
       return CHAMPION_PATHS.map((path) => upgradeOption(path, view));
-    case 'farm':
-      return workerOptions('food', view);
-    case 'mine':
-      return workerOptions('iron', view);
+    case 'fire':
+    case 'water':
+    case 'earth':
+    case 'air':
+      return gathererOptions(id, view);
     default: {
       const building = view.own.buildings[id] ?? null;
       return building === null ? buildOptions(id, view) : buildingOptions(id, building.type, view);
@@ -96,24 +98,29 @@ function upgradeOption(path: ChampionPath, view: PlayerView): PlaceOption {
   );
 }
 
-function workerOptions(resource: Resource, view: PlayerView): PlaceOption[] {
-  const perSecond = TICK_RATE / DEFAULT_RULES.harvestInterval;
-  const price = harvesterPrice(view.own.harvestersBought, DEFAULT_RULES);
-  const from = resource === 'food' ? 'mine' : 'farm';
+function gathererOptions(element: ElementType, view: PlayerView): PlaceOption[] {
+  const perSecond = TICK_RATE / DEFAULT_RULES.gatherInterval;
+  const price = gathererPrice(view.own.gatherersBought, DEFAULT_RULES);
   return [
     option(
       view,
-      { type: 'buyHarvester', resource },
+      { type: 'buyGatherer', element },
       {
-        name: 'Add worker',
-        lines: [`+${perSecond} ${RESOURCE_NAMES[resource]}/s`],
-        amounts: [{ currency: 'food', text: String(price) }],
+        name: 'Add',
+        lines: [`+${perSecond} ${ELEMENT_NAMES[element]}/s`],
+        amounts: [{ currency: element, text: String(price) }],
       },
     ),
-    option(
-      view,
-      { type: 'moveHarvester', to: resource },
-      { name: 'Move worker', lines: [`From the ${from}`, 'Free'] },
+    ...ELEMENTS.filter((from) => from !== element).map((from) =>
+      option(
+        view,
+        { type: 'moveGatherer', from, to: element },
+        {
+          name: 'Move 1',
+          lines: [`from ${ELEMENT_NAMES[from]}`],
+          amounts: [{ currency: from, text: `${view.own.gatherers[from]} left` }],
+        },
+      ),
     ),
   ];
 }
@@ -162,9 +169,9 @@ function buildingOptions(slot: number, type: BuildingType, view: PlayerView): Pl
   ];
 }
 
-function amounts(resources: Readonly<Record<Resource, number>>, sign = ''): Amount[] {
-  return RESOURCES.filter((resource) => resources[resource] > 0).map((resource) => ({
-    currency: resource,
-    text: `${sign}${resources[resource]}`,
+function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {
+  return ELEMENTS.filter((element) => elements[element] > 0).map((element) => ({
+    currency: element,
+    text: `${sign}${elements[element]}`,
   }));
 }

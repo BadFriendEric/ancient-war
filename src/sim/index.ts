@@ -7,13 +7,15 @@ export { BUILDING_TYPES, buildingStats, type BuildingType } from './buildings';
 export { CHAMPION_PATHS, type ChampionLevels, type ChampionPath } from './data/champion';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
-  type CombatantType,
-  type Resource,
-  type Resources,
-  UNIT_TYPES,
-  type UnitType,
-} from './data/units';
-export { canApply, harvesterPrice, refund } from './economy';
+  canAfford,
+  eachElement,
+  ELEMENTS,
+  type Elements,
+  type ElementType,
+  recipe,
+} from './data/elements';
+export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
+export { canApply, gathererPrice, refund } from './economy';
 export { createRng, nextInt, nextUint32, type RngState } from './rng';
 export { SimRunner } from './runner';
 export {

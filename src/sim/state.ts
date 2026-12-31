@@ -3,7 +3,8 @@ import type { Ability } from './data/abilities';
 import type { BuildingType } from './buildings';
 import type { ChampionLevels } from './data/champion';
 import { DEFAULT_RULES, type Rules } from './data/rules';
-import type { CombatantType, Resources } from './data/units';
+import type { ElementType, Elements } from './data/elements';
+import type { CombatantType } from './data/units';
 import { createRng, nextUint32, type RngState } from './rng';
 
 export interface Building {
@@ -37,14 +38,22 @@ export interface Champion {
   abilities: ChampionAbility[];
 }
 
+/** A gatherer on its way to another element. */
+export interface Walker {
+  to: ElementType;
+  ticksLeft: number;
+}
+
 /** What a player owns besides units. */
 export interface Economy {
-  resources: Resources;
-  /** Pays for champion upgrades. Separate, because harvesters cannot collect it. */
+  resources: Elements;
+  /** Pays for champion upgrades. Separate, because gatherers cannot collect it. */
   favor: number;
-  /** Harvesters working on each resource. */
-  harvesters: Resources;
-  harvestersBought: number;
+  /** Gatherers working on each element. */
+  gatherers: Elements;
+  /** Gatherers that belong to no element until they arrive. */
+  walking: Walker[];
+  gatherersBought: number;
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
   champion: Champion;
@@ -95,8 +104,9 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     baseHealth: rules.baseHealth,
     resources: { ...rules.startingResources },
     favor: 0,
-    harvesters: { ...rules.startingHarvesters },
-    harvestersBought: 0,
+    gatherers: { ...rules.startingGatherers },
+    walking: [],
+    gatherersBought: 0,
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
       levels: { fighter: 0, commander: 0 },

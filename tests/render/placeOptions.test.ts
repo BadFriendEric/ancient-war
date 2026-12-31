@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { placeOptions } from '../../src/render/placeOptions';
-import { createSim, DEFAULT_RULES, viewFor } from '../../src/sim';
+import { createSim, DEFAULT_RULES, eachElement, viewFor } from '../../src/sim';
 
 function start() {
   const state = createSim(1);
@@ -10,7 +10,7 @@ function start() {
 describe('placeOptions', () => {
   it('offers every building on an empty plot, and builds on that plot', () => {
     const { own, view } = start();
-    own.resources = { food: 1000, iron: 1000 };
+    own.resources = eachElement(() => 1000);
     const options = placeOptions(4, view());
     expect(options.map(({ building }) => building)).toEqual([
       'melee',
@@ -27,7 +27,7 @@ describe('placeOptions', () => {
 
   it('marks what you cannot afford as impossible', () => {
     const { own, view } = start();
-    own.resources = { food: 100, iron: 0 };
+    own.resources = { ...eachElement(() => 0), fire: 100, earth: 25 };
     const possible = placeOptions(0, view()).filter((option) => option.possible);
     expect(possible.map(({ building }) => building)).toEqual(['melee']);
   });
@@ -39,8 +39,10 @@ describe('placeOptions', () => {
     expect(about?.command).toBeNull();
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
     expect(sell?.amounts).toEqual([
-      { currency: 'food', text: '+37' },
-      { currency: 'iron', text: '+25' },
+      { currency: 'fire', text: '+15' },
+      { currency: 'water', text: '+15' },
+      { currency: 'earth', text: '+15' },
+      { currency: 'air', text: '+15' },
     ]);
   });
 
@@ -58,5 +60,18 @@ describe('placeOptions', () => {
     const [complete] = placeOptions('champion', view());
     expect(complete?.amounts).toEqual([]);
     expect(complete?.possible).toBe(false);
+  });
+
+  it('offers to add a gatherer, or to move one from each other site', () => {
+    const { own, view } = start();
+    own.gatherers = { fire: 0, water: 2, earth: 1, air: 1 };
+    const options = placeOptions('air', view());
+    expect(options.map(({ command }) => command)).toEqual([
+      { type: 'buyGatherer', element: 'air' },
+      { type: 'moveGatherer', from: 'fire', to: 'air' },
+      { type: 'moveGatherer', from: 'water', to: 'air' },
+      { type: 'moveGatherer', from: 'earth', to: 'air' },
+    ]);
+    expect(options.map(({ possible }) => possible)).toEqual([true, false, true, true]);
   });
 });

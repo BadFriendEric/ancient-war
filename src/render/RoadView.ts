@@ -19,11 +19,11 @@ import { addUnitArt } from './unitArt';
 
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 /** Distance between units in a group, in pixels. */
-const SPACING = 28;
+const SPACING = 24;
 const ROW = toLane(SPACING);
-const UNIT_SCALE = 0.65;
+const UNIT_SCALE = 0.56;
 /** From the middle of a unit down to its feet, in pixels. */
-const FEET = 20;
+const FEET = 17;
 /** Up to this many units are easy to count without a number. */
 const EASY_TO_COUNT = 6;
 const FLASH_MS = 900;
@@ -186,7 +186,7 @@ export class RoadView {
       const { x, y } = roadPosition(player, centre);
       // Above the road for you and below it for the enemy, so that they never overlap.
       number
-        .setPosition(x, y + (player === 0 ? -66 : 62))
+        .setPosition(x, y + (player === 0 ? -58 : 54))
         .setText(String(count))
         .setVisible(true);
     }
@@ -213,13 +213,13 @@ export class RoadView {
     const stack = stacks.find(({ type }) => type === 'champion');
     const progress = Math.max(0, (stack?.progress ?? 0) - ROW);
     const position = roadPosition(side.player, progress);
-    this.#drawHealth(side.championHealth, champion, position, -66, levels);
+    this.#drawHealth(side.championHealth, champion, position, -58, levels);
     if (champion !== undefined) side.championProgress = progress;
 
     const { fighter, commander } = levels ?? NO_LEVELS;
     side.championLevels
       .setVisible(champion !== undefined && fighter + commander > 0)
-      .setPosition(position.x, position.y - 86)
+      .setPosition(position.x, position.y - 78)
       .setText(`F${fighter} C${commander}`);
     if (champion === undefined || commander === 0) return;
     const { from, to } = reach(progress, DEFAULT_RULES.champion.commanderRange);

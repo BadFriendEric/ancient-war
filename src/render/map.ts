@@ -1,4 +1,4 @@
-import { LANE_LENGTH, type PlayerId } from '../sim';
+import { type ElementType, LANE_LENGTH, type PlayerId } from '../sim';
 
 /**
  * Where everything is on screen. The only place that turns progress along the lane into a
@@ -10,34 +10,43 @@ export interface Point {
 }
 
 /** A place you can tap. Numbers are building slots. */
-export type PlaceId = 'champion' | 'farm' | 'mine' | number;
+export type PlaceId = 'champion' | ElementType | number;
 
-export const ROAD_WIDTH = 88;
+export const ROAD_WIDTH = 76;
 
 /** Your castle, then the enemy's. */
 export const CASTLES = [
-  { x: 90, y: 400 },
-  { x: 1190, y: 320 },
+  { x: 82, y: 275 },
+  { x: 1198, y: 255 },
 ] as const;
 
-export const PLACES = {
-  champion: { x: 105, y: 210 },
-  farm: { x: 100, y: 600 },
-  mine: { x: 240, y: 535 },
-} as const;
+/** Where each element is gathered. Nothing is built here. */
+export const SITES: Readonly<Record<ElementType, Point>> = {
+  fire: { x: 240, y: 600 },
+  water: { x: 385, y: 600 },
+  earth: { x: 530, y: 600 },
+  air: { x: 675, y: 600 },
+};
 
-/** One for each building slot. */
+export const PLACES = { champion: { x: 85, y: 600 }, ...SITES } as const;
+
+/** War grounds beside the road, one for each building slot. */
 export const PLOTS: readonly Point[] = [
-  { x: 270, y: 200 },
-  { x: 425, y: 225 },
-  { x: 555, y: 260 },
-  { x: 385, y: 510 },
-  { x: 535, y: 575 },
-  { x: 800, y: 315 },
+  { x: 250, y: 137 },
+  { x: 400, y: 137 },
+  { x: 550, y: 143 },
+  { x: 830, y: 150 },
+  { x: 250, y: 392 },
+  { x: 400, y: 398 },
+  { x: 550, y: 410 },
+  { x: 850, y: 425 },
 ];
 
+/** Buildings are drawn at this scale. */
+export const BUILDING_SCALE = 0.85;
+
 /** The area that reacts to taps, around the point of a place. */
-export const PLACE_AREA = { width: 124, height: 152 };
+export const PLACE_AREA = { width: 116, height: 128 };
 
 export const ABILITY_BUTTONS = [
   { x: 900, y: 614, width: 180, height: 98 },
@@ -54,12 +63,12 @@ export function placePosition(id: PlaceId): Point {
 /** The road, in even steps from your castle to the enemy's. */
 export const ROAD = evenSteps(
   smooth([
-    { x: 140, y: 400 },
-    { x: 330, y: 335 },
-    { x: 560, y: 400 },
-    { x: 790, y: 455 },
-    { x: 1000, y: 380 },
-    { x: 1140, y: 330 },
+    { x: 130, y: 280 },
+    { x: 330, y: 245 },
+    { x: 560, y: 275 },
+    { x: 790, y: 307 },
+    { x: 1000, y: 280 },
+    { x: 1150, y: 262 },
   ]),
   1000,
 );
@@ -74,13 +83,14 @@ export const toLane = (pixels: number): number => (pixels / ROAD_LENGTH) * LANE_
 
 /** Flows under the bridge, which is exactly halfway along the road. */
 export const RIVER = smooth([
-  { x: 735, y: -20 },
-  { x: 672, y: 200 },
-  { x: 640, y: 320 },
+  { x: 745, y: -20 },
+  { x: 695, y: 110 },
+  { x: 655, y: 215 },
   roadPoint(0.5),
-  { x: 655, y: 520 },
-  { x: 700, y: 620 },
-  { x: 680, y: 740 },
+  { x: 690, y: 400 },
+  { x: 775, y: 510 },
+  { x: 815, y: 620 },
+  { x: 790, y: 740 },
 ]);
 
 /** The position of a unit, `across` pixels to the side of the middle of the road. */

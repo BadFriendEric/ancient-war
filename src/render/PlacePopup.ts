@@ -91,12 +91,19 @@ export class PlacePopup {
     if (building === null) {
       parts.push(text(24, name));
       lines.forEach((line, i) => parts.push(text(56 + i * 28, line, '#b8bfcc')));
-      parts.push(...this.#amountsInRow(amounts, middle, 121));
+      parts.push(
+        ...(amounts.length > 2
+          ? this.#amountsInPairs(amounts, width)
+          : this.#amountsInRow(amounts, middle, 121)),
+      );
     } else {
       parts.push(...this.#picture(building, middle), text(64, name));
-      amounts.forEach((amount, i) => {
-        parts.push(...this.#amount(amount, middle - 22, 94 + i * 30));
-      });
+      if (amounts.length > 2) parts.push(...this.#amountsInPairs(amounts, width));
+      else {
+        amounts.forEach((amount, i) => {
+          parts.push(...this.#amount(amount, middle - 22, 94 + i * 30));
+        });
+      }
     }
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : 0.5);
   }
@@ -112,6 +119,14 @@ export class PlacePopup {
       // Last, so that a long spear does not cover it.
       scene.add.text(middle, 24, '>', outlinedTextStyle(24)).setOrigin(0.5),
     ];
+  }
+
+  /** Two by two, for recipes with more than two elements. */
+  #amountsInPairs(amounts: readonly Amount[], cardWidth: number): GameObjects.GameObject[] {
+    const column = cardWidth * 0.48;
+    return amounts.flatMap((amount, i) =>
+      this.#amount(amount, cardWidth * 0.13 + (i % 2) * column, 94 + Math.floor(i / 2) * 30),
+    );
   }
 
   #amountsInRow(amounts: readonly Amount[], middle: number, y: number): GameObjects.GameObject[] {

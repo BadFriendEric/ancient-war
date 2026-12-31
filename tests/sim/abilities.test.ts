@@ -6,6 +6,7 @@ import {
   type Command,
   createSim,
   DEFAULT_RULES,
+  eachElement,
   LANE_LENGTH,
   type PlayerId,
   type SimState,
@@ -51,7 +52,7 @@ const idle = (type: Unit['type'], overrides: Partial<Unit> = {}): Unit =>
 describe('the choice', () => {
   it.each(rules.milestones)('stops the match at %i, and only choosing is possible', (milestone) => {
     const state = atMilestone(milestone);
-    state.players[0].resources = { food: 1000, iron: 1000 };
+    state.players[0].resources = eachElement(() => 1000);
     const before = structuredClone(state.players);
     expect(state.choice?.phase).toBe('choosing');
 
@@ -188,12 +189,11 @@ describe('rally', () => {
 it('war chest pays the exact amount, even without a champion on the lane', () => {
   const state = createSim(1);
   own(state, 0, 'warChest');
-  const { food, iron } = state.players[0].resources;
+  const before = { ...state.players[0].resources };
   send(state, [0, use('warChest')]);
-  expect(state.players[0].resources).toEqual({
-    food: food + rules.warChest.food,
-    iron: iron + rules.warChest.iron,
-  });
+  expect(state.players[0].resources).toEqual(
+    eachElement((element) => before[element] + rules.warChest[element]),
+  );
 });
 
 describe('using abilities', () => {

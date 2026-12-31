@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Effects lab</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #07090f;
+        color: #e8e3d8;
+        font:
+          15px system-ui,
+          sans-serif;
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      #game {
+        flex: 1;
+        min-height: 0;
+      }
+      #bar {
+        box-sizing: border-box;
+        height: 60px;
+        display: flex;
+        gap: 6px;
+        padding: 6px;
+        overflow-x: auto;
+      }
+      button {
+        flex: 1 0 auto;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--c, #3a4256);
+        border-radius: 8px;
+        background: #151a26;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:active,
+      button[aria-pressed='true'] {
+        background: #37415a;
+      }
+      #fps {
+        align-self: center;
+        min-width: 58px;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="bar"></div>
+    <!-- A throwaway test of visual effects. Run `npm run dev`, then open /ancient-war/mockups/effects.html -->
+    <script type="module">
+      import * as Phaser from 'phaser';
+
+      const W = 1280;
+      const H = 720;
+      const ROAD_Y = 400;
+      const rnd = Phaser.Math.FloatBetween;
+      const ADD = Phaser.BlendModes.ADD;
+
+      // From hottest to darkest.
+      const ELEMENTS = {
+        fire: [0xfff0b8, 0xffa928, 0xff4d0a, 0x6a1202],
+        water: [0xe6fdff, 0x55ccff, 0x1a78e8, 0x08246a],
+        earth: [0xf2ffc4, 0xa6d84a, 0x5c8f2c, 0x1e3010],
+        air: [0xffffff, 0xd4fbf2, 0x8fd9cd, 0x284f50],
+        lightning: [0xffffff, 0xdccbff, 0x9560ff, 0x260c66],
+        growth: [0xffffe0, 0xff70b8, 0x4cf09a, 0x07502e],
+      };
+      const css = (color) => '#' + color.toString(16).padStart(6, '0');
+
+      // The recipe decides the colours: [main element, second element, share of the main one].
+      const UNITS = {
+        dancer: ['fire', 'earth', 0.75],
+        slinger: ['air', 'fire', 0.67],
+        bearer: ['earth', 'water', 0.62],
+        spear: ['water', 'air', 0.6],
+        storm: ['lightning', 'air', 0.5],
+      };
+
+      const NOISE = `
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+          return v;
+        }`;
+      const HEAD = `
+        #pragma phaserTemplate(shaderName)
+        precision highp float;
+        uniform float uTime;
+        uniform float uPower;
+        uniform float uSeed;
+        varying vec2 outTexCoord;`;
+
+      const FLAME = `${HEAD}${NOISE}
+        void main() {
+          vec2 uv = outTexCoord;
+          float n = fbm(vec2(uv.x * 4.0 + uSeed, uv.y * 3.0 - uTime * 2.4));
+          float wide = 1.0 - pow(abs(uv.x - 0.5 + (n - 0.5) * 0.35 * uv.y) * 2.0, 2.0);
+          float f = wide * 1.15 + n * 0.95 - uv.y * 1.75 - 0.45 + (uPower - 1.0);
+          f = clamp(f * smoothstep(0.0, 0.08, uv.y), 0.0, 1.0);
+          vec3 c = mix(vec3(0.55, 0.04, 0.0), vec3(1.0, 0.33, 0.03), smoothstep(0.0, 0.35, f));
+          c = mix(c, vec3(1.0, 0.75, 0.2), smoothstep(0.3, 0.65, f));
+          c = mix(c, vec3(1.0, 0.97, 0.8), smoothstep(0.65, 1.0, f));
+          float a = smoothstep(0.0, 0.25, f);
+          // Kept low, because many flames overlap and would add up to plain white.
+          gl_FragColor = vec4(c * a * 0.62, a * 0.5);
+        }`;
+
+      const RIVER = `${HEAD}${NOISE}
+        void main() {
+          vec2 uv = outTexCoord;
+          float mid = 0.5 + 0.16 * sin(uv.y * 5.0 + 0.6) + 0.02 * noise(uv * 30.0);
+          float d = abs(uv.x - mid) / 0.17;
+          vec2 q = vec2(uv.x * 7.0, uv.y * 14.0 + uTime * 0.7);
+          float n = fbm(q + fbm(q * 0.7 - uTime * 0.25) * 2.0);
+          vec3 c = mix(vec3(0.02, 0.11, 0.26), vec3(0.07, 0.4, 0.66), n) * uPower;
+          c += vec3(0.5, 0.9, 1.0) * smoothstep(0.66, 0.8, n) * 0.7;
+          c += vec3(0.3, 0.8, 1.0) * smoothstep(0.8, 1.0, d) * 0.5;
+          float a = 1.0 - smoothstep(0.93, 1.05, d);
+          gl_FragColor = vec4(c * a, a);
+        }`;
+
+      // Pushes the picture outwards along growing rings.
+      const WAVES = `
+        #pragma phaserTemplate(shaderName)
+        precision highp float;
+        uniform sampler2D uMainSampler;
+        uniform vec4 uA;
+        uniform vec4 uB;
+        uniform vec4 uC;
+        varying vec2 outTexCoord;
+        vec2 push(vec4 w) {
+          vec2 d = (outTexCoord - w.xy) * vec2(1.7778, 1.0);
+          float r = length(d) + 0.0001;
+          float edge = 1.0 - clamp(abs(r - w.z) / 0.07, 0.0, 1.0);
+          return d / r * edge * edge * w.w;
+        }
+        void main() {
+          vec2 off = push(uA) + push(uB) + push(uC);
+          vec2 uv = clamp(outTexCoord - off, 0.0, 1.0);
+          float split = length(off) * 0.25;
+          vec4 c = texture2D(uMainSampler, uv);
+          c.r = texture2D(uMainSampler, clamp(uv + split, 0.0, 1.0)).r;
+          c.b = texture2D(uMainSampler, clamp(uv - split, 0.0, 1.0)).b;
+          gl_FragColor = c;
+        }`;
+
+      const waves = [0, 1, 2].map(() => ({ x: 0, y: 0, r: 0, s: 0 }));
+      class Waves extends Phaser.Filters.Controller {
+        constructor(camera) {
+          super(camera, 'FilterWaves');
+        }
+      }
+      class FilterWaves extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
+        constructor(manager) {
+          super('FilterWaves', manager, null, WAVES);
+        }
+        setupUniforms() {
+          ['uA', 'uB', 'uC'].forEach((name, i) => {
+            const { x, y, r, s } = waves[i];
+            this.programManager.setUniform(name, [x / W, 1 - y / H, r, s]);
+          });
+        }
+      }
+
+      class Lab extends Phaser.Scene {
+        constructor() {
+          super('Lab');
+          this.power = 1;
+          this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          this.battle = false;
+          this.nextWave = 0;
+        }
+
+        // ---------- Setup ----------
+        create() {
+          this.paintTextures();
+          this.ground = {
+            dusk: this.add.image(0, 0, this.paintGround('dusk')).setOrigin(0),
+            day: this.add.image(0, 0, this.paintGround('day')).setOrigin(0).setVisible(false),
+          };
+          this.river = this.shader('River', RIVER, 640, 360, 300, 720).setDepth(1);
+          this.paintBridge();
+          // Darkens the world while something powerful is cast. Effects are drawn above it.
+          this.dim = this.add
+            .rectangle(W / 2, H / 2, W, H, 0x02030a)
+            .setAlpha(0)
+            .setDepth(90);
+
+          this.allies = [
+            this.unit('bearer', 440, 0),
+            this.unit('dancer', 350, -26),
+            this.unit('spear', 330, 34),
+            this.unit('slinger', 240, -20),
+            this.unit('storm', 175, 26),
+          ];
+          this.enemies = [
+            this.unit('bearer', 850, -10, true),
+            this.unit('dancer', 905, 30, true),
+            this.unit('spear', 955, -28, true),
+            this.unit('slinger', 1020, 24, true),
+            this.unit('storm', 1090, -14, true),
+          ];
+          this.stone(80, 'left');
+          this.stone(1200, 'right');
+          this.fireflies();
+
+          const camera = this.cameras.main;
+          camera.filters.internal.add(new Waves(camera));
+          [this.bloom] = Phaser.Actions.AddEffectBloom(camera, {
+            threshold: 0.6,
+            blurRadius: 5,
+            blurSteps: 4,
+            blendAmount: 0.55,
+          });
+          this.vignette = camera.filters.external.addVignette(0.5, 0.5, 0.85, 0.35);
+
+          this.label = this.add
+            .text(W / 2, 48, '', { fontFamily: 'system-ui', fontSize: '34px', color: '#fff' })
+            .setOrigin(0.5)
+            .setDepth(200)
+            .setStroke('#05070d', 6);
+          this.time.addEvent({ delay: 380, loop: true, callback: () => this.skirmish() });
+        }
+
+        update(time, delta) {
+          document.getElementById('fps').textContent =
+            `${Math.round(this.game.loop.actualFps)} fps`;
+          for (const wave of waves) {
+            wave.r += delta * 0.0011;
+            wave.s = Math.max(0, wave.s - delta * 0.00006);
+          }
+        }
+
+        shader(name, fragmentSource, x, y, width, height, power = 1) {
+          const seed = rnd(0, 50);
+          const quad = this.add.shader(
+            {
+              name,
+              fragmentSource,
+              setupUniforms: (set) => {
+                set('uTime', this.time.now / 1000);
+                set('uPower', quad.power);
+                if (name === 'Flame') set('uSeed', seed);
+              },
+            },
+            x,
+            y,
+            width,
+            height,
+          );
+          quad.power = power;
+          return quad;
+        }
+
+        canvas(key, width, height, paint) {
+          const texture = this.textures.createCanvas(key, width, height);
+          paint(texture.getContext());
+          texture.refresh();
+          return key;
+        }
+
+        paintTextures() {
+          const soft = (key, stops) =>
+            this.canvas(key, 128, 128, (g) => {
+              const fill = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+              stops.forEach(([at, alpha]) => fill.addColorStop(at, `rgba(255,255,255,${alpha})`));
+              g.fillStyle = fill;
+              g.fillRect(0, 0, 128, 128);
+            });
+          soft('soft', [
+            [0, 1],
+            [0.25, 0.5],
+            [0.6, 0.12],
+            [1, 0],
+          ]);
+          soft('dot', [
+            [0, 1],
+            [0.3, 0.95],
+            [0.5, 0.3],
+            [1, 0],
+          ]);
+          soft('ring', [
+            [0, 0],
+            [0.7, 0],
+            [0.88, 1],
+            [0.93, 0.6],
+            [1, 0],
+          ]);
+          this.canvas('puff', 128, 128, (g) => {
+            for (let i = 0; i < 14; i++) {
+              const [x, y, r] = [rnd(40, 88), rnd(40, 88), rnd(18, 38)];
+              const fill = g.createRadialGradient(x, y, 0, x, y, r);
+              fill.addColorStop(0, 'rgba(255,255,255,.28)');
+              fill.addColorStop(1, 'rgba(255,255,255,0)');
+              g.fillStyle = fill;
+              g.fillRect(0, 0, 128, 128);
+            }
+          });
+          this.canvas('streak', 128, 16, (g) => {
+            const fill = g.createLinearGradient(0, 0, 128, 0);
+            fill.addColorStop(0, 'rgba(255,255,255,0)');
+            fill.addColorStop(0.85, '#fff');
+            fill.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = fill;
+            g.beginPath();
+            g.ellipse(64, 8, 64, 5, 0, 0, 7);
+            g.fill();
+          });
+          this.canvas('blade', 160, 160, (g) => {
+            for (const [width, alpha] of [
+              [26, 0.18],
+              [14, 0.4],
+              [5, 1],
+            ]) {
+              g.strokeStyle = `rgba(255,255,255,${alpha})`;
+              g.lineWidth = width;
+              g.lineCap = 'round';
+              g.beginPath();
+              g.arc(80, 80, 58, -1.25, 1.25);
+              g.stroke();
+            }
+          });
+          this.canvas('petal', 48, 48, (g) => {
+            g.fillStyle = '#fff';
+            g.beginPath();
+            g.moveTo(4, 24);
+            g.quadraticCurveTo(24, 2, 44, 24);
+            g.quadraticCurveTo(24, 46, 4, 24);
+            g.fill();
+          });
+          for (let i = 0; i < 3; i++) {
+            this.canvas(`rock${i}`, 110, 150, (g) => {
+              const top = [
+                [20, 146],
+                [8, 90],
+                [28, 34],
+                [54, 6 + i * 10],
+                [80, 40],
+                [100, 96],
+                [92, 146],
+              ];
+              const shape = (points, color) => {
+                g.fillStyle = color;
+                g.beginPath();
+                points.forEach(([x, y]) => g.lineTo(x, y));
+                g.closePath();
+                g.fill();
+              };
+              shape(top, '#3d3a33');
+              shape(
+                [
+                  [54, 6 + i * 10],
+                  [80, 40],
+                  [100, 96],
+                  [92, 146],
+                  [60, 146],
+                  [48, 70],
+                ],
+                '#25241f',
+              );
+              shape(
+                [
+                  [20, 146],
+                  [8, 90],
+                  [28, 34],
+                  [54, 6 + i * 10],
+                  [40, 80],
+                ],
+                '#5d584b',
+              );
+              g.strokeStyle = css(ELEMENTS.earth[1]);
+              g.lineWidth = 4;
+              g.shadowColor = css(ELEMENTS.earth[1]);
+              g.shadowBlur = 12;
+              g.beginPath();
+              [
+                [50, 40],
+                [40, 74],
+                [60, 92],
+                [46, 134],
+              ].forEach(([x, y]) => g.lineTo(x + i * 4, y));
+              g.stroke();
+            });
+          }
+          for (const [type, recipe] of Object.entries(UNITS)) this.paintUnit(type, recipe);
+        }
+
+        /** A dark figure with glowing markings, shared out between its elements like its recipe. */
+        paintUnit(type, [main, second, share]) {
+          this.canvas(`unit-${type}`, 200, 220, (g) => {
+            const [a, b] = [css(ELEMENTS[main][1]), css(ELEMENTS[second][1])];
+            const deepA = css(ELEMENTS[main][3]);
+            const path = (points, close = true) => {
+              g.beginPath();
+              points.forEach(([x, y]) => g.lineTo(100 + x, 205 + y));
+              if (close) g.closePath();
+            };
+            const body = (points, fill, rim) => {
+              path(points);
+              g.fillStyle = fill;
+              g.fill();
+              g.strokeStyle = rim;
+              g.lineWidth = 3;
+              g.lineJoin = 'round';
+              g.stroke();
+            };
+            const light = (points, color, width = 5) => {
+              g.save();
+              g.shadowColor = color;
+              g.shadowBlur = 14;
+              g.strokeStyle = color;
+              g.lineWidth = width;
+              g.lineCap = g.lineJoin = 'round';
+              path(points, false);
+              g.stroke();
+              g.stroke();
+              g.restore();
+            };
+            const wide = type === 'bearer' ? 1.45 : 1;
+            const w = (points) => points.map(([x, y]) => [x * wide, y]);
+            // Cloak in the main element, body, legs.
+            body(
+              w([
+                [-12, -112],
+                [-46, -20],
+                [-26, -8],
+                [-4, -30],
+              ]),
+              deepA,
+              a,
+            );
+            body(
+              w([
+                [-16, -50],
+                [-24, 0],
+                [-8, 0],
+                [0, -34],
+                [10, 0],
+                [26, 0],
+                [14, -50],
+              ]),
+              '#0d1118',
+              a,
+            );
+            body(
+              w([
+                [-20, -116],
+                [20, -116],
+                [26, -74],
+                [16, -44],
+                [-18, -44],
+              ]),
+              '#141a24',
+              a,
+            );
+            // A mask with a crest.
+            const crest = {
+              dancer: [
+                [-14, -146],
+                [-24, -186],
+                [-6, -164],
+                [2, -200],
+                [10, -164],
+                [28, -182],
+                [16, -146],
+              ],
+              slinger: [
+                [-14, -146],
+                [-52, -176],
+                [-20, -168],
+                [-34, -198],
+                [4, -172],
+                [16, -146],
+              ],
+              bearer: [
+                [-20, -146],
+                [-38, -176],
+                [-16, -166],
+                [18, -166],
+                [40, -176],
+                [20, -146],
+              ],
+              spear: [
+                [-14, -146],
+                [-30, -170],
+                [-10, -190],
+                [14, -182],
+                [2, -168],
+                [16, -146],
+              ],
+              storm: [
+                [-14, -146],
+                [-34, -196],
+                [-12, -172],
+                [0, -212],
+                [10, -172],
+                [34, -204],
+                [16, -146],
+              ],
+            }[type];
+            body(crest, deepA, a);
+            body(
+              [
+                [-16, -150],
+                [18, -150],
+                [20, -128],
+                [4, -112],
+                [-12, -122],
+              ],
+              '#d9cfb8',
+              '#0d1118',
+            );
+            light(
+              [
+                [2, -136],
+                [12, -134],
+              ],
+              a,
+              5,
+            );
+            // Weapon in the second element, except where the main one belongs there.
+            const arm = [
+              [8, -96],
+              [40, -84],
+            ];
+            light(arm, '#6b5b48', 7);
+            if (type === 'dancer') {
+              light(
+                [
+                  [34, -70],
+                  [58, -128],
+                ],
+                '#6b5b48',
+                6,
+              );
+              light(
+                [
+                  [52, -116],
+                  [62, -146],
+                ],
+                a,
+                13,
+              );
+              light(
+                [
+                  [36, -76],
+                  [40, -86],
+                ],
+                b,
+                8,
+              );
+            } else if (type === 'slinger') {
+              light(
+                [
+                  [38, -112],
+                  [62, -98],
+                  [62, -70],
+                  [40, -56],
+                ],
+                a,
+                7,
+              );
+              light(
+                [
+                  [48, -90],
+                  [50, -78],
+                ],
+                b,
+                11,
+              );
+            } else if (type === 'bearer') {
+              body(
+                [
+                  [30, -124],
+                  [72, -112],
+                  [76, -30],
+                  [50, -10],
+                  [28, -28],
+                ],
+                '#4c493f',
+                a,
+              );
+              light(
+                [
+                  [44, -100],
+                  [58, -80],
+                  [44, -62],
+                  [58, -40],
+                ],
+                a,
+                5,
+              );
+              light(
+                [
+                  [34, -20],
+                  [50, -14],
+                  [68, -30],
+                ],
+                b,
+                6,
+              );
+            } else if (type === 'spear') {
+              light(
+                [
+                  [-30, -50],
+                  [72, -112],
+                ],
+                '#6b5b48',
+                5,
+              );
+              light(
+                [
+                  [70, -120],
+                  [96, -128],
+                  [76, -104],
+                ],
+                a,
+                8,
+              );
+              light(
+                [
+                  [44, -96],
+                  [52, -88],
+                ],
+                b,
+                6,
+              );
+            } else {
+              light(
+                [
+                  [42, -30],
+                  [42, -150],
+                ],
+                '#6b5b48',
+                6,
+              );
+              light(
+                [
+                  [42, -150],
+                  [30, -168],
+                  [50, -176],
+                  [40, -196],
+                ],
+                a,
+                6,
+              );
+              light(
+                [
+                  [34, -128],
+                  [50, -124],
+                ],
+                b,
+                6,
+              );
+            }
+            // Six markings, divided like the recipe.
+            const marks = [
+              [-12, -104],
+              [8, -100],
+              [-12, -86],
+              [10, -80],
+              [-10, -66],
+              [8, -60],
+            ];
+            marks.forEach(([x, y], i) => {
+              const color = i < Math.round(share * 6) ? a : b;
+              light(
+                [
+                  [x * wide - 5, y],
+                  [x * wide, y + 6],
+                  [x * wide + 6, y - 1],
+                ],
+                color,
+                4,
+              );
+            });
+            light(
+              w([
+                [-20, -20],
+                [-14, -20],
+              ]),
+              b,
+              5,
+            );
+            light(
+              w([
+                [14, -20],
+                [20, -20],
+              ]),
+              b,
+              5,
+            );
+          });
+        }
+
+        paintGround(mode) {
+          const dusk = mode === 'dusk';
+          return this.canvas(`ground-${mode}`, W, H, (g) => {
+            const land = g.createRadialGradient(640, 380, 80, 640, 380, 800);
+            land.addColorStop(0, dusk ? '#2f5554' : '#64804a');
+            land.addColorStop(1, dusk ? '#142436' : '#3c5534');
+            g.fillStyle = land;
+            g.fillRect(0, 0, W, H);
+            for (let i = 0; i < 900; i++) {
+              g.fillStyle = `rgba(${i % 2 ? '0,0,0' : dusk ? '110,170,160' : '210,230,150'},${rnd(0.02, 0.09)})`;
+              g.beginPath();
+              g.ellipse(rnd(0, W), rnd(0, H), rnd(4, 46), rnd(2, 12), 0, 0, 7);
+              g.fill();
+            }
+            const road = (width, color) => {
+              g.strokeStyle = color;
+              g.lineWidth = width;
+              g.beginPath();
+              g.moveTo(-20, ROAD_Y);
+              g.bezierCurveTo(300, ROAD_Y - 12, 900, ROAD_Y + 12, W + 20, ROAD_Y);
+              g.stroke();
+            };
+            road(176, dusk ? '#0c1016' : '#5c4a33');
+            road(164, dusk ? '#4a4654' : '#d8c39a');
+            for (let i = 0; i < 420; i++) {
+              g.fillStyle = `rgba(${i % 2 ? '0,0,0' : '255,235,200'},${rnd(0.03, 0.1)})`;
+              g.beginPath();
+              g.ellipse(rnd(0, W), ROAD_Y + rnd(-74, 74), rnd(4, 24), rnd(2, 7), 0, 0, 7);
+              g.fill();
+            }
+            for (let i = 0; i < 70; i++) {
+              const x = rnd(0, W);
+              const y = i % 2 ? rnd(70, 270) : rnd(560, 716);
+              if (Math.abs(x - 640) < 170) continue;
+              const s = rnd(0.7, 1.5);
+              for (const [width, base, tip, color] of [
+                [30, 0, -44, dusk ? '#12292d' : '#28452a'],
+                [24, -22, -66, dusk ? '#1b3d3e' : '#35583a'],
+                [16, -44, -84, dusk ? '#28544f' : '#446b43'],
+              ]) {
+                g.fillStyle = color;
+                g.beginPath();
+                g.moveTo(x - width * s, y + base * s);
+                g.lineTo(x, y + tip * s);
+                g.lineTo(x + width * s, y + base * s);
+                g.fill();
+              }
+            }
+          });
+        }
+
+        paintBridge() {
+          const g = this.add.graphics().setDepth(2);
+          for (let i = 0; i < 12; i++) {
+            g.fillStyle(i % 2 ? 0x4a3a2c : 0x5a4735).fillRect(538 + i * 17, ROAD_Y - 84, 15, 168);
+          }
+          g.lineStyle(7, 0x8a6f4d);
+          for (const y of [ROAD_Y - 84, ROAD_Y + 84]) g.lineBetween(526, y, 754, y);
+        }
+
+        /** Each village's stone glows with all four elements. */
+        stone(x, side) {
+          this.add
+            .image(x, ROAD_Y + 40, 'rock0')
+            .setOrigin(0.5, 1)
+            .setScale(1.5, 1.7)
+            .setDepth(ROAD_Y / 10);
+          Object.values(ELEMENTS)
+            .slice(0, 4)
+            .forEach(([, color], i) => {
+              const orb = this.add
+                .image(x, 0, 'soft')
+                .setTint(color)
+                .setBlendMode(ADD)
+                .setScale(0.55)
+                .setDepth(80);
+              const move = (t) => {
+                const angle = t * Math.PI * 2 + (i * Math.PI) / 2;
+                orb.setPosition(x + Math.cos(angle) * 58, ROAD_Y - 170 + Math.sin(angle) * 18);
+              };
+              this.tweens.addCounter({
+                from: 0,
+                to: 1,
+                duration: 5000,
+                repeat: -1,
+                onUpdate: (tween) => move(side === 'left' ? tween.getValue() : -tween.getValue()),
+              });
+            });
+        }
+
+        fireflies() {
+          this.add
+            .particles(0, 0, 'dot', {
+              x: { min: 0, max: W },
+              y: { min: 60, max: H },
+              lifespan: 5000,
+              frequency: 110,
+              speed: { min: 4, max: 18 },
+              scale: { min: 0.03, max: 0.08 },
+              alpha: { onEmit: () => 0, onUpdate: (p, k, t) => Math.sin(t * Math.PI) * 0.9 },
+              tint: Object.values(ELEMENTS).map(([, color]) => color),
+              blendMode: 'ADD',
+              advance: 4000,
+            })
+            .setDepth(85);
+        }
+
+        unit(type, x, dy, enemy = false) {
+          const [main, second, share] = UNITS[type];
+          const y = ROAD_Y + 40 + dy;
+          const box = this.add.container(x, y).setDepth(y / 10);
+          // The sides differ by the ring at their feet: a smooth pale one, or a jagged pink one.
+          const ring = this.add.graphics();
+          if (enemy) {
+            ring.lineStyle(4, 0xff3d8b).beginPath();
+            for (let i = 0; i <= 28; i++) {
+              const [a, r] = [(i / 28) * Math.PI * 2, i % 2 ? 33 : 43];
+              ring.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.38);
+            }
+            ring.strokePath();
+          } else {
+            ring.lineStyle(4, 0xfff4d6).strokeEllipse(0, 0, 78, 30);
+          }
+          const glow = this.add
+            .image(0, -4, 'soft')
+            .setTint(ELEMENTS[main][2])
+            .setBlendMode(ADD)
+            .setScale(1.3, 0.6)
+            .setAlpha(0.7);
+          const picture = this.add
+            .image(0, 6, `unit-${type}`)
+            .setOrigin(0.5, 205 / 220)
+            .setScale(enemy ? -0.62 : 0.62, 0.62);
+          box.add([glow, ring, picture]);
+          this.tweens.add({
+            targets: picture,
+            scaleY: 0.64,
+            y: 4,
+            duration: rnd(500, 700),
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.inOut',
+          });
+          const size = type === 'storm' ? 1.2 : 1;
+          box.setScale(size);
+          // Drifting light, also divided like the recipe.
+          this.add
+            .particles(0, 0, 'dot', {
+              x: { min: x - 24, max: x + 24 },
+              y: { min: y - 80, max: y },
+              lifespan: 900,
+              frequency: 130,
+              speedY: { min: -60, max: -20 },
+              speedX: { min: -12, max: 12 },
+              scale: { start: 0.11, end: 0 },
+              tint: { onEmit: () => ELEMENTS[Math.random() < share ? main : second][1] },
+              blendMode: 'ADD',
+            })
+            .setDepth(y / 10 + 0.1);
+          return Object.assign(box, { type, enemy, picture, home: x, chest: y - 52 });
+        }
+
+        // ---------- Building blocks ----------
+        burst(x, y, texture, count, config) {
+          const emitter = this.add.particles(0, 0, texture, {
+            emitting: false,
+            blendMode: 'ADD',
+            ...config,
+          });
+          emitter.setDepth(config.depth ?? 110);
+          emitter.explode(Math.max(1, Math.round(count * this.power)), x, y);
+          emitter.once('complete', () => emitter.destroy());
+        }
+
+        sparks(x, y, colors, count = 40, speed = 520, angle = { min: 0, max: 360 }) {
+          this.burst(x, y, 'streak', count, {
+            speed: { min: speed * 0.2, max: speed },
+            angle,
+            // Streaks point the way they fly.
+            rotate: {
+              onEmit: () => 0,
+              onUpdate: (p) => (Math.atan2(p.velocityY, p.velocityX) * 180) / Math.PI,
+            },
+            lifespan: { min: 220, max: 640 },
+            scaleX: { start: 0.6, end: 0.05 },
+            scaleY: { start: 0.7, end: 0.1 },
+            color: colors,
+          });
+        }
+
+        smoke(x, y, color, count = 14, spread = 90) {
+          this.burst(x, y, 'puff', count, {
+            speed: { min: 10, max: spread },
+            angle: { min: 180, max: 360 },
+            lifespan: { min: 700, max: 1500 },
+            scale: { start: 0.35, end: 1.5 },
+            alpha: { start: 0.55, end: 0 },
+            rotate: { min: 0, max: 360 },
+            tint: color,
+            blendMode: 'NORMAL',
+            depth: 95,
+          });
+        }
+
+        glow(x, y, color, size, ms = 420) {
+          const image = this.add.image(x, y, 'soft').setTint(color).setBlendMode(ADD).setDepth(105);
+          image.setScale(size * 0.5).setAlpha(0.5);
+          this.tweens.add({
+            targets: image,
+            scale: size,
+            alpha: 0,
+            duration: ms,
+            ease: 'Quad.out',
+            onComplete: () => image.destroy(),
+          });
+        }
+
+        ring(x, y, color, size, ms = 520) {
+          const image = this.add.image(x, y, 'ring').setTint(color).setBlendMode(ADD).setDepth(104);
+          image.setScale(0.1, 0.05);
+          this.tweens.add({
+            targets: image,
+            scaleX: size,
+            scaleY: size * 0.42,
+            alpha: 0,
+            duration: ms,
+            ease: 'Cubic.out',
+            onComplete: () => image.destroy(),
+          });
+        }
+
+        wave(x, y, strength = 0.03) {
+          if (this.calm) return;
+          Object.assign(waves[this.nextWave++ % 3], { x, y, r: 0, s: strength * this.power });
+        }
+
+        shake(ms, amount) {
+          if (!this.calm) this.cameras.main.shake(ms, amount * this.power);
+        }
+
+        /** One flash per big moment at most, and never pure white: strobing can cause seizures. */
+        flash(color, alpha = 0.35) {
+          if (this.calm) return;
+          const cover = this.add
+            .rectangle(W / 2, H / 2, W, H, color, alpha)
+            .setBlendMode(ADD)
+            .setDepth(120);
+          this.tweens.add({
+            targets: cover,
+            alpha: 0,
+            duration: 380,
+            onComplete: () => cover.destroy(),
+          });
+        }
+
+        darken(ms, alpha = 0.6) {
+          this.tweens.killTweensOf(this.dim);
+          this.tweens.chain({
+            targets: this.dim,
+            tweens: [
+              { alpha, duration: 260 },
+              { alpha, duration: ms },
+              { alpha: 0, duration: 500 },
+            ],
+          });
+        }
+
+        /** Light streams into the caster before anything big. */
+        charge(unit, colors, ms) {
+          const [x, y] = [unit.x + 24, unit.chest];
+          const emitter = this.add
+            .particles(0, 0, 'dot', {
+              x: { onEmit: () => x + rnd(-150, 150) },
+              y: { onEmit: () => y + rnd(-130, 90) },
+              moveToX: x,
+              moveToY: y,
+              lifespan: { min: 260, max: 480 },
+              frequency: 14 / this.power,
+              scale: { start: 0.05, end: 0.24 },
+              tint: colors.slice(0, 3),
+              blendMode: 'ADD',
+            })
+            .setDepth(110);
+          this.time.delayedCall(ms, () => {
+            emitter.stop();
+            this.time.delayedCall(500, () => emitter.destroy());
+          });
+          this.tweens.add({ targets: unit, x: unit.home - 16, duration: ms, ease: 'Quad.out' });
+          this.time.delayedCall(ms, () => {
+            this.tweens.chain({
+              targets: unit,
+              tweens: [
+                { x: unit.home + 44, duration: 90, ease: 'Quad.in' },
+                { x: unit.home, duration: 420, ease: 'Back.out' },
+              ],
+            });
+          });
+          return this.wait(ms);
+        }
+
+        hit(unit, color, force = 26) {
+          unit.picture.setTint(color).setTintMode(Phaser.TintModes.FILL);
+          this.time.delayedCall(90, () =>
+            unit.picture.clearTint().setTintMode(Phaser.TintModes.MULTIPLY),
+          );
+          this.tweens.chain({
+            targets: unit,
+            tweens: [
+              { x: unit.home + force * (unit.enemy ? 1 : -1), duration: 90, ease: 'Quad.out' },
+              { x: unit.home, duration: 520, ease: 'Sine.inOut' },
+            ],
+          });
+        }
+
+        wait(ms) {
+          return new Promise((done) => this.time.delayedCall(ms, done));
+        }
+
+        flame(x, y, width, height, ms) {
+          const fire = this.shader('Flame', FLAME, x, y, width, height, 0.1).setOrigin(0.5, 1);
+          fire.setBlendMode(ADD).setDepth(100);
+          this.tweens.chain({
+            targets: fire,
+            tweens: [
+              { power: 1.15, duration: 140, ease: 'Quad.out' },
+              { power: 1, duration: ms },
+              { power: 0, duration: 420 },
+            ],
+            onComplete: () => fire.destroy(),
+          });
+        }
+
+        // ---------- The effects ----------
+        async fire() {
+          const colors = ELEMENTS.fire;
+          const caster = this.allies[1];
+          await this.charge(caster, colors, 420);
+          this.shake(700, 0.005);
+          for (let i = 0; i < 9; i++) {
+            const x = 470 + i * 78;
+            const y = ROAD_Y + 62 + (i % 2) * 22;
+            const size = 0.75 + i * 0.07;
+            this.flame(x, y, 190 * size, 270 * size, 520);
+            this.glow(x, y - 40, colors[2], 3 * size, 700);
+            this.burst(x, y - 30, 'dot', 26, {
+              speedX: { min: -90, max: 160 },
+              speedY: { min: -420, max: -80 },
+              gravityY: 160,
+              lifespan: { min: 500, max: 1500 },
+              scale: { start: 0.14, end: 0 },
+              color: colors,
+            });
+            if (i % 3 === 2) this.wave(x, y - 40, 0.018);
+            this.enemies
+              .filter((e) => Math.abs(e.home - x) < 40)
+              .forEach((e) => this.hit(e, colors[0]));
+            await this.wait(62);
+          }
+          this.smoke(950, ROAD_Y + 20, 0x1a1210, 22, 160);
+        }
+
+        async wind() {
+          const [air, fire] = [ELEMENTS.air, ELEMENTS.fire];
+          const caster = this.allies[3];
+          await this.charge(caster, [...air.slice(0, 2), fire[1]], 300);
+          for (let i = 0; i < 5; i++) {
+            const target = this.enemies[i];
+            const start = { x: caster.x + 60, y: caster.chest };
+            const box = this.add.container(start.x, start.y).setDepth(108);
+            // Two air blades and one of fire: the recipe again.
+            [air[0], air[1], fire[1]].forEach((tint, k) => {
+              const blade = this.add.image(0, 0, 'blade').setTint(tint).setBlendMode(ADD);
+              blade.setScale(0.7 - k * 0.1).setAngle(k * 120);
+              box.add(blade);
+              this.tweens.add({ targets: blade, angle: '+=1080', duration: 620 });
+            });
+            const trail = this.add
+              .particles(0, 0, 'dot', {
+                speed: { min: 5, max: 60 },
+                frequency: 7 / this.power,
+                lifespan: 420,
+                scale: { start: 0.2, end: 0 },
+                tint: [air[1], air[2], fire[1]],
+                blendMode: 'ADD',
+              })
+              .setDepth(107);
+            trail.startFollow(box);
+            const lift = i % 2 ? -150 : 130;
+            this.tweens.addCounter({
+              from: 0,
+              to: 1,
+              duration: 560,
+              ease: 'Sine.in',
+              onUpdate: (tween) => {
+                const t = tween.getValue();
+                box.x = start.x + (target.x - start.x) * t;
+                box.y = start.y + (target.chest - start.y) * t + Math.sin(t * Math.PI) * lift;
+              },
+              onComplete: () => {
+                box.destroy();
+                trail.stop();
+                this.time.delayedCall(500, () => trail.destroy());
+                this.hit(target, air[0], 34);
+                this.wave(target.x, target.chest, 0.022);
+                this.glow(target.x, target.chest, fire[1], 3);
+                this.ring(target.x, target.chest, air[1], 2.6);
+                this.sparks(target.x, target.chest, air, 34, 620);
+                this.sparks(target.x, target.chest, fire, 17, 420);
+                this.shake(120, 0.004);
+              },
+            });
+            await this.wait(130);
+          }
+        }
+
+        async earth() {
+          const [earth, water] = [ELEMENTS.earth, ELEMENTS.water];
+          const caster = this.allies[0];
+          await this.charge(caster, [...earth.slice(0, 2), water[1]], 460);
+          this.shake(900, 0.009);
+          this.wave(caster.x + 50, ROAD_Y + 40, 0.045);
+          this.ring(caster.x + 50, ROAD_Y + 40, earth[1], 6, 700);
+          for (let i = 0; i < 9; i++) {
+            const x = 540 + i * 70;
+            const y = ROAD_Y + 72 + (i % 2) * 16;
+            const size = 0.8 + i * 0.09;
+            const rock = this.add
+              .image(x, y, `rock${i % 3}`)
+              .setOrigin(0.5, 0.95)
+              .setScale(size, 0)
+              .setAngle(rnd(-6, 16))
+              .setDepth(y / 10 + 40);
+            this.tweens.chain({
+              targets: rock,
+              tweens: [
+                { scaleY: size * 1.15, duration: 110, ease: 'Back.out' },
+                { scaleY: size, duration: 90 },
+                { scaleY: size, duration: 900 },
+                { scaleY: 0, alpha: 0, duration: 380, ease: 'Quad.in' },
+              ],
+              onComplete: () => rock.destroy(),
+            });
+            this.glow(x, y - 20, earth[1], 3, 700);
+            this.smoke(x, y, 0x5a5344, 6, 120);
+            this.burst(x, y - 20, 'rock1', 9, {
+              speedX: { min: -190, max: 260 },
+              speedY: { min: -620, max: -200 },
+              gravityY: 1500,
+              rotate: { start: 0, end: 500 },
+              lifespan: 900,
+              scale: { min: 0.06, max: 0.2 },
+              blendMode: 'NORMAL',
+            });
+            // The water in the recipe bursts out of the cracks.
+            if (i % 2) this.splash(x, y - 10, 16);
+            this.enemies
+              .filter((e) => Math.abs(e.home - x) < 38)
+              .forEach((e) => this.hit(e, earth[0], 40));
+            await this.wait(56);
+          }
+        }
+
+        splash(x, y, count) {
+          this.burst(x, y, 'dot', count, {
+            speedX: { min: -210, max: 210 },
+            speedY: { min: -560, max: -160 },
+            gravityY: 1100,
+            lifespan: { min: 500, max: 900 },
+            scale: { start: 0.2, end: 0.03 },
+            color: ELEMENTS.water,
+          });
+        }
+
+        async water() {
+          const [water, air] = [ELEMENTS.water, ELEMENTS.air];
+          const caster = this.allies[2];
+          await this.charge(caster, [...water.slice(0, 2), air[1]], 420);
+          const g = this.add.graphics().setBlendMode(ADD).setDepth(106);
+          const [x0, y0] = [caster.x + 70, caster.chest];
+          const state = { head: 0, tail: 0 };
+          const at = (t, strand) => ({
+            x: x0 + t * 900,
+            y:
+              y0 -
+              20 * t +
+              Math.sin(t * 15 - this.time.now / 75 + strand * 2.1) * 36 * Math.min(1, t * 5),
+          });
+          const strands = [
+            [water[2], 34, 0.35],
+            [water[1], 17, 0.75],
+            [air[0], 6, 1],
+          ];
+          const draw = () => {
+            g.clear();
+            for (let strand = 0; strand < 3; strand++) {
+              for (const [color, width, alpha] of strands) {
+                g.lineStyle(width * (strand === 0 ? 1.2 : 0.6), color, alpha).beginPath();
+                for (let i = 0; i <= 44; i++) {
+                  const t = state.tail + ((state.head - state.tail) * i) / 44;
+                  const p = at(t, strand);
+                  if (i) g.lineTo(p.x, p.y);
+                  else g.moveTo(p.x, p.y);
+                }
+                g.strokePath();
+              }
+            }
+          };
+          const struck = new Set();
+          const advance = () => {
+            draw();
+            const tip = at(state.head, 0);
+            if (Math.random() < 0.6) this.splash(tip.x, tip.y, 5);
+            for (const enemy of this.enemies) {
+              if (struck.has(enemy) || enemy.home > tip.x) continue;
+              struck.add(enemy);
+              this.hit(enemy, water[0], 46);
+              this.splash(enemy.x, enemy.chest, 40);
+              this.ring(enemy.x, enemy.chest, water[1], 3);
+              this.glow(enemy.x, enemy.chest, water[2], 4);
+              this.wave(enemy.x, enemy.chest, 0.022);
+              this.shake(120, 0.004);
+            }
+          };
+          this.tweens.chain({
+            targets: state,
+            tweens: [
+              { head: 1, duration: 420, ease: 'Quad.in', onUpdate: advance },
+              { head: 1, duration: 420, onUpdate: draw },
+              { tail: 1, duration: 360, ease: 'Quad.in', onUpdate: draw },
+            ],
+            onComplete: () => g.destroy(),
+          });
+          await this.wait(1200);
+          this.smoke(1000, ROAD_Y, 0x9fd8e8, 16, 120);
+        }
+
+        /** A jagged line with branches, redrawn a few times so that it crackles. */
+        bolt(x1, y1, x2, y2, width = 9) {
+          const g = this.add.graphics().setBlendMode(ADD).setDepth(112);
+          const [white, pale, violet] = ELEMENTS.lightning;
+          const jag = (a, b, spread) => {
+            let points = [a, b];
+            for (let round = 0; round < 6; round++) {
+              points = points.flatMap((p, i) => {
+                const q = points[i + 1];
+                if (!q) return [p];
+                return [
+                  p,
+                  {
+                    x: (p.x + q.x) / 2 + rnd(-spread, spread),
+                    y: (p.y + q.y) / 2 + rnd(-spread, spread) / 2,
+                  },
+                ];
+              });
+              spread *= 0.52;
+            }
+            return points;
+          };
+          const trace = (points, size) => {
+            for (const [color, w, alpha] of [
+              [violet, 4.5, 0.18],
+              [violet, 2.2, 0.45],
+              [pale, 1, 0.9],
+              [white, 0.45, 1],
+            ]) {
+              g.lineStyle(size * w, color, alpha).beginPath();
+              points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+              g.strokePath();
+            }
+          };
+          const draw = () => {
+            g.clear();
+            const length = Math.hypot(x2 - x1, y2 - y1);
+            const main = jag({ x: x1, y: y1 }, { x: x2, y: y2 }, length * 0.17);
+            trace(main, width);
+            for (let i = 0; i < 3; i++) {
+              const from = main[Math.floor(rnd(0.15, 0.8) * main.length)];
+              const reach = length * rnd(0.15, 0.35);
+              trace(
+                jag(from, { x: from.x + rnd(-reach, reach), y: from.y + reach * 0.7 }, reach * 0.2),
+                width * 0.4,
+              );
+            }
+          };
+          draw();
+          this.time.addEvent({ delay: 55, repeat: 2, callback: draw });
+          this.tweens.add({
+            targets: g,
+            alpha: 0,
+            delay: 170,
+            duration: 260,
+            onComplete: () => g.destroy(),
+          });
+        }
+
+        async lightning() {
+          const colors = ELEMENTS.lightning;
+          const caster = this.allies[4];
+          this.darken(2100, 0.72);
+          await this.charge(caster, colors, 800);
+          this.bolt(caster.x + 40, -20, caster.x + 32, caster.chest - 90, 12);
+          this.glow(caster.x + 32, caster.chest - 90, colors[2], 7, 700);
+          this.flash(colors[2], 0.2);
+          await this.wait(260);
+          let from = { x: caster.x + 32, y: caster.chest - 90 };
+          for (const enemy of this.enemies) {
+            const to = { x: enemy.home, y: enemy.chest };
+            this.bolt(from.x, from.y, to.x, to.y, 7);
+            this.strike(enemy, 0.02);
+            from = to;
+            await this.wait(105);
+          }
+          await this.wait(380);
+          // Then the sky answers.
+          this.enemies.forEach((enemy) =>
+            this.bolt(enemy.home + rnd(-90, 90), -30, enemy.home, enemy.chest + 40, 13),
+          );
+          this.flash(colors[2], 0.3);
+          this.shake(620, 0.014);
+          this.enemies.forEach((enemy) => this.strike(enemy, 0.04));
+        }
+
+        strike(enemy, strength) {
+          const colors = ELEMENTS.lightning;
+          this.hit(enemy, colors[0], 18);
+          this.glow(enemy.home, enemy.chest, colors[2], 4.5, 520);
+          this.sparks(enemy.home, enemy.chest, colors, 30, 700);
+          this.wave(enemy.home, enemy.chest, strength);
+        }
+
+        async growth() {
+          const [, pink, green] = ELEMENTS.growth;
+          const colors = ELEMENTS.growth;
+          this.darken(2300, 0.45);
+          const centre = { x: 60, y: ROAD_Y + 30 };
+          const g = this.add.graphics().setBlendMode(ADD).setDepth(101);
+          const vines = Array.from({ length: 7 }, (_, i) => ({
+            y: centre.y - 78 + i * 26,
+            phase: rnd(0, 6),
+            size: rnd(12, 26),
+            reach: rnd(430, 560),
+          }));
+          const state = { t: 0 };
+          const at = (vine, t) => ({
+            x: centre.x + t * vine.reach,
+            y: vine.y + Math.sin(t * 9 + vine.phase) * vine.size,
+          });
+          const bloomed = new Set();
+          const flower = (x, y) => {
+            const box = this.add.container(x, y).setDepth(109).setScale(0);
+            for (let i = 0; i < 6; i++) {
+              const petal = this.add
+                .image(0, 0, 'petal')
+                .setOrigin(0, 0.5)
+                .setAngle(i * 60);
+              box.add(
+                petal
+                  .setTint(i % 3 === 2 ? green : pink)
+                  .setBlendMode(ADD)
+                  .setScale(0.75, 0.55),
+              );
+            }
+            box.add(
+              this.add.image(0, 0, 'dot').setTint(colors[0]).setScale(0.22).setBlendMode(ADD),
+            );
+            this.tweens.chain({
+              targets: box,
+              tweens: [
+                { scale: 1, angle: 60, duration: 420, ease: 'Back.out' },
+                { scale: 1.05, angle: 90, duration: 1100 },
+                { scale: 0, angle: 180, duration: 380 },
+              ],
+              onComplete: () => box.destroy(),
+            });
+            this.glow(x, y, green, 2.6, 900);
+          };
+          const draw = () => {
+            g.clear();
+            for (const [n, vine] of vines.entries()) {
+              for (const [width, color, alpha] of [
+                [15, colors[3], 0.8],
+                [7, green, 0.65],
+                [2.5, colors[0], 1],
+              ]) {
+                g.lineStyle(width, color, alpha).beginPath();
+                for (let i = 0; i <= 40; i++) {
+                  const p = at(vine, (state.t * i) / 40);
+                  if (i) g.lineTo(p.x, p.y);
+                  else g.moveTo(p.x, p.y);
+                }
+                g.strokePath();
+              }
+              for (const spot of [0.35, 0.65, 0.95]) {
+                const key = `${n}${spot}`;
+                if (state.t < spot || bloomed.has(key) || (n + spot * 20) % 3 < 1) continue;
+                bloomed.add(key);
+                const p = at(vine, spot);
+                flower(p.x, p.y);
+              }
+            }
+          };
+          this.tweens.add({
+            targets: state,
+            t: 1,
+            duration: 900,
+            ease: 'Sine.out',
+            onUpdate: draw,
+          });
+          this.tweens.add({
+            targets: g,
+            alpha: 0,
+            delay: 2000,
+            duration: 500,
+            onComplete: () => g.destroy(),
+          });
+          await this.wait(620);
+          this.wave(300, ROAD_Y + 20, 0.014);
+          for (const ally of this.allies) {
+            this.ring(ally.x, ally.y, green, 2, 900);
+            this.burst(ally.x, ally.y, 'petal', 24, {
+              speedX: { min: -50, max: 50 },
+              speedY: { min: -240, max: -60 },
+              rotate: { start: 0, end: 360 },
+              lifespan: { min: 900, max: 1800 },
+              scale: { start: 0.3, end: 0 },
+              tint: [pink, green, colors[0]],
+            });
+          }
+        }
+
+        async all() {
+          const colors = ['fire', 'water', 'earth', 'air'].map((name) => ELEMENTS[name]);
+          this.darken(2900, 0.78);
+          const centre = { x: 470, y: ROAD_Y - 60 };
+          const state = { angle: 0, radius: 260 };
+          const orbs = colors.map(([, color]) => {
+            const orb = this.add
+              .image(0, 0, 'soft')
+              .setTint(color)
+              .setBlendMode(ADD)
+              .setScale(1.5)
+              .setDepth(111);
+            const trail = this.add
+              .particles(0, 0, 'dot', {
+                frequency: 6 / this.power,
+                lifespan: 560,
+                speed: { min: 0, max: 40 },
+                scale: { start: 0.3, end: 0 },
+                tint: color,
+                blendMode: 'ADD',
+              })
+              .setDepth(110);
+            trail.startFollow(orb);
+            return { orb, trail };
+          });
+          const place = () =>
+            orbs.forEach(({ orb }, i) => {
+              const angle = state.angle + (i * Math.PI) / 2;
+              orb.setPosition(
+                centre.x + Math.cos(angle) * state.radius,
+                centre.y + Math.sin(angle) * state.radius * 0.6,
+              );
+            });
+          place();
+          this.tweens.add({
+            targets: state,
+            angle: Math.PI * 7,
+            radius: 8,
+            duration: 1500,
+            ease: 'Quad.in',
+            onUpdate: place,
+          });
+          await this.wait(1500);
+          orbs.forEach(({ orb, trail }) => {
+            orb.destroy();
+            trail.stop();
+            this.time.delayedCall(700, () => trail.destroy());
+          });
+          this.wave(centre.x, centre.y, 0.06);
+          this.flash(0xffb870, 0.22);
+          this.shake(1100, 0.013);
+          const beam = this.add.graphics().setBlendMode(ADD).setDepth(108);
+          const life = { width: 0 };
+          const draw = () => {
+            beam.clear();
+            const time = this.time.now / 60;
+            beam.fillStyle(0xfff6de, 0.55);
+            beam.fillRect(centre.x, centre.y - life.width * 0.08, W, life.width * 0.16);
+            colors.forEach(([, color], n) => {
+              for (const [width, alpha] of [
+                [0.3, 0.22],
+                [0.1, 0.9],
+              ]) {
+                beam.lineStyle(life.width * width, color, alpha).beginPath();
+                for (let i = 0; i <= 50; i++) {
+                  const x = centre.x + i * 17;
+                  const y =
+                    centre.y +
+                    Math.sin(i * 0.33 - time + (n * Math.PI) / 2) *
+                      life.width *
+                      0.55 *
+                      Math.min(1, i / 5);
+                  if (i) beam.lineTo(x, y);
+                  else beam.moveTo(x, y);
+                }
+                beam.strokePath();
+              }
+            });
+          };
+          this.tweens.chain({
+            targets: life,
+            tweens: [
+              { width: 120, duration: 130, ease: 'Back.out', onUpdate: draw },
+              { width: 100, duration: 850, onUpdate: draw },
+              { width: 0, duration: 260, ease: 'Quad.in', onUpdate: draw },
+            ],
+            onComplete: () => beam.destroy(),
+          });
+          for (let i = 0; i < 9; i++) {
+            const [, color] = colors[i % 4];
+            const x = 820 + ((i * 137) % 330);
+            const y = centre.y + rnd(-50, 70);
+            this.glow(x, y, color, 4, 500);
+            this.ring(x, y, color, 5, 620);
+            this.sparks(x, y, colors[i % 4].slice(1), 34, 900);
+            this.hit(this.enemies[i % 5], 0xffffff, 60);
+            if (i % 3 === 0) this.wave(x, y, 0.035);
+            await this.wait(105);
+          }
+        }
+
+        // ---------- An ordinary fight, to check that it can still be read ----------
+        skirmish() {
+          if (!this.battle) return;
+          const ours = Math.random() < 0.5;
+          const from = Phaser.Utils.Array.GetRandom(ours ? this.allies : this.enemies);
+          const to = Phaser.Utils.Array.GetRandom(ours ? this.enemies : this.allies);
+          const [main, second, share] = UNITS[from.type];
+          const shot = this.add
+            .image(from.x, from.chest, 'soft')
+            .setTint(ELEMENTS[main][1])
+            .setBlendMode(ADD);
+          shot.setDepth(100).setScale(0.55);
+          const trail = this.add
+            .particles(0, 0, 'dot', {
+              frequency: 14,
+              lifespan: 300,
+              speed: { min: 0, max: 30 },
+              scale: { start: 0.2, end: 0 },
+              tint: { onEmit: () => ELEMENTS[Math.random() < share ? main : second][1] },
+              blendMode: 'ADD',
+            })
+            .setDepth(99);
+          trail.startFollow(shot);
+          this.tweens.add({
+            targets: shot,
+            x: to.x,
+            y: to.chest,
+            duration: 430,
+            ease: 'Quad.in',
+            onComplete: () => {
+              shot.destroy();
+              trail.stop();
+              this.time.delayedCall(350, () => trail.destroy());
+              this.hit(to, ELEMENTS[main][0], 12);
+              this.glow(to.x, to.chest, ELEMENTS[main][2], 1.8, 300);
+              this.sparks(to.x, to.chest, ELEMENTS[main], 12 * share, 320);
+              this.sparks(to.x, to.chest, ELEMENTS[second], 12 * (1 - share), 320);
+            },
+          });
+        }
+
+        play(name) {
+          const [, title] = EFFECTS[name];
+          this.label.setText(title).setAlpha(1);
+          this.tweens.killTweensOf(this.label);
+          this.tweens.add({ targets: this.label, alpha: 0, delay: 1500, duration: 500 });
+          this[name]();
+        }
+
+        setDay(day) {
+          this.ground.day.setVisible(day);
+          this.ground.dusk.setVisible(!day);
+          this.river.power = day ? 1.7 : 1;
+          this.vignette.setActive(!day);
+        }
+      }
+
+      const EFFECTS = {
+        fire: ['Fire', 'Ember Dancer: 75 Fire, 25 Earth', 'fire'],
+        wind: ['Air + Fire', 'Wind Slinger: 100 Air, 50 Fire', 'air'],
+        earth: ['Earth + Water', 'Stone Bearer: 125 Earth, 75 Water', 'earth'],
+        water: ['Water + Air', 'Tide Spear: 60 Water, 40 Air', 'water'],
+        lightning: ['Lightning', 'Stormcaller: 100 Lightning, 100 Air', 'lightning'],
+        growth: ['Growth', 'Growth: heals your army', 'growth'],
+        all: ['All four', 'Champion: all four elements', 'air'],
+      };
+
+      const game = new Phaser.Game({
+        type: Phaser.WEBGL,
+        parent: 'game',
+        backgroundColor: '#07090f',
+        scale: {
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+          width: W,
+          height: H,
+        },
+        render: { renderNodes: { FilterWaves } },
+        audio: { noAudio: true },
+        scene: [Lab],
+      });
+      const lab = () => game.scene.getScene('Lab');
+      window.lab = lab;
+
+      const bar = document.getElementById('bar');
+      let auto = !location.search.includes('still');
+      const button = (text, onClick, color) => {
+        const element = document.createElement('button');
+        element.textContent = text;
+        if (color) element.style.setProperty('--c', color);
+        element.addEventListener('click', () => onClick(element));
+        bar.append(element);
+        return element;
+      };
+      for (const [name, [text, , element]] of Object.entries(EFFECTS)) {
+        button(
+          text,
+          () => {
+            auto = false;
+            lab().play(name);
+          },
+          css(ELEMENTS[element][1]),
+        );
+      }
+      const toggle = (text, pressed, change) =>
+        button(text, (element) => {
+          pressed = !pressed;
+          element.setAttribute('aria-pressed', pressed);
+          change(pressed);
+        }).setAttribute('aria-pressed', pressed);
+      toggle('Battle', false, (on) => (lab().battle = on));
+      toggle('Daylight', false, (on) => lab().setDay(on));
+      toggle('Bloom', true, (on) => (lab().bloom.parallelFilters.active = on));
+      toggle('Calm', matchMedia('(prefers-reduced-motion: reduce)').matches, (on) => {
+        lab().calm = on;
+        lab().power = on ? 0.45 : 1;
+      });
+      const fps = document.createElement('span');
+      fps.id = 'fps';
+      bar.append(fps);
+
+      // Shows everything once in turn, until you tap a button.
+      const names = Object.keys(EFFECTS);
+      let next = 0;
+      setInterval(() => {
+        if (auto && next < names.length && !document.hidden) lab().play(names[next++]);
+      }, 3600);
+    </script>
+  </body>
+</html>

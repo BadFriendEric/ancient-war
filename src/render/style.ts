@@ -13,8 +13,10 @@ export const COLORS = {
   ready: 0x7a5a1a,
   highlight: 0xf0c04a,
   highlightText: '#f0c04a',
-  food: 0xe2b04a,
-  iron: 0x9fb0c4,
+  fire: 0xff7a2f,
+  water: 0x4fb4f0,
+  earth: 0x8fbf4a,
+  air: 0xdff5ee,
   favor: 0xb78cf0,
 } as const;
 

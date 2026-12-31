@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style.
+A low-APM strategy game for the browser. `DESIGN.md` says what we are building, and items marked **(proposed)** there are not agreed yet. `ARCHITECTURE.md` says how the code fits together and why. `ART.md` describes the art style. `DESIGN-V2.md` plans the next version, which is not built yet. Move each part into `DESIGN.md` when it is. `VISUALS.md` is the plan for effects and art, which a separate session works on.
 
 ## Commands
 
@@ -22,6 +22,7 @@ A low-APM strategy game for the browser. `DESIGN.md` says what we are building, 
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
 - Use `combatStats` for a unit's stats, not `rules.units`, because champions have upgrades.
 - Use `buildingStats` for a building's cost and timer. A `BuildingType` can be a shrine, which is not a unit.
+- Use the helpers in `src/sim/data/elements.ts` for costs and incomes. Do not name single elements outside `src/sim/data`.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
 - A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveAbilities` does.
 - Treat both players identically. A test swaps the players and expects an exact mirror image.
@@ -55,6 +56,7 @@ Use named imports: `import { Scene } from 'phaser'`.
 
 ## Other conventions
 
+- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version.
 - Unit stats and match rules live in `src/sim/data`, not in logic.
 - Dependencies are pinned to exact versions. Explain any new one before adding it.
 - TypeScript stays on 6.0 until `typescript-eslint` supports 7.

@@ -9,9 +9,11 @@ import {
   ABILITIES,
   createSim,
   DEFAULT_RULES,
+  ELEMENTS,
   type PlayerId,
   TICK_RATE,
   UNIT_TYPES,
+  type UnitType,
 } from '../src/sim';
 import {
   buildOnly,
@@ -78,9 +80,8 @@ function comparePreferences<T extends string>(
   prefer: (option: T) => Preferences,
   matches: number,
 ): string[] {
-  return table(options, (row, column) => {
-    const [a, b] = [options[row], options[column]];
-    if (a === undefined || b === undefined || a === b) return '-';
+  const played = new Map<string, { wins: number; draws: number }>();
+  const play = (a: T, b: T) => {
     let wins = 0;
     let draws = 0;
     for (let seed = 0; seed < matches; seed++) {
@@ -93,6 +94,14 @@ function comparePreferences<T extends string>(
         if (result?.winner === null) draws += 1;
       }
     }
+    // The other player's result needs no second round of matches.
+    played.set(`${b} ${a}`, { wins: 2 * matches - wins - draws, draws });
+    return { wins, draws };
+  };
+  return table(options, (row, column) => {
+    const [a, b] = [options[row], options[column]];
+    if (a === undefined || b === undefined || a === b) return '-';
+    const { wins, draws } = played.get(`${a} ${b}`) ?? play(a, b);
     return winRate(wins, draws, 2 * matches);
   });
 }
@@ -118,6 +127,40 @@ function shrineCounts(matches: number): string[] {
   return [
     `SHRINES: adapter against adapter, win rate of the row's number of shrines (${2 * matches} matches per pair)`,
     ...comparePreferences(names, (name) => ({ shrines: names.indexOf(name) }), matches),
+  ];
+}
+
+/** Which recipes work best together, and whether every element is worth gathering. */
+function recipes(matches: number, played: readonly Played[]): string[] {
+  const pairs = new Map<string, UnitType[]>(
+    UNIT_TYPES.flatMap((a, i) =>
+      UNIT_TYPES.slice(i + 1).map((b) => [`${a.slice(0, 4)}+${b.slice(0, 4)}`, [a, b]] as const),
+    ).map(([name, units]) => [name, [...units]]),
+  );
+  const byAdapter = played.flatMap(({ names, match }) =>
+    match.commands.flatMap(({ player, command }) =>
+      names[player] === 'adapter' && command.type === 'build' && command.building !== 'shrine'
+        ? [command.building]
+        : [],
+    ),
+  );
+  const gathered = ELEMENTS.map((element) =>
+    played.reduce((sum, { match }) => sum + match.gathered[element], 0),
+  );
+  const total = gathered.reduce((sum, amount) => sum + amount, 0);
+  return [
+    `RECIPES: adapter limited to two unit types, win rate of the row (${2 * matches} matches per pair)`,
+    ...comparePreferences([...pairs.keys()], (name) => ({ units: pairs.get(name) }), matches),
+    `Unit buildings of the adapter: ${UNIT_TYPES.map(
+      (type) =>
+        `${type} ${percent(
+          count(byAdapter, (built) => built === type),
+          byAdapter.length,
+        )}`,
+    ).join(', ')}`,
+    `Gathered by all strategies: ${ELEMENTS.map(
+      (element, i) => `${element} ${percent(gathered[i] ?? 0, total)}`,
+    ).join(', ')}`,
   ];
 }
 
@@ -167,12 +210,17 @@ function endings(played: readonly Played[]): string[] {
     hitFirst !== null && state.result?.winner === hitFirst;
   const full = results.flatMap(({ slotsFullAt }) => slotsFullAt.filter((tick) => tick !== null));
   const unspent = results.flatMap(({ state }) =>
-    state.players.map(({ resources }) => resources.food + resources.iron),
+    state.players.map(({ resources }) =>
+      ELEMENTS.reduce((sum, element) => sum + resources[element], 0),
+    ),
   );
   const upgrades = results.flatMap(({ state }) =>
     state.players.map(({ champion }) => champion.levels.fighter + champion.levels.commander),
   );
   const deaths = results.reduce((sum, { championDeaths }) => sum + championDeaths, 0);
+  const first = results.flatMap(({ firstBuildingAt }) =>
+    firstBuildingAt.filter((tick) => tick !== null),
+  );
   const total = results.length;
 
   return [
@@ -189,8 +237,9 @@ function endings(played: readonly Played[]): string[] {
       count(decided, ({ state }) => state.result?.winner === 0),
       decided.length,
     )} of decided matches (should be near 50%)`,
+    `First building           median ${seconds(median(first))}`,
     `All slots full           ${percent(full.length, 2 * total)} of players, median ${seconds(median(full))}`,
-    `Unspent at the end       median ${median(unspent)} resources`,
+    `Unspent at the end       median ${median(unspent)} elements`,
     `Champion upgrades        median ${median(upgrades)} per player`,
     `Champion deaths          ${(deaths / total).toFixed(1)} per match, both sides together`,
   ];
@@ -198,18 +247,22 @@ function endings(played: readonly Played[]): string[] {
 
 function earlyLeads(matches: number): string[] {
   const advantages = {
-    'No advantage': { harvesters: 0, delay: 0 },
-    '1 harvester': { harvesters: 1, delay: 0 },
-    '2 harvesters': { harvesters: 2, delay: 0 },
-    '10s head start': { harvesters: 0, delay: 10 * TICK_RATE },
+    'No advantage': { gatherers: 0, delay: 0 },
+    '1 gatherer': { gatherers: 1, delay: 0 },
+    '2 gatherers': { gatherers: 2, delay: 0 },
+    '10s head start': { gatherers: 0, delay: 10 * TICK_RATE },
   };
-  const rows = Object.entries(advantages).map(([label, { harvesters, delay }]) => {
+  const rows = Object.entries(advantages).map(([label, { gatherers, delay }]) => {
     let wins = 0;
     let draws = 0;
     for (let seed = 0; seed < matches; seed++) {
       const side = sideFor(seed);
       const state = createSim(seed);
-      state.players[side].harvesters.food += harvesters;
+      // Spread out, so that no recipe is favoured.
+      ELEMENTS.slice(0, gatherers).forEach((_, i) => {
+        const element = ELEMENTS[(seed + 2 * i) % ELEMENTS.length];
+        if (element) state.players[side].gatherers[element] += 1;
+      });
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {
         return (view) => (view.clock < delay ? null : player(view));
@@ -235,6 +288,7 @@ export function createReport(matches: number): string {
     championPlans(perPair),
     abilityPlans(perPair),
     shrineCounts(perPair),
+    recipes(perPair, played),
     strategies(played, perPair),
     endings(played),
     earlyLeads(matches),

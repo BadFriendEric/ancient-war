@@ -117,9 +117,10 @@ export class MatchScene extends Scene {
     const card = this.createCard('Ancient War', [
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
-      'Tap a place on your land to build, add workers or upgrade your champion.',
-      'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
+      'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
+      'Tap a gathering site to add or move gatherers. Moving one takes 5 seconds.',
       '',
+      'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Ranged beats melee. Melee beats anti-armor.',
       'Anti-armor beats armored. Armored beats ranged.',
       '',
