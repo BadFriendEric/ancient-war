@@ -261,7 +261,8 @@ function earlyLeads(matches: number): string[] {
       // Spread out, so that no recipe is favoured.
       ELEMENTS.slice(0, gatherers).forEach((_, i) => {
         const element = ELEMENTS[(seed + 2 * i) % ELEMENTS.length];
-        if (element) state.players[side].gatherers[element] += 1;
+        const { gatherers } = state.players[side];
+        if (element) gatherers.push({ id: gatherers.length, at: element, walking: null });
       });
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {

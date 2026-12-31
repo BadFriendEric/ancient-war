@@ -191,7 +191,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 - Browser first, with a possible mobile port. Design for touch and small screens.
 - Landscape layout.
 - Leaning 2D.
-- Mosaic art style, for now. See [ART.md](ART.md). A cartoon tribal style will replace it, as planned in [DESIGN-V2.md](DESIGN-V2.md).
+- Cartoon tribal art style, called Beast Cloaks. See [ART.md](ART.md).
 
 ## Technical constraints **(proposed)**
 

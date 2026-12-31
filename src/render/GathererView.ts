@@ -1,10 +1,16 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, ELEMENTS, type ElementType, type PlayerView, type Rules } from '../sim';
+import {
+  type DeepReadonly,
+  ELEMENTS,
+  type ElementType,
+  type PlayerView,
+  type Rules,
+  workersAt,
+} from '../sim';
 import { bake, type Frame, frameKey } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { poseOf } from './drawings/poses';
 import { SITES } from './map';
-import { followWalkers, type Whereabouts } from './walkers';
 
 const FRAME: Frame = { width: 92, height: 66, x: 46, y: 58 };
 const SCALE = 0.31;
@@ -41,15 +47,12 @@ export class GathererView {
   readonly #scene: Scene;
   /** Reused every frame. */
   readonly #pictures: GameObjects.Image[] = [];
-  #whereabouts: Whereabouts | null = null;
 
   constructor(scene: Scene) {
     this.#scene = scene;
   }
 
-  update(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
-    this.#whereabouts = followWalkers(own, this.#whereabouts);
-    const { gatherers, walkers } = this.#whereabouts;
+  update({ gatherers }: PlayerView['own'], rules: DeepReadonly<Rules>): void {
     const seconds = this.#scene.time.now / 1000;
     let used = 0;
     const show = (
@@ -77,8 +80,7 @@ export class GathererView {
 
     for (const element of ELEMENTS) {
       const { x, y } = SITES[element];
-      const shown = Math.min(gatherers[element], MOST_SHOWN);
-      for (let i = 0; i < shown; i++) {
+      for (const i of workersAt(gatherers, element).slice(0, MOST_SHOWN).keys()) {
         // From the outside in, on both sides of the site and facing it.
         const left = i % 2 === 0;
         const inward = Math.floor(i / 2);
@@ -86,13 +88,12 @@ export class GathererView {
         show(element, WORK, [x + (left ? -away : away), y + 12 + inward * 6], !left);
       }
     }
-    for (const { from, to, ticksLeft } of walkers) {
-      const target = SITES[to];
-      // If nobody saw it leave, it comes from the champion's side of the meadow.
-      const start = from === null ? { x: 85, y: target.y } : SITES[from];
-      const share = 1 - Math.min(1, ticksLeft / Math.max(1, rules.gathererWalkTicks));
+    for (const { at, walking } of gatherers) {
+      if (walking === null) continue;
+      const [start, target] = [SITES[walking.from], SITES[at]];
+      const share = 1 - Math.min(1, walking.ticksLeft / Math.max(1, rules.gathererWalkTicks));
       const x = start.x + (target.x - start.x) * share;
-      show(from ?? to, WALK, [x, target.y + PATH], target.x < start.x);
+      show(walking.from, WALK, [x, target.y + PATH], target.x < start.x);
     }
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
   }

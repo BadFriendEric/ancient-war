@@ -237,10 +237,10 @@ describe('changing a value during a match', () => {
 
   it('cuts running timers to a shorter length, but does not extend them', () => {
     const state = withUnits([makeUnit('melee', { ticksUntilAttack: 20 })], []);
-    const { buildings, walking, champion } = state.players[0];
+    const { buildings, gatherers, champion } = state.players[0];
     buildings[0] = { type: 'melee', ticksUntilDone: 150 };
     buildings[1] = { type: 'shrine', ticksUntilDone: 50 };
-    walking.push({ to: 'air', ticksLeft: 90 });
+    gatherers[0] = { id: 0, at: 'air', walking: { from: 'fire', ticksLeft: 90 } };
     champion.abilities.push({ type: 'rally', ticksUntilReady: 500, lastUsed: null });
     tune(state, {
       'units.melee.attackInterval': 5,
@@ -257,7 +257,7 @@ describe('changing a value during a match', () => {
         own.units[0]?.ticksUntilAttack,
         own.buildings[0]?.ticksUntilDone,
         own.buildings[1]?.ticksUntilDone,
-        own.walking[0]?.ticksLeft,
+        own.gatherers[0]?.walking?.ticksLeft,
         own.champion.abilities[0]?.ticksUntilReady,
         enemy.champion.ticksUntilReturn,
       ];

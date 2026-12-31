@@ -17,6 +17,7 @@ export {
 export { TUNABLES, type Tunable } from './data/tunables';
 export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
 export { canApply, gathererPrice, refund } from './economy';
+export { walkersTo, workersAt } from './gatherers';
 export { createRng, nextInt, nextUint32, type RngState } from './rng';
 export { SimRunner } from './runner';
 export {
@@ -24,6 +25,7 @@ export {
   type Building,
   type DeepReadonly,
   type Economy,
+  type Gatherer,
   type MatchResult,
   type PlayerState,
   type SimState,

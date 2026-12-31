@@ -18,8 +18,7 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 | ---------------------------------------- | ---------------------------------------------------------- |
 | Medieval castles and soldiers            | Elemental tribes in a fantasy world                        |
 | Four basic elements                      | Rare elements to unlock as well                            |
-| Gathering sites with a few still figures | Animated gatherers                                         |
-| Gatherers are only a number at each site | Each gatherer gains experience and can evolve              |
+| Gatherers are individuals, but all alike | Each gatherer gains experience and can evolve              |
 | Buildings only produce units or Favor    | Some buildings affect the fighting on the road beside them |
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, two shared ability choices, and hidden enemy plans.
@@ -143,7 +142,9 @@ The smallest version that can tell us whether raising gatherers is fun. All numb
 **Match length**
 
 - The test needs matches of about 10 minutes. The first simple evolution finishes at about 2:05 and the first mixed one at about 3:50, when half of today's automated matches are already over.
-- Set the clock to 10 minutes and raise base health until half of the automated matches last longer than 7 minutes. Leave the ability choices at 0:20 and 2:00 for now.
+- Set the clock to 10 minutes. Raise base health to about 10,000 and roughly double building costs and production times, until half of the automated matches last longer than 7 minutes. Base health alone can't do it: even at 30,000, the median was only 4:54.
+- The Stormcaller's cost and production time double too: 400 Air and 300 Fire, and one every 24 seconds.
+- Leave the ability choices at 0:20 and 2:00 for now.
 
 **Left out for now:** the wild site, rare elements, other mixed upgrades, scouting and heroes. See [Later](#later).
 

@@ -22,6 +22,7 @@ import {
   TICK_RATE,
   UNIT_TYPES,
   type UnitType,
+  workersAt,
 } from '../sim';
 
 export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as const;
@@ -288,10 +289,8 @@ function ifPossible(
 }
 
 /** Gatherers on each element, including those on their way. */
-function assigned({ gatherers, walking }: PlayerView['own']): Elements {
-  return eachElement(
-    (element) => gatherers[element] + walking.filter(({ to }) => to === element).length,
-  );
+function assigned({ gatherers }: PlayerView['own']): Elements {
+  return eachElement((element) => gatherers.filter(({ at }) => at === element).length);
 }
 
 /** The element where one more gatherer helps the most, given what the plan will cost. */
@@ -335,13 +334,14 @@ function moveTowards(
   let best: Command | null = null;
   let shortest = secondsUntil(own, cost, rules) - WORTHWHILE_SECONDS;
   for (const from of ELEMENTS) {
-    if (own.gatherers[from] === 0) continue;
+    const gatherer = workersAt(own.gatherers, from)[0];
+    if (gatherer === undefined) continue;
     for (const to of ELEMENTS) {
       if (from === to) continue;
       const seconds = secondsUntil(own, cost, rules, { from, to });
       if (seconds >= shortest) continue;
       shortest = seconds;
-      best = { type: 'moveGatherer', from, to };
+      best = { type: 'moveGatherer', gatherer: gatherer.id, to };
     }
   }
   return best;
