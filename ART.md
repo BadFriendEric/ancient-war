@@ -43,10 +43,11 @@ A first pass. Expect more rounds, so keep it easy to replace.
 
 ## Movement
 
-Each movement has only 12 to 22 pictures. The game adds the rest on every frame, which works with any art:
+Each movement of a unit has only 12 to 22 pictures. The game adds the rest on every frame, which works with any art:
 
 - **Marching** is drawn between the last two ticks of the rules, and so are gatherers on their way.
 - **Stepping to a new place** in a group takes about a fifth of a second (`steps.ts`). Rows fill from the front, but everyone keeps their side of the road.
+- **Gatherers** have more pictures, because there are few of them and they are always in view. Their feet follow the distance they walk, and they run when they have far to go in the same time (`gait.ts`). `mockups/gatherers.html` shows every movement.
 - **Breathing and rocking** stretch and turn the picture a little, around the feet (`swayOf` in `unitMotion.ts`). Attacks don't, because they must hit their target. The calm version has neither.
 
 ## Effects

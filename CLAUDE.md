@@ -42,7 +42,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
-- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `lodgeChanges.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `gathererTaps.ts`, `evolutions.ts`, `stacks.ts` and `steps.ts` free of Phaser so they can be tested.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `lodgeChanges.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `gathererTaps.ts`, `evolutions.ts`, `gait.ts`, `stacks.ts` and `steps.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 

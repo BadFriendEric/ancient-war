@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: gatherers</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0;
+        background: #86b055;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-width: 1280px;
+        margin: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Every movement of a gatherer, step by step, and moving on the right. -->
+    <canvas width="1280" height="620"></canvas>
+    <script type="module">
+      import { drawFigure } from '/src/render/drawings/drawFigure';
+      import { poseOf } from '/src/render/drawings/poses';
+
+      const g = document.querySelector('canvas').getContext('2d');
+      const ROWS = [
+        ['attack', 'fire', 1.6],
+        ['walk', 'earth', 0.8],
+        ['idle', 'water', 2],
+      ];
+      const STEPS = 10;
+      function draw(now) {
+        g.clearRect(0, 0, 1280, 620);
+        ROWS.forEach(([action, element, seconds], row) => {
+          const show = (x, phase) => {
+            g.save();
+            g.translate(x, 190 + row * 205);
+            g.scale(0.85, 0.85);
+            drawFigure(g, 'gatherer', poseOf('gatherer', action, phase, phase * 2), element);
+            g.restore();
+          };
+          for (let i = 0; i < STEPS; i++) show(60 + i * 112, i / STEPS);
+          show(1200, (now / 1000 / seconds) % 1);
+        });
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>
