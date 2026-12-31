@@ -1,8 +1,10 @@
 # Experiment: calling gatherers with an offering
 
-A better way to get new gatherers. It waits until the owner has playtested [ELEMENTS.md](ELEMENTS.md), which it builds on, and may change after that. The branch is `feature/gatherer-offering`.
+A better way to get new gatherers. It builds on [ELEMENTS.md](ELEMENTS.md). The branch is `feature/gatherer-offering`.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
+
+**Built so far:** everything here, with the proposed numbers unchanged. The signs at the great lodge and the countdown are simple stand-ins.
 
 ## Why
 
@@ -65,7 +67,7 @@ Both have the same cause: the price depends on where the gatherer starts.
 
 - The command that buys a gatherer no longer needs an element. The price becomes an amount of each element, so `canAfford` and `subtract` in `src/sim/data/elements.ts` can handle it.
 - A gatherer without a site already exists: `at` is `null` for the first one until it is sent.
-- The countdown is a pause like an Ascension, which already stops match time. [The clash experiment](#depends-on) changes the same code, so check whether it has been merged first.
+- The countdown is a pause like an Ascension, which already stops match time. [The clash experiment](#depends-on) changes that code, so the countdown is a value of its own, `countdown` in the match state.
 - The scripted opponents must save up all four elements, open with different elements, and decide when to grow and when to fight.
 - Put every number in `src/sim/data` and in testing mode, including the length of the countdown. A length of 0 must work.
 - Pop-ups can already show four elements in one price.
@@ -81,7 +83,8 @@ Both have the same cause: the price depends on where the gatherer starts.
 - **One missing element blocks you.** Waiting for the last 20 Water is frustrating. The button should show clearly which element is missing.
 - **It costs more than today.** Four gatherers cost 1,560 elements in total, instead of 700. The slow income makes up for some of that, but growth may still be too slow. Lower the prices first if it is.
 - **One opening may always be best.** In the last balance report, one extra gatherer won 86% of even matches, so "gatherer first" could be too strong.
-- **Harvest** gives 30 of each element, which now helps both to grow and to fight.
+- **The third gatherer comes late.** In the balance report, opponents call the second at 0:30 and the third only at 3:00, because lodges need the same elements.
+- **Harvest** gives 25 of each element, which now helps both to grow and to fight.
 
 ## What the test should answer
 

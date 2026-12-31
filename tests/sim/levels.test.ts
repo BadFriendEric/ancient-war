@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Command,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
@@ -11,6 +10,7 @@ import {
   step,
   unitStats,
 } from '../../src/sim';
+import { createSim } from './helpers';
 
 const { units, levels, lodgePrice } = DEFAULT_RULES;
 

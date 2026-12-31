@@ -79,7 +79,7 @@ export class PlacePopup {
           : [];
     const title =
       gatherer !== undefined
-        ? gathererTitle(gatherer, view.own)
+        ? gathererTitle(gatherer, view)
         : place !== null
           ? popupTitle(place, view, rules, infusing)
           : null;
@@ -93,6 +93,8 @@ export class PlacePopup {
       return;
     }
 
+    const banner = options.find((option) => option.banner);
+    const usual = options.filter((option) => !option.banner);
     const small = options.every((option) => option.small);
     // Words and refunds need more room than a picture.
     const wide = !small && options.every(({ building }) => building === null);
@@ -100,17 +102,18 @@ export class PlacePopup {
     const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : 132;
     const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
-    const columns = Math.min(perRow, options.length);
-    const rows = Math.ceil(options.length / perRow);
+    const columns = Math.min(perRow, usual.length);
+    const rows = Math.ceil(usual.length / perRow);
     const heading = choosing
       ? this.#wheel()
       : title === null
         ? null
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
-    const top = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
+    const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
+    const top = bannerTop + (banner === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
     const cards = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
-    heading?.setPosition(width / 2, top - TITLE_HEIGHT / 2);
+    heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
@@ -133,7 +136,10 @@ export class PlacePopup {
           .setStrokeStyle(3, COLORS.highlight)
           .setInteractive(),
         ...(heading === null ? [] : [heading]),
-        ...options.map((option, index) =>
+        ...(banner === undefined
+          ? []
+          : [this.#createCard(banner, cards, SMALL_CARD_HEIGHT).setPosition(PADDING, bannerTop)]),
+        ...usual.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight).setPosition(
             (width - cards) / 2 + (index % perRow) * (cardWidth + GAP),
             top + Math.floor(index / perRow) * (cardHeight + GAP),
@@ -165,7 +171,13 @@ export class PlacePopup {
     }
 
     const parts: GameObjects.GameObject[] = [background];
-    if (option.small) {
+    if (option.banner) {
+      parts.push(
+        scene.add.text(24, 28, name, textStyle(28, COLORS.highlightText)).setOrigin(0, 0.5),
+        scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
+        ...this.#amountsInRow(amounts, width * 0.65, height / 2),
+      );
+    } else if (option.small) {
       parts.push(
         text(18, name, option.evolved ? COLORS.highlightText : undefined),
         ...this.#experience(option.experience, middle),
@@ -199,7 +211,7 @@ export class PlacePopup {
       );
     }
     // Buildings stay easy to read, because you plan the next one while you save for it.
-    const faded = building === null ? 0.5 : 0.72;
+    const faded = building === null && !option.banner ? 0.5 : 0.8;
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
   }
 
@@ -257,10 +269,12 @@ export class PlacePopup {
     );
   }
 
-  #amount({ element, text }: Amount, x: number, y: number): GameObjects.GameObject[] {
+  #amount({ element, text, missing }: Amount, x: number, y: number): GameObjects.GameObject[] {
     return [
       addIcon(this.#scene, element).setPosition(x, y),
-      this.#scene.add.text(x + 18, y, text, textStyle(24)).setOrigin(0, 0.5),
+      this.#scene.add
+        .text(x + 18, y, text, textStyle(24, missing ? '#ff9c8a' : undefined))
+        .setOrigin(0, 0.5),
     ];
   }
 }

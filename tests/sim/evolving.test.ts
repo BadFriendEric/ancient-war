@@ -4,7 +4,6 @@ import {
   canApply,
   type Command,
   createGatherer,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   type ElementType,
@@ -21,7 +20,7 @@ import {
   viewFor,
   walkTicks,
 } from '../../src/sim';
-import { freeIncome, makeUnit, stepWithoutGifts } from './helpers';
+import { createSim, freeIncome, makeUnit, stepWithoutGifts } from './helpers';
 
 const { gathererWalkTicks, evolving } = DEFAULT_RULES;
 

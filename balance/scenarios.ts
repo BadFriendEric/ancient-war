@@ -11,6 +11,7 @@ import {
   type DeepReadonly,
   eachElement,
   ELEMENTS,
+  gathererCost,
   type Elements,
   type ElementType,
   nextUint32,
@@ -38,6 +39,10 @@ export interface Match {
   championDeaths: number;
   /** Match time of each player's first building. */
   firstBuildingAt: [number | null, number | null];
+  /** Match time at which each player called each gatherer. */
+  calledAt: [number[], number[]];
+  /** For each of those, how many ticks before it only one element was missing. */
+  heldUpBy: [number[], number[]];
   /** Match time at which each upgrade arrived, for each player. */
   evolvedAt: [number[], number[]];
   /** Match time when each player's first lodge reached level 2, and then level 3. */
@@ -64,6 +69,8 @@ export function playMatch(
     slotsFullAt: [null, null],
     championDeaths: 0,
     firstBuildingAt: [null, null],
+    calledAt: [[], []],
+    heldUpBy: [[], []],
     evolvedAt: [[], []],
     levelsAt: [
       [null, null],
@@ -74,6 +81,7 @@ export function playMatch(
     gathered: eachElement(() => 0),
   };
   let someoneHit = false;
+  const heldUp: [number, number] = [0, 0];
 
   while (state.result === null) {
     const commands = ([0, 1] as const).flatMap((player) => {
@@ -100,7 +108,17 @@ export function playMatch(
       if (a !== b) match.hitFirst = a ? 0 : 1;
     }
     for (const player of [0, 1] as const) {
-      const { buildings, gatherers, upgrades } = state.players[player];
+      const { buildings, gatherers, upgrades, resources, gatherersBought } = state.players[player];
+      if (gatherersBought > match.calledAt[player].length) {
+        match.calledAt[player].push(state.clock);
+        match.heldUpBy[player].push(heldUp[player]);
+        heldUp[player] = 0;
+      }
+      const cost = gathererCost(gatherersBought, rules);
+      const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
+      if (missing.length === 1 && state.choice === null && state.countdown === 0) {
+        heldUp[player] += 1;
+      }
       if (upgrades.length > match.evolvedAt[player].length) {
         match.evolvedAt[player].push(state.clock);
       }
@@ -112,7 +130,11 @@ export function playMatch(
       if (buildings.some((building) => building !== null)) {
         match.firstBuildingAt[player] ??= state.clock;
       }
-      if (state.choice === null && state.clock % rules.gatherInterval === 0) {
+      if (
+        state.choice === null &&
+        state.countdown === 0 &&
+        state.clock % rules.gatherInterval === 0
+      ) {
         for (const element of ELEMENTS)
           match.gathered[element] += workersAt(gatherers, element).length;
       }

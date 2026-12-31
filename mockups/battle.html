@@ -106,6 +106,7 @@
       }
 
       function fill(state) {
+        state.countdown = 0;
         if (state.clock < 3001 || state.clock > 5000) state.clock = 3001;
         for (const player of state.players)
           for (const ability of player.champion.abilities) ability.ticksUntilReady = 0;

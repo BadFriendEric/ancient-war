@@ -9,7 +9,7 @@ import {
   type Elements,
   type ElementType,
   fortifierOf,
-  gathererPrice,
+  gathererCost,
   GIFTS,
   infusionsFor,
   isFortified,
@@ -33,7 +33,7 @@ import {
   UPGRADES,
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
-import type { PlaceId } from './map';
+import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { POWER_INFO, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
@@ -55,6 +55,8 @@ export type Selection =
 export interface Amount {
   element: ElementType;
   text: string;
+  /** Whether you have too little of it. */
+  missing?: boolean;
 }
 
 /** One thing you can do, or read, at a place. */
@@ -85,6 +87,8 @@ export interface PlaceOption {
   evolved: boolean;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
+  /** One low card above all others, as wide as they are together. */
+  banner: boolean;
 }
 
 /** Every element, each before the one it beats. */
@@ -101,6 +105,7 @@ export function popupTitle(
   rules: DeepReadonly<Rules>,
   infusing = false,
 ): string | null {
+  if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
   if (id === 'lodge') return 'The great lodge';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
@@ -111,8 +116,11 @@ export function popupTitle(
 }
 
 /** Says what you can do with a selected gatherer. */
-export function gathererTitle(gatherer: OwnGatherer, own: PlayerView['own']): string {
+export function gathererTitle(gatherer: OwnGatherer, { own, countdown }: PlayerView): string {
   const name = gathererName(gatherer.id);
+  if (countdown > 0 && gatherer.at !== null) {
+    return `${name} starts at ${ELEMENT_NAMES[gatherer.at]}, unless you tap another`;
+  }
   if (gatherer.at === null) return `Tap where ${name} starts`;
   if (gatherer.evolved !== null) {
     return `${name} (${UPGRADE_NAMES[gatherer.evolved]}): tap a site or a building`;
@@ -138,7 +146,7 @@ export function placeOptions(
     case 'water':
     case 'earth':
     case 'air':
-      return [addOption(id, view, rules)];
+      return [];
     default: {
       const building = view.own.buildings[id] ?? null;
       if (building === null) return buildOptions(id, view, rules);
@@ -150,8 +158,9 @@ export function placeOptions(
 }
 
 /**
- * Nothing for someone who waits to be sent to a first site. Nothing for someone who has evolved, because the panel would hide the buildings to send them to.
- * Otherwise: what a selected gatherer knows, its upgrades if it is ready, and adding another one beside it.
+ * Nothing for someone who waits to be sent to a first site. Nothing for someone who has evolved,
+ * because the panel would hide the buildings to send them to.
+ * Otherwise: what a selected gatherer knows, and its upgrades if it is ready.
  * Moving has no option here, because you tap the site itself.
  */
 export function gathererOptions(
@@ -159,15 +168,12 @@ export function gathererOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  const { at, evolved, walking, evolving } = gatherer;
-  if (evolved !== null || at === null) return [];
+  if (gatherer.evolved !== null || gatherer.at === null || view.countdown > 0) return [];
   const experience = ELEMENTS.map((element) => ({
     element,
     // In steps, so that the panel is not drawn again every second.
     share: Math.floor(learningShare(gatherer, element, rules) * 20) / 20,
   })).filter(({ share }) => share > 0);
-  const atWork = walking === null && evolving === null;
-  const full = view.own.gatherers.length >= rules.gatherers.most;
   return [
     {
       ...EMPTY,
@@ -177,7 +183,6 @@ export function gathererOptions(
       small: true,
     },
     ...evolveOptions(gatherer, view, rules),
-    ...(atWork && !full ? [addOption(at, view, rules)] : []),
   ];
 }
 
@@ -193,6 +198,7 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   ready: false,
   evolved: false,
   small: false,
+  banner: false,
 };
 
 function option(
@@ -219,26 +225,34 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
   ];
 }
 
-/** Buys a gatherer who starts at this site. */
-function addOption(
-  element: ElementType,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption {
-  const { gatherers, gatherersBought } = view.own;
-  const perSecond = Number((TICK_RATE / rules.gatherInterval).toFixed(1));
-  const full = gatherers.length >= rules.gatherers.most;
-  return option(
-    view,
-    rules,
-    { type: 'buyGatherer', element },
-    {
-      name: 'Add one',
-      lines: [full ? `${rules.gatherers.most} at most` : `+${perSecond}/s`],
-      amounts: full ? [] : [{ element, text: String(gathererPrice(gatherersBought, rules)) }],
-      small: true,
-    },
-  );
+/** Calls a new gatherer with an offering, as long as the village has room. */
+function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const { gatherers, gatherersBought, resources } = view.own;
+  if (gatherers.length >= rules.gatherers.most) return [];
+  const cost = gathererCost(gatherersBought, rules);
+  const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
+  // More names than two would not fit, and the prices show them too.
+  const almost = missing.length === 1 || missing.length === 2;
+  const status = `needs ${missing.map((element) => ELEMENT_NAMES[element]).join(' and ')}`;
+  return [
+    option(
+      view,
+      rules,
+      { type: 'buyGatherer' },
+      {
+        name: `Call ${gathererName(gatherers.length)}`,
+        lines: [almost ? status : 'a new gatherer'],
+        amounts: ELEMENTS.map((element) => ({
+          element,
+          text: String(cost[element]),
+          missing: missing.includes(element),
+        })),
+        closes: true,
+        small: true,
+        banner: true,
+      },
+    ),
+  ];
 }
 
 function evolveOptions(
@@ -265,10 +279,14 @@ function evolveOptions(
   });
 }
 
-/** Every upgrade, one column for each element and for each mixture: the economy above and the army below. */
-function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+/**
+ * Calling a gatherer, and then every upgrade: one column for each element and for each mixture, the
+ * economy above and the army below.
+ */
+function lodgeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const { own } = view;
   const guest = lodgeGuest(own);
-  return (['economy', 'army'] as const).flatMap((kind) =>
+  const upgrades: PlaceOption[] = (['economy', 'army'] as const).flatMap((kind) =>
     COMBINATIONS.flatMap((elements) =>
       UPGRADE_IDS.filter(
         (id) =>
@@ -296,6 +314,7 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
       }),
     ),
   );
+  return [...callOptions(view, rules), ...upgrades];
 }
 
 function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {

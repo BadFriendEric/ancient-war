@@ -85,6 +85,35 @@ function infusions(matches: number): string[] {
   ];
 }
 
+/** When gatherers are called, and whether it pays to call one before the first lodge. */
+function calling(matches: number): string[] {
+  const names = ['lodge first', 'grow first'] as const;
+  const winners = comparePreferences(
+    names,
+    (name) => ({ growsFirst: name === 'grow first' }),
+    matches,
+  );
+  const played = Array.from({ length: matches }, (_, seed) =>
+    playOpponents(seed, ['adapter', 'adapter']),
+  );
+  const calledAt = played.flatMap((match) => match.calledAt);
+  const heldUpBy = played.flatMap((match) => match.heldUpBy);
+  const rows = Array.from({ length: DEFAULT_RULES.gatherers.most - 1 }, (_, i) => {
+    const times = calledAt.flatMap((all) => all[i] ?? []);
+    const waits = heldUpBy.flatMap((all) => all[i] ?? []);
+    const often = percent(
+      count(waits, (ticks) => ticks >= 5 * TICK_RATE),
+      waits.length,
+    );
+    return `Gatherer ${i + 2}   called by ${percent(times.length, calledAt.length)}, median ${seconds(median(times))}. Held up by one element for 5s or more: ${often}, median ${seconds(median(waits))}`;
+  });
+  return [
+    `CALLING: adapter against adapter, win rate of the row's opening (${2 * matches} matches per pair)`,
+    ...winners,
+    ...rows,
+  ];
+}
+
 /** Every unit against those it beats: one against one, and as many as the same amount pays for. */
 function wheelFights(matches: number): string[] {
   const TICKS = 3_000;
@@ -446,6 +475,7 @@ function earlyLeads(matches: number): string[] {
 export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = {
   units: (matches) => [wheelFights(Math.ceil(matches / 5)), counters(Math.ceil(matches / 10))],
   infusions: (matches) => [infusions(Math.ceil(matches / 10))],
+  calling: (matches) => [calling(Math.ceil(matches / 5))],
   openings: (matches) => [openings(Math.ceil(matches / 5))],
   played: (matches) => {
     const perPair = Math.ceil(matches / 5);

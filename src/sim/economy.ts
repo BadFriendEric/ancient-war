@@ -18,8 +18,9 @@ import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
-export function gathererPrice(bought: number, rules: ReadonlyRules): number {
-  return rules.gathererPrice + bought * rules.gathererPriceIncrease;
+/** What the next gatherer costs, after this many were bought. */
+export function gathererCost(bought: number, rules: ReadonlyRules): Elements {
+  return eachElement(() => rules.gathererPrice + bought * rules.gathererPriceIncrease);
 }
 
 /** What selling a building returns. */
@@ -39,6 +40,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   }
   // Nothing else is possible while the match is stopped.
   if (choice !== null) return false;
+  if (view.countdown > 0 && command.type !== 'moveGatherer') return false;
 
   const { resources, gatherers, gatherersBought, buildings, champion } = own;
   switch (command.type) {
@@ -57,7 +59,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     case 'buyGatherer':
       return (
         gatherers.length < rules.gatherers.most &&
-        resources[command.element] >= gathererPrice(gatherersBought, rules)
+        canAfford(resources, gathererCost(gatherersBought, rules))
       );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -160,10 +162,10 @@ export function applyCommand(
       break;
     }
     case 'buyGatherer':
-      resources[command.element] -= gathererPrice(player.gatherersBought, rules);
+      subtract(resources, gathererCost(player.gatherersBought, rules));
       player.gatherersBought += 1;
       // Nobody ever leaves the village, so this ID is new.
-      gatherers.push(createGatherer(gatherers.length, command.element));
+      gatherers.push(createGatherer(gatherers.length, null));
       break;
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -172,7 +174,8 @@ export function applyCommand(
         gatherer.at = command.to;
         return;
       }
-      sendWalking(player, gatherer, command.to, rules);
+      if (state.countdown > 0) gatherer.at = command.to;
+      else sendWalking(player, gatherer, command.to, rules);
       break;
     }
     case 'fortify': {

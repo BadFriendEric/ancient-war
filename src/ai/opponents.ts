@@ -14,7 +14,7 @@ import {
   type ElementType,
   fortifierOf,
   type Gatherer,
-  gathererPrice,
+  gathererCost,
   infusionsFor,
   isTaken,
   isUnlocked,
@@ -26,7 +26,6 @@ import {
   POWER_KINDS,
   type PowerKind,
   rallyHealing,
-  recipe,
   type Rules,
   strikeTargets,
   TICK_RATE,
@@ -70,6 +69,8 @@ export interface Preferences {
   lodgesFirst?: number | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
+  /** Whether to call a gatherer before the first lodge. */
+  growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
   opening?: ElementType | undefined;
   /** What to infuse the lodges of a type with. Otherwise random for each slot. */
@@ -84,6 +85,8 @@ interface Plan {
   /** Buildings to rotate through. */
   units: readonly UnitType[];
   maxGatherersBought: number;
+  /** Whether to call a gatherer before the first lodge. `null` is random. */
+  growsFirst: boolean | null;
   adapts: boolean;
 }
 
@@ -91,15 +94,17 @@ const BALANCED: Omit<Plan, 'adapts'> = {
   opening: [
     'building',
     'gatherer',
-    'gatherer',
     'building',
     'building',
+    'building',
     'gatherer',
+    'building',
     'building',
     'gatherer',
   ],
   units: ['melee', 'antiArmor', 'ranged', 'armored'],
   maxGatherersBought: 4,
+  growsFirst: null,
 };
 
 const PLANS: Record<OpponentName, Plan> = {
@@ -107,12 +112,14 @@ const PLANS: Record<OpponentName, Plan> = {
     opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'building'],
     units: ['melee', 'ranged'],
     maxGatherersBought: 2,
+    growsFirst: false,
     adapts: false,
   },
   economist: {
-    opening: ['building', 'gatherer', 'gatherer', 'gatherer', 'gatherer'],
+    opening: ['building', 'gatherer', 'building', 'gatherer', 'building', 'gatherer', 'building'],
     units: ['armored', 'antiArmor', 'ranged', 'melee'],
     maxGatherersBought: 4,
+    growsFirst: true,
     adapts: false,
   },
   steady: { ...BALANCED, adapts: false },
@@ -185,6 +192,9 @@ export function createOpponent(
     const pick = (picks[slot] ??= nextInt(rng, possible.length));
     return preferences.infusions?.[type] ?? possible[pick % possible.length] ?? null;
   };
+  const coin = nextInt(rng, 2) === 1;
+  const growsFirst = preferences.growsFirst ?? plan.growsFirst ?? coin;
+  const purchases = growsFirst ? gathererFirst(plan.opening) : plan.opening;
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
@@ -213,11 +223,13 @@ export function createOpponent(
     const { own } = view;
     const wanted = plan.units.findIndex((unit) => rules.units[unit].element === opening);
     const firstUnit = wanted === -1 ? randomUnit : wanted;
-    const [starter] = waiting(own.gatherers);
-    if (starter !== undefined) {
-      const to = opening ?? rules.units[plan.units[firstUnit] ?? 'melee'].element;
-      return { type: 'moveGatherer', gatherer: starter.id, to };
+    const [idle] = waiting(own.gatherers);
+    if (idle !== undefined) {
+      const first = opening ?? rules.units[plan.units[firstUnit] ?? 'melee'].element;
+      const to = own.gatherersBought === 0 ? first : mostNeeded(own);
+      return { type: 'moveGatherer', gatherer: idle.id, to };
     }
+    if (view.countdown > 0) return null;
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
 
@@ -261,20 +273,15 @@ export function createOpponent(
       }
     }
 
-    const planned =
-      plan.opening[built + own.gatherersBought] ?? (noSlots ? 'gatherer' : 'building');
+    const planned = purchases[built + own.gatherersBought] ?? (noSlots ? 'gatherer' : 'building');
     const full = own.gatherers.length >= rules.gatherers.most;
     const purchase = full && !noSlots ? 'building' : planned;
 
     if (purchase === 'gatherer') {
       if (full || own.gatherersBought >= plan.maxGatherersBought) return null;
-      const price = gathererPrice(own.gatherersBought, rules);
-      const priceIn = (element: ElementType) => recipe({ [element]: price });
-      // Moving is free, so the soonest gatherer is the best one, wherever it starts.
-      const element = least(ELEMENTS, (candidate) => workSeconds(own, priceIn(candidate), rules));
       return (
-        ifPossible(view, { type: 'buyGatherer', element }, rules) ??
-        saveFor(view, priceIn(element), rules)
+        ifPossible(view, { type: 'buyGatherer' }, rules) ??
+        saveFor(view, gathererCost(own.gatherersBought, rules), rules)
       );
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
@@ -285,6 +292,22 @@ export function createOpponent(
       saveFor(view, buildingStats(building, own, rules).cost, rules)
     );
   };
+}
+
+/** The same purchases, but starting with a gatherer. */
+function gathererFirst(purchases: readonly Purchase[]): Purchase[] {
+  const first = purchases.indexOf('gatherer');
+  return ['gatherer', ...purchases.filter((_, i) => i !== first)];
+}
+
+/** Where a new gatherer helps most: the fewest work there, and then the least is left. */
+function mostNeeded(own: PlayerView['own']): ElementType {
+  const working = assigned(own);
+  const fewest = Math.min(...ELEMENTS.map((element) => working[element]));
+  return least(
+    ELEMENTS.filter((element) => working[element] === fewest),
+    (element) => own.resources[element],
+  );
 }
 
 /** An ability that is ready and would do enough right now. */

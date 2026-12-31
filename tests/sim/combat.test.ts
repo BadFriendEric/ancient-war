@@ -6,9 +6,9 @@ import {
   playMatch,
   unitsFor,
 } from '../../balance/scenarios';
-import { createRng, createSim, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
+import { createRng, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
 import { counterPercent, rollDamage } from '../../src/sim/combat';
-import { beatenBy, duel, makeUnit, withUnits } from './helpers';
+import { createSim, beatenBy, duel, makeUnit, withUnits } from './helpers';
 
 const seeds = Array.from({ length: 50 }, (_, seed) => seed);
 const middle = LANE_LENGTH / 2;

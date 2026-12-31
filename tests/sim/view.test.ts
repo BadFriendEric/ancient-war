@@ -17,7 +17,7 @@ it('shows only what everyone may know about the enemy', () => {
   expect(view.own.resources).toEqual(state.players[0].resources);
   // Knowing your own future luck would be cheating too.
   expect(view.own).not.toHaveProperty('rng');
-  const keys = ['choice', 'clock', 'enemy', 'own', 'player', 'result', 'tick'];
+  const keys = ['choice', 'clock', 'countdown', 'enemy', 'own', 'player', 'result', 'tick'];
   expect(Object.keys(view).sort()).toEqual(keys);
 });
 

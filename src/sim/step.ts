@@ -14,6 +14,7 @@ import { applyTuning, currentRules } from './tuning';
  * Commands that are not possible, such as unaffordable ones, are ignored.
  * Changes to the rules apply first, so that the order of commands never favours a player.
  * During an Ascension, only their choices apply and nothing else moves.
+ * During the countdown, players only send their first gatherers.
  * Does nothing once the match has a result.
  */
 export function step(
@@ -34,6 +35,10 @@ export function step(
     if (player !== null) applyCommand(state, player, command, rules);
   }
   state.tick += 1;
+  if (state.countdown > 0) {
+    state.countdown -= 1;
+    return;
+  }
   if (state.choice !== null) {
     advanceChoice(state, rules);
     return;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
-  createSim,
+  createSim as createWithCountdown,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
@@ -10,17 +10,26 @@ import {
   step,
   viewFor,
 } from '../../src/sim';
-import { makeUnit, withUnits } from './helpers';
+import { createSim, makeUnit, withUnits } from './helpers';
 
 const NAMES = ['adapter', 'economist'] as const;
 
-const play = (seed: number) => playMatch(createSim(seed), createPlayers(NAMES, seed));
+const play = (seed: number) => playMatch(createWithCountdown(seed), createPlayers(NAMES, seed));
 
-function mirrored({ tick, clock, choice, players: [a, b], tuning, result }: SimState): SimState {
+function mirrored({
+  tick,
+  clock,
+  countdown,
+  choice,
+  players: [a, b],
+  tuning,
+  result,
+}: SimState): SimState {
   const winner = result?.winner;
   return {
     tick,
     clock,
+    countdown,
     choice: choice && { ...choice, picks: [choice.picks[1], choice.picks[0]] },
     players: [b, a],
     tuning,
@@ -41,7 +50,7 @@ describe('determinism', () => {
 
   it('replays from the command log, even through a JSON round trip', () => {
     const { state, commands } = play(7);
-    let replay = createSim(7);
+    let replay = createWithCountdown(7);
     while (replay.result === null) {
       if (replay.tick === 1000) replay = JSON.parse(JSON.stringify(replay)) as SimState;
       const { tick } = replay;
@@ -72,7 +81,7 @@ describe('determinism', () => {
   it('gives the exact mirror image when the players swap places', () => {
     for (let seed = 0; seed < 20; seed++) {
       const [first, second] = createPlayers(NAMES, seed);
-      const { state } = playMatch(mirrored(createSim(seed)), [second, first]);
+      const { state } = playMatch(mirrored(createWithCountdown(seed)), [second, first]);
       expect(mirrored(state)).toEqual(play(seed).state);
     }
   });

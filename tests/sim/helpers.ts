@@ -4,7 +4,7 @@ import {
   type CombatantType,
   combatStats,
   createGatherer,
-  createSim,
+  createSim as createWithCountdown,
   DEFAULT_RULES,
   type DeepReadonly,
   ELEMENTS,
@@ -13,9 +13,16 @@ import {
   type SimState,
   step,
   type Unit,
+  type Rules,
   UNIT_TYPES,
   type UnitType,
+  withStats,
 } from '../../src/sim';
+
+/** A match whose countdown is already over. */
+export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RULES): SimState {
+  return createWithCountdown(seed, withStats(rules, { countdownTicks: 0 }));
+}
 
 /** A champion that just arrived. */
 const NEW = { growth: 0, passives: [] };

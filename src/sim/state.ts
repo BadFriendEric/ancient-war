@@ -66,8 +66,8 @@ export interface Gatherer {
   /** Unique per player, and never changes. */
   id: number;
   /**
-   * Where it works or is going, or where it will go after the great lodge or a building. `null` at
-   * the start of a match, until it is sent somewhere for the first time.
+   * Where it works or is going, or where it will go after the great lodge or a building. `null`
+   * until it is sent somewhere for the first time.
    */
   at: ElementType | null;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
@@ -134,6 +134,8 @@ export interface SimState {
   tick: number;
   /** Match time: ticks without pauses. Rules use this. */
   clock: number;
+  /** Ticks until match time begins. */
+  countdown: number;
   /** `null` unless the match is stopped for a choice. */
   choice: Choice | null;
   players: [PlayerState, PlayerState];
@@ -172,6 +174,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   return {
     tick: 0,
     clock: 0,
+    countdown: rules.countdownTicks,
     choice: null,
     players: [createPlayer(), createPlayer()],
     tuning: {},

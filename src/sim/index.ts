@@ -36,7 +36,7 @@ export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
 export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
 export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
-export { canApply, gathererPrice, refund } from './economy';
+export { canApply, gathererCost, refund } from './economy';
 export {
   createGatherer,
   experienceIn,

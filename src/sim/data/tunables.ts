@@ -109,8 +109,13 @@ export const TUNABLES: readonly Tunable[] = [
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
     gathererWalkTicks: { label: 'Walk to another site', min: 0, max: 400, step: 5, unit: 'ticks' },
-    gathererPrice: { label: 'First new gatherer', min: 0, max: 300, step: 5 },
-    gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 200, step: 5 },
+    gathererPrice: { label: 'First new gatherer: of each element', min: 0, max: 300, step: 5 },
+    gathererPriceIncrease: {
+      label: 'Added per gatherer: of each element',
+      min: 0,
+      max: 200,
+      step: 5,
+    },
   }),
   ...group('Experience', 'gatherers.', {
     most: { label: 'Most gatherers', min: 1, max: 12, step: 1 },
@@ -178,6 +183,14 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Match', '', {
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
+    countdownTicks: {
+      label: 'Countdown before the start',
+      min: 0,
+      max: 400,
+      step: 10,
+      unit: 'ticks',
+      needsRestart: true,
+    },
     baseHealth: { label: 'Base health', min: 100, max: 50_000, step: 100, needsRestart: true },
     startingAmount: {
       label: 'Start with this much of each',

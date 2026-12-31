@@ -32,9 +32,11 @@ export interface Rules {
   baseHealth: number;
   /** Match length in ticks of match time, so pauses do not count. */
   matchTicks: number;
+  /** Before match time begins, while players choose where their first gatherers start. */
+  countdownTicks: number;
   /** Of each element. */
   startingAmount: number;
-  /** They wait beside the sites until they are sent to one for the first time. */
+  /** Like all others, they wait at the great lodge until they are sent to a site. */
   startingGatherers: number;
   /**
    * What comes in of each element even if nobody gathers it, as a percentage of what a gatherer
@@ -46,10 +48,7 @@ export interface Rules {
   gatherInterval: number;
   /** Time a gatherer needs to walk to another element. It gathers nothing meanwhile. */
   gathererWalkTicks: number;
-  /**
-   * Price of the first extra gatherer, and how much each purchase adds to it. Paid in the
-   * element it will gather.
-   */
+  /** Paid in each element for the first extra gatherer, and how much each purchase adds to it. */
   gathererPrice: number;
   gathererPriceIncrease: number;
   /** Share of what was paid for a building that is returned when it is sold. */
@@ -72,13 +71,14 @@ export const DEFAULT_RULES: Rules = {
   damageVariancePercent: 10,
   baseHealth: 28_000,
   matchTicks: 12_000,
+  countdownTicks: 100,
   startingAmount: 60,
   startingGatherers: 1,
   freeIncomePercent: 25,
   gatherInterval: 10,
   gathererWalkTicks: 100,
-  gathererPrice: 100,
-  gathererPriceIncrease: 50,
+  gathererPrice: 75,
+  gathererPriceIncrease: 15,
   refundPercent: 50,
   buildingSlots: 8,
 };

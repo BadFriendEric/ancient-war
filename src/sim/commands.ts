@@ -16,11 +16,12 @@ export type Command =
   | { type: 'levelUp'; slot: number; infusion: ElementType | null }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
-  | { type: 'buyGatherer'; element: ElementType }
+  /** Calls a new gatherer with an offering of every element. They wait to be sent somewhere. */
+  | { type: 'buyGatherer' }
   /**
    * Sends one gatherer walking to another element, even if it is already on its way. While it
-   * evolves, this decides where it goes afterwards. Whoever waits at the start of a match begins
-   * to work at once.
+   * evolves, this decides where it goes afterwards. Whoever was never sent anywhere begins to work
+   * at once. During the countdown, this only chooses where to start.
    */
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Sends a gatherer to the great lodge for good. It brings back this upgrade. */

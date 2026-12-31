@@ -41,8 +41,13 @@ const PLACES_AT_SITE = [
 const PATH = 34;
 /** Where they drum for a building, from the middle of its plot. */
 const AT_BUILDING: Point = { x: 36, y: 40 };
-/** Where they wait at the start of a match, between the great lodge and the first site. */
-const WAITING: Point = { x: 160, y: 640 };
+/** Where they wait to be sent, around the great lodge. Clear of the areas that react to taps. */
+const WAITING: readonly Point[] = [
+  { x: 156, y: 640 },
+  { x: 156, y: 704 },
+  { x: 100, y: 708 },
+  { x: 44, y: 704 },
+];
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
 
 /** The cloak shows where it works. Whoever has evolved wears a strap for the sign on its back. */
@@ -139,7 +144,8 @@ export class GathererView {
     waiting(gatherers).forEach((gatherer, i) => {
       // In every colour, because they could still go anywhere.
       const cloak = ELEMENTS[Math.floor(seconds / WAIT.seconds) % ELEMENTS.length] ?? 'fire';
-      show(gatherer, cloak, WAIT, [WAITING.x, WAITING.y + i * 32], false);
+      const { x, y } = WAITING[i % WAITING.length] ?? PLACES.lodge;
+      show(gatherer, cloak, WAIT, [x, y], false);
     });
     const workers = ELEMENTS.flatMap((element) =>
       workersAt(gatherers, element).map((gatherer) => ({ gatherer, element })),

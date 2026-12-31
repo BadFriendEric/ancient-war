@@ -4,7 +4,6 @@ import {
   canApply,
   type Command,
   createGatherer,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   type Gatherer,
@@ -14,7 +13,7 @@ import {
   type UpgradeId,
   viewFor,
 } from '../../src/sim';
-import { freeIncome, stepWithoutGifts } from './helpers';
+import { createSim, freeIncome, stepWithoutGifts } from './helpers';
 
 const { gathererWalkTicks: walk, units, refundPercent } = DEFAULT_RULES;
 const { cost } = buildingStats('melee', { upgrades: [] }, DEFAULT_RULES);

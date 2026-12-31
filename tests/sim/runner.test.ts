@@ -26,7 +26,7 @@ describe('SimRunner', () => {
   });
 
   it('applies a command once, on the next tick', () => {
-    const runner = new SimRunner(1, { ...DEFAULT_RULES, startingAmount: 1000 });
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, startingAmount: 1000, countdownTicks: 0 });
     runner.send(0, { type: 'build', building: 'melee', slot: 0 });
     expect(runner.state.players[0].buildings[0]).toBeNull();
     runner.advance(TICK_MS * 3);
@@ -34,7 +34,7 @@ describe('SimRunner', () => {
   });
 
   it('stops when the match has a result', () => {
-    const runner = new SimRunner(1, { ...DEFAULT_RULES, matchTicks: 3 });
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, matchTicks: 3, countdownTicks: 0 });
     runner.advance(TICK_MS * 5);
     runner.advance(TICK_MS * 5);
     expect(runner.state.tick).toBe(3);
@@ -44,7 +44,7 @@ describe('SimRunner', () => {
   it('can be replayed from its seed and command log', () => {
     const runner = new SimRunner(5);
     for (let i = 0; i < 1000; i++) {
-      if (i % 70 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'buyGatherer', element: 'fire' });
+      if (i % 70 === 0) runner.send(i % 2 === 0 ? 0 : 1, { type: 'buyGatherer' });
       runner.advance(33);
     }
 

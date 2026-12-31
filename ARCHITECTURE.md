@@ -25,7 +25,7 @@ Keeping the simulation separate lets it run without a browser for balance testin
 
 `SimState` is plain JSON data and includes the tick number and the RNG state, so a saved match continues exactly where it left off.
 
-The state has two clocks. `tick` counts every step and is what commands and replays refer to. `clock` is match time, which stands still during an Ascension. Rules, and anything that shows or measures time, use `clock`.
+The state has two clocks. `tick` counts every step and is what commands and replays refer to. `clock` is match time, which stands still during an Ascension and before the match begins: `countdown` holds the ticks until then, and only `moveGatherer` is possible meanwhile. Rules, and anything that shows or measures time, use `clock`.
 
 Each tick runs these phases in order, treating both players the same:
 
@@ -54,7 +54,7 @@ A building is named after the unit it sends out, so its type is a `UnitType`. `b
 
 **Prices:** `lodgePrice` is one number for all lodges, so that no element can become a cheaper start. Only the Stormcaller has a `specialCost`. `freeIncomePercent` is what comes in of every element without a gatherer.
 
-Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. It is `null` at the start of a match, until `moveGatherer` sends the first one to a site. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an Ascension. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
+Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. It is `null` until `moveGatherer` sends someone to a site for the first time, which takes no time. `buyGatherer` calls a new one, and `gathererCost` gives the price in all four elements. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an Ascension. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
 
@@ -107,7 +107,7 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, CALLING shows when gatherers are called and whether to do that before the first lodge, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -135,6 +135,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
 | `lodgeChanges.ts`                       | When a building reaches its next level                             |
 | `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
+| `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
 | `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
 | `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |

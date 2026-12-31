@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   checkStat,
+  createSim as createWithCountdown,
   createGatherer,
   recipe,
-  createSim,
   DEFAULT_RULES,
   eachElement,
   LANE_LENGTH,
@@ -19,7 +19,7 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
-import { makeUnit, withUnits } from './helpers';
+import { createSim, makeUnit, withUnits } from './helpers';
 
 /** Numbers in the rules that testing mode leaves alone, because the screen layout fixes them. */
 const NOT_TUNABLE = ['buildingSlots'];
@@ -67,7 +67,7 @@ function tunedMatch(seed: number, frameMs: number, speed: number) {
 }
 
 function replay(seed: number, log: readonly ScheduledCommand[], saveAt = -1): SimState {
-  let state = createSim(seed);
+  let state = createWithCountdown(seed);
   while (state.result === null) {
     const { tick } = state;
     if (tick === saveAt) state = JSON.parse(JSON.stringify(state)) as SimState;
@@ -153,7 +153,10 @@ describe('a match tuned while it runs', () => {
   const { state, log } = tunedMatch(4, 50, 1);
 
   it('differs from the untuned match', () => {
-    const { state: untuned } = playMatch(createSim(4), createPlayers(['adapter', 'economist'], 4));
+    const { state: untuned } = playMatch(
+      createWithCountdown(4),
+      createPlayers(['adapter', 'economist'], 4),
+    );
     expect(Object.keys(state.tuning)).toHaveLength(10);
     expect(state.players).not.toEqual(untuned.players);
   });
@@ -174,7 +177,7 @@ describe('a match tuned while it runs', () => {
   });
 
   it('gives the exact mirror image when the players swap places', () => {
-    const swapped = createSim(4);
+    const swapped = createWithCountdown(4);
     swapped.players.reverse();
     while (swapped.result === null) {
       const commands = log
@@ -349,7 +352,7 @@ describe('SimRunner', () => {
   });
 
   it('runs one tick at a time, with the commands that waited', () => {
-    const runner = new SimRunner(1);
+    const runner = new SimRunner(1, { ...DEFAULT_RULES, countdownTicks: 0 });
     runner.tune('lodgePrice', 10);
     runner.send(0, { type: 'build', building: 'melee', slot: 3 });
     expect(runner.state.tick).toBe(0);
