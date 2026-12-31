@@ -1,5 +1,6 @@
 // The great lodge, fortified buildings, and the hint on the enemy's stronghold.
-import { drawLodge, drawShrine, drawStronghold } from '../../src/render/drawings/buildings.ts';
+import { drawLodge, drawStronghold } from '../../src/render/drawings/buildings.ts';
+import { drawGreatLodge, drawPennants, drawTotem } from '../../src/render/drawings/evolving.ts';
 import { at, blob, bloom, BONE, bright, burst, clamp, disc, ease, elementsOf, glowOf, HOLLOW, lit, mix, motes, PALETTES, Pen, pic, poly, ROCK, TAU, tube, WOOD } from './common.js';
 import { EVOLVED } from './gatherers.js';
 
@@ -35,33 +36,7 @@ function eggNest(g, kind, power, time, open) {
 }
 
 function beast(g, kind, power, time, open) {
-  const pen = new Pen(g);
-  ground(g);
-  // A mossy back behind an enormous skull.
-  pen.fill(blob([[-176, 10], [-182, -84], [-110, -176], [10, -206], [120, -170], [176, -80], [172, 10]], 7), '#6a5a52');
-  pen.fill(blob([[-182, -84], [-110, -178], [10, -208], [120, -172], [172, -90], [100, -128], [30, -150], [-60, -132], [-120, -104]], 7), PALETTES.earth.main);
-  for (const side of [-1, 1]) pen.fill(tube([[side * 74, -166], [side * 152, -190], [side * 190, -256], [side * 150, -310]], [42, 36, 22, 3]), BONE, bright);
-  const shake = power > 0.9 ? Math.sin(time * 34) * 3 : 0;
-  const jaw = open ? 34 : 0;
-  at(g, shake, 0, 1, () => {
-    pen.fill(poly([[-98, -108], [-104, 12], [104, 12], [98, -108]]), HOLLOW, lit);
-    if (power > 0) {
-      pen.fill(poly([[-60, 12], [-54, -62], [0, -84], [54, -62], [60, 12]]), glowOf(kind)[2], lit);
-      pen.fill(poly([[-36, 12], [-32, -40], [0, -58], [32, -40], [36, 12]]), glowOf(kind, 1)[1], lit);
-    }
-    at(g, 0, -jaw, 1, () => {
-      pen.fill(blob([[-116, -78], [-124, -150], [-72, -220], [0, -238], [72, -220], [124, -150], [116, -78], [62, -62], [0, -92], [-62, -62]], 8), BONE, bright);
-      for (const x of [-96, -62, 62, 96]) pen.fill(poly([[x - 14, -76], [x + 14, -76], [x + (x < 0 ? 4 : -4), -22]]), BONE, bright);
-      for (const side of [-1, 1]) {
-        pen.fill(blob([[side * 24, -138], [side * 44, -172], [side * 86, -168], [side * 84, -132], [side * 52, -120]], 7), HOLLOW, lit);
-        // Asleep when empty.
-        if (power <= 0) pen.stroke([[side * 36, -144], [side * 56, -138], [side * 76, -146]], '#8f8478', 6);
-        else { const r = 10 + power * 7 + Math.sin(time * 4) * 2; pen.fill(disc(side * 57, -146, r * 1.35), glowOf(kind)[2], lit); pen.fill(disc(side * 57, -146, r), glowOf(kind, 1)[1], lit); pen.fill(disc(side * 57, -146, r * 0.45), '#ffffff', lit); }
-        pen.fill(poly([[side * 7, -112], [side * 20, -100], [side * 8, -92]]), HOLLOW, lit);
-      }
-      pen.stroke([[-34, -214], [0, -196], [34, -214]], power > 0 ? glowOf(kind)[2] : '#a08d70', 9);
-    });
-  });
+  drawGreatLodge(g, power > 0 ? { learned: elementsOf(kind), power } : null, time, open ? 1 : 0);
   if (power > 0) motes(g, kind, 0, -60, 90, 230, 8, time, 1.6);
 }
 
@@ -112,12 +87,12 @@ export function comeOut(g, great, kind, t, time) {
   burst(g, kind, 0, -110, 26, 260, p / 0.5);
   pic(g, `${elements[0]}-ring`, 0, 8, 4.4 * ease(p / 0.4), 0, 1 - p / 0.4, 0.34);
   const rise = clamp(p / 0.42);
-  at(g, 0, 26 - Math.sin(rise * Math.PI) * 130, 0.4 + 0.5 * ease(p / 0.25), () => EVOLVED[0].draw(g, kind, time));
+  at(g, 0, 26 - Math.sin(rise * Math.PI) * 130, 0.4 + 0.5 * ease(p / 0.25), () => EVOLVED[2].draw(g, kind, time));
 }
 
 // ---------- Fortified buildings ----------
 
-const buildings = { ranged: (g, time) => drawLodge(g, 'ranged', time), melee: (g, time) => drawLodge(g, 'melee', time), shrine: drawShrine };
+const buildings = { ranged: (g, time) => drawLodge(g, 'ranged', time), melee: (g, time) => drawLodge(g, 'melee', time) };
 
 export const FORTIFIED = [
   {
@@ -126,9 +101,9 @@ export const FORTIFIED = [
     draw(g, building, kind, time) {
       buildings[building](g, time);
       const pen = new Pen(g);
-      const top = building === 'shrine' ? [0, -222] : [62, -190];
+      const top = [62, -190];
       pen.fill(tube([[top[0] - 52, top[1] + 4], [top[0] + 58, top[1] + 4]], [13, 13]), WOOD);
-      at(g, top[0], top[1], 0.92, () => EVOLVED[0].draw(g, kind, time, 'attack'));
+      at(g, top[0], top[1], 0.92, () => EVOLVED[2].draw(g, kind, time, 'attack'));
       const hit = ((time % 1) - 0.46) / 0.35;
       burst(g, kind, top[0] + 62, top[1] - 10, 6, 52, hit);
     },
@@ -148,7 +123,7 @@ export const FORTIFIED = [
       for (const [i, [x, y]] of [[-132, -62], [-84, -128], [94, -128], [140, -62]].entries()) flow(x, y, i);
       buildings[building](g, time);
       for (const [i, x] of [-158, 158].entries()) flow(x, 14, i + 4);
-      at(g, 92, 24, 1, () => EVOLVED[0].draw(g, kind, time));
+      at(g, 92, 24, 1, () => EVOLVED[2].draw(g, kind, time));
     },
   },
   {
@@ -156,18 +131,8 @@ export const FORTIFIED = [
     text: 'It plants a totem with a crest of its element and drums beside it. The calmest of the three.',
     draw(g, building, kind, time) {
       buildings[building](g, time);
-      const pen = new Pen(g);
-      const x = -168;
-      const beat = Math.max(0, Math.sin(time * TAU));
-      pen.fill(tube([[x, 18], [x, -70], [x, -168]], [34, 31, 27]), WOOD);
-      elementsOf(kind).forEach((e, i) => { for (const y of [-28, -92]) pen.fill(tube([[x - 17, y - i * 20], [x + 17, y - i * 20]], [13, 13]), PALETTES[e].main, bright); });
-      pen.fill(blob([[x - 34, -156], [x - 38, -200], [x, -224], [x + 38, -200], [x + 34, -156], [x, -142]], 7), PALETTES[elementsOf(kind)[0]].main, bright);
-      for (const dx of [-15, 15]) pen.fill(disc(x + dx, -180, 8 + beat * 3), glowOf(kind)[0], lit);
-      if (kind === 'fire') pen.flame([x, -212], 56, 76, time, PALETTES.fire.glow, 0);
-      else for (const side of [-1, 1]) { pen.fill(tube([[x + side * 20, -210], [x + side * 44, -244]], [13, 5]), WOOD, bright); pen.fill(disc(x + side * 46, -250, 21, 16), PALETTES.earth.soft, bright); }
-      g.lineWidth = 8; g.strokeStyle = glowOf(kind)[1];
-      g.save(); g.globalAlpha *= 0.8 * (1 - (time % 1)); g.stroke(disc(x, 16, 40 + (time % 1) * 130, (40 + (time % 1) * 130) * 0.28)); g.restore();
-      at(g, 98, 26, 1, () => EVOLVED[0].draw(g, kind, time, 'attack'));
+      at(g, -168, 18, 1, () => drawTotem(g, elementsOf(kind), time));
+      at(g, 98, 26, 1, () => EVOLVED[2].draw(g, kind, time, 'attack'));
     },
   },
 ];
@@ -188,23 +153,9 @@ const badge = (g, kind, x, y, scale) => at(g, x, y, scale, () => {
 export const HINT = [
   {
     name: 'A. Pennants on the towers',
-    text: 'Each evolution adds a pennant to a line between the towers. They move closer together when there are more, up to eight.',
+    text: 'Each evolution adds a pennant to a line between the towers. Room for all five, in order.',
     marks(g, kinds, k, time) {
-      const pen = new Pen(g);
-      const [x0, y0, x1, y1] = [-172, -330, 172, -330];
-      for (const x of [x0, x1]) pen.fill(tube([[x, -236], [x, -338]], [9, 7]), WOOD);
-      pen.stroke([[x0, y0], [-60, y0 + 24], [60, y1 + 24], [x1, y1]], '#4a3830', 5);
-      kinds.forEach((kind, i) => {
-        const step = Math.min(70, 290 / (kinds.length - 1 || 1));
-        const x = -138 + i * step;
-        const y = y0 + 26 - Math.abs(x) * 0.13;
-        const pop = i === kinds.length - 1 ? ease(k) : 1;
-        at(g, x, y, Math.min(1, step / 58) * pop * (1 + (i === kinds.length - 1 ? Math.sin(clamp(k) * Math.PI) * 0.7 : 0)), () => {
-          const s = Math.sin(time * 2 + i) * 4;
-          pen.fill(poly([[-30, 0], [30, 0], [26 + s, 58], [s, 80], [-26 + s, 58]]), '#2a1f33', bright);
-          badge(g, kind, s * 0.5, 34, 0.88);
-        });
-      });
+      drawPennants(g, kinds.map(elementsOf), time, k);
     },
   },
   {

@@ -2,6 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import type { CombatantType, ElementType } from '../../sim';
 import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
+import type { AbilityShow } from './abilityShows';
 import { isCalm } from './calm';
 import { FlashLimiter } from './FlashLimiter';
 import { Pieces } from './Pieces';
@@ -20,17 +21,8 @@ const CHEST = 42;
 /** How long a thrown blade is in the air. Short, because the damage has already landed. */
 const FLIGHT_MS = 150;
 
-/** The world behind the fighters changes for a moment, so that a rare power feels rare. */
-const MOODS = {
-  heavyStrike: { color: 0x150c2a, alpha: 0.55, ms: 1300 },
-  rally: { color: 0xffe08a, alpha: 0.28, ms: 1500 },
-};
 /** How fast an ability spreads from the champion to the end of its reach. */
 const SPREAD_MS = 260;
-const LIFE: Mix = [
-  { element: 'earth', share: 0.6 },
-  { element: 'air', share: 0.4 },
-];
 
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
@@ -55,7 +47,7 @@ export class Effects {
   readonly #scene: Scene;
   readonly #pieces: Pieces;
   readonly #shade: GameObjects.Rectangle;
-  #mood = { ...MOODS.rally, age: Infinity };
+  #mood = { color: 0, alpha: 0, ms: 1, age: Infinity };
   readonly #flashes = new FlashLimiter();
   /** What this device can handle. Shrinks when frames take too long. */
   #budget = BUDGET.most;
@@ -186,15 +178,33 @@ export class Effects {
 
   // ---------- Big moments ----------
 
-  /** The champion's beast rises, and all four elements break out of the road in both directions. */
-  heavyStrike(champion: Point, forward: number, places: readonly Place[]): void {
-    this.#setMood('heavyStrike');
-    this.#spirit('spirit-strike', champion, forward);
-    this.#pop({ x: champion.x, y: champion.y - CHEST }, 'fire', 2.6);
-    [0, 1, 2].forEach((i) => {
-      const element = (['fire', 'water', 'air'] as const)[i] ?? 'fire';
-      this.#ring(champion, element, 3.4 - i * 0.7, 0.34, i * 90, 620);
+  /** `places` lie along its reach, and `reached` are the feet of everyone it touches. */
+  ability(
+    show: AbilityShow,
+    champion: Point,
+    forward: number,
+    places: readonly Place[],
+    reached: readonly Point[],
+  ): void {
+    if (!isCalm()) this.#mood = { ...show.mood, age: 0 };
+    this.#spirit(show.spirit, champion, forward);
+    show.rings.forEach((element, i) => {
+      this.#ring(champion, element, 3.4 - i * 0.45, 0.34, i * 130, 700);
     });
+    if (show.blow) {
+      const chest = { x: champion.x, y: champion.y - CHEST };
+      this.#pop(chest, 'fire', 2.6);
+      this.#burst(chest, EVERYTHING, 48, 2.1);
+      this.#cloud(champion, 'dust', 8);
+    }
+    if (show.wave === 'elements') this.#eruption(places);
+    else this.#leaves(places);
+    if (show.lights === null) return;
+    for (const feet of reached) this.#light(champion, feet, show.lights);
+  }
+
+  /** All four elements break out of the road, one after another. */
+  #eruption(places: readonly Place[]): void {
     places.forEach(({ x, y, share }, i) => {
       const delay = share * SPREAD_MS;
       const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
@@ -202,22 +212,10 @@ export class Effects {
       this.bloom(element, { x, y: y + 8 }, 1.35 + share * 0.75, delay, true);
       this.bloom('earth', { x: x + 16, y: y - 6 }, 0.7 + share * 0.3, delay + 50, true);
     });
-    this.#burst({ x: champion.x, y: champion.y - CHEST }, EVERYTHING, 48, 2.1);
-    this.#cloud(champion, 'dust', 8);
   }
 
-  /** The beast's gentle side: a wave of new leaves, and light that flies into those it heals. */
-  rally(
-    champion: Point,
-    forward: number,
-    places: readonly Place[],
-    healed: readonly Point[],
-  ): void {
-    this.#setMood('rally');
-    this.#spirit('spirit-rally', champion, forward);
-    [0, 1, 2].forEach((i) => {
-      this.#ring(champion, i === 1 ? 'air' : 'earth', 3.3 - i * 0.3, 0.34, i * 210, 760);
-    });
+  /** New leaves fly up and drift down. */
+  #leaves(places: readonly Place[]): void {
     for (const { x, y, share } of places) {
       for (let i = 0; i < (isCalm() ? 1 : 4); i++) {
         this.#pieces.add({
@@ -237,11 +235,11 @@ export class Effects {
         });
       }
     }
-    for (const feet of healed) this.#heal(champion, feet);
   }
 
-  /** A light flies from the champion to a unit, and life rises up around it. */
-  #heal(champion: Point, feet: Point): void {
+  /** A light flies from the champion into a unit, and rises up around it. */
+  #light(champion: Point, feet: Point, mix: Mix): void {
+    const main = mix[0]?.element ?? 'fire';
     const from = { x: champion.x, y: champion.y - 120 };
     const to = { x: feet.x, y: feet.y - CHEST };
     const seconds = 0.34;
@@ -249,7 +247,7 @@ export class Effects {
     const delay = 60 + Math.abs(to.x - from.x) * 1.1 + random(0, 70);
     const gravity = 900;
     this.#pieces.add({
-      picture: 'earth-streak',
+      picture: `${main}-streak`,
       x: from.x,
       y: from.y,
       vx: (to.x - from.x) / seconds,
@@ -263,10 +261,12 @@ export class Effects {
       fadesAfter: 1,
       vital: true,
     });
-    this.#ring(feet, 'earth', 0.75, 0.36, delay + seconds * 1000, 520);
-    divide(LIFE, isCalm() ? 3 : 8).forEach((element, i) => {
+    this.#ring(feet, main, 0.75, 0.36, delay + seconds * 1000, 520);
+    divide(mix, isCalm() ? 3 : 8).forEach((element, i) => {
+      const turning = i % 2 === 0;
       this.#pieces.add({
-        picture: i % 2 === 0 ? 'leaf' : `${element}-streak`,
+        // Life itself, when it is Earth.
+        picture: turning ? (main === 'earth' ? 'leaf' : `${main}-shard`) : `${element}-streak`,
         x: feet.x + random(-24, 24),
         y: feet.y - random(0, 24),
         vy: random(-130, -70),
@@ -275,7 +275,7 @@ export class Effects {
         from: 0.9,
         to: 0.4,
         angle: -90,
-        spin: i % 2 === 0 ? 160 : 0,
+        spin: turning ? 160 : 0,
       });
     });
   }
@@ -297,10 +297,6 @@ export class Effects {
       flip: forward < 0,
       vital: true,
     });
-  }
-
-  #setMood(ability: keyof typeof MOODS): void {
-    if (!isCalm()) this.#mood = { ...MOODS[ability], age: 0 };
   }
 
   // ---------- Building blocks ----------

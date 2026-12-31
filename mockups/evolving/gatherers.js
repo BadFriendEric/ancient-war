@@ -1,10 +1,6 @@
 // Gatherers that are ready to evolve, and what they become.
-import { at, blob, bright, burst, disc, elementsOf, gatherer, glowOf, GOLD, HOLLOW, lit, mix, motes, PALETTES, Pen, poly, ROCK, TAU, tube, WOOD } from './common.js';
-
-const spiral = (pen, r, turns, width, color, turn) => {
-  const points = Array.from({ length: 22 }, (_, i) => { const k = i / 21; const a = turn + k * turns * TAU; return [Math.cos(a) * r * (0.16 + k * 0.84), Math.sin(a) * r * (0.16 + k * 0.84)]; });
-  pen.fill(tube(points, points.map((_, i) => width * (0.35 + Math.sin((i / 21) * Math.PI * 0.8)))), color, lit);
-};
+import { drawEvolvedGatherer, drawSeed } from '../../src/render/drawings/evolving.ts';
+import { at, blob, bright, burst, disc, elementsOf, gatherer, glowOf, GOLD, HOLLOW, lit, mix, motes, PALETTES, Pen, poly, poseOf, ROCK, TAU, tube, WOOD } from './common.js';
 
 // ---------- Ready to evolve ----------
 
@@ -50,14 +46,7 @@ export const READY = [
     text: 'A seed of its element floats above its head. With two elements the seed is split in two colours.',
     draw(g, kind, time) {
       gatherer(g, elementsOf(kind)[0], time, { action: 'attack' });
-      const pen = new Pen(g);
-      const y = -182 + Math.sin((time / 2.4) * TAU) * 6;
-      const seed = (k) => blob([[0, y - 32 * k], [21 * k, y - 4 * k], [15 * k, y + 21 * k], [-15 * k, y + 21 * k], [-21 * k, y - 4 * k]], 5);
-      pen.fill(seed(1.28), '#fff7e0', lit);
-      pen.fill(seed(1.05), glowOf(kind)[2], lit);
-      if (kind === 'mixed') { g.save(); g.clip(seed(1.05)); g.fillStyle = PALETTES.air.glow[2]; g.fillRect(0, y - 60, 60, 120); g.restore(); }
-      pen.fill(seed(0.6), glowOf(kind)[1], lit);
-      pen.fill(disc(-4, y - 6, 4, 6), '#ffffff', lit);
+      drawSeed(g, elementsOf(kind), time);
     },
   },
 ];
@@ -141,26 +130,6 @@ function bird(pen, t, main, soft, deep) {
   pen.fill(disc(18, -8, 5, 6.5), HOLLOW, lit); pen.fill(disc(19.5, -10, 2), '#ffffff', lit);
 }
 
-const CARRIED = {
-  fire(pen, t) {
-    const sun = (r, inner, n, turn) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + (i / n) * Math.PI; const k = i % 2 ? inner : r; return [Math.cos(a) * k, Math.sin(a) * k]; }));
-    pen.fill(sun(74, 48, 9, t * 0.35), PALETTES.fire.glow[2], lit); pen.fill(sun(57, 40, 9, t * 0.35), PALETTES.fire.glow[1], lit); pen.fill(disc(0, 0, 31), PALETTES.fire.main, lit);
-  },
-  water(pen, t) {
-    const s = Math.sin(t * Math.PI) * 4;
-    pen.fill(blob([[-60, 44], [-76, -8], [-46, -62], [12, -76 + s], [60, -48], [54, -18 + s], [30, -34], [2, -30], [-10, 2], [0, 44]], 7), PALETTES.water.glow[2], lit);
-    pen.fill(blob([[-46, 36], [-56, -6], [-32, -46], [12, -58 + s], [42, -42], [10, -44], [-20, -20], [-22, 20]], 7), PALETTES.water.glow[1], lit);
-    for (const [x, y, r] of [[56, -66, 8], [72, -46, 6], [34, -82, 6]]) pen.fill(disc(x, y + s, r), PALETTES.water.glow[0], lit);
-  },
-  earth(pen) {
-    pen.fill(poly([[-48, 56], [-56, -30], [-30, -78], [12, -88], [46, -60], [54, 0], [44, 56]]), ROCK);
-    pen.fill(poly([[-56, -30], [-30, -78], [12, -88], [46, -60], [10, -66], [-22, -54]]), PALETTES.earth.main, bright);
-    pen.stroke([[-34, 10], [-34, -26], [0, -52], [32, -26], [32, 10]], PALETTES.earth.glow[1], 8);
-  },
-  air(pen, t) { pen.fill(disc(0, 0, 62), '#4f8f90', lit); spiral(pen, 74, 1.7, 17, PALETTES.air.glow[0], t * 1.2); },
-  mixed(pen, t) { CARRIED.fire(pen, t); pen.fill(disc(0, 0, 40), PALETTES.fire.deep, lit); spiral(pen, 58, 1.5, 15, PALETTES.air.glow[0], t * 1.2); },
-};
-
 export const EVOLVED = [
   {
     name: 'A. Grown crests',
@@ -180,9 +149,9 @@ export const EVOLVED = [
   },
   {
     name: 'C. Carried signs',
-    text: 'A great sign of the element on its back: a sun, a wave, a standing stone, a spiral.',
+    text: 'A great sign of the element on its back: a sun, a wave, a standing stone, a spiral, a burning whirlwind.',
     draw(g, kind, time, action = 'idle') {
-      gatherer(g, elementsOf(kind)[0], time, { action, back: (pen, t) => at(g, -10, -98, 1.12, () => CARRIED[kind](pen, t)), front: collar });
+      drawEvolvedGatherer(g, elementsOf(kind), poseOf('gatherer', action, (time / (action === 'idle' ? 2 : 1)) % 1, time));
     },
   },
 ];

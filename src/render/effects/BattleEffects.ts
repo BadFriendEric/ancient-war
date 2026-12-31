@@ -9,6 +9,7 @@ import {
 } from '../../sim';
 import { type Point, roadPosition } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
+import { type AbilityShow, showOf } from './abilityShows';
 import { isCalm } from './calm';
 import { Effects } from './Effects';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
@@ -29,8 +30,6 @@ const MOST_WAITING = 60;
 const TOGETHER_MS = 90;
 const PUSH = { distance: 9, ms: 170 };
 const WHITE_MS = 50;
-/** A Heavy Strike throws enemies into the air, and those who are healed by a Rally jump. */
-const LEAP = { heavyStrike: { height: 46, ms: 480 }, rally: { height: 16, ms: 360 } };
 /** Places on each side of the champion where an ability comes out of the ground. */
 const STEPS = 4;
 /** From the middle of the road to the feet of the units on it. */
@@ -54,7 +53,7 @@ export class BattleEffects {
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
   /** Units that are in the air because of an ability. */
-  readonly #leaps = new Map<string, { at: number; ability: Use['ability'] }>();
+  readonly #leaps = new Map<string, { at: number } & AbilityShow['leap']>();
   #before: readonly [Snapshot, Snapshot] | null = null;
   #waiting: Moment[] = [];
   #fallen: Fallen[] = [];
@@ -90,7 +89,7 @@ export class BattleEffects {
   #heightOf(key: string): number {
     const leap = this.#leaps.get(key);
     if (leap === undefined || isCalm()) return 0;
-    const { height, ms } = LEAP[leap.ability];
+    const { height, ms } = leap;
     const share = (this.#now - leap.at) / ms;
     return share < 1 ? Math.sin(share * Math.PI) * height : 0;
   }
@@ -111,8 +110,8 @@ export class BattleEffects {
     for (const [key, { at }] of this.#hits) {
       if (this.#now - at > PUSH.ms) this.#hits.delete(key);
     }
-    for (const [key, { at }] of this.#leaps) {
-      if (this.#now - at > LEAP.heavyStrike.ms) this.#leaps.delete(key);
+    for (const [key, { at, ms }] of this.#leaps) {
+      if (this.#now - at > ms) this.#leaps.delete(key);
     }
 
     const moments = this.#waiting.slice(-MOST_WAITING);
@@ -143,6 +142,8 @@ export class BattleEffects {
 
   #use(use: Use, champion: Point, spots: Spots, rules: DeepReadonly<Rules>): void {
     const { ability, player, progress, touched } = use;
+    const show = showOf(ability);
+    if (show === undefined) return;
     const { range } = rules.abilities;
     const forward = player === 0 ? 1 : -1;
     // Along the road in both directions, as far as the ability reaches.
@@ -155,14 +156,13 @@ export class BattleEffects {
           return { x, y: y + FEET, share };
         }),
     );
-    const owner = ability === 'rally' ? player : player === 0 ? 1 : 0;
+    const owner = show.touches === 'allies' ? player : player === 0 ? 1 : 0;
     const reached = touched.flatMap((id) => {
-      this.#leaps.set(`${owner}-${id}`, { at: this.#now, ability });
+      this.#leaps.set(`${owner}-${id}`, { at: this.#now, ...show.leap });
       const spot = spots[owner].get(id);
       return spot?.shown === true ? [spot] : [];
     });
-    if (ability === 'heavyStrike') this.#effects.heavyStrike(champion, forward, places);
-    else this.#effects.rally(champion, forward, places, reached);
+    this.#effects.ability(show, champion, forward, places, reached);
   }
 
   #isNew(player: PlayerId, type: CombatantType): boolean {

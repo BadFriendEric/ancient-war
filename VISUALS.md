@@ -128,7 +128,7 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
 3. **Done.** Ordinary attacks, hits and deaths, using the recipes in the rules.
-4. **Done, waiting for the owner's feedback.** Heavy Strike and Rally as big moments. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
+4. **Done.** Heavy Strike and Rally as big moments. More abilities are coming: each only needs an entry in `effects/abilityShows.ts`. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
@@ -143,7 +143,7 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
    | The enemy's hint   | A. Pennants on the towers | The stronghold flares, then a pennant joins a line between the towers                            |
    | The Stormcaller    | B. Cloud rider            | It rides a small thundercloud, and a bigger cloud drops one bolt on each enemy                   |
 
-   The mockup's great lodge and fortified buildings still show gatherers with the crests of option A. Give them the carried signs instead. Fire and Fire with Air have similar outlines, so make the mixed one easier to tell apart.
+   The finished drawings are in `src/render/drawings/evolving.ts`, and the mockup's "Chosen" page shows them together. Nothing in the game uses them yet. With five gatherers at most, draw them about a third larger than today.
 
 **Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
 
@@ -156,8 +156,17 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 
 This does not slow the graphics chip, so it still has to be tested on a real phone. `mockups/battle.html` fills the road on demand and shows the speed.
 
+## Changes to the plan
+
+From the owner, on 30 December 2026:
+
+- Players start with one gatherer and can have five at most, so each can be more distinctive.
+- Shrines, Favor and War Chest are going away. Don't make effects or art for them.
+- **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose an ability. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
+
 ## Requests to the gameplay session
 
+- New abilities: tell this session what each does and who it reaches. Until it has an entry in `effects/abilityShows.ts`, the road shows its name and reach.
 - **Gatherers are individuals now**, and `walkers.ts` is gone. Next come experience and evolving: a glow when one is ready, and a mark once it has evolved. The gameplay session adds simple stand-ins for these in new files, for you to replace.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - Evolving gatherers: to draw them, the view of your own land needs each gatherer's id, place, experience, whether it is ready, and what it evolved into. It also needs who is in the great lodge and for how much longer, and which gatherer fortifies which building.

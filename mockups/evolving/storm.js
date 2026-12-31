@@ -1,9 +1,9 @@
 // The Stormcaller: 200 Air and 150 Fire. The beak stays, because it counts as a Ranged unit.
-import { at, BONE, bolt, bright, burst, disc, drawFigure, ease, lit, mix, PALETTES, Pen, pic, poly, poseOf, tube, WOOD } from './common.js';
+import { drawBolt, drawStormcaller, drawStormCloud, STORM_STRIKE } from '../../src/render/drawings/evolving.ts';
+import { at, BONE, bolt, bright, burst, disc, drawFigure, ease, lit, PALETTES, Pen, pic, poly, poseOf, tube, WOOD } from './common.js';
 
 const { fire } = PALETTES;
-const CLOUD = '#5b6b86';
-export const HIT = 0.42;
+export const HIT = STORM_STRIKE;
 
 /** Raised hands before the strike. `t` is the share of one attack, or null when it rests. */
 function body(g, t, time) {
@@ -18,10 +18,6 @@ function body(g, t, time) {
   const hip = [pose.x * 74 * 0.9, -74 * pose.crouch - 5.6];
   const chest = [hip[0] + Math.sin(pose.lean) * 42, hip[1] - Math.cos(pose.lean) * 42];
   return { hand: [chest[0] + pose.near[0] * arm, chest[1] + pose.near[1] * arm], chest, pull, push };
-}
-
-function cloud(pen, x, y, k, time, dark = 0) {
-  for (const [dx, dy, r] of [[-44, 4, 24], [-18, -12, 30], [16, -14, 32], [44, 2, 25], [0, 8, 30]]) pen.fill(disc((x + dx * k) + Math.sin(time * 1.3 + dx) * 2, y + dy * k, r * k, r * k * 0.8), mix(CLOUD, '#20263a', dark), dy < 0 ? bright : {});
 }
 
 const STAFF_TIP = 92;
@@ -54,20 +50,14 @@ export const STORM = [
     name: 'B. Cloud rider',
     text: 'It rides its own little thundercloud. A bigger cloud drops one bolt on each enemy.',
     draw(g, t, time) {
-      const pen = new Pen(g);
-      const float = -40 + Math.sin(time * 2.4) * 6;
-      cloud(pen, 0, float + 8, 1.25, time, 0.35);
-      at(g, 0, float, 1, () => body(g, t, time));
-      cloud(pen, 6, float + 18, 1.1, time + 1, 0.05);
-      const spark = (time * 0.7) % 1;
-      if (spark < 0.4) bolt(g, [-20, float + 32], [-12, 8], 7, 3, 1 - spark * 2);
+      drawStormcaller(g, t, time);
       return [20, -190];
     },
     strike(g, tip, targets, k, seed) {
       const middle = targets.reduce((sum, [x]) => sum + x, 0) / targets.length;
       const top = Math.min(...targets.map(([, y]) => y)) - 175;
-      at(g, 0, 0, 1, () => cloud(new Pen(g), middle, top, 1 + targets.length * 0.55, k, 0.45), 0, Math.min(1, (1 - k) * 2.5));
-      targets.forEach((to, i) => { if (k > i * 0.1) bolt(g, [middle + (i - 1) * 54, top + 20], to, 17, seed + i, (1 - k) * 2.2); });
+      at(g, 0, 0, 1, () => at(g, middle, top, 1, () => drawStormCloud(g, 1 + targets.length * 0.55, k)), 0, Math.min(1, (1 - k) * 2.5));
+      targets.forEach((to, i) => { if (k > i * 0.1) at(g, 0, 0, 1, () => drawBolt(g, [middle + (i - 1) * 54, top + 20], to, 17, seed + i), 0, Math.min(1, (1 - k) * 2.2)); });
       return (i) => k - i * 0.1;
     },
   },

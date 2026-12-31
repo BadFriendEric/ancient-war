@@ -1,4 +1,5 @@
 import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
+import { showOf } from './abilityShows';
 import type { Ability, ChampionLevels, PlayerId, PlayerView, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
@@ -15,7 +16,7 @@ export interface Use {
   /** The champion. */
   id: number;
   type: 'champion';
-  ability: 'heavyStrike' | 'rally';
+  ability: Ability;
   progress: number;
   /** The enemies that were hit, or the own units that were healed. */
   touched: number[];
@@ -27,7 +28,7 @@ type Unit = PlayerView['own']['units'][number];
 export interface Snapshot {
   units: Unit[];
   levels: ChampionLevels;
-  /** When each ability was last used. A war chest is left out, because its use is secret. */
+  /** When each ability was last used. The view hides the secret ones of the enemy. */
   uses: { type: Ability; lastUsed: number | null }[];
 }
 
@@ -93,11 +94,12 @@ function abilityUses(
     if (champion === undefined) continue;
     const { id, progress } = champion;
     for (const { type: ability, lastUsed } of after[player].uses) {
-      if (ability === 'warChest' || lastUsed === null) continue;
+      const show = showOf(ability);
+      if (show === undefined || lastUsed === null) continue;
       const known = before[player].uses.find(({ type }) => type === ability);
       if (known?.lastUsed === lastUsed) continue;
       const other = player === 0 ? 1 : 0;
-      const strikes = ability === 'heavyStrike';
+      const strikes = show.touches === 'enemies';
       const near = before[strikes ? other : player].units.filter((unit) => {
         const at = strikes ? LANE_LENGTH - unit.progress : unit.progress;
         return Math.abs(at - progress) <= rules.abilities.range && (strikes || unit.id !== id);
