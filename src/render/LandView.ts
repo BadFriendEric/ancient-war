@@ -57,8 +57,11 @@ import { prepareUnitArt } from './unitArt';
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
 const BAR_WIDTH = 64;
-/** From the middle of a plot to the symbol of its building. */
-const MARK: Point = { x: -44, y: -34 };
+/**
+ * From the middle of a plot to the symbol of its building. Above the head of the beast, between the
+ * totem on the left and whoever helps on the right.
+ */
+const MARK: Point = { x: -8, y: -54 };
 
 /** From the middle of the place of your champion to the altar beside its house. */
 const ALTAR = 59;
