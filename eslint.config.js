@@ -23,7 +23,7 @@ export default defineConfig(
     },
   },
   {
-    // The simulation must stay pure and deterministic. See ARCHITECTURE.md.
+    // The simulation must stay pure and deterministic. See docs/ARCHITECTURE.md.
     files: ['src/sim/**/*.ts'],
     rules: {
       'no-restricted-imports': [

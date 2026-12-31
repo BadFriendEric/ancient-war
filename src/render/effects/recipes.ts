@@ -6,7 +6,7 @@ export type Mix = readonly { element: ElementType; share: number }[];
 /** All four in equal parts, like the champion. */
 export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
-/** Their looks still show the two elements that lodges cost before the experiment in ELEMENTS.md. */
+/** Their looks still show the two elements that lodges cost before the experiment in docs/experiments/ELEMENTS.md. */
 const MIXES: Readonly<Record<Exclude<CombatantType, 'champion'>, Mix>> = {
   melee: mix('fire', 40, 'earth', 20),
   ranged: mix('air', 80, 'fire', 40),

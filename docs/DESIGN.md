@@ -1,6 +1,6 @@
 # Ancient War (working title)
 
-This describes the game as it is today. [DESIGN-V2.md](DESIGN-V2.md) is the plan for the next version, and [PATCH_NOTES.md](PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today. [ROADMAP.md](ROADMAP.md) is the plan for the next version, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -177,7 +177,7 @@ Numbers in this section are first guesses. **(proposed)**
 - There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
 - Devotions and Commands build on **your element**, so specialising is rewarded. Nobody can have a luckier draw than their opponent.
 
-[POWERS.md](POWERS.md) explains why, and plans the next step.
+[POWERS.md](experiments/POWERS.md) explains why, and plans the next step.
 
 #### Your element
 
@@ -322,7 +322,7 @@ Options for deciding a match when time runs out, to replace the v1 rule:
 - Browser first, with a possible mobile port. Design for touch and small screens.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. See [ART.md](ART.md).
+- Cartoon tribal art style, called Beast Cloaks. See [ART.md](art/ART.md).
 
 ## Technical constraints **(proposed)**
 

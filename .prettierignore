@@ -1,6 +1,6 @@
 dist/
 package-lock.json
-DESIGN.md
+docs/DESIGN.md
 mockups/tribal/
 src/render/drawings/
 mockups/evolving/

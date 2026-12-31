@@ -73,7 +73,7 @@ These show the variety to aim for. If only one is ever worth playing, the system
 
 ## Ascensions
 
-Built, and described in [DESIGN.md](DESIGN.md#ascensions). They replaced Favor, Shrines and champion upgrades. The champions now clash behind the choices, and the powers build on the element you gather most. Still to come, as planned in [POWERS.md](POWERS.md): stronger Commands and a second wild card for each Ascension.
+Built, and described in [DESIGN.md](DESIGN.md#ascensions). They replaced Favor, Shrines and champion upgrades. The champions now clash behind the choices, and the powers build on the element you gather most. Still to come, as planned in [POWERS.md](experiments/POWERS.md): stronger Commands and a second wild card for each Ascension.
 
 ## Gatherers who evolve
 
@@ -209,7 +209,7 @@ The rules are simple, so spectacle carries much of the fun. **Effects are the mo
 - The battle must stay readable. You should always see who is winning.
 - A calmer setting, for comfort and slower phones. No rapid flashing, which can cause seizures.
 
-[VISUALS.md](VISUALS.md) has the details and the plan for this work.
+[VISUALS.md](art/VISUALS.md) has the details and the plan for this work.
 
 ## Main risks
 

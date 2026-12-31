@@ -1,6 +1,6 @@
 # Visuals: handoff
 
-For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then the "Theme and art" part of [DESIGN-V2.md](DESIGN-V2.md).
+For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then the "Theme and art" part of [ROADMAP.md](../ROADMAP.md).
 
 ## The goal
 
@@ -211,7 +211,7 @@ The last row includes a single stall of 2.6 seconds, so only compare its last co
 
 ## The clash
 
-The cinematic of [ASCENSION.md](ASCENSION.md). **Step 3 of 4: the first clash is in the game, waiting for the owner to play it.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
+The cinematic of [ASCENSION.md](../experiments/ASCENSION.md). **Step 3 of 4: the first clash is in the game, waiting for the owner to play it.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
 
 ### "They meet"
 
