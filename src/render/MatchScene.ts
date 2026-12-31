@@ -20,7 +20,8 @@ import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { isSite, type PlaceId, type Point } from './map';
-import { PlacePopup, type Selection } from './PlacePopup';
+import type { Selection } from './placeOptions';
+import { PlacePopup } from './PlacePopup';
 import { RoadView } from './RoadView';
 import { StatusBar } from './StatusBar';
 import { COLORS, textStyle } from './style';
@@ -200,7 +201,9 @@ export class MatchScene extends Scene {
         return;
       }
     }
-    const again = selected?.kind === 'place' && selected.place === place;
+    // While you choose an infusion, tapping the lodge goes one step back.
+    const again =
+      selected?.kind === 'place' && selected.place === place && selected.infusing !== true;
     this.selected = place === null || again ? null : { kind: 'place', place };
   }
 

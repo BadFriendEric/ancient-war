@@ -4,7 +4,7 @@ A version of the game to test on the branch `feature/element-wheel`. If it is fu
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
-**Built so far:** everything except choosing the infusion. For now, each lodge has a fixed second element: Earth for Ember Dancers, Air for Tide Spears, Fire for Wind Slingers and Water for Stone Bearers. [Changed numbers](#changed-numbers) lists what the balance report made us change.
+**Built so far:** everything, including the choice of an infusion for each lodge. [Changed numbers](#changed-numbers) lists what the balance report made us change.
 
 ## Why
 
@@ -139,7 +139,7 @@ The first guesses and the units on `dev`, next to what the test uses now:
 
 ## Risks
 
-- **One Wind Slinger loses to one Stone Bearer from level 2 on,** because Wellspring heals the Bearer. Groups still win.
+- **One Wind Slinger may lose to one Stone Bearer with Wellspring,** which heals it. Groups still win.
 - **Whirlwind** pushes back the Ember Dancers that should beat Wind Slingers.
 - **The circle may decide too much.** If guessing the first element wrong loses the match, lower the double damage.
 - **Everyone may play the same opening.** All four elements are now equally fast, but one may still win more often.

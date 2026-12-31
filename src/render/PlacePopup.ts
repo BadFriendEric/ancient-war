@@ -16,6 +16,7 @@ import {
   type PlaceOption,
   placeOptions,
   popupTitle,
+  type Selection,
   wheel,
 } from './placeOptions';
 import { popupPosition } from './popupPosition';
@@ -34,9 +35,6 @@ const PER_ROW_IN_LODGE = COMBINATIONS.length;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 const PADDING = 8;
-
-/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
-export type Selection = { kind: 'place'; place: PlaceId } | { kind: 'gatherer'; id: number } | null;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
 export class PlacePopup {
@@ -72,17 +70,18 @@ export class PlacePopup {
       selection?.kind === 'gatherer'
         ? view.own.gatherers.find(({ id }) => id === selection.id)
         : undefined;
+    const infusing = selection?.kind === 'place' && selection.infusing === true;
     const options =
       gatherer !== undefined
         ? gathererOptions(gatherer, view, rules)
         : place !== null
-          ? placeOptions(place, view, rules)
+          ? placeOptions(place, view, rules, infusing)
           : [];
     const title =
       gatherer !== undefined
         ? gathererTitle(gatherer, view.own)
         : place !== null
-          ? popupTitle(place, view, rules)
+          ? popupTitle(place, view, rules, infusing)
           : null;
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) return;
@@ -159,7 +158,7 @@ export class PlacePopup {
       background
         .setInteractive({ useHandCursor: true })
         .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-          if (opens !== null) this.#select({ kind: 'gatherer', id: opens });
+          if (opens !== null) this.#select(opens);
           if (command !== null) this.#send(command);
           if (closes) this.#select(null);
         });

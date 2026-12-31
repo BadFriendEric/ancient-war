@@ -11,6 +11,8 @@ import {
   createSim,
   DEFAULT_RULES,
   ELEMENTS,
+  type ElementType,
+  infusionsFor,
   type PlayerId,
   POWER_KINDS,
   TICK_RATE,
@@ -51,6 +53,35 @@ function table(names: readonly string[], cell: (row: number, column: number) => 
       (name, row) =>
         name.padEnd(11) + names.map((_, column) => cell(row, column).padStart(11)).join(''),
     ),
+  ];
+}
+
+/** For each unit, adapter against adapter, differing only in what they infuse its lodges with. */
+function infusions(matches: number): string[] {
+  const rows = UNIT_TYPES.flatMap((type) => {
+    const options = infusionsFor(type, DEFAULT_RULES);
+    if (options.length === 0) return [];
+    const wins = new Map<ElementType, number>();
+    comparePreferences(
+      options,
+      (infusion) => ({ infusions: { [type]: infusion } }),
+      matches,
+      (a, b, won) => {
+        wins.set(a, (wins.get(a) ?? 0) + won);
+        wins.set(b, (wins.get(b) ?? 0) + 2 * matches - won);
+      },
+    );
+    const played = 2 * matches * (options.length - 1);
+    const cells = ELEMENTS.map((element) => {
+      const won = wins.get(element);
+      return (won === undefined ? '-' : percent(won, played)).padStart(11);
+    });
+    return [type.padEnd(11) + cells.join('')];
+  });
+  return [
+    `INFUSIONS: adapter against adapter, win rate of each infusion against the unit's other two (${4 * matches} matches each)`,
+    ' '.repeat(11) + ELEMENTS.map((element) => element.padStart(11)).join(''),
+    ...rows,
   ];
 }
 
@@ -414,6 +445,7 @@ function earlyLeads(matches: number): string[] {
 /** Independent of each other, so `run.mjs` can work on several at the same time. */
 export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = {
   units: (matches) => [wheelFights(Math.ceil(matches / 5)), counters(Math.ceil(matches / 10))],
+  infusions: (matches) => [infusions(Math.ceil(matches / 10))],
   openings: (matches) => [openings(Math.ceil(matches / 5))],
   played: (matches) => {
     const perPair = Math.ceil(matches / 5);

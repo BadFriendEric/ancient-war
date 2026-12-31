@@ -34,8 +34,6 @@ export interface UnitStats extends CombatStats {
   needs: UpgradeId | null;
   /** What it learns at level 3. Without one, its lodge has no levels. */
   greatTrick: GreatTrick | null;
-  /** What its lodge is infused with at level 2. */
-  infusion: ElementType | null;
 }
 
 export const UNITS: Record<UnitType, UnitStats> = {
@@ -51,7 +49,6 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'lastBlaze',
-    infusion: 'earth',
   },
   ranged: {
     health: 55,
@@ -65,7 +62,6 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'whirlwind',
-    infusion: 'fire',
   },
   armored: {
     health: 240,
@@ -79,7 +75,6 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'livingWall',
-    infusion: 'water',
   },
   antiArmor: {
     health: 100,
@@ -93,7 +88,6 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'riptide',
-    infusion: 'air',
   },
   stormcaller: {
     health: 200,
@@ -107,6 +101,5 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: recipe({ air: 240, fire: 180 }),
     needs: 'stormcaller',
     greatTrick: null,
-    infusion: null,
   },
 };

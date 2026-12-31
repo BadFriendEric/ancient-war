@@ -64,7 +64,7 @@ Experience and income are counted in hundredths, so that percentages work with w
 
 **The hint:** `evolutions` holds what each gatherer had learned when it finished. It is a copy, because someone who has evolved keeps learning. The enemy's view includes this, but not `upgrades`.
 
-**Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. From level 2 on, both also have an `infusion`: the second element. `combatStats` and `unitStats` take a unit's type, level and infusion, and `levelCost` gives the price of the next level or `null`.
+**Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. From level 2 on, both also have an `infusion`: the second element. `combatStats` and `unitStats` take a unit's type, level and infusion, and `levelCost` gives the price of the next level or `null`. The player chooses the infusion in the `levelUp` command to level 2, from `infusionsFor`. The enemy sees it only on units.
 
 **Tricks:** `GIFTS` in `data/tricks.ts` says which gift each infusion brings, the same for every unit. `greatTrick` in `data/units.ts` is what a unit learns at level 3. The rules ask `hasTrick(unit, trick, rules)` where a trick matters: mostly `attack`, `reduceByToughness` and `removeDead` in `combat.ts`, with burning and Living Wall in `tricks.ts` and healing in `healUnits`. Every attack is worked out for both players before any damage, fire or push applies. `removeDead` takes both players, because an explosion can set off another. To swap a trick, change its entry there, its limits in `tunables.ts` and its texts in `trickInfo.ts`.
 
@@ -107,7 +107,7 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, OPENINGS compares the first elements, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 

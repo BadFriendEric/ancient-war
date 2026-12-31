@@ -15,7 +15,7 @@ export {
 export {
   buildingStats,
   fortifierOf,
-  infusionOf,
+  infusionsFor,
   isFortified,
   isUnlocked,
   levelCost,
