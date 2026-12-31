@@ -19,6 +19,8 @@ export type Command =
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
   /** Sends a gatherer to the great lodge for good. It brings back this upgrade. */
   | { type: 'evolve'; gatherer: number; upgrade: UpgradeId }
+  /** Sends an evolved gatherer to help in a building. `moveGatherer` calls it back. */
+  | { type: 'fortify'; gatherer: number; slot: number }
   /** Picks one of the offered powers during an Ascension. It cannot be changed. */
   | { type: 'choosePower'; power: Power }
   | { type: 'useAbility'; ability: Ability };

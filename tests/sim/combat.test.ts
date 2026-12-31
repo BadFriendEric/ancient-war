@@ -89,3 +89,28 @@ describe('fighting', () => {
     expect(atBase.players[0].units[0]?.progress).toBe(LANE_LENGTH - 1000);
   });
 });
+
+describe('the Stormcaller', () => {
+  const { attack, range } = DEFAULT_RULES.units.stormcaller;
+  const strike = (enemies: ReturnType<typeof makeUnit>[]) => {
+    const state = withUnits([makeUnit('stormcaller', { progress: middle })], enemies);
+    const before = enemies.map(({ health }) => health);
+    step(state, []);
+    return enemies.map(({ health }, i) => (before[i] ?? 0) - health);
+  };
+  const enemy = (id: number, behind: number) =>
+    makeUnit('champion', { id, progress: middle - behind });
+
+  it('hits the three closest enemies in range, and nobody else', () => {
+    const lost = strike([enemy(0, 3000), enemy(1, 0), enemy(2, 2000), enemy(3, 1000)]);
+    expect(lost[0]).toBe(0);
+    for (const damage of lost.slice(1)) expect(damage).toBeGreaterThanOrEqual(attack * 0.9);
+    expect(strike([enemy(0, 0), enemy(1, range + 1)])[1]).toBe(0);
+  });
+
+  it('counts as ranged', () => {
+    expect(counterPercent('stormcaller', 'melee', DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('armored', 'stormcaller', DEFAULT_RULES)).toBe(200);
+    expect(counterPercent('melee', 'stormcaller', DEFAULT_RULES)).toBe(100);
+  });
+});

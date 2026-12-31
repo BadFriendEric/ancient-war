@@ -1,5 +1,6 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
+import { COMBINATIONS } from './evolutions';
 import { addIcon } from './landArt';
 import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
 import {
@@ -18,8 +19,8 @@ const CARD_HEIGHT = 144;
 /** Two rows of these fit between the road and the gathering sites. */
 const SMALL_CARD_HEIGHT = 88;
 const PER_ROW = 5;
-/** One column for each element. */
-const PER_ROW_IN_LODGE = 4;
+/** One column for each element, and for each mixture of two. */
+const PER_ROW_IN_LODGE = COMBINATIONS.length;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 const PADDING = 8;
@@ -78,14 +79,14 @@ export class PlacePopup {
     this.#shown = shown;
     this.#container?.destroy();
     this.#container = null;
-    if (options.length === 0) {
+    if (options.length === 0 && title === null) {
       this.#place = null;
       return;
     }
 
     const small = options.every((option) => option.small);
-    // The names of powers need more room.
-    const wide = !small && (options.length <= 2 || place === 'champion');
+    // Words and refunds need more room than a picture.
+    const wide = !small && options.every(({ building }) => building === null);
     const cardWidth = wide ? 196 : 132;
     const cardHeight = small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
@@ -96,7 +97,7 @@ export class PlacePopup {
       title === null
         ? null
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
-    const cards = columns * (cardWidth + GAP) - GAP;
+    const cards = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
     heading?.setPosition(width / 2, top - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
@@ -223,6 +224,12 @@ export class PlacePopup {
   }
 
   #amountsInRow(amounts: readonly Amount[], middle: number, y: number): GameObjects.GameObject[] {
+    // Symbols that share one word need less room: the last of them is next to it.
+    if (amounts.length > 1 && amounts[0]?.text === '') {
+      const word = amounts.at(-1)?.text === '' ? 0 : 76;
+      const first = middle - ((amounts.length - 1) * 30 + word) / 2;
+      return amounts.flatMap((amount, i) => this.#amount(amount, first + i * 30, y));
+    }
     const width = 84;
     return amounts.flatMap((amount, i) =>
       this.#amount(amount, middle + (i - amounts.length / 2) * width + 22, y),

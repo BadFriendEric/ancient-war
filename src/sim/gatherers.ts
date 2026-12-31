@@ -1,3 +1,4 @@
+import { setHelp } from './buildings';
 import { unitStats } from './combat';
 import { TICK_RATE } from './constants';
 import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
@@ -17,6 +18,7 @@ export function createGatherer(id: number, at: ElementType): Gatherer {
     experience: eachElement(() => 0),
     learned: [],
     evolving: null,
+    fortifying: null,
     evolved: null,
   };
 }
@@ -30,8 +32,8 @@ export function createGatherers(counts: DeepReadonly<Elements>): Gatherer[] {
 }
 
 /** Only those at work gather and learn. */
-function isWorking({ walking, evolving }: DeepReadonly<Gatherer>): boolean {
-  return walking === null && evolving === null;
+function isWorking({ walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean {
+  return walking === null && evolving === null && fortifying === null;
 }
 
 /** Those at work on an element, whoever has been there longest first. */
@@ -60,7 +62,7 @@ export function advanceGatherers(player: PlayerState, rules: ReadonlyRules): voi
   const { gatherers } = player;
   for (const gatherer of [...gatherers]) {
     const longest = walkTicks(player, rules);
-    const { walking, evolving } = gatherer;
+    const { walking, evolving, fortifying } = gatherer;
     if (walking !== null) {
       walking.ticksLeft = Math.min(walking.ticksLeft, longest);
       if (walking.ticksLeft > 0) {
@@ -79,11 +81,22 @@ export function advanceGatherers(player: PlayerState, rules: ReadonlyRules): voi
       } else {
         gatherer.evolving = null;
         gatherer.evolved = evolving.upgrade;
+        player.evolutions.push([...gatherer.learned]);
         gainUpgrade(player, evolving.upgrade, rules);
         gatherer.walking = { from: 'lodge', ticksLeft: walkTicks(player, rules) };
       }
+    } else if (fortifying !== null) {
+      fortifying.walkTicksLeft = Math.min(fortifying.walkTicksLeft, longest);
+      if (fortifying.walkTicksLeft > 0) fortifying.walkTicksLeft -= 1;
+      else setHelp(player, gatherer, true, rules);
     }
   }
+}
+
+/** Calls a gatherer away from a building, or from the way there. */
+export function leaveBuilding(player: PlayerState, gatherer: Gatherer, rules: ReadonlyRules): void {
+  setHelp(player, gatherer, false, rules);
+  gatherer.fortifying = null;
 }
 
 /** Units on the lane benefit at once, and keep the same share of their health. */
@@ -113,25 +126,33 @@ export function experienceIn({ experience }: DeepReadonly<Gatherer>, element: El
   return Math.floor(experience[element] / 100);
 }
 
-/** What a gatherer brings in each time, as a percentage of 1. */
-export function gatherPercent(gatherer: DeepReadonly<Gatherer>, rules: ReadonlyRules): number {
+/** What a gatherer brings in of an element each time, as a percentage of 1. */
+export function gatherPercent(
+  gatherer: DeepReadonly<Gatherer>,
+  rules: ReadonlyRules,
+  element = gatherer.at,
+): number {
   const { at, learned, evolved } = gatherer;
   const { skilledAt, skilledPercent, learnedPercent } = rules.gatherers;
-  const skill = learned.includes(at)
+  const skill = learned.includes(element)
     ? learnedPercent
-    : experienceIn(gatherer, at) >= skilledAt
+    : experienceIn(gatherer, element) >= skilledAt
       ? skilledPercent
       : 0;
-  // The only upgrade that belongs to one gatherer, not to the whole village.
-  const own = evolved === 'gathering' && UPGRADES.gathering.element === at;
-  const extra = own ? rules.evolving.percent.gathering : 0;
-  return Math.floor(((100 + skill) * (100 + extra)) / 100);
+  const { gathering, twofold } = rules.evolving.percent;
+  // These two upgrades belong to one gatherer, not to the whole village.
+  const has = (id: 'gathering' | 'twofold') =>
+    evolved === id && [at, element].every((one) => UPGRADES[id].elements.includes(one));
+  const base = element === at ? 100 : has('twofold') ? twofold : 0;
+  const extra = has('gathering') ? gathering : 0;
+  return Math.floor((base * (100 + skill) * (100 + extra)) / 10_000);
 }
 
 export function collectIncome(player: PlayerState, rules: ReadonlyRules): void {
   const { resources, gatherers, fractions } = player;
   for (const gatherer of gatherers) {
-    if (isWorking(gatherer)) fractions[gatherer.at] += gatherPercent(gatherer, rules);
+    if (!isWorking(gatherer)) continue;
+    for (const element of ELEMENTS) fractions[element] += gatherPercent(gatherer, rules, element);
   }
   for (const element of ELEMENTS) {
     resources[element] += Math.floor(fractions[element] / 100);

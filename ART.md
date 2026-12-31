@@ -49,22 +49,22 @@ A first pass. Expect more rounds, so keep it easy to replace.
 
 The game draws everything in code when it starts, so there are no picture files.
 
-| File in `src/render`                | Holds                                                       |
-| ----------------------------------- | ----------------------------------------------------------- |
-| `drawings/drawFigure.ts`            | Characters, weapons, headwear and the element colours       |
-| `drawings/poses.ts`                 | How they stand, walk, attack and gather                     |
-| `drawings/buildings.ts`             | Lodges, strongholds, the shrine and empty plots             |
-| `drawings/sites.ts`                 | The four gathering sites                                    |
-| `drawings/land.ts`                  | Ground, road, river, bridge and trees                       |
-| `drawings/icons.ts`                 | Elements and Favor                                          |
-| `drawings/draw.ts`                  | Drawing tools and the shading                               |
-| `drawings/sparks.ts`                | The pieces that effects are made of                         |
-| `effects/`                          | When effects appear, and how they move                      |
-| `bake.ts`                           | Turns drawings into textures with a picture per movement    |
-| `unitArt.ts`, `landArt.ts`          | Which pictures exist, and how large they are                |
-| `unitMotion.ts`, `GathererView.ts`  | Which movement to show                                      |
-| `drawings/evolving.ts`              | Seeds, signs, the great lodge, and what waits for its rules |
-| `gathererMarks.ts`, `greatLodge.ts` | When seeds and signs show, and when the beast wakes up      |
+| File in `src/render`                | Holds                                                               |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `drawings/drawFigure.ts`            | Characters, weapons, headwear and the element colours               |
+| `drawings/poses.ts`                 | How they stand, walk, attack and gather                             |
+| `drawings/buildings.ts`             | Lodges, strongholds, the shrine and empty plots                     |
+| `drawings/sites.ts`                 | The four gathering sites                                            |
+| `drawings/land.ts`                  | Ground, road, river, bridge and trees                               |
+| `drawings/icons.ts`                 | Elements and Favor                                                  |
+| `drawings/draw.ts`                  | Drawing tools and the shading                                       |
+| `drawings/sparks.ts`                | The pieces that effects are made of                                 |
+| `effects/`                          | When effects appear, and how they move                              |
+| `bake.ts`                           | Turns drawings into textures with a picture per movement            |
+| `unitArt.ts`, `landArt.ts`          | Which pictures exist, and how large they are                        |
+| `unitMotion.ts`, `GathererView.ts`  | Which movement to show                                              |
+| `drawings/evolving.ts`              | Seeds, signs, totems, pennants, the great lodge and the Stormcaller |
+| `gathererMarks.ts`, `greatLodge.ts` | When seeds and signs show, and when the beast wakes up              |
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 

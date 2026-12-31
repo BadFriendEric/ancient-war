@@ -1,7 +1,8 @@
-// Everything the owner chose for gatherers who evolve. The seed, the signs and the great lodge are in
-// the game. The rest waits for its rules, and mockups/evolving.html shows it. Something evolved has
-// one or two elements, main one first.
+// Everything the owner chose for gatherers who evolve. All of it is in the game,
+// and mockups/evolving.html shows it together. Something evolved has one or two elements, main one
+// first.
 import type { ElementType } from '../../sim';
+import { drawLodge } from './buildings';
 import { blob, clamp, disc, mix, Pen, type Point, poly, tube } from './draw';
 import { BONE, drawFigure, type Glow, GOLD, HOLLOW, PALETTES, ROCK, WOOD } from './drawFigure';
 import { type Pose, poseOf } from './poses';
@@ -214,7 +215,7 @@ function badge(pen: Pen, element: ElementType): void {
  * A line between the towers of a stronghold, with a pennant for each finished evolution, in order.
  * Drawn around the stronghold's gate. `arrival` runs from 0 to 1 for the last one.
  */
-export function drawPennants(g: CanvasRenderingContext2D, evolutions: readonly Learned[], time: number, arrival = 1): void {
+export function drawPennants(g: CanvasRenderingContext2D, evolutions: readonly (readonly ElementType[])[], time: number, arrival = 1): void {
   if (evolutions.length === 0) return;
   const pen = new Pen(g);
   const [end, top] = [172, -330];
@@ -230,8 +231,10 @@ export function drawPennants(g: CanvasRenderingContext2D, evolutions: readonly L
       const shape = poly([[-30, 0], [30, 0], [26 + s, 62], [s, 84], [-26 + s, 62]]);
       pen.fill(shape, '#2a1f33', bright);
       learned.forEach((element, n) => {
-        const pair = learned.length === 2;
-        at(g, [s * 0.5 + (pair ? (n === 0 ? -11 : 12) : 0), pair ? 28 + n * 20 : 36], pair ? 0.62 : 0.9, () => {
+        // Two or more go down in a zigzag.
+        const alone = learned.length === 1;
+        const [x, y] = alone ? [0, 36] : [n % 2 === 0 ? -11 : 12, learned.length === 2 ? 28 + n * 20 : 18 + n * 14];
+        at(g, [s * 0.5 + x, y], alone ? 0.9 : learned.length === 2 ? 0.62 : 0.46, () => {
           badge(pen, element);
         });
       });
@@ -292,16 +295,29 @@ export function drawStormcaller(g: CanvasRenderingContext2D, attack: number | nu
   }
 }
 
-/** Lightning made of Fire and Air. The same seed always gives the same shape. */
-export function drawBolt(g: CanvasRenderingContext2D, from: Point, to: Point, width: number, seed: number): void {
+/** The lodge that sends out Stormcallers: a Ranged one, under a thundercloud of its own. */
+export function drawStormLodge(g: CanvasRenderingContext2D, time: number): void {
+  drawLodge(g, 'ranged', time);
+  drawBolt(g, [-96, -236], [-122, -120], 11, Math.floor(time * 2));
+  drawBolt(g, [92, -236], [118, -124], 11, 3 + Math.floor(time * 2 + 0.5));
+  puffs(new Pen(g), [0, -262], 2.1, time, 0.4);
+}
+
+/** The corners of a bolt. The same seed always gives the same shape. */
+export function boltPoints(from: Point, to: Point, seed: number): Point[] {
   const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const steps = Math.max(4, Math.round(long / 26));
   const [nx, ny] = [-(to[1] - from[1]) / long, (to[0] - from[0]) / long];
-  const points = Array.from({ length: steps + 1 }, (_, i): Point => {
+  return Array.from({ length: steps + 1 }, (_, i): Point => {
     const k = i / steps;
     const off = i === 0 || i === steps ? 0 : (i % 2 ? 1 : -1) * (7 + ((seed * 31 + i * 17) % 13));
     return [from[0] + (to[0] - from[0]) * k + nx * off, from[1] + (to[1] - from[1]) * k + ny * off];
   });
+}
+
+/** Lightning made of Fire and Air. */
+export function drawBolt(g: CanvasRenderingContext2D, from: Point, to: Point, width: number, seed: number): void {
+  const points = boltPoints(from, to, seed);
   const pen = new Pen(g);
   pen.stroke(points, fire.glow[2], width);
   pen.stroke(points, fire.glow[1], width * 0.6);

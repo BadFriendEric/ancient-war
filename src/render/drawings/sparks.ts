@@ -3,6 +3,7 @@
 // that nobody has to rely on colour: tongues of flame, drops, chips of stone, curls of wind.
 import type { ElementType } from '../../sim';
 import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
+import { drawStormCloud } from './evolving';
 import { BONE, crest, FOUR, type Glow, GOLD, HOLLOW, PALETTES, ROCK, skull, WOOD } from './drawFigure';
 
 type Paint = (g: CanvasRenderingContext2D) => void;
@@ -299,6 +300,7 @@ export const PICTURES: readonly Picture[] = [
   { name: 'bone', width: 34, height: 22, paint: chip(BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },
   ...(['strike', 'rally', 'unbroken'] as const).map((mood): Picture => ({ name: `spirit-${mood}`, width: 336, height: 300, paint: spirit(mood) })),
   ...FOUR.flatMap((element) => Array.from({ length: BEAST_FRAMES }, (_, i): Picture => ({ name: `${element}-beast${i}`, width: 200, height: 170, paint: beast(element, i / BEAST_FRAMES) }))),
+  { name: 'storm-cloud', width: 170, height: 84, paint: (g) => { g.scale(0.455, 0.455); drawStormCloud(g, 2.4, 0); } },
   { name: 'leaf', width: 30, height: 20, paint: leaf },
   { name: 'shadow', width: 64, height: 24, paint: (g) => { new Pen(g).fill(disc(0, 0, 28, 9), HOLLOW, lit); } },
 ];

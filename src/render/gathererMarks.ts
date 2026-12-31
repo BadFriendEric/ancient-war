@@ -1,7 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
-import { ELEMENTS, type ElementType } from '../sim';
+import type { ElementType } from '../sim';
 import { bake, type Frame, frameKey } from './bake';
 import { drawSeed, drawSign, SIGN } from './drawings/evolving';
+import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
 import type { Point } from './map';
 import { COLORS } from './style';
 
@@ -30,11 +31,11 @@ export function createMarkArt(scene: Scene, scale: number): void {
     SIGNS,
     SIGN_FRAME,
     scale * SIGN.scale,
-    ELEMENTS.map((element) => ({
-      name: element,
+    COMBINATIONS.map((learned) => ({
+      name: learnedKey(learned),
       count: SIGN_MOVE.count,
       paint: (g, phase) => {
-        drawSign(g, [element], phase * SIGN_MOVE.seconds);
+        drawSign(g, learned, phase * SIGN_MOVE.seconds);
       },
     })),
   );
@@ -43,11 +44,11 @@ export function createMarkArt(scene: Scene, scale: number): void {
     SEED,
     SEED_FRAME,
     scale * SEED_SHARPNESS,
-    ELEMENTS.map((element) => ({
-      name: element,
+    COMBINATIONS.map((learned) => ({
+      name: learnedKey(learned),
       count: 1,
       paint: (g) => {
-        drawSeed(g, [element], 0);
+        drawSeed(g, learned, 0);
       },
     })),
   );
@@ -58,10 +59,10 @@ interface Look {
   facingLeft: boolean;
   /** From -1 to 1, with the steps of its walk. */
   bob: number;
-  /** The element it can evolve in now. */
-  ready: ElementType | null;
-  /** The element of the upgrade it brought. */
-  evolved: ElementType | null;
+  /** The elements it can evolve in now. */
+  ready: Learned | null;
+  /** The elements of the upgrade it brought. */
+  evolved: Learned | null;
   seconds: number;
 }
 
@@ -87,13 +88,15 @@ export class GathererMark {
     this.#seed.setVisible(ready !== null);
     if (ready !== null) {
       const wave = Math.sin((seconds / SEED_SECONDS) * 2 * Math.PI);
-      this.#seed.setFrame(frameKey(ready, 0), false, false).setPosition(x, y + wave * 3);
+      this.#seed
+        .setFrame(frameKey(learnedKey(ready), 0), false, false)
+        .setPosition(x, y + wave * 3);
     }
     this.#sign.setVisible(evolved !== null);
     if (evolved !== null) {
       const frame = Math.floor(((seconds / SIGN_MOVE.seconds) % 1) * SIGN_MOVE.count);
       this.#sign
-        .setFrame(frameKey(evolved, frame), false, false)
+        .setFrame(frameKey(learnedKey(evolved), frame), false, false)
         .setPosition(x + (facingLeft ? 4 : -4), y - 46 + bob)
         .setFlipX(facingLeft)
         .setDepth((y - SIGN_BEHIND) / 100_000);

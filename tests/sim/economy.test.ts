@@ -68,6 +68,7 @@ describe('buildings', () => {
   it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
     const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
     const state = rich(cost);
+    state.players[0].upgrades = ['stormcaller'];
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));
     expect(state.players[0].buildings[0]?.type).toBe(building);

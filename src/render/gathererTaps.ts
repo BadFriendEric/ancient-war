@@ -12,6 +12,7 @@ export interface Standing extends Point {
 const BODY = 25;
 /** Half of a comfortable tap target. */
 const REACH = 44;
+const HELPER_REACH = 30;
 /** Two taps this close together are meant for the same spot. */
 const SAME_SPOT = 16;
 
@@ -40,4 +41,12 @@ export function tappedGatherer(
   const inOrder = [...here].sort((a, b) => a.x - b.x || a.id - b.id);
   const next = inOrder[(inOrder.indexOf(current) + 1) % inOrder.length];
   return next === undefined || next.id === selected ? null : next.id;
+}
+
+/**
+ * Whether a tap on a building is meant for the gatherer who helps there. Closer than usual, because
+ * the rest of the plot belongs to the building.
+ */
+export function tapsHelper(tap: Point, helper: Point): boolean {
+  return Math.hypot(tap.x - helper.x, tap.y - (helper.y - BODY)) <= HELPER_REACH;
 }

@@ -18,7 +18,10 @@ describe('unit data', () => {
     expect(Math.max(...stats.map((unit) => unit.range))).toBeLessThan(LANE_LENGTH);
   });
 
-  it('gives every unit type exactly one counter', () => {
-    expect(stats.map((unit) => unit.strongAgainst).sort()).toEqual([...UNIT_TYPES].sort());
+  it('gives every unit type that is there from the start exactly one counter', () => {
+    const start = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
+    expect(start.map((type) => DEFAULT_RULES.units[type].strongAgainst).sort()).toEqual(
+      start.sort(),
+    );
   });
 });

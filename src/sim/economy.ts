@@ -2,10 +2,17 @@ import { rallyHealing, strikeTargets } from './abilities';
 import type { Command, PlayerId } from './commands';
 import type { Ability } from './data/ascensions';
 import type { Rules } from './data/rules';
-import { buildingStats } from './buildings';
-import { add, canAfford, eachElement, type Elements, subtract } from './data/elements';
-import { createGatherer, moveToEnd, walkTicks } from './gatherers';
-import type { Building, DeepReadonly, SimState } from './state';
+import { buildingStats, fortifierOf, isUnlocked } from './buildings';
+import {
+  add,
+  canAfford,
+  eachElement,
+  type Elements,
+  type ElementType,
+  subtract,
+} from './data/elements';
+import { createGatherer, leaveBuilding, moveToEnd, walkTicks } from './gatherers';
+import type { Building, DeepReadonly, Gatherer, PlayerState, SimState } from './state';
 import { isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
 import { type PlayerView, viewFor } from './view';
 
@@ -38,7 +45,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     case 'build': {
       const { cost } = buildingStats(command.building, own, rules);
       const free = buildings[command.slot] === null;
-      return free && canAfford(resources, cost);
+      return free && isUnlocked(command.building, own, rules) && canAfford(resources, cost);
     }
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
@@ -49,14 +56,23 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
-      return gatherer !== undefined && gatherer.at !== command.to;
+      return gatherer !== undefined && (gatherer.at !== command.to || gatherer.fortifying !== null);
+    }
+    case 'fortify': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      return (
+        gatherer !== undefined &&
+        gatherer.evolved !== null &&
+        (buildings[command.slot] ?? null) !== null &&
+        fortifierOf(own, command.slot) === undefined
+      );
     }
     case 'evolve': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       return (
         gatherer !== undefined &&
         lodgeGuest(own) === undefined &&
-        offeredUpgrades(gatherer).includes(command.upgrade) &&
+        offeredUpgrades(gatherer, own).includes(command.upgrade) &&
         !isTaken(own, command.upgrade)
       );
     }
@@ -76,6 +92,20 @@ function hasEffect({ own, enemy }: PlayerView, ability: Ability, rules: Readonly
     case 'rally':
       return own.units.some((unit) => rallyHealing(own, unit, rules) > 0);
   }
+}
+
+/** To a site. Whoever is still walking turns around, and needs the full time again. */
+function sendWalking(
+  player: PlayerState,
+  gatherer: Gatherer,
+  to: ElementType,
+  rules: ReadonlyRules,
+): void {
+  const from = gatherer.fortifying !== null ? 'building' : (gatherer.walking?.from ?? gatherer.at);
+  leaveBuilding(player, gatherer, rules);
+  gatherer.walking = { from, ticksLeft: walkTicks(player, rules) };
+  gatherer.at = to;
+  moveToEnd(player.gatherers, gatherer);
 }
 
 /** Carries out a command, or does nothing if it is not possible. */
@@ -105,6 +135,8 @@ export function applyCommand(
       if (!building) return;
       add(resources, refund(building, rules));
       buildings[command.slot] = null;
+      const helper = fortifierOf(player, command.slot);
+      if (helper) sendWalking(player, helper, helper.at, rules);
       break;
     }
     case 'buyGatherer':
@@ -120,10 +152,19 @@ export function applyCommand(
         gatherer.at = command.to;
         return;
       }
-      // Whoever is still walking turns around, and needs the full time again.
-      const from = gatherer.walking?.from ?? gatherer.at;
-      gatherer.walking = { from, ticksLeft: walkTicks(player, rules) };
-      gatherer.at = command.to;
+      sendWalking(player, gatherer, command.to, rules);
+      break;
+    }
+    case 'fortify': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      if (!gatherer) return;
+      leaveBuilding(player, gatherer, rules);
+      gatherer.walking = null;
+      gatherer.fortifying = {
+        slot: command.slot,
+        walkTicksLeft: walkTicks(player, rules),
+        arrived: false,
+      };
       moveToEnd(gatherers, gatherer);
       break;
     }

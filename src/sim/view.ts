@@ -34,6 +34,8 @@ export type PlayerView = DeepReadonly<{
   enemy: {
     baseHealth: number;
     units: Unit[];
+    /** A hint of what they are pursuing: what each evolved gatherer had learned. */
+    evolutions: Economy['evolutions'];
     /** No secret, because every Ascension shows what both players chose. */
     champion: Pick<Champion, 'growth' | 'passives' | 'risenAt'>;
     abilities: Pick<ChampionAbility, 'type' | 'lastUsed'>[];
@@ -64,6 +66,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       gatherers: own.gatherers,
       gatherersBought: own.gatherersBought,
       upgrades: own.upgrades,
+      evolutions: own.evolutions,
       buildings: own.buildings,
       champion: own.champion,
       baseHealth: own.baseHealth,
@@ -72,6 +75,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
     enemy: {
       baseHealth: enemy.baseHealth,
       units: enemy.units,
+      evolutions: enemy.evolutions,
       champion: {
         growth: enemy.champion.growth,
         passives: enemy.champion.passives,

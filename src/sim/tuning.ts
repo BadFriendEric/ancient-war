@@ -1,4 +1,4 @@
-import { buildingStats } from './buildings';
+import { buildingStats, isFortified } from './buildings';
 import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import type { Rules } from './data/rules';
@@ -90,9 +90,10 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       unit.health = keepShare(unit.health, oldFull, full);
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
     }
-    for (const building of buildings) {
+    for (const [slot, building] of buildings.entries()) {
       if (building === null) continue;
-      const { interval } = buildingStats(building.type, player, after);
+      const fortified = isFortified(player, slot);
+      const { interval } = buildingStats(building.type, player, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
     }
     for (const ability of champion.abilities) {

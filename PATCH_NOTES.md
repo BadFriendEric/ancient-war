@@ -12,8 +12,11 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Direct each gatherer yourself.** Tap one to see their name and what they know, then tap the site where they should work. In a crowd, tap the same spot again to pick the next one.
 - **Gatherers evolve.** After 100 seconds with one element, a glowing seed floats above a gatherer. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
 - **The great lodge is a sleeping beast.** Its eyes open and burn while someone evolves inside, and then it roars them out. From then on they carry a sign on their back: a sun, a wave, a standing stone or a spiral.
-- There are eight upgrades, two for each element. Each gatherer can bring one. Tap the great lodge to see them all.
-- The opponent's gatherers evolve too. You can't see that yet.
+- There are ten upgrades: two for each element, and two for gatherers who know both Fire and Air. Each gatherer can bring one. Tap the great lodge to see them all.
+- **Stormcaller:** a new unit that rides a thundercloud and strikes three enemies at once with lightning. Train one gatherer in both Fire and Air to unlock it. Armored units beat it.
+- **Fortify your buildings.** Someone who has evolved can help in a building instead of gathering, and it then sends out units 50% faster. Tap them, then the building. A totem shows where someone helps.
+- **Pennants on the castles:** whenever a gatherer evolves, their castle flares and a new pennant shows which elements they had learned. Watch the enemy's to guess their plan.
+- The opponent now follows one of three plans, so not every match is the same.
 - **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
 - **Heavy Strike, Rally and Stampede are big moments.** Heavy Strike raises the champion's beast as a giant spirit, makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals. Stampede sends a herd of spirit beasts down the road, and enemies slide back before it.
 - **Unbroken champions really get back up:** they fall, their elements fly back into them, and they rise with a roar.

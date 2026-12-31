@@ -46,7 +46,7 @@ Most commands only change their own player. Heavy Strike and Stampede also chang
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
-A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. How much it has grown, its powers and its return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes the champion's growth and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
+A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. How much it has grown, its powers and its return timer are in `champion`. `UnitType` is the five units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes the champion's growth and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
 
 A building is named after the unit it sends out, so its type is a `UnitType`. `buildingStats` returns its cost for its owner and its timer.
 
@@ -57,6 +57,12 @@ Each gatherer is an individual in `economy.gatherers`, with an `id` that never c
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what a player's gatherers brought in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
 
 **Evolving:** `data/upgrades.ts` lists the upgrades, with the element and kind of each and one percentage. While a gatherer walks to the great lodge and stays there, `evolving` holds its timers, and `at` is where it will go afterwards. When it finishes, the upgrade joins `upgrades` of its player. The rules ask `bonus(player, upgrade, rules)`, which is 0 without the upgrade, so nothing else needs to know who has what. `offeredUpgrades`, `isTaken` and `isReady` decide what a gatherer can choose. A new upgrade needs an entry in the list, a number, a name in `upgradeInfo.ts`, and one place that uses its bonus.
+
+**Fortifying:** `fortifying` names the building slot, and `at` stays the site to return to. `setHelp` in `buildings.ts` is the only place that changes a building's pace. It scales the time left and rounds up, so coming and going can't save time.
+
+**The hint:** `evolutions` holds what each gatherer had learned when it finished. It is a copy, because someone who has evolved keeps learning. The enemy's view includes this, but not `upgrades`.
+
+**Unlocking:** `needs` in `data/units.ts` names the upgrade that a building requires. `targets` is how many enemies one attack hits, and `countsAs` is the type that counters look at. `targetsOf` in `combat.ts` chooses who is hit. The effects use the same function, so lightning always strikes the right units.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report and testing mode use for experiments. A replay needs the same rules as the original match.
 
@@ -87,7 +93,7 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 `viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only once both have chosen. After that, their champion's powers are known. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
-An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
+An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The seed picks which kind of upgrade it goes for, or whether it trains a gatherer for the Stormcaller. The others exist for the balance report.
 
 All opponents choose at random at each Ascension, so the report can compare the powers. A preference makes one always choose the same kind.
 
@@ -95,7 +101,7 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The RECIPES section makes opponents use only two unit types, to compare every pair, and shows what the adapter builds and gathers. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of power wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The ASCENSIONS section shows how often each power is on the winning side. The FORTIFYING section compares helping in buildings with gathering. The RECIPES section makes opponents use only two unit types, to compare every pair, and shows what the adapter builds and gathers. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -121,6 +127,8 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
 | `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
+| `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |
+| `evolutions.ts`                         | Which combinations of elements have upgrades                       |
 | `gathererTaps.ts`                       | Which gatherer a tap is meant for                                  |
 | `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
 | `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |

@@ -49,6 +49,27 @@ describe('placeOptions', () => {
     expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
   });
 
+  it('offers the Stormcaller only once it is unlocked', () => {
+    const { own, view } = start();
+    own.upgrades = ['stormcaller'];
+    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building).toBe('stormcaller');
+  });
+
+  it('offers to fortify a building, and then selects whoever helps there', () => {
+    const { own, view } = start();
+    own.buildings[2] = { type: 'melee', paid: eachElement(() => 60), ticksUntilDone: 10 };
+    const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
+    own.gatherers = [createGatherer(0, 'fire'), evolved];
+    const [, fortify] = placeOptions(2, view(), DEFAULT_RULES);
+    expect(fortify).toMatchObject({
+      command: { type: 'fortify', gatherer: 3, slot: 2 },
+      possible: true,
+    });
+    const fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
+    own.gatherers = [createGatherer(0, 'fire'), { ...evolved, fortifying }];
+    expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command: null, opens: 3 });
+  });
+
   it('shows how strong your champion is, and the powers it keeps', () => {
     const { own, view } = start();
     expect(placeOptions('champion', view(), DEFAULT_RULES).map(({ name }) => name)).toEqual([
@@ -79,7 +100,7 @@ describe('placeOptions', () => {
     own.gatherers = [{ ...createGatherer(3, 'earth'), learned: ['earth'], evolving }];
     own.upgrades = ['damage'];
     const options = placeOptions('lodge', view(), DEFAULT_RULES);
-    expect(options).toHaveLength(8);
+    expect(options).toHaveLength(10);
     expect(options.filter(({ opens }) => opens === 3).map(({ amounts }) => amounts)).toEqual([
       [{ element: 'earth', text: '10 s' }],
     ]);
@@ -103,13 +124,15 @@ describe('a selected gatherer', () => {
   }
 
   it('shows what it knows, and can get company at its site', () => {
-    const { options } = select({ learned: ['water'], evolved: 'healing' });
-    expect(options.map(({ command }) => command)).toEqual([
+    const { options } = select({ learned: ['water'] });
+    expect(options.map(({ command }) => command)).toMatchObject([
       null,
+      { type: 'evolve' },
+      { type: 'evolve' },
       { type: 'buyGatherer', element: 'fire' },
     ]);
     expect(options[0]?.experience).toEqual([{ element: 'water', share: 1 }]);
-    expect(options[0]?.name).toBe('Healing');
+    expect(options[0]?.name).toBe('Learned');
   });
 
   it('is offered both upgrades when it is ready, unless they are taken', () => {
@@ -123,6 +146,12 @@ describe('a selected gatherer', () => {
       closes: true,
     });
     expect(army).toMatchObject({ possible: false, ready: false, lines: ['Taken'] });
+  });
+
+  it('only has a title once it has evolved, so that no building is hidden', () => {
+    const { options, title } = select({ learned: ['water'], evolved: 'healing' });
+    expect(options).toEqual([]);
+    expect(title).toContain('(Healing): tap a site or a building');
   });
 
   it('can be told where to go after evolving, but nobody can join it on the way', () => {

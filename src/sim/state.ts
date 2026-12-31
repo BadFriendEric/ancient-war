@@ -54,16 +54,18 @@ export interface Champion extends ChampionStrength {
 export interface Gatherer {
   /** Unique per player, and never changes. */
   id: number;
-  /** Where it works or is going, or where it will go after evolving. */
+  /** Where it works or is going, or where it will go after the great lodge or a building. */
   at: ElementType;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
-  walking: { from: ElementType | 'lodge'; ticksLeft: number } | null;
+  walking: { from: ElementType | 'lodge' | 'building'; ticksLeft: number } | null;
   /** In hundredths, so that it can grow at any speed. Read it with `experienceIn`. */
   experience: Elements;
   /** Elements it has full experience in, in the order it learned them. */
   learned: ElementType[];
   /** First it walks to the great lodge, and then it stays there. `null` otherwise. */
   evolving: { upgrade: UpgradeId; walkTicksLeft: number; ticksLeft: number } | null;
+  /** The building it helps in or is walking to. `null` otherwise. Only after evolving. */
+  fortifying: { slot: number; walkTicksLeft: number; arrived: boolean } | null;
   /** The upgrade it brought. Each gatherer evolves only once. */
   evolved: UpgradeId | null;
 }
@@ -76,6 +78,11 @@ export interface Economy {
   gatherersBought: number;
   /** Brought by evolved gatherers, in that order. They last for the whole match. */
   upgrades: UpgradeId[];
+  /**
+   * What each evolved gatherer had learned when it finished, in the same order. The enemy may know
+   * this, but not the upgrades.
+   */
+  evolutions: ElementType[][];
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
   champion: Champion;
@@ -135,6 +142,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     gatherers: createGatherers(rules.startingGatherers),
     gatherersBought: 0,
     upgrades: [],
+    evolutions: [],
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     champion: {
       growth: 0,

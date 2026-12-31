@@ -1,10 +1,24 @@
-import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
+import {
+  closestFirst,
+  type CombatantType,
+  combatStats,
+  type DeepReadonly,
+  LANE_LENGTH,
+  targetsOf,
+} from '../../sim';
 import { showOf } from './abilityShows';
 import type { ChampionStrength, PlayerId, PlayerView, Power, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
-  | { kind: 'attack'; player: PlayerId; id: number; type: CombatantType; target: number | 'base' }
+  | {
+      kind: 'attack';
+      player: PlayerId;
+      id: number;
+      type: CombatantType;
+      /** Closest first. Empty for an attack on the castle. */
+      targets: number[];
+    }
   | { kind: 'hit'; player: PlayerId; id: number; type: CombatantType }
   | { kind: 'death'; player: PlayerId; id: number; type: CombatantType }
   | Use;
@@ -65,8 +79,7 @@ export function battleMoments(
   for (const player of [0, 1] as const) {
     const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
     const { strength } = before[player];
-    // Everyone attacks the closest enemy, which is the one furthest along the road.
-    const target = front(before[player === 0 ? 1 : 0].units);
+    const enemies = closestFirst(before[player === 0 ? 1 : 0].units);
 
     for (const { id, type, health, ticksUntilAttack } of after[player].units) {
       const old = known.get(id);
@@ -75,9 +88,8 @@ export function battleMoments(
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
       if (ticksUntilAttack <= old.ticksUntilAttack) continue;
-      const { range } = combatStats(type, strength, rules);
-      const reaches = target !== undefined && LANE_LENGTH - old.progress - target.progress <= range;
-      attacks.push({ kind: 'attack', player, id, type, target: reaches ? target.id : 'base' });
+      const targets = targetsOf(old, combatStats(type, strength, rules), enemies);
+      attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
     for (const { id, type } of known.values()) deaths.push({ kind: 'death', player, id, type });
   }
@@ -111,11 +123,4 @@ function abilityUses(
     }
   }
   return uses;
-}
-
-function front(units: readonly Unit[]): Unit | undefined {
-  return units.reduce<Unit | undefined>(
-    (best, unit) => (best === undefined || unit.progress > best.progress ? unit : best),
-    undefined,
-  );
 }

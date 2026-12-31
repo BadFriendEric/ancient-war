@@ -1,9 +1,10 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, ELEMENTS, type ElementType, type Gatherer, UPGRADES } from '../sim';
+import { type DeepReadonly, type Gatherer, UPGRADES } from '../sim';
 import { bake, type Frame, frameKey, type Movement } from './bake';
 import { drawGreatLodge } from './drawings/evolving';
-import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
+import { rush } from './effects/rush';
+import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
 import { PLACES } from './map';
 
 const KEY = 'great-lodge';
@@ -19,8 +20,8 @@ const ROAR = { count: 12, ms: 900 };
 const DOORSTEP = 28;
 
 const sleeping = 'sleeping';
-const brewing = (element: ElementType, stage: number) => `${element}${stage}-`;
-const roaring = (element: ElementType) => `${element}-roar`;
+const brewing = (learned: Learned, stage: number) => `${learnedKey(learned)}${stage}-`;
+const roaring = (learned: Learned) => `${learnedKey(learned)}-roar`;
 
 export function createGreatLodgeArt(scene: Scene): void {
   const movements: Movement[] = [
@@ -32,23 +33,23 @@ export function createGreatLodgeArt(scene: Scene): void {
       },
     },
   ];
-  for (const element of ELEMENTS) {
+  for (const learned of COMBINATIONS) {
     STAGES.forEach((power, stage) => {
       movements.push({
-        name: brewing(element, stage),
+        name: brewing(learned, stage),
         count: LOOP.count,
         paint: (g, phase) => {
-          drawGreatLodge(g, { learned: [element], power }, phase * LOOP.seconds);
+          drawGreatLodge(g, { learned, power }, phase * LOOP.seconds);
         },
       });
     });
     movements.push({
-      name: roaring(element),
+      name: roaring(learned),
       count: ROAR.count,
       paint: (g, phase) => {
         // Opens at once, and closes slowly.
         const open = Math.min(1, phase * 6, (1 - phase) * 2);
-        drawGreatLodge(g, { learned: [element], power: open }, phase, open);
+        drawGreatLodge(g, { learned, power: open }, phase, open);
       },
     });
   }
@@ -60,9 +61,9 @@ export class GreatLodge {
   readonly #scene: Scene;
   readonly #picture: GameObjects.Image;
   readonly #pieces: Pieces;
-  /** Who was inside in the last frame, and the element of their upgrade. */
-  #inside: { id: number; element: ElementType } | null = null;
-  #roar: { element: ElementType; at: number } | null = null;
+  /** Who was inside in the last frame, and the elements of their upgrade. */
+  #inside: { id: number; elements: Learned } | null = null;
+  #roar: { elements: Learned; at: number } | null = null;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -84,22 +85,22 @@ export class GreatLodge {
     const inside =
       guest === undefined || evolving === null || evolving.walkTicksLeft > 0
         ? null
-        : { id: guest.id, element: UPGRADES[evolving.upgrade].element };
+        : { id: guest.id, elements: UPGRADES[evolving.upgrade].elements };
     if (this.#inside !== null && this.#inside.id !== inside?.id) {
-      this.#roar = { element: this.#inside.element, at: now };
-      this.#burst(this.#inside.element);
+      this.#roar = { elements: this.#inside.elements, at: now };
+      this.#burst(this.#inside.elements);
     }
     this.#inside = inside;
 
     const phase = (now / 1000 / LOOP.seconds) % 1;
     const roared = this.#roar === null ? 1 : (now - this.#roar.at) / ROAR.ms;
     if (this.#roar !== null && roared < 1) {
-      this.#show(roaring(this.#roar.element), roared * ROAR.count);
+      this.#show(roaring(this.#roar.elements), roared * ROAR.count);
     } else if (inside === null) {
       this.#show(sleeping, phase * LOOP.count);
     } else {
       const stage = share >= TREMBLES_FROM ? 2 : share >= TREMBLES_FROM / 2 ? 1 : 0;
-      this.#show(brewing(inside.element, stage), phase * LOOP.count);
+      this.#show(brewing(inside.elements, stage), phase * LOOP.count);
     }
   }
 
@@ -107,41 +108,9 @@ export class GreatLodge {
     this.#picture.setFrame(frameKey(movement, Math.floor(frame)), false, false);
   }
 
-  /** The element rushes out of its mouth. */
-  #burst(element: ElementType): void {
+  /** The elements rush out of its mouth. */
+  #burst(elements: Learned): void {
     const { x, y } = PLACES.lodge;
-    const mouth = { x, y: y + 8 };
-    for (const [i, size] of [1.5, 1.1].entries()) {
-      this.#pieces.add({
-        picture: `${element}-ring`,
-        x,
-        y: y + DOORSTEP,
-        life: 700,
-        delay: i * 140,
-        from: 0.2,
-        to: size,
-        flat: 0.36,
-        alpha: 0.85,
-        fadesAfter: 0.35,
-        ground: true,
-      });
-    }
-    const count = isCalm() ? 6 : 26;
-    for (let i = 0; i < count; i++) {
-      const angle = -Math.PI * (0.1 + 0.8 * Math.random());
-      const speed = 90 + Math.random() * 170;
-      this.#pieces.add({
-        picture: `${element}-${i % 3 === 0 ? 'streak' : 'shard'}`,
-        ...mouth,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        gravity: 260,
-        life: 500 + Math.random() * 500,
-        delay: Math.random() * 160,
-        from: 1.5,
-        to: 0.5,
-        aims: true,
-      });
-    }
+    rush(this.#pieces, elements, { x, y: y + 8 }, { x, y: y + DOORSTEP });
   }
 }

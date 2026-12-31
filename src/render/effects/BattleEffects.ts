@@ -143,10 +143,12 @@ export class BattleEffects {
       if (moment.kind === 'use') {
         this.#use(moment, spot, spots, rules);
       } else if (moment.kind === 'attack') {
-        const atCastle = moment.target === 'base';
-        const to = moment.target === 'base' ? castles[enemy] : spots[enemy].get(moment.target);
+        const atCastle = moment.targets.length === 0;
+        const reached = moment.targets.flatMap((target) => spots[enemy].get(target) ?? []);
+        const struck: readonly Point[] = atCastle ? [castles[enemy]] : reached;
+        const [to, ...others] = struck;
         if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
-        this.#effects.strike({ type, mix, from: spot, to });
+        this.#effects.strike({ type, mix, from: spot, to, others });
         if (atCastle) this.#effects.siege(to);
       } else if (moment.kind === 'hit') {
         const white = this.#effects.hit(spot, mix);

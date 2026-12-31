@@ -1,7 +1,7 @@
 // Lodges, strongholds and shrines: hides stretched over the ribs of something enormous.
 // Drawn around the middle of the doorstep. A lodge is about 300 wide.
-import type { CombatantType, UnitType } from '../../sim';
 import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
+import type { Figure } from './poses';
 import { BONE, BUILDS, crest, FOUR, type Glow, GOLD, HIDE, HOLLOW, PALETTES, skull, WOOD } from './drawFigure';
 
 /** Everything that moves here repeats every two seconds. */
@@ -40,7 +40,7 @@ function tent(pen: Pen, { main, flap, seam, door }: Hides, sway: (k: number) => 
 }
 
 /** Wears the same headwear as the units it sends out. */
-export function drawLodge(g: CanvasRenderingContext2D, type: UnitType, time: number): void {
+export function drawLodge(g: CanvasRenderingContext2D, type: Exclude<Figure, 'champion' | 'gatherer'>, time: number): void {
   const pen = new Pen(g);
   const { main: first, second: other, eyes } = BUILDS[type];
   const [main, second] = [PALETTES[first], PALETTES[other]];
@@ -49,7 +49,7 @@ export function drawLodge(g: CanvasRenderingContext2D, type: UnitType, time: num
   wear(pen, type, time, [-26, -70], 1.75, eyes[1]);
 }
 
-function wear(pen: Pen, type: CombatantType, time: number, at: Point, scale: number, lit: string): void {
+function wear(pen: Pen, type: Figure, time: number, at: Point, scale: number, lit: string): void {
   const { main, second } = BUILDS[type];
   const headwear = { pen, type, main: PALETTES[main], second: PALETTES[second], sway: swaying(time), time, angry: false };
   pen.at(at, 0, () => {

@@ -16,7 +16,6 @@ import {
   step,
   TICK_RATE,
   unitStats,
-  UPGRADE_IDS,
   type UpgradeId,
   viewFor,
   walkTicks,
@@ -57,17 +56,29 @@ const find = (state: SimState, id: number) =>
 const possible = (state: SimState, command: Command) =>
   canApply(viewFor(state, 0), command, DEFAULT_RULES);
 
+const alone = { upgrades: [], gatherers: [] };
+
 describe('the upgrades on offer', () => {
   it('are one for the economy and one for the army, from the element that was learned', () => {
-    expect(offeredUpgrades(learned(0, 'fire', ['fire']))).toEqual(['gathering', 'damage']);
-    expect(offeredUpgrades(learned(0, 'air', ['air']))).toEqual(['walking', 'marching']);
-    expect(offeredUpgrades(createGatherer(0, 'fire'))).toEqual([]);
+    expect(offeredUpgrades(learned(0, 'fire', ['fire']), alone)).toEqual(['gathering', 'damage']);
+    expect(offeredUpgrades(learned(0, 'air', ['air']), alone)).toEqual(['walking', 'marching']);
+    expect(offeredUpgrades(createGatherer(0, 'fire'), alone)).toEqual([]);
   });
 
   it('are those of the site, or else of the element learned last', () => {
     const elements: ElementType[] = ['earth', 'water'];
-    expect(offeredUpgrades(learned(0, 'earth', elements))).toEqual(['building', 'health']);
-    expect(offeredUpgrades(learned(0, 'fire', elements))).toEqual(['learning', 'healing']);
+    expect(offeredUpgrades(learned(0, 'earth', elements), alone)).toEqual(['building', 'health']);
+    expect(offeredUpgrades(learned(0, 'fire', elements), alone)).toEqual(['learning', 'healing']);
+  });
+
+  it('are the mixed ones for Fire and Air, until both are taken', () => {
+    const both = learned(0, 'air', ['fire', 'air']);
+    expect(offeredUpgrades(both, alone)).toEqual(['twofold', 'stormcaller']);
+    expect(offeredUpgrades(both, { ...alone, upgrades: ['twofold'] })).toHaveLength(2);
+    expect(offeredUpgrades(both, { ...alone, upgrades: ['twofold', 'stormcaller'] })).toEqual([
+      'walking',
+      'marching',
+    ]);
   });
 
   it('can each be taken once, and a gatherer with nothing left is not ready', () => {
@@ -130,14 +141,51 @@ describe('evolving', () => {
     expect(find(state, 0)).toEqual(before);
   });
 
-  it('is hidden from the enemy', () => {
-    const state = village([learned(0, 'fire', ['fire'])], [...UPGRADE_IDS]);
+  it('only tells the enemy what the gatherer had learned, and only once it is done', () => {
+    const state = village([learned(0, 'water', ['water', 'fire'])]);
+    send(state, evolve(0, 'healing'));
+    run(state, gathererWalkTicks + evolving.lodgeTicks - 1);
+    expect(viewFor(state, 1).enemy.evolutions).toEqual([]);
+    run(state, 1);
     const { enemy } = viewFor(state, 1);
-    expect(Object.keys(enemy).sort()).toEqual(['abilities', 'baseHealth', 'champion', 'units']);
+    expect(enemy.evolutions).toEqual([['water', 'fire']]);
+    const keys = ['abilities', 'baseHealth', 'champion', 'evolutions', 'units'];
+    expect(Object.keys(enemy).sort()).toEqual(keys);
   });
 });
 
 describe('upgrades', () => {
+  it('let one gatherer collect Fire and Air both at once, at either site', () => {
+    const { experience } = createGatherer(0, 'fire');
+    const both = {
+      ...learned(0, 'fire', ['fire', 'air']),
+      experience: { ...experience, fire: 10_000, air: 10_000 },
+      evolved: 'twofold' as const,
+    };
+    const state = village([both], ['twofold']);
+    const [player] = state.players;
+    const before = { ...player.resources };
+    const gathered = (10 * TICK_RATE) / DEFAULT_RULES.gatherInterval;
+    run(state, 10 * TICK_RATE);
+    expect(player.resources).toEqual({
+      ...before,
+      fire: before.fire + gathered * 1.2,
+      air: before.air + gathered * 1.2,
+    });
+    expect(gatherPercent({ ...both, at: 'water' }, DEFAULT_RULES, 'fire')).toBe(0);
+    expect(gatherPercent(both, DEFAULT_RULES, 'water')).toBe(0);
+  });
+
+  it('unlock the Stormcaller', () => {
+    const state = village([]);
+    const [player] = state.players;
+    player.resources = { ...DEFAULT_RULES.units.stormcaller.buildingCost };
+    const build: Command = { type: 'build', building: 'stormcaller', slot: 0 };
+    expect(possible(state, build)).toBe(false);
+    player.upgrades.push('stormcaller');
+    expect(possible(state, build)).toBe(true);
+  });
+
   it('let the gatherer who learned Fire collect twice as much of it, and only that one', () => {
     const evolved = { ...learned(0, 'fire', ['fire']), evolved: 'gathering' as const };
     expect(gatherPercent(evolved, DEFAULT_RULES)).toBe(240);
