@@ -1,0 +1,208 @@
+# Experiment: buildings that don't send out units
+
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers ([POWERS.md](POWERS.md)), which are finished, so it can start. **Nothing is built yet.**
+
+Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
+
+## Fun first
+
+**This experiment looks for buildings that are fun. Balance comes later.**
+
+- Crazy ideas are welcome. A building that is far too strong but exciting is a success. One that is fair but dull is not.
+- Make effects big enough to notice at once. It is easier to weaken something fun than to make something weak fun.
+- Build many ideas quickly and roughly, play them, and then keep, change or drop each one.
+- Win rates don't decide anything yet.
+
+## Why
+
+The owner's playtests showed that:
+
+- Every building does the same: it sends out units. More options are more fun and allow more strategies.
+- You choose between eight places on the map, but the choice doesn't matter. Lodges can still stand anywhere, but **many of the new buildings care where they are.**
+
+## What is agreed
+
+- Some buildings don't send out units, but defend, help the village or do something unusual.
+- A new menu for building, with tabs for units, defence and economy.
+- Explore concepts first, and balance the ones that are fun afterwards.
+- **The plots may move.** Their number, places and grouping can change once we know what the buildings need.
+
+Everything below is **(proposed)**.
+
+## Two kinds
+
+| Kind        | Helps                                | Where it stands matters because                   |
+| ----------- | ------------------------------------ | ------------------------------------------------- |
+| **Defence** | On the stretch of road beside it     | It only reaches 8% of the road in both directions |
+| **Village** | The whole village, or its neighbours | Neighbours are the next plots in the same row     |
+
+- Each building costs a plot, so it takes the place of a lodge.
+- Each costs **100 of its element**, for now. Selling returns half.
+- You can build **as many of each as you like.** If ten towers are silly but fun, we want to know.
+- They have no levels and can't be destroyed, to keep the test simple.
+- An evolved gatherer can fortify them, which makes them 50% stronger or faster.
+- On your half, a defence always works. Across the river, it only works while one of your units is further forward.
+
+## The first eight
+
+Two for each element: one that is easy to understand, and one that is a little mad.
+
+### Easy to understand
+
+| Element   | Building         | Kind    | Effect                                                                                          |
+| --------- | ---------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| **Fire**  | **Watchfire**    | Defence | Throws fire at the closest enemy nearby: 5% of its full health each second. Double against Air  |
+| **Water** | **Healing Pool** | Defence | Your units nearby heal 2% of their full health each second                                      |
+| **Earth** | **War Drums**    | Village | Neighbouring lodges send out units 25% faster                                                   |
+| **Air**   | **Wind Market**  | Village | Every 10 seconds, turns 15 of the element you have most of into 12 of the one you have least of |
+
+### A little mad
+
+**Beast Nest** (Fire, village)
+
+- A huge egg lies in the embers. After 2 minutes it hatches, and a giant beast as strong as your champion marches down the road. Then a new egg appears.
+- **The fun:** you watch it crack for two minutes, and so does your enemy. They see the egg glow and know something is coming.
+- Selling the nest loses the egg.
+
+**Mirror Pool** (Water, defence)
+
+- Every 30 seconds, it copies the strongest enemy unit nearby. The copy climbs out of the water and fights for you, with the same level and infusion.
+- **The fun:** the better your enemy's army, the better your copy. It never copies champions or beasts.
+
+**Sleeping Giant** (Earth, defence)
+
+- What looks like a hill beside the road is asleep. When an enemy comes near, it wakes, and for 15 seconds its fists hit every enemy nearby. Then it sleeps for 60 seconds.
+- **The fun:** luring it awake, and the moment it stands up.
+
+**Sky Sling** (Air, village)
+
+- Units from neighbouring lodges don't walk. The wind throws them through the air, and they land beside your foremost unit.
+- **The fun:** Stone Bearers falling from the sky. Slow units suddenly arrive at once.
+- Without any unit on the road, they start at the castle as usual.
+
+### Details
+
+First answers, so that nobody has to guess. Change them if another one is more fun.
+
+- **Neighbours** are the plots next to each other in the same row, also across the river. Each row has four plots.
+- **Several of the same add up.** Two Healing Pools in reach of each other heal 4%, and a lodge between two War Drums is 50% faster. Each Watchfire, nest, pool and giant works on its own.
+- **Fortified,** a Watchfire, Healing Pool, War Drums or Sleeping Giant has 50% more effect. A Wind Market, Beast Nest or Mirror Pool works 50% faster. A Sky Sling can't be fortified.
+- **Champions and beasts** only take a fifth of the damage of a Watchfire or a Sleeping Giant, because they have so much health.
+- **The beast** has the health and damage your champion has when it hatches, without any powers. It walks and fights like a champion, but doesn't return when it falls.
+- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
+- **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked.
+- **Sky Sling:** your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
+
+## More ideas to draw from
+
+Not for the first round. Swap one in when another turns out to be dull.
+
+| Building              | Kind    | Idea                                                                                                           |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| **Volcano**           | Defence | Every unit that falls nearby feeds it, on both sides. When it is full, it erupts over a large part of the road |
+| **Spirit Ground**     | Defence | Your units that fall nearby rise again as spirits and fight on for 10 seconds                                  |
+| **Great Gate**        | Defence | A stone wall across the road that enemies must break. It slowly grows back                                     |
+| **Whirlwind Gate**    | Defence | Every 20 seconds, it blows the first enemy who passes all the way back to their castle                         |
+| **Geyser**            | Defence | Throws everyone nearby into the air from time to time, friend and enemy. You can hear it coming                |
+| **Fusion Altar**      | Village | The units of its two neighbours merge into one bigger unit with both elements                                  |
+| **Echo Hut**          | Village | Does whatever the building next to it does                                                                     |
+| **Living Forest**     | Village | Spreads into empty plots by itself, and sends out small, weak creatures from each                              |
+| **Gambler's Hut**     | Village | Every 30 seconds a surprise: elements, a unit, a level for a neighbour, or a shower of frogs                   |
+| **Champion's Hearth** | Village | Your champion returns at once, and carries the gifts of the neighbouring lodges                                |
+| **Comet Caller**      | Village | Saves up for 3 minutes, then a comet hits the enemy's castle. The enemy sees the countdown                     |
+| **False Totem**       | Village | Hangs a pennant on your castle for something you never did                                                     |
+| **Altar of Souls**    | Village | Give up a gatherer for good, and one lodge becomes twice as strong                                             |
+
+What the best of these have in common: **something builds up, both players can see it, and then it happens.** Look for more like that.
+
+## The plots
+
+Today there are eight, at about **12%, 26%, 41% and 69%** of the way to the enemy, two at each distance. That suits lodges, but perhaps not these buildings.
+
+Start with today's places. While playing, notice what gets in the way, and then try one of these:
+
+- **More of them in the middle,** where most fights happen.
+- **Clearer neighbours:** groups of three or four, so that War Drums and Sky Sling are easy to understand.
+- **More plots,** so that a strange building doesn't cost a lodge.
+- **Closer to the road** for defences, so that you can see what belongs together.
+
+So the plots must be easy to move: their places are numbers in one file.
+
+## The new menu
+
+Tapping an empty plot opens three tabs:
+
+| Tab         | Shows                                                    |
+| ----------- | -------------------------------------------------------- |
+| **Units**   | The four lodges, and the Stormcaller once it is unlocked |
+| **Defence** | Watchfire, Healing Pool, Mirror Pool and Sleeping Giant  |
+| **Village** | War Drums, Wind Market, Beast Nest and Sky Sling         |
+
+- It opens on Units, or on the tab you used last.
+- Each card shows the element, the price, a picture and one short sentence.
+- **You see what the plot means before you pay.** The reach of a defence lights up on the road, and so do the neighbours of a village building.
+- Tabs are at least 88 game pixels high, like every other button.
+
+## What the enemy sees
+
+- Defences by their effect: their reach on the road is marked, in their element and with your sign.
+- Anything big that builds up, such as the egg of a Beast Nest. Seeing it come is half the fun.
+- Not your other village buildings, just as they don't see your lodges.
+
+## How we test it
+
+- Build the easy ones first, then the mad ones one by one. Each can be played as soon as it is ready.
+- **A sandbox in testing mode:** everything is free and unlocked, and a building works at once instead of building up. Anything with a timer starts ready. This way, one short match is enough to try an idea.
+- The balance report only has to run without errors. Its numbers are for later.
+- After playing, note a verdict for each:
+
+| Building       | Fun? | Keep, change or drop | Notes |
+| -------------- | ---- | -------------------- | ----- |
+| Watchfire      |      |                      |       |
+| Healing Pool   |      |                      |       |
+| War Drums      |      |                      |       |
+| Wind Market    |      |                      |       |
+| Beast Nest     |      |                      |       |
+| Mirror Pool    |      |                      |       |
+| Sleeping Giant |      |                      |       |
+| Sky Sling      |      |                      |       |
+
+### Questions while playing
+
+1. Which building made you smile, and which one did you forget about?
+2. Did you want to build something just to see what happens?
+3. Did you think about where to build?
+4. Did two buildings do something surprising together?
+5. Could you still follow what was happening on the road?
+
+## How it fits the rest
+
+- **Element wheel:** the beast has no element, like a champion. Copies keep the element of the unit they copy.
+- **Devotion** strengthens units and lodges of an element, also copies, but not these buildings. Your element still comes from what you gather.
+- **Reforge** and **Beyond the Limit** only work on lodges.
+
+## Notes for building it
+
+- `Building.type` is a `UnitType` today, and much depends on that: levels, infusions, prices, art and the scripted opponents. Decide first how a building without units fits in, and keep that change separate.
+- **Adding or dropping a building must be cheap.** Aim for one entry in `src/sim/data` and one small piece of rules for each, so that ideas can be tried and thrown away.
+- The place of each plot along the road, and who its neighbours are, belong in `src/sim/data`, because the rules now need them. `map.ts` must agree, and a test should check that.
+- The rules of the simulation still count, also for mad ideas: the same input gives the same match, both players are treated alike, and the mirror test holds. Chance comes from the simulation's own random numbers.
+- Units can now appear away from the castle, through Mirror Pool and Sky Sling. Check that nothing assumes otherwise, such as the walk animation.
+- The scripted opponents only need to build each of them now and then, so that you also meet them as an enemy.
+- Put every number in `src/sim/data` and in testing mode.
+- Simple stand-ins are enough. Real art only for buildings that stay.
+
+## Known problems we accept for now
+
+- Some buildings will be far too strong, and others useless.
+- Defences may drag matches out.
+- Matches against the scripted opponents may be too easy.
+- The road may get crowded with effects. Only if you can't follow the battle any more is it a reason to stop.
+
+## Once we know what is fun
+
+1. Decide which buildings stay, about two or three for each element.
+2. Move the plots to suit them.
+3. Balance them: prices, limits on how many, and how long matches last.
+4. Decide whether some can be destroyed or overrun.
+5. Give them levels, or a choice between two improvements.

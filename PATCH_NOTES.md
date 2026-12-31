@@ -1,36 +1,10 @@
 # Patch notes
 
-What changed for players, newest first. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
+What changed for players, newest first. Version 1.0 will be the public beta, and the [roadmap](docs/ROADMAP.md) shows the way there. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
 
 ## Next
 
-**New: powers worth clashing for**
-
-- **Every Ascension offers three new kinds of card:** a Devotion that always works, a Command you use again and again, and a wild card that bends a rule.
-- **The cards build on your element.** It is the one your gatherers have brought in most. A new altar beside your champion's house always shows it, and tapping the house shows how much you have gathered of each.
-- **Devotions** strengthen all your units of your element for the rest of the match. With Twin Birth, their lodges send out two units every second time. Unbowed units no longer take double damage from the element that beats them, and have more health. True Nature gives them the gift of their own element, such as burning hits for Ember Dancers.
-- **Commands** let you strike where you want. Press the button, then tap three spots on the road within 10 seconds, or hold and slide to aim. Spots you don't use land by themselves, so there is no need to hurry. You can use a Command again after a minute.
-  - **Eruption** (Fire) bursts out of the ground.
-  - **Sacred Springs** (Water) heal your units for 10 seconds.
-  - **Stampede** (Earth) tramples enemies and drives them back.
-  - **Sky's Wrath** (Air) strikes three enemies with lightning.
-- **Wild cards:** Early Wisdom makes your gatherers learn twice as fast. Sixth Soul gives you room for a sixth gatherer, and the next one is free. Reforge lets you turn up to three lodges into another type whenever you like, and they keep their level.
-- **A new look for all of it.** The cards are carved relics, each with its own picture. When you use a Command, the land grows dark and the spirit of your champion rises to hurl its element at every spot.
-
-**New: a livelier land**
-
-- **The gathering sites are now sleeping giants:** a mountain that burns, a beast of stone that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns.
-- **Units step to a new place in their group** instead of jumping there, and so do the symbols and numbers above them. When someone in front falls, one unit from behind steps up and the others stay.
-- **Gatherers move much more smoothly.** They dig faster and fling what they find into their basket, run when they have far to go, and walk all the way to the spot where they work.
-- **Units breathe and rock a little** between their pictures, so that standing and walking look less choppy.
-
-**Changed**
-
-- Heavy Strike, Rally, Warleader, Might, Unbroken, Harvest, Great Harvest and Mend are gone. Stampede is now the Command of Earth.
-
-**Known issues**
-
-- Not all cards are equally strong yet. Commands and Sixth Soul win more often than the rest, and Early Wisdom and Sacred Springs less often.
+Nothing yet.
 
 ## 0.5: Ascension (31 December 2026)
 
@@ -51,10 +25,22 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **New: Ascensions and champions**
 
-- **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers: an ability to use, a passive that always works, or a wild card that helps once, right away. The enemy chooses too.
+- **Ascensions:** at 0:20, 3:00 and 6:00 the battle stops. Your champion arrives and later grows, and you choose one of three powers. The enemy chooses too.
 - **The champions clash at every Ascension.** Their eyes catch fire, they leap at each other in front of a red moon, and the blow cracks it. They stay locked while you choose. Then each shows the power it was given. The calm version has no flash, leap or shaking.
-- **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Champions are living beasts.** Their skull is their real face now, with a burning eye and jaws that open for a roar. Yours glows blue with smooth war paint, and the enemy's red with jagged paint.
+
+**New: powers that build on your element**
+
+- **Every Ascension offers three new kinds of card:** a Devotion that always works, a Command you use again and again, and a wild card that bends a rule.
+- **The cards build on your element.** It is the one your gatherers have brought in most. A new altar beside your champion's house always shows it, and tapping the house shows how much you have gathered of each.
+- **Devotions** strengthen all your units of your element for the rest of the match. With Twin Birth, their lodges send out two units every second time. Unbowed units no longer take double damage from the element that beats them, and have more health. True Nature gives them the gift of their own element, such as burning hits for Ember Dancers.
+- **Commands** let you strike where you want. Press the button, then tap three spots on the road within 10 seconds, or hold and slide to aim. Spots you don't use land by themselves, so there is no need to hurry. You can use a Command again after a minute.
+  - **Eruption** (Fire) bursts out of the ground.
+  - **Sacred Springs** (Water) heal your units for 10 seconds.
+  - **Stampede** (Earth) tramples enemies and drives them back.
+  - **Sky's Wrath** (Air) strikes three enemies with lightning.
+- **Wild cards:** Early Wisdom makes your gatherers learn twice as fast. Sixth Soul gives you room for a sixth gatherer, and the next one is free. Reforge lets you turn up to three lodges into another type whenever you like, and they keep their level.
+- **A new look for all of it.** The cards are carved relics, each with its own picture. When you use a Command, the land grows dark and the spirit of your champion rises to hurl its element at every spot.
 
 **New: gatherers**
 
@@ -69,11 +55,16 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Fortify your buildings.** Someone who has evolved can help in a building instead of gathering, and it then sends out units 50% faster. Tap them, then the building. A totem shows where someone helps.
 - **Pennants on the castles:** whenever a gatherer evolves, their castle flares and a new pennant shows which elements they had learned. Watch the enemy's to guess their plan.
 
+**New: a livelier land**
+
+- **The gathering sites are now sleeping giants:** a mountain that burns, a beast of stone that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns.
+- **Units step to a new place in their group** instead of jumping there, and so do the symbols and numbers above them. When someone in front falls, one unit from behind steps up and the others stay.
+- **Gatherers move much more smoothly.** They dig faster and fling what they find into their basket, run when they have far to go, and walk all the way to the spot where they work.
+- **Units breathe and rock a little** between their pictures, so that standing and walking look less choppy.
+
 **New: effects**
 
 - **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
-- **Heavy Strike, Rally and Stampede are big moments.** Heavy Strike raises the champion's beast as a giant spirit, makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals. Stampede sends a herd of spirit beasts down the road, and enemies slide back before it.
-- **Unbroken champions really get back up:** they fall, their elements fly back into them, and they rise with a roar.
 - **Tricks have their own effects,** such as clinging flames, a burning skull, twin blades, slabs of stone and a breaking wave. The burning skull and the standing stones show exactly how far they reach.
 - **Each unit moves in its own way.** Ember Dancers are quick, Wind Slingers skip and twirl, Stone Bearers stomp, and Tide Spears coil up slowly before they strike.
 - **Calm effects:** a switch below the clock shows fewer, softer effects without flashes. It starts on if your device asks for reduced motion.
@@ -84,6 +75,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have 14 times as much health.
 - **Fewer units on the road:** lodges need from 11 to 32 seconds for each one, instead of 8.
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast.
+- **The old abilities are gone:** Heavy Strike and Rally made room for the Commands.
 - **Nothing to buy for champions:** Favor, Shrines, champion upgrades and War Chest are gone. Tap the champion's house to see its strength and powers.
 - The great lodge now stands beside the gathering sites, and the champion's house below your castle.
 - A gatherer who is still walking can be sent somewhere else.
@@ -92,10 +84,10 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **Known issues**
 
-- Powers that always work, such as Warleader and Might, win far more often than abilities. New powers are planned.
+- Not all powers are equally strong yet. Commands and Sixth Soul win more often than the rest, and Early Wisdom and Sacred Springs less often.
+- Training a gatherer for the Stormcaller wins more often than any other plan.
 - Whoever gets one more gatherer than the enemy usually wins.
-- At the end of an Ascension, the lower half of the road appears all at once.
-- The icons of powers and the signs at the great lodge are simple stand-ins for now.
+- The signs at the great lodge are simple stand-ins for now.
 
 ## 0.4: Elements and beasts (30 December 2026)
 
@@ -130,7 +122,7 @@ What changed for players, newest first. Each version is one update of the [live 
 **Behind the scenes**
 
 - **Testing mode** for development: change values during a match, pause, step and speed up time, and export what works. It is on the live site only with `?dev` at the end of the address.
-- Wrote the [plan for v2](DESIGN-V2.md): elemental tribes and rare elements to unlock.
+- Wrote the plan for v2, which is now the [roadmap](docs/ROADMAP.md): elemental tribes and rare elements to unlock.
 - Planned gatherers who learn from their work and evolve, with upgrades for your economy or army.
 - Made a test page with elemental effects, from fire waves to chain lightning. It is not part of the game yet.
 - Matches of 10, 20 and 30 minutes are planned for later.

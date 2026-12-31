@@ -15,6 +15,7 @@ input or AI -> Command -> SimRunner -> step() -> SimState -> PlayerView -> scree
 | `src/ai`      | Scripted opponents                       | `src/sim/index.ts`                   |
 | `balance`     | Automated matches and the balance report | `src/ai`, `src/sim/index.ts`         |
 | `tune`        | Writes tuned values into the data files  | `src/sim/index.ts`                   |
+| `mockups`     | Pages to compare art. Not in the build   | Anything                             |
 | `tests`       | Tests, run in Node                       | Anything that does not import Phaser |
 
 Keeping the simulation separate lets it run without a browser for balance testing, and makes replays and PvP possible later.

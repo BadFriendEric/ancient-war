@@ -1,4 +1,4 @@
-// The powers of POWERS.md, in words that fit a card. Names and numbers may still change.
+// The powers of docs/experiments/POWERS.md, in words that fit a card. Names and numbers may still change.
 export const ELEMENTS = ['fire', 'water', 'earth', 'air'];
 export const NAMES = { fire: 'Fire', water: 'Water', earth: 'Earth', air: 'Air' };
 /** The unit of each element, and what beats it. */

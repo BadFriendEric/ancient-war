@@ -1,6 +1,6 @@
 # Experiment: elements that beat each other
 
-Built and kept. [DESIGN.md](DESIGN.md) describes the rules as they are now, and this document explains the reasons.
+Built and kept. [DESIGN.md](../DESIGN.md) describes the rules as they are now, and this document explains the reasons.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 

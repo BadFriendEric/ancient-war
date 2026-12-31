@@ -1,6 +1,8 @@
 # Visuals: handoff
 
-For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then the "Theme and art" part of [DESIGN-V2.md](DESIGN-V2.md).
+For the session that develops the art and effects of Ancient War. Another session works on gameplay at the same time. Read `CLAUDE.md` first, then [ART.md](ART.md), which describes the theme and the style of the game today.
+
+**Now:** the owner is choosing between new styles, on `feature/style-preview`. Until that is decided, don't build much new art.
 
 ## The goal
 
@@ -76,7 +78,7 @@ What it showed:
 | A unit is hit      | Its `health` drops                                                                                                                                                      |
 | A unit dies        | Its `id` disappears from `units`. Ids are only unique per player                                                                                                        |
 | A base is hit      | `baseHealth` drops                                                                                                                                                      |
-| An ability is used | `lastUsed` changes. Unbroken is shown by `risenAt` of `champion`, for both players                                                                                      |
+| A power is used    | A new entry in `spots` of either player: its element, where it is and when it lands. The enemy's order itself is hidden                                                 |
 | A gatherer moves   | Its `walking` in `own.gatherers` is no longer `null`: `from` is the site it left, `at` is where it is going, and `ticksLeft` counts down from `rules.gathererWalkTicks` |
 | Gatherers at work  | Those in `own.gatherers` whose `walking` and `evolving` are `null`. `at` is their site, and `id` stays the same for the whole match. The enemy's are hidden             |
 | A gatherer evolves | Its `evolving` in `own.gatherers` is no longer `null`. It walks until `walkTicksLeft` is 0, then stays in the lodge until `ticksLeft` is 0                              |
@@ -88,16 +90,16 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                                                                        | Gameplay session                                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                        | `src/sim`, `src/ai`, `balance`, `tests/sim`                                      |
-| `src/render/effects/` (new)                                                                                                            | `DESIGN.md`, `DESIGN-V2.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `abilityInfo.ts` |
+| Visuals session                                                                                                                        | Gameplay session                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                        | `src/sim`, `src/ai`, `balance`, `tests/sim`                                    |
+| `src/render/effects/` (new)                                                                                                            | `DESIGN.md`, `ROADMAP.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `powerInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
 - **The screen layout** with its two areas depends on the new rules. Both areas are now in `map.ts`: `PLOTS`, `SITES` and `PLACES`.
-- **Elements and recipes** are in the rules now, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS`, `ElementType` and `buildingStats` from `../sim`. `buildingStats(type, { upgrades: [] }, DEFAULT_RULES).cost` is a building's recipe. Remove any stand-in table.
+- **Elements** are in the rules, with the names `fire`, `water`, `earth` and `air`. Import `ELEMENTS` and `ElementType` from `../sim`. The element of a unit is `rules.units[type].element`, and its infusion comes with the unit.
 - **If you need something new from the rules**, write it under "Requests" below instead of changing `src/sim`.
 
 Testing mode can change the rules during a match, so use the rules passed to `draw` and `update`, never `DEFAULT_RULES`. It can also pause and speed up the match, which is useful for looking at effects.
@@ -130,7 +132,7 @@ Work goes into `dev` first, and reaches `main` with larger releases. The gamepla
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
 3. **Done.** Ordinary attacks, hits and deaths, using the recipes in the rules.
-4. **Done.** Heavy Strike, Rally, Stampede and Unbroken as big moments. A new ability only needs an entry in `effects/abilityShows.ts`. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
+4. **Done.** Powers as big moments, now replaced by the Commands. See [The new powers](#the-new-powers).
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
@@ -211,7 +213,7 @@ The last row includes a single stall of 2.6 seconds, so only compare its last co
 
 ## The clash
 
-The cinematic of [ASCENSION.md](ASCENSION.md). **Step 3 of 4: the first clash is in the game, waiting for the owner to play it.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
+The cinematic of [ASCENSION.md](../experiments/ASCENSION.md). **Step 3 of 4: the first clash is in the game.** All three Ascensions show it until step 4 adds "The beasts wake" and "The elements break loose".
 
 ### "They meet"
 
@@ -223,7 +225,7 @@ The cinematic of [ASCENSION.md](ASCENSION.md). **Step 3 of 4: the first clash is
 | `champion.ts`      | The poses, and where every part of the body is in them                          |
 | `ClashChampion.ts` | Puts a champion together from prepared parts                                    |
 | `spirit.ts`        | The light of an awakened champion: crown, mane, eye and breath                  |
-| `powers.ts`        | What each of the nine powers looks like at the reveal                           |
+| `powers.ts`        | What each power looks like at the reveal                                        |
 | `FirstClash.ts`    | The place, the leap, the blow, the lock and the way back to the road            |
 | `Gaze.ts`          | The two strips with their eyes                                                  |
 
@@ -268,7 +270,7 @@ The owner chose **the Living Beast** and **the Leap** on 31 December 2026, and m
 
 ## The new powers
 
-Chosen by the owner on 31 December 2026, from the options in `mockups/powers.html`. **In the game** on `feature/ascension-powers`.
+Chosen by the owner on 31 December 2026, from the options in `mockups/powers.html`. **In the game.** The owner played it and calls it a huge improvement.
 
 - **Cards: Relics,** below the champions. Each kind has its own outline: a standing stone for a Devotion, a horned war drum for a Command, a torn hide for a wild card.
 - **Commands: The beast answers.** The spirit of your champion rises over your castle with one charge for each spot left, and hurls one at every spot you tap. A bar below it shows the time left, and a banner says what to do until the first tap.
@@ -294,8 +296,7 @@ From the owner, on 31 December 2026:
 From the owner, on 30 December 2026:
 
 - Players start with one gatherer and can have five at most, so each can be more distinctive.
-- Shrines, Favor and War Chest are gone. `drawShrine` and the Favor icon in `drawings` are no longer used, so you can delete them.
-- **Later, not started:** three times per match the game stops for 5 seconds, both champions grow stronger and the players choose a power. The owner wants a flashy cinematic behind the choices. The spirits, moods, rings and eruptions of `abilityShows.ts` are meant to be reused there. The choices must stay easy to read in front of it, and the flash limit and the calm version still apply.
+- Shrines, Favor and War Chest are gone. `drawShrine` and the Favor icon in `drawings` are no longer used, so they can be deleted.
 
 ## Requests to the gameplay session
 
@@ -303,26 +304,10 @@ Open:
 
 - The view does not show how much time and how many spots the enemy has left. The owner decides.
 
-Done: the panel sinks at the end of the reveal, each card is below its champion, `CinematicMoment` has `champions` with their places on the road, and the spots of Commands land far enough apart.
+What to keep when you change things:
 
-- `AscensionCinematic` now gets the `FlashLimiter` as well: one changed line in `MatchScene.ts`.
-
-What changed in your files:
-
-- **Ascensions are in the game** (see `DESIGN.md`).
-- **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
-- Small changes in your files: `moments.ts` and `RoadView.ts` use `champion` (growth and passives) instead of levels, and the label with levels above champions is gone.
-- `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.
-- **Players tap gatherers directly.** `GathererView.ts` spreads up to five of them across a site, and `gathererMarks.ts` marks the selected one with a white ring and an arrow. If you change how big gatherers are or where they stand, keep each one visible in a group of five, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
-- Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
-- **The gameplay session put your totems, pennants and Stormcaller in the game,** with small changes in your files. Please look them over:
-  - `totems.ts` and `CastlePennants.ts` show the drawings. `effects/rush.ts` is the burst of the great lodge, now shared with the castles.
-  - `evolving.ts` has a new `drawStormLodge`, a stand-in: the Ranged lodge under a thundercloud. A pennant can show more than two elements, because gatherers can learn more.
-  - `effects/Bolts.ts` draws lightning, and `Effects.ts` has the cloud and the hits. An attack in `moments.ts` now has `targets`, because it can hit several enemies.
-- **Your levels, upgrades and tricks are in the game,** ported from the mockups without changing the drawings. Please look over what is new:
-  - `unitArt.ts` and `landArt.ts` have a sheet for each level. `showUnit` replaces `showMovement`.
-  - `unitMotion.ts` gives each type its own length for an attack.
-  - `effects/UpgradeShows.ts` plays the moment of an upgrade in `LandView.ts`.
-  - `effects/Tricks.ts` uses the pieces of `Effects.ts`, so all effects share one budget.
-  - The stand-ins `LevelMarks.ts` and `TrickMarks.ts` are gone.
+- **Players tap gatherers directly.** Up to five of them spread across a site. Keep each one visible in such a group, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
+- Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
+- `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
+- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the great lodge (`VillageSigns.ts`) are stand-ins.
 - Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed, totem and great lodge by itself, but needs its own sign.

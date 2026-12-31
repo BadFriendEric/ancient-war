@@ -108,7 +108,7 @@ export const ELEMENTS = {
   },
 };
 
-/** [main element, second element, share of the main one], from the recipes in DESIGN-V2.md. */
+/** [main element, second element, share of the main one], from the recipes the game had then. */
 export const UNITS = {
   dancer: { name: 'Ember Dancer', recipe: ['fire', 'earth', 0.75], text: '75 Fire, 25 Earth' },
   slinger: { name: 'Wind Slinger', recipe: ['air', 'fire', 0.67], text: '100 Air, 50 Fire' },

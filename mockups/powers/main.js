@@ -1,5 +1,5 @@
 /* global document, location, URLSearchParams, performance, requestAnimationFrame */
-// Options for the powers of POWERS.md. The address can hold the choices: #page=commands&style=spirit&element=air&t=2.1
+// Options for the powers of docs/experiments/POWERS.md. The address can hold the choices: #page=commands&style=spirit&element=air&t=2.1
 import { drawFirstClash } from '../clash/first.js';
 import { APART, CHOOSE, demoSpots, drawCommand, shareAt, TARGETS } from './commands.js';
 import { drawCard, drawPanel, offer, STYLES } from './cards.js';

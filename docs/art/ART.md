@@ -4,19 +4,32 @@
 
 **Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
+This is the style of the game today. The owner is looking at [other styles](VISUALS.md), and nothing is decided yet.
+
+## Theme
+
+**Direction:** a cartoon tribal fantasy, in a world where people live with the elements and shape them in battle. Lively villages, hand-made things, bold patterns, and elemental power as the brightest thing on screen.
+
+- **Cartoon with an edge.** The warmth, charm and rounded, expressive shapes of _Moana_'s villages, but tougher. The villages can be charming. The warriors should look dangerous.
+- **About PG-13.** Fierce, intense fights with real impact. **(proposed)** No gore: fallen warriors burst into their elements.
+- **Inspired by, not copied from.** _Avatar: The Last Airbender_ is a reference for fluid, elemental action, and _Moana_ for charm and village life. Our names, symbols, characters and nations must be our own.
+- **Invented tribes.** We create our own patterns, masks and stories. We don't borrow sacred symbols, tattoos or dress from real peoples. _Moana_ draws on real Pacific cultures, so take its mood, not its patterns.
+- **Effects come first.** The rules are simple, so spectacle carries much of the fun, and the rest of the art adapts to the effects. Bigger moments get bigger effects: a basic attack is a spark, and a rare power takes over the screen. If everything is spectacular, nothing is.
+- **The battle stays readable.** You should always see who is winning.
+
 ## Rules
 
-- **The bone on its head shows what a unit is good at.** It must be recognisable as a black shape.
+- **The bone on its head shows which unit it is.** It must be recognisable as a black shape. In brackets: its name in the code.
 
   | Unit                    | Headwear                                                 | Says                     |
   | ----------------------- | -------------------------------------------------------- | ------------------------ |
   | Ember Dancer (melee)    | Fanged skull, pointed ears, burning mane                 | Bites what is in front   |
   | Wind Slinger (ranged)   | Long beak, wind-swept feathers                           | Reaches far              |
   | Stone Bearer (armored)  | Heavy helmet of bone with very wide horns                | Hard to get past         |
-  | Tide Spear (anti-armor) | One long, sharp horn and a fin                           | Pierces armour           |
+  | Tide Spear (anti-armor) | One long, sharp horn and a fin                           | One heavy blow           |
   | Champion                | A living skull with antlers that carry all four elements | The only one of its kind |
 
-- **Colours follow the recipe.** The cloak and hood are the main element. Scarves, bands and marks are the second one.
+- **Colours follow the elements.** The cloak and hood are the unit's own element. Scarves, bands and marks are a second one, from the time when each lodge cost two elements. An infusion doesn't change the look yet, and only shows in the symbol above the units.
 - **Bone is for headwear and weapons**, so that it stands out.
 - **No outlines.** Flat colours, with a dark edge on one side and a lit one on the other.
 - **Design for about 90 game pixels on the road, and half that in menus.** Big heads and one bright weapon still read at that size. Small patterns don't.
@@ -53,8 +66,8 @@ Each movement of a unit has only 12 to 22 pictures. The game adds the rest on ev
 ## Effects
 
 - **Each element bursts in its own shape,** so nobody has to rely on colour: tongues of flame, a crown of water, breaking stone, a whirlwind.
-- **Each unit type strikes in its own way:** melee surrounds its target, ranged throws spinning blades, armored breaks the ground, anti-armor thrusts a spear of its element, and the champion uses all four.
-- **The recipe chooses the elements,** through `effects/recipes.ts`. A new recipe needs no new effects. A new unit type needs its own `strike` in `Effects.ts`, or it strikes like melee.
+- **Each unit type strikes in its own way:** Ember Dancers surround their target, Wind Slingers throw spinning blades, Stone Bearers break the ground, Tide Spears thrust a spear of water, and the champion uses all four.
+- **The two elements of its look choose the colours,** through `effects/recipes.ts`. A new unit type needs its own `strike` in `Effects.ts`, or it strikes like melee.
 - **Rare powers change the whole scene.** For a Command, the spirit of the champion rises over the castle and hurls its element at every spot, while the land grows dark. The ground bursts, springs open, a herd breaks out, or lightning strikes. `effects/Beasts.ts` and `effects/Landings.ts` draw this whatever the budget of the other effects is. Unbroken waits in `effects/abilityShows.ts` for its return.
 - **What lasts must be visible in a dense army.** Units hide the ground, so Sacred Springs have a near shore, streams at both ends and rising signs in front of the units.
 - **Lightning of Air alone is blue-white.** The Stormcaller's is orange, because it is made of Fire as well.
@@ -83,7 +96,7 @@ The game draws everything in code when it starts, so there are no picture files.
 | `drawings/buildings.ts`             | The champion's lodge, strongholds and empty plots                   |
 | `drawings/sites.ts`                 | The four gathering sites                                            |
 | `drawings/land.ts`                  | Ground, road, river, bridge and trees                               |
-| `drawings/icons.ts`                 | Elements and Favor                                                  |
+| `drawings/icons.ts`                 | Elements                                                            |
 | `drawings/draw.ts`                  | Drawing tools and the shading                                       |
 | `drawings/sparks.ts`, `tricks.ts`   | The pieces that effects are made of                                 |
 | `effects/`                          | When effects appear, and how they move                              |

@@ -1,6 +1,6 @@
 # Experiment: the clash
 
-Built and kept. [DESIGN.md](DESIGN.md) describes the rules as they are now, and this document explains the reasons.
+Built and kept. [DESIGN.md](../DESIGN.md) describes the rules as they are now, and this document explains the reasons.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Times are first guesses to change in testing mode.
 
@@ -132,6 +132,6 @@ The scene is one class, `AscensionCinematic` in `src/render/effects/AscensionCin
 
 ## Later
 
-- Betting elements on the clash, as fighters bet meter in _Injustice 2_. This would be a new rule. See "The secret offering" in [DESIGN-V2.md](DESIGN-V2.md#ideas-to-come-back-to).
+- Betting elements on the clash, as fighters bet meter in _Injustice 2_. This would be a new rule. See "The secret offering" in [ROADMAP.md](../ROADMAP.md#ideas-to-come-back-to).
 - A different scene for each tribe, once players can choose one.
 - Sound and voices.

@@ -1,6 +1,6 @@
 # Experiment: calling gatherers with an offering
 
-A better way to get new gatherers, built on [ELEMENTS.md](ELEMENTS.md). Built and kept. [DESIGN.md](DESIGN.md) describes the rules as they are now, and this document explains the reasons.
+A better way to get new gatherers, built on [ELEMENTS.md](ELEMENTS.md). Built and kept. [DESIGN.md](../DESIGN.md) describes the rules as they are now, and this document explains the reasons.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -75,7 +75,7 @@ Both have the same cause: the price depends on where the gatherer starts.
 ### Depends on
 
 - **ELEMENTS.md:** the slow income of every element. Without it, you would have to gather all four elements for every gatherer.
-- **The clash** (`ASCENSION.md` on `feature/ascension-cinematic`): not needed, but it changes how the match stops.
+- **The clash** ([ASCENSION.md](ASCENSION.md)): not needed, but it changes how the match stops.
 
 ## Risks
 
