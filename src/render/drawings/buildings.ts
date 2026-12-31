@@ -68,7 +68,7 @@ export function drawChampionLodge(g: CanvasRenderingContext2D, time: number): vo
     pen.fill(tube([[x, 12], [x, -70], [x, -150]], [10, 9, 8]), WOOD);
     pen.fill(poly([[x, -146], [x + side * 34, -138 + sway(i)], [x + side * 28 + sway(i), -72], [x + side * 14, -90 + sway(i + 1)], [x, -74]]), PALETTES[name].main);
   });
-  tent(pen, { main: '#a8354f', flap: '#5e2036', seam: '#ffd27a', door: GOLD }, sway);
+  tent(pen, { main: '#5b3268', flap: '#2e1a3c', seam: '#ffd27a', door: GOLD }, sway);
   wear(pen, 'champion', time, [-30, -62], 1.6, GOLD[1]);
 }
 

@@ -23,6 +23,12 @@ export const PALETTES: Record<ElementType, Palette> = {
 export const FOUR = ['fire', 'air', 'earth', 'water'] as const;
 export const GOLD: Glow = ['#ffffff', '#fff0b8', '#ffa928'];
 
+/** The light of each tribe, in the eyes and throat of its champion: yours is blue, the enemy's red. */
+export const TRIBES: readonly [Glow, Glow] = [['#f1fbff', '#7fd2ff', '#2b7fe0'], ['#fff1df', '#ff7a55', '#df2a2c']];
+export type Tribe = 0 | 1;
+/** The hide of the champion's beast. Dark, so that its bone and light stand out. */
+const BEAST = { main: '#452650', soft: '#6d4376', deep: '#2a1838' };
+
 export const WOOD = '#8f5a34';
 export const BONE = '#f7ead0';
 export const HIDE = '#9a6240';
@@ -76,6 +82,8 @@ interface Context {
   main: Palette;
   second: Palette;
   pose: Pose;
+  /** Only matters for champions. */
+  tribe: Tribe;
   chest: Point;
   near: Limb;
   far: Limb;
@@ -83,7 +91,7 @@ interface Context {
   sway: (k: number) => number;
 }
 
-export function drawFigure(g: CanvasRenderingContext2D, type: Figure, pose: Pose, element?: ElementType): void {
+export function drawFigure(g: CanvasRenderingContext2D, type: Figure, pose: Pose, element?: ElementType, tribe: Tribe = 0): void {
   const pen = new Pen(g);
   const b = element === undefined ? BUILDS[type] : { ...BUILDS[type], main: element, second: element, eyes: PALETTES[element].glow };
   const { lean } = pose;
@@ -99,9 +107,10 @@ export function drawFigure(g: CanvasRenderingContext2D, type: Figure, pose: Pose
     pen,
     type,
     b,
-    main: PALETTES[b.main],
-    second: PALETTES[b.second],
+    main: type === 'champion' ? { ...BEAST, glow: TRIBES[tribe] } : PALETTES[b.main],
+    second: type === 'champion' ? { ...PALETTES.air, soft: TRIBES[tribe][1], glow: TRIBES[tribe] } : PALETTES[b.second],
     pose,
+    tribe,
     chest,
     near: arm(-1, pose.near, pose.near[1] < -0.3 ? -1 : 1),
     far: arm(1, pose.far, raised === (type === 'armored') ? 1 : -1),
@@ -121,7 +130,8 @@ export function drawFigure(g: CanvasRenderingContext2D, type: Figure, pose: Pose
       torso(c);
     });
     pen.at(local(b.shoulders * 0.05, -b.torso * 0.95), lean * 0.45 + pose.head, () => {
-      head(c);
+      if (type === 'champion') beastHead(c);
+      else head(c);
     }, type === 'gatherer' ? 1.45 : 1.26);
     weapon(c, 'near');
     if (type === 'armored') drawArm(c, c.far, true);
@@ -342,18 +352,18 @@ export interface Headwear {
 /** Cloth in the main element with the skull of a beast on top. Only the eyes show underneath. */
 function head(c: Context): void {
   const { pen, type, b, main, pose } = c;
+  if (type === 'champion') return;
   const h: Headwear = { ...c, time: pose.time, angry: pose.angry };
   const gape = pose.angry ? 7 : 0;
   crest(h);
-  const cloth: Record<Figure, Point[]> = {
+  const cloth: Record<Exclude<Figure, 'champion'>, Point[]> = {
     melee: [[-26, 2], [-34, -34], [-20, -58], [8, -62], [30, -48], [24, -32], [-6, -36], [-10, 2]],
     ranged: [[-24, 2], [-32, -34], [-18, -58], [8, -60], [26, -48], [26, -36], [-6, -36], [-10, 2]],
     armored: [[-38, 4], [-42, -36], [-26, -64], [4, -70], [36, -62], [46, -38], [34, -30], [-10, -36], [-20, 4]],
     antiArmor: [[-24, 2], [-32, -34], [-18, -60], [8, -66], [32, -54], [26, -34], [-6, -36], [-10, 2]],
-    champion: [[-28, 4], [-36, -34], [-24, -62], [6, -70], [36, -56], [28, -34], [-6, -37], [-12, 4]],
     gatherer: [[-22, 2], [-30, -30], [-16, -54], [8, -58], [34, -46], [36, -30], [24, -32], [-4, -36], [-8, 2]],
   };
-  pen.fill(blob(cloth[type], 7), type === 'champion' ? CROWN : main.main);
+  pen.fill(blob(cloth[type], 7), main.main);
   pen.fill(blob([[-16, -4], [-14, -30], [6, -40], [28, -34], [30, -12 + gape * 0.5], [14, 4]], 7), HOLLOW, { glow: true });
   const tall = pose.angry ? 9 : 7.5;
   for (const [x, w] of [[2, 9], [21, -8]] as const) {
@@ -372,7 +382,46 @@ function head(c: Context): void {
   skull(h);
 }
 
-const CROWN = '#b23a5a';
+/**
+ * The champion wears no skull: champion and beast are one. Light burns inside it, and its jaws open
+ * for a roar when it attacks. The close-ups of the clash show the same head with more detail.
+ */
+function beastHead(c: Context): void {
+  const { pen, pose, sway, main, tribe } = c;
+  const [hot, warm, deep] = main.glow;
+  const attacking = pose.action === 'attack' ? Math.sin(clamp((pose.phase - 0.06) / 0.84) * Math.PI) : 0;
+  const roar = 0.14 + 0.86 * Math.sqrt(attacking);
+  crest({ ...c, time: pose.time, angry: pose.angry });
+  // A wild mane.
+  for (let i = 0; i < 7; i++) {
+    const a = 1.8 + i * 0.36;
+    const long = 58 + (i % 2) * 14 + sway(i);
+    pen.fill(tube([[-4, -30], [-4 + Math.cos(a) * 34, -26 + Math.sin(a) * 30], [-6 + Math.cos(a) * long, -22 + Math.sin(a) * long]], [32, 27, 2]), i % 2 === 0 ? main.main : main.deep);
+  }
+  // The throat, full of light, and the lower jaw.
+  pen.fill(blob([[-6, -30], [20, -30], [50, -18], [50, -4 + roar * 16], [26, 4 + roar * 20], [0, 0]], 7), mix(deep, HOLLOW, 0.7 - roar * 0.55), { glow: true });
+  if (roar > 0.5) pen.fill(blob([[4, -22], [34, -20], [38, 0 + roar * 6], [18, 6 + roar * 8]], 7), warm, { glow: true });
+  const bone = (path: Path2D) => {
+    pen.fill(path, BONE, { bright: true });
+  };
+  pen.at([-4, -14], roar * 0.5, () => {
+    for (const x of [22, 36, 50]) bone(poly([[x - 5, 6], [x + 5, 6], [x + 1, -8]]));
+    bone(blob([[-6, -10], [8, -3], [32, 5], [58, 2], [69, -2], [64, 12], [40, 18], [12, 15], [-6, 6]], 7));
+  });
+  for (const [x, y] of [[24, -23], [38, -20], [52, -17], [66, -15]] as const) bone(poly([[x - 6, y], [x + 6, y], [x, y + 15]]));
+  bone(blob([[-24, -30], [-22, -58], [-4, -76], [24, -74], [44, -58], [62, -41], [81, -29], [78, -15], [56, -16], [34, -22], [12, -20], [2, -10], [-10, -12]], 8));
+  pen.fill(blob([[2, -44], [20, -53], [41, -41], [32, -28], [12, -30]], 6), HOLLOW, { glow: true });
+  pen.fill(blob([[65, -31], [75, -26], [71, -20], [63, -24]], 6), HOLLOW, { glow: true });
+  // One burning eye under a heavy brow.
+  ([[1.25, deep], [0.88, warm], [0.45, hot]] as const).forEach(([k, color]) => {
+    pen.fill(poly([[21 - 12 * k, -39 - 8 * k], [21 + 13 * k, -39 + 2 * k], [21 + 5 * k, -39 + 8 * k], [21 - 9 * k, -39 + 5 * k]]), color, { glow: true });
+  });
+  bone(poly([[-3, -53], [22, -60], [47, -42], [40, -38], [20, -49], [2, -45]]));
+  // War paint: smooth for you, jagged for the enemy.
+  const paint: Point[] = tribe === 0 ? [[-16, -40], [-15, -52], [-9, -61], [2, -67], [16, -68]] : [[-20, -40], [-9, -46], [-17, -54], [-4, -57], [-7, -69], [6, -63], [16, -72]];
+  pen.stroke(paint, deep, 8);
+  pen.stroke(paint, warm, 4.5);
+}
 
 /** Manes, feathers, horns and antlers, behind the hood. */
 export function crest({ pen, type, main, second, sway, time }: Headwear): void {

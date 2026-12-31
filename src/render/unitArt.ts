@@ -38,7 +38,10 @@ const ATTACKS: Record<CombatantType, { count: number; seconds: number }> = {
 };
 
 /** Champions and Stormcallers look the same at every level. */
-const SAME: Extent = { left: 246, up: 428, right: 360, down: 50 };
+const SAME: Record<'champion' | 'stormcaller', Extent> = {
+  champion: { left: 166, up: 370, right: 220, down: 8 },
+  stormcaller: { left: 246, up: 428, right: 360, down: 50 },
+};
 /**
  * How far each unit reaches in any movement, in the units of its drawing, measured with some room
  * to spare. The large shapes of level 3 would need much more memory if all frames were that big.
@@ -77,19 +80,20 @@ interface Sheet {
 
 const sheets = new Map<string, Sheet>();
 
-/** Which texture shows a unit at this level. */
-function sheetOf(type: CombatantType, look: Look): Sheet {
-  const key = isLevelled(type) ? `unit-${type}-${look}` : `unit-${type}`;
+/** Which texture shows a unit at this level. Only champions differ between the players. */
+function sheetOf(type: CombatantType, look: Look, player: PlayerId): Sheet {
+  const variant = isLevelled(type) ? `-${look}` : type === 'champion' ? `-${player}` : '';
+  const key = `unit-${type}${variant}`;
   let sheet = sheets.get(key);
   if (sheet === undefined) {
-    const extent = isLevelled(type) ? EXTENTS[type][look] : SAME;
+    const extent = isLevelled(type) ? EXTENTS[type][look] : SAME[type];
     sheet = { key, frame: frameAround(extent, FIGURE_SCALE * SHARPNESS) };
     sheets.set(key, sheet);
   }
   return sheet;
 }
 
-function movementsOf(type: CombatantType, look: Look): Movement[] {
+function movementsOf(type: CombatantType, look: Look, player: PlayerId): Movement[] {
   return ACTIONS.map((action) => {
     const { count, seconds } =
       action === 'attack' ? ATTACKS[type] : { count: 12, seconds: action === 'idle' ? 2 : 1 };
@@ -100,7 +104,7 @@ function movementsOf(type: CombatantType, look: Look): Movement[] {
         if (type === 'stormcaller') {
           drawStormcaller(g, action === 'attack' ? phase : null, phase * CLOUD_SECONDS);
         } else if (type === 'champion') {
-          drawFigure(g, type, poseOf(type, action, phase, phase * seconds));
+          drawFigure(g, type, poseOf(type, action, phase, phase * seconds), undefined, player);
         } else drawUnit(g, type, look, action, phase, phase * seconds);
       },
     };
@@ -109,10 +113,13 @@ function movementsOf(type: CombatantType, look: Look): Movement[] {
 
 /** Draws every movement of all units at level 1. They stay for the whole session. */
 export function createUnitArt(scene: Scene): void {
-  for (const type of [...UNIT_TYPES, 'champion'] as const) {
-    const { key, frame } = sheetOf(type, 1);
-    bake(scene, key, frame, FIGURE_SCALE * SHARPNESS, movementsOf(type, 1));
-  }
+  const draw = (type: CombatantType, player: PlayerId) => {
+    const { key, frame } = sheetOf(type, 1, player);
+    bake(scene, key, frame, FIGURE_SCALE * SHARPNESS, movementsOf(type, 1, player));
+  };
+  for (const type of UNIT_TYPES) draw(type, 0);
+  draw('champion', 0);
+  draw('champion', 1);
 }
 
 /**
@@ -121,8 +128,10 @@ export function createUnitArt(scene: Scene): void {
  */
 export function prepareUnitArt(scene: Scene, type: CombatantType, level: number): void {
   const look = lookOf(level);
-  const { key, frame } = sheetOf(type, look);
-  bakeLater(scene, key, frame, FIGURE_SCALE * SHARPNESS, () => movementsOf(type, look));
+  // Champions are ready from the start.
+  if (type === 'champion') return;
+  const { key, frame } = sheetOf(type, look, 0);
+  bakeLater(scene, key, frame, FIGURE_SCALE * SHARPNESS, () => movementsOf(type, look, 0));
 }
 
 /** Positioned by its feet, whatever its size. At scale 1 most units are about 70 game pixels tall. */
@@ -133,7 +142,7 @@ export function addUnitArt(
   player: PlayerId,
   scale: number,
 ): GameObjects.Image {
-  const { key } = sheetOf(type, 1);
+  const { key } = sheetOf(type, 1, player);
   const picture = scene.add
     .image(0, 0, key, frameKey('idle', 0))
     .setScale(scale / SHARPNESS)
@@ -144,8 +153,8 @@ export function addUnitArt(
 
 /**
  * Turns a picture into this unit, with `phase` from 0 up to 1 through its movement. While a level
- * is still being drawn, it wears the look of the one below. Both players' units look the same, so
- * the road marks whose they are.
+ * is still being drawn, it wears the look of the one below. Apart from champions, both players'
+ * units look the same, so the road marks whose they are. The enemy's pictures are flipped.
  */
 export function showUnit(
   picture: GameObjects.Image,
@@ -155,9 +164,10 @@ export function showUnit(
   phase: number,
 ): void {
   const { textures } = picture.scene;
+  const player = picture.flipX ? 1 : 0;
   let look = lookOf(level);
-  while (look > 1 && !textures.exists(sheetOf(type, look).key)) look = lookOf(look - 1);
-  const { key, frame } = sheetOf(type, look);
+  while (look > 1 && !textures.exists(sheetOf(type, look, player).key)) look = lookOf(look - 1);
+  const { key, frame } = sheetOf(type, look, player);
   if (picture.texture.key !== key) {
     picture.setTexture(key, frameKey('idle', 0));
     // Flipping turns the picture around its middle, so the feet move to the other side.

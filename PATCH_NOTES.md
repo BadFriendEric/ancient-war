@@ -9,6 +9,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Buildings have three levels.** Tap one to raise its level. Each level makes its new units 40% stronger, in health and damage. Units already on the road stay as they are.
 - **Units learn tricks at level 2 and 3.** Melee sets enemies on fire, and later explodes when it falls. Ranged hits two enemies, and later pushes them back. Armored shrugs off ranged attacks, and later protects everyone around it. Anti-armor hurts big units more, and later hits three enemies at once.
 - **Every level has its own look.** Level 1 is plain, level 2 has caught its element, and at level 3 only a dark shell is left with the element around it: a wheel of fire, a whirlwind, a great wave or a mountain. Units and their buildings match.
+- **Champions are living beasts.** Their skull is their real face now, with a burning eye and jaws that open for a roar. Yours glows blue with smooth war paint, and the enemy's red with jagged paint.
 - **Upgrading is a big moment.** The elements rush into the building, and the next level bursts out.
 - **Every trick has its own effect:** clinging flames, a burning skull, twin blades, a twister, slabs of stone, a wall of standing stones, a whirlpool and a breaking wave. The burning skull and the standing stones show exactly how far they reach.
 - **Each unit moves in its own way.** Melee is quick, Ranged skips and twirls, Armored stomps, and Anti-armor coils up slowly before it strikes.

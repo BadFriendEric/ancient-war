@@ -2,23 +2,25 @@
 
 **Beast Cloaks:** lean hunters under the hides and skulls of invented beasts. A cartoon tribal look, cute but badass. Only their glowing eyes show.
 
+**Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere.
+
 ## Rules
 
 - **The bone on its head shows what a unit is good at.** It must be recognisable as a black shape.
 
-  | Unit                    | Headwear                                  | Says                     |
-  | ----------------------- | ----------------------------------------- | ------------------------ |
-  | Ember Dancer (melee)    | Fanged skull, pointed ears, burning mane  | Bites what is in front   |
-  | Wind Slinger (ranged)   | Long beak, wind-swept feathers            | Reaches far              |
-  | Stone Bearer (armored)  | Heavy helmet of bone with very wide horns | Hard to get past         |
-  | Tide Spear (anti-armor) | One long, sharp horn and a fin            | Pierces armour           |
-  | Champion                | Antlers that carry all four elements      | The only one of its kind |
+  | Unit                    | Headwear                                                 | Says                     |
+  | ----------------------- | -------------------------------------------------------- | ------------------------ |
+  | Ember Dancer (melee)    | Fanged skull, pointed ears, burning mane                 | Bites what is in front   |
+  | Wind Slinger (ranged)   | Long beak, wind-swept feathers                           | Reaches far              |
+  | Stone Bearer (armored)  | Heavy helmet of bone with very wide horns                | Hard to get past         |
+  | Tide Spear (anti-armor) | One long, sharp horn and a fin                           | Pierces armour           |
+  | Champion                | A living skull with antlers that carry all four elements | The only one of its kind |
 
 - **Colours follow the recipe.** The cloak and hood are the main element. Scarves, bands and marks are the second one.
 - **Bone is for headwear and weapons**, so that it stands out.
 - **No outlines.** Flat colours, with a dark edge on one side and a lit one on the other.
 - **Design for about 90 game pixels on the road, and half that in menus.** Big heads and one bright weapon still read at that size. Small patterns don't.
-- **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks.
+- **Rings show whose unit it is:** smooth and blue for you, jagged and red for the enemy. Both sides wear the same cloaks. Champions also have the light and war paint of their tribe: smooth and blue for you, jagged and red for the enemy.
 - Invent every beast, pattern and symbol. Don't copy other works or real peoples' dress, sacred symbols and tattoos.
 
 ## Levels
