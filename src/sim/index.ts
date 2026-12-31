@@ -12,6 +12,7 @@ export {
   type PowerKind,
   type WildCard,
 } from './data/ascensions';
+export { phaseTicks } from './ascension';
 export {
   buildingStats,
   fortifierOf,
