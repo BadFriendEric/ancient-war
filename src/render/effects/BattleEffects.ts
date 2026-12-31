@@ -2,23 +2,30 @@ import { type GameObjects, type Scene, TintModes } from 'phaser';
 import {
   type CombatantType,
   type DeepReadonly,
+  hasTrick,
   LANE_LENGTH,
   type PlayerId,
   type PlayerView,
   type Rules,
+  TICK_RATE,
 } from '../../sim';
 import { type Point, roadPosition } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
 import { RISE, showOf } from './abilityShows';
 import { isCalm } from './calm';
 import { Effects } from './Effects';
+import type { FlashLimiter } from './FlashLimiter';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
 import { mixOf } from './recipes';
+import { type TrickMoment, wallSpans, withTricks } from './trickMoments';
+import { type Standing, Tricks } from './Tricks';
 
 /** Where a unit was last drawn. */
 export interface Spot extends Point {
   /** In a large group only some units are drawn. The others share their spots. */
   shown: boolean;
+  /** Stone Bearers need wider effects. */
+  wide: boolean;
 }
 
 /** By unit id, for each player. */
@@ -28,6 +35,8 @@ export type Spots = readonly [ReadonlyMap<number, Spot>, ReadonlyMap<number, Spo
 const MOST_WAITING = 60;
 /** Blows of the same kind this close together look like one, and would only hide each other. */
 const TOGETHER_MS = 90;
+/** Shots break on the slabs of Stone Skin, this far in front of the bearer. */
+const SLABS = 38;
 const PUSH = { distance: 9, ms: 170 };
 const WHITE_MS = 50;
 /** Places on each side of the champion where an ability comes out of the ground. */
@@ -61,6 +70,7 @@ interface Fallen {
 export class BattleEffects {
   readonly #scene: Scene;
   readonly #effects: Effects;
+  readonly #tricks: Tricks;
   readonly #lastBlows = new Map<string, number>();
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
@@ -69,13 +79,14 @@ export class BattleEffects {
   /** When champions fell that get back up. */
   readonly #rises = new Map<string, number>();
   #before: readonly [Snapshot, Snapshot] | null = null;
-  #waiting: Moment[] = [];
+  #waiting: (Moment | TrickMoment)[] = [];
   #fallen: Fallen[] = [];
   #now = 0;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, flashes: FlashLimiter) {
     this.#scene = scene;
-    this.#effects = new Effects(scene);
+    this.#effects = new Effects(scene, flashes);
+    this.#tricks = new Tricks(scene, this.#effects, flashes);
   }
 
   get status(): { pieces: number; budget: number } {
@@ -85,7 +96,10 @@ export class BattleEffects {
   /** Call after every simulation tick. */
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     const after = snapshot(view);
-    if (this.#before !== null) this.#waiting.push(...battleMoments(this.#before, after, rules));
+    if (this.#before !== null) {
+      const moments = battleMoments(this.#before, after, rules);
+      this.#waiting.push(...withTricks(moments, this.#before, after, rules));
+    }
     this.#before = after;
   }
 
@@ -122,6 +136,7 @@ export class BattleEffects {
   ): void {
     this.#now += elapsed;
     this.#effects.update(elapsed);
+    this.#tricks.update(elapsed);
     this.#fall(elapsed);
     for (const [key, { at }] of this.#hits) {
       if (this.#now - at > PUSH.ms) this.#hits.delete(key);
@@ -134,7 +149,22 @@ export class BattleEffects {
 
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
+    const slabs = new Set(
+      moments.flatMap(({ kind, player, id }) => (kind === 'stoneSkin' ? `${player}-${id}` : [])),
+    );
+    /** Where an attack lands on these units. */
+    const landing = (player: PlayerId, targets: readonly number[]) =>
+      targets.flatMap((target) => {
+        const spot = spots[player].get(target);
+        if (spot === undefined) return [];
+        const stops = slabs.has(`${player}-${target}`) ? facing(player) * SLABS : 0;
+        return [{ x: spot.x + stops, y: spot.y }];
+      });
     for (const moment of moments) {
+      if (!('type' in moment)) {
+        this.#trick(moment, spots, landing, rules);
+        continue;
+      }
       const { player, id, type } = moment;
       const enemy = player === 0 ? 1 : 0;
       const spot = spots[player].get(id);
@@ -144,8 +174,7 @@ export class BattleEffects {
         this.#use(moment, spot, spots, rules);
       } else if (moment.kind === 'attack') {
         const atCastle = moment.targets.length === 0;
-        const reached = moment.targets.flatMap((target) => spots[enemy].get(target) ?? []);
-        const struck: readonly Point[] = atCastle ? [castles[enemy]] : reached;
+        const struck = atCastle ? [castles[enemy]] : landing(enemy, moment.targets);
         const [to, ...others] = struck;
         if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
         this.#effects.strike({ type, mix, from: spot, to, others });
@@ -155,9 +184,66 @@ export class BattleEffects {
         this.#hits.set(`${player}-${id}`, { at: this.#now, white });
       } else {
         this.#effects.death(spot, mix, type === 'champion');
-        this.#addFallen(player, type, spot);
+        this.#addFallen(moment, spot);
       }
     }
+  }
+
+  #trick(
+    moment: TrickMoment,
+    spots: Spots,
+    landing: (player: PlayerId, targets: readonly number[]) => Point[],
+    rules: DeepReadonly<Rules>,
+  ): void {
+    const { player, id } = moment;
+    const spot = spots[player].get(id);
+    if (spot === undefined) return;
+    const enemy = player === 0 ? 1 : 0;
+    const forward = facing(player);
+    const tricks = this.#tricks;
+    if (moment.kind === 'lastBlaze') {
+      const reached = moment.reached.flatMap((one) => spots[enemy].get(one) ?? []);
+      tricks.lastBlaze(spot, forward, reached, rules.tricks.nearby);
+    } else if ('targets' in moment) {
+      tricks[moment.kind](player, spot, landing(enemy, moment.targets), forward);
+    } else if (moment.kind === 'stoneSkin') tricks.stoneSkin(standing(player, id, spot), forward);
+    else if (moment.kind === 'livingWall') tricks.guard(standing(player, id, spot), forward);
+    else tricks.undertow(standing(player, id, spot));
+  }
+
+  /**
+   * Call every frame after the units are drawn, with where they stand now. Shows the tricks that
+   * last: who burns, and what each Living Wall protects.
+   */
+  showLasting(
+    { own, enemy }: PlayerView,
+    /** How far the feet of each unit are along the road. */
+    progress: readonly [ReadonlyMap<number, number>, ReadonlyMap<number, number>],
+    spots: Spots,
+    rules: DeepReadonly<Rules>,
+  ): void {
+    const sides = [
+      { player: 0, units: own.units },
+      { player: 1, units: enemy.units },
+    ] as const;
+    this.#tricks.kindle(
+      sides.flatMap(({ player, units }) =>
+        units.flatMap(({ id, burning }) => {
+          const spot = spots[player].get(id);
+          if (burning === null || spot?.shown !== true) return [];
+          const ms = (burning.ticksLeft * 1000) / TICK_RATE;
+          return [{ ...standing(player, id, spot), ms }];
+        }),
+      ),
+    );
+    this.#tricks.walls(
+      sides.flatMap(({ player, units }) => {
+        const bearers = units
+          .filter((unit) => hasTrick(unit, 'livingWall', rules))
+          .map((unit) => progress[player].get(unit.id) ?? unit.progress);
+        return wallSpans(bearers, rules.tricks.nearby).map((span) => ({ player, ...span }));
+      }),
+    );
   }
 
   #use(use: Use, champion: Point, spots: Spots, rules: DeepReadonly<Rules>): void {
@@ -195,8 +281,8 @@ export class BattleEffects {
   }
 
   /** The body is thrown back as a dark shape while its elements burst out. */
-  #addFallen(player: PlayerId, type: CombatantType, { x, y }: Point): void {
-    const picture = addUnitArt(this.#scene, type, player, UNIT_SCALE)
+  #addFallen({ player, type, level }: Extract<Moment, { kind: 'death' }>, { x, y }: Point): void {
+    const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE)
       .setDepth(y / 10_000)
       .setTint(SHADE)
       .setTintMode(TintModes.FILL);
@@ -220,6 +306,13 @@ export class BattleEffects {
       return true;
     });
   }
+}
+
+/** Your units look to the right. */
+const facing = (player: PlayerId) => (player === 0 ? 1 : -1);
+
+function standing(player: PlayerId, id: number, { x, y, wide }: Spot): Standing {
+  return { key: `${player}-${id}`, x, y, big: wide };
 }
 
 /** Falls like the dead do, lies there as a dark shape, and jumps back to its feet. */

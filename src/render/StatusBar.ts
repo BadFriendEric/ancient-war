@@ -56,8 +56,8 @@ export class StatusBar {
     ];
     add(scene.add.rectangle(x + width / 2, Y, 4, 32, 0xf3eee2));
     this.#champions = [
-      add(addUnitArt(scene, 'champion', 0, CHAMPION_SCALE)),
-      add(addUnitArt(scene, 'champion', 1, CHAMPION_SCALE)),
+      add(addUnitArt(scene, 'champion', 1, 0, CHAMPION_SCALE)),
+      add(addUnitArt(scene, 'champion', 1, 1, CHAMPION_SCALE)),
     ];
 
     pill(1148, 120);

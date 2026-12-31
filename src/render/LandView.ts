@@ -13,19 +13,27 @@ import {
   lodgeGuest,
   type PlayerView,
   type Rules,
-  type UnitType,
   UPGRADES,
   walkersTo,
   workersAt,
 } from '../sim';
 import { CastlePennants } from './CastlePennants';
+import type { FlashLimiter } from './effects/FlashLimiter';
+import { UpgradeShows } from './effects/UpgradeShows';
 import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { GreatLodge } from './greatLodge';
-import { LevelMarks } from './LevelMarks';
-import { addIcon, addLandArt, CASTLE_SCALE } from './landArt';
+import {
+  addIcon,
+  addLandArt,
+  CASTLE_SCALE,
+  type LandPicture,
+  lodgeLook,
+  prepareLodge,
+} from './landArt';
+import { type Built, hasLevelledUp } from './lodgeChanges';
 import {
   CASTLES,
   isSite,
@@ -40,16 +48,17 @@ import {
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { Totem } from './totems';
+import { prepareUnitArt } from './unitArt';
 
 /** From the middle of a place down to the doorstep of its building. */
 const DOORSTEP = 30;
 const BAR_WIDTH = 64;
-/** From the middle of a plot to the marks for its level, above units that walk past. */
-const MARKS = -58;
 
 interface PlotView {
-  /** What is drawn now. `undefined` before the first update. */
-  shown: UnitType | null | undefined;
+  /** What stood here in the last frame. `undefined` before the first update. */
+  built: Built | null | undefined;
+  /** What is drawn now. */
+  shown: LandPicture | null;
   art: GameObjects.Sprite | null;
   plus: GameObjects.Text;
   bar: GameObjects.Rectangle;
@@ -71,7 +80,7 @@ export class LandView {
   /** Around the sites to which a selected gatherer can go. */
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
   readonly #plots: PlotView[];
-  readonly #levels: LevelMarks;
+  readonly #upgrades: UpgradeShows;
   readonly #sites: Record<ElementType, GameObjects.Text>;
   readonly #lodge: GreatLodge;
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
@@ -79,7 +88,7 @@ export class LandView {
   readonly #gatherers: GathererView;
   readonly #championStatus: GameObjects.Text;
 
-  constructor(scene: Scene, onTap: (id: PlaceId, at: Point) => void) {
+  constructor(scene: Scene, flashes: FlashLimiter, onTap: (id: PlaceId, at: Point) => void) {
     this.#scene = scene;
     this.#selection = scene.add
       .rectangle(0, 0, PLACE_AREA.width, PLACE_AREA.height, 0xffffff, 0.2)
@@ -150,7 +159,8 @@ export class LandView {
     this.#gatherers = new GathererView(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
-      shown: undefined,
+      built: undefined,
+      shown: null,
       art: null,
       plus: scene.add.text(x, y + 11, '+', outlinedTextStyle(40)).setOrigin(0.5),
       bar: scene.add.rectangle(x, y + 40, BAR_WIDTH + 4, 12, COLORS.shade),
@@ -161,7 +171,7 @@ export class LandView {
       destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
     }));
 
-    this.#levels = new LevelMarks(scene, 0.001);
+    this.#upgrades = new UpgradeShows(scene, flashes);
 
     const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
@@ -182,6 +192,8 @@ export class LandView {
     selected: PlaceId | null,
     /** The ID of the selected gatherer. */
     gatherer: number | null,
+    /** Play time since the last frame, in milliseconds. */
+    elapsed: number,
   ): void {
     const { clock, own, enemy } = view;
     [own, enemy].forEach(({ baseHealth, evolutions }, player) => {
@@ -203,7 +215,7 @@ export class LandView {
       const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
       this.#destinations[to].setVisible(canGo(command));
     }
-    this.#levels.clear();
+    this.#upgrades.update(elapsed);
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own, rules);
       const command = { type: 'fortify', gatherer: gatherer ?? -1, slot } as const;
@@ -267,29 +279,47 @@ export class LandView {
     rules: DeepReadonly<Rules>,
   ): void {
     const building = own.buildings[slot] ?? null;
-    const type = building?.type ?? null;
-    if (plot.shown !== type) this.#redrawPlot(plot, slot, type);
+    this.#showBuilding(plot, slot, building);
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
     if (building === null) return;
-    const { x, y } = placePosition(slot);
-    this.#levels.draw({ x, y: y + MARKS }, building.level);
     const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
   }
 
-  #redrawPlot(plot: PlotView, slot: number, type: UnitType | null): void {
+  /** Draws the building again when its type or level changed, and celebrates a new level. */
+  #showBuilding(plot: PlotView, slot: number, building: DeepReadonly<Built> | null): void {
+    const scene = this.#scene;
+    const before = plot.built;
+    if (building !== null) {
+      const { type, level } = building;
+      prepareUnitArt(scene, type, level);
+      prepareLodge(scene, type, level);
+      // Small, so it can be ready before anyone pays for it.
+      prepareLodge(scene, type, level + 1);
+      if (before && hasLevelledUp(before, building) && type !== 'stormcaller') {
+        const { x, y } = placePosition(slot);
+        const upgrade = { type, from: before.level, to: level };
+        this.#upgrades.start(slot, { x, y: y + DOORSTEP }, upgrade);
+      } else if (before?.type !== type) this.#upgrades.stop(slot);
+    } else this.#upgrades.stop(slot);
+    plot.built = building && { type: building.type, level: building.level };
+
+    const picture = building ? lodgeLook(scene, building.type, building.level) : 'emptyPlot';
+    if (plot.shown !== picture) this.#redrawPlot(plot, slot, picture);
+    plot.art?.setVisible(!this.#upgrades.isShowing(slot));
+  }
+
+  #redrawPlot(plot: PlotView, slot: number, picture: LandPicture): void {
     const position = placePosition(slot);
-    plot.shown = type;
+    const isEmpty = picture === 'emptyPlot';
+    plot.shown = picture;
     plot.art?.destroy();
-    plot.plus.setVisible(type === null);
-    plot.bar.setVisible(type !== null);
-    plot.progress.setVisible(type !== null);
-    plot.art = addLandArt(this.#scene, type ?? 'emptyPlot').setPosition(
-      position.x,
-      position.y + DOORSTEP,
-    );
+    plot.plus.setVisible(isEmpty);
+    plot.bar.setVisible(!isEmpty);
+    plot.progress.setVisible(!isEmpty);
+    plot.art = addLandArt(this.#scene, picture).setPosition(position.x, position.y + DOORSTEP);
     // New objects are drawn on top, so move this one down to the labels of its plot.
     this.#scene.children.moveBelow(plot.art, plot.plus);
   }

@@ -106,7 +106,7 @@ There are four elements. They stand for what a thing is like, not what it is mad
 - Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
 - Last Blaze ignores counters, hurts champions but not bases, and can set off other explosions.
 - Undertow also works on champions, but not on bases, and counters don't double its share. Whirlwind doesn't move champions.
-- Each trick has a simple sign: flames on burning units, a ring of stone for Stone Skin, a green road around a Living Wall, and short flashes for the others. They are stand-ins.
+- Each trick has its own effect. Last Blaze and Living Wall show exactly how far they reach.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
 - Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
 - Both players see the level of every unit, but not of the enemy's buildings.
@@ -194,7 +194,7 @@ Numbers in this section are first guesses. **(proposed)**
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - You add a gatherer by tapping an empty site, or from the panel of someone who works at the site you want. Where only someone evolved works, tap them twice.
 - Tapping a place on your land opens its options next to it.
-- Gold marks show levels above 1: two or three on a building and above its units. Units of different levels stand in separate groups. The marks are stand-ins, until each level has its own look.
+- Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.

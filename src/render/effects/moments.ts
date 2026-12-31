@@ -20,7 +20,7 @@ export type Moment =
       targets: number[];
     }
   | { kind: 'hit'; player: PlayerId; id: number; type: CombatantType }
-  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType }
+  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType; level: number }
   | Use;
 
 /** A power of a champion at work: an ability, or getting back up. */
@@ -91,7 +91,9 @@ export function battleMoments(
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
-    for (const { id, type } of known.values()) deaths.push({ kind: 'death', player, id, type });
+    for (const { id, type, level } of known.values()) {
+      deaths.push({ kind: 'death', player, id, type, level });
+    }
   }
   return [...abilityUses(before, after, rules), ...attacks, ...hits, ...deaths];
 }

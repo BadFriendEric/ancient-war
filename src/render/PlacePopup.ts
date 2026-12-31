@@ -208,8 +208,8 @@ export class PlacePopup {
     const scene = this.#scene;
     const { strongAgainst } = rules.units[building];
     return [
-      addUnitArt(scene, building, 0, 0.5).setPosition(middle - 38, 46),
-      addUnitArt(scene, strongAgainst, 1, 0.5).setPosition(middle + 38, 46),
+      addUnitArt(scene, building, 1, 0, 0.5).setPosition(middle - 38, 46),
+      addUnitArt(scene, strongAgainst, 1, 1, 0.5).setPosition(middle + 38, 46),
       // Last, so that a long spear does not cover it.
       scene.add.text(middle, 24, '>', outlinedTextStyle(24)).setOrigin(0.5),
     ];

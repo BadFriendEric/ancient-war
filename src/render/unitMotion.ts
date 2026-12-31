@@ -1,12 +1,19 @@
-import type { PlayerView } from '../sim';
+import type { CombatantType, PlayerView } from '../sim';
 import { type Action, STRIKE } from './drawings/poses';
 
 type Unit = PlayerView['own']['units'][number];
 
-/** One whole attack, in ticks. Shorter than the time between any unit's attacks. */
-const ATTACK_TICKS = 18;
-/** A unit that has not attacked for this long is no longer in a fight. */
-const FIGHT_TICKS = 40;
+/** How long one whole attack takes, in ticks, if there is time for it. */
+const ATTACK_TICKS: Record<CombatantType, number> = {
+  melee: 22,
+  // Twirls in the air before it throws.
+  ranged: 28,
+  armored: 38,
+  // Coils up slowly.
+  antiArmor: 44,
+  stormcaller: 18,
+  champion: 18,
+};
 /** How long a unit slides after it was driven back. The rules move it at once. */
 const SHOVE_TICKS = 10;
 
@@ -54,6 +61,11 @@ export function slideOf({ shove }: Motion, alpha: number): { ahead: number; lean
   return { ahead: shove.distance * left * left, lean: Math.sin(left * Math.PI) };
 }
 
+/** How long a unit takes for one attack. Never longer than the time until its next one. */
+export function attackTicks(type: CombatantType, attackInterval: number): number {
+  return Math.max(1, Math.min(ATTACK_TICKS[type], attackInterval));
+}
+
 /**
  * Which movement to show, and how far through it. The rules deal the damage the moment a unit
  * attacks, so the blow is timed to land then, and the unit draws back before it.
@@ -63,6 +75,8 @@ export function movementOf(
   alpha: number,
   /** How far one repeat of the walk goes, in lane units. */
   stride: number,
+  /** From the rules, which can change during a match. */
+  { type, attackInterval }: { type: CombatantType; attackInterval: number },
 ): { action: Exclude<Action, 'idle'>; phase: number } | null {
   const { previous, current, ticksUntilAttack, ticksSinceAttack, shove } = motion;
   if (shove !== null) return null;
@@ -71,9 +85,11 @@ export function movementOf(
     return { action: 'walk', phase: (progress / stride) % 1 };
   }
   if (ticksSinceAttack === null) return null;
-  const after = STRIKE + (ticksSinceAttack + alpha) / ATTACK_TICKS;
+  const length = attackTicks(type, attackInterval);
+  const after = STRIKE + (ticksSinceAttack + alpha) / length;
   if (after < 1) return { action: 'attack', phase: after };
-  const before = STRIKE - Math.max(0, ticksUntilAttack - alpha) / ATTACK_TICKS;
-  if (before > 0 && ticksSinceAttack < FIGHT_TICKS) return { action: 'attack', phase: before };
+  const before = STRIKE - Math.max(0, ticksUntilAttack - alpha) / length;
+  // Once its next attack is overdue, it has nobody left to fight.
+  if (before > 0 && ticksSinceAttack < attackInterval) return { action: 'attack', phase: before };
   return null;
 }

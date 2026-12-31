@@ -160,7 +160,7 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 
 ## Levels of units and lodges
 
-**The owner chose "the element takes over"** on 31 December 2026, over a beast that grows and better battle gear. Not in the game yet: that waits until the owner has approved the mockups and the gameplay is merged.
+**The owner chose "the element takes over"** on 31 December 2026, over a beast that grows and better battle gear. **It is in the game**, with the moment of an upgrade and the eight tricks. The mockups stay, to compare with.
 
 - **Level 1** is plainer than today's units, with small weapons and headwear.
 - **Level 2** has caught the element: its cloth, headwear and weapons are partly made of it.
@@ -174,7 +174,7 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 | Stone Bearer | Carries a mountain, and its fists float        | A mountain with a waterfall          | Rocks from side to side with every step. Slams down both fists |
 
 - <http://localhost:5173/ancient-war/mockups/levels.html> shows the units, lodges, battles and the moment of an upgrade. The code is `mockups/levels/`.
-- <http://localhost:5173/ancient-war/mockups/tricks.html> shows the eight tricks one by one, and with 80 units. The code is `mockups/tricks/`. It uses the game's own `Effects` and `Pieces`, so `Tricks.js` and `art.js` can move into the game almost as they are.
+- <http://localhost:5173/ancient-war/mockups/tricks.html> shows the eight tricks one by one, and with 80 units. The code is `mockups/tricks/`. In the game it is `effects/Tricks.ts`, `effects/trickMoments.ts` and `drawings/tricks.ts`.
 
 ### The eight tricks
 
@@ -193,10 +193,21 @@ What the test with 80 units showed:
 
 - **Everyone attacks the unit in front,** so tricks pile up on it. Each kind therefore shows only once at a time: per target, or per side for those that travel.
 - **Flashes share one limit** with the ordinary effects: at most 3 in a second, and none in the calm version.
-- **Speed:** about 142 frames per second on the owner's computer, and the same with the processor slowed 6 times. That is the mockup, not the whole game, and no real phone was tested.
-- **Level 3 units take a lot of room.** With many of them, their waves and wheels hide each other. If that is too much in the game, show the large shapes only near the front line.
-- **Memory needs care.** Level 3 needs taller and wider pictures than `FRAME` in `unitArt.ts`. Twelve sheets of that size are about 120 MB of textures, so draw a level's sheet only when it is first needed.
+- **Speed in the game:** see the table below.
+- **Level 3 units take a lot of room.** With many of them, their waves and wheels hide each other and the upper lodges. The owner chose to show the large shapes everywhere anyway.
+- **Memory:** each level is drawn when it is first needed, in frames that fit it. All 12 sheets together take about 72 MB.
 - **Flames on fire:** Kindle and Last Blaze stay visible because they appear on others, or as a skull.
+
+The game with 80 units, 41 of them at level 3, on the owner's computer without a limit on frames:
+
+| Version          | Processor slowed | Frames per second | 95% of frames within |
+| ---------------- | ---------------- | ----------------- | -------------------- |
+| With these looks | no               | 952               | 1.3 ms               |
+| Before           | no               | 791               | 1.4 ms               |
+| With these looks | 4 times          | 174               | 7.4 ms               |
+| Before           | 4 times          | 70                | 10 ms                |
+
+The last row includes a single stall of 2.6 seconds, so only compare its last column. Drawing a new sheet takes about 50 ms spread over several frames, or 300 to 400 ms on the slowed processor with one slow frame of 28 to 49 ms. No real phone was tested.
 
 ## Changes to the plan
 
@@ -208,11 +219,7 @@ From the owner, on 30 December 2026:
 
 ## Requests to the gameplay session
 
-- **Levels:** units on the road need their level in `PlayerView`, for both players, and your own lodges need theirs.
-- **Tricks:** most can be noticed by comparing ticks. These can't, so `PlayerView` needs them:
-  - how long a unit still burns (Kindle)
-  - which throw of a Wind Slinger is a Whirlwind, for example by counting its throws
-- Attacks that hit several units can use `targetsOf`, as the Stormcaller does. Stone Skin and Living Wall follow from levels and distances.
+None are open. What changed in your files:
 
 - **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
@@ -224,6 +231,10 @@ From the owner, on 30 December 2026:
   - `totems.ts` and `CastlePennants.ts` show the drawings. `effects/rush.ts` is the burst of the great lodge, now shared with the castles.
   - `evolving.ts` has a new `drawStormLodge`, a stand-in: the Ranged lodge under a thundercloud. A pennant can show more than two elements, because gatherers can learn more.
   - `effects/Bolts.ts` draws lightning, and `Effects.ts` has the cloud and the hits. An attack in `moments.ts` now has `targets`, because it can hit several enemies.
-- **Lodges and units have levels now,** as `level` from 1 to 3 on both. `LevelMarks.ts` shows them with gold marks, a stand-in for your three looks. `stacks.ts` keeps levels in separate groups.
-- **Units have tricks at level 2 and 3** (see `DESIGN.md`). `TrickMarks.ts` finds out when each one happens and draws a simple sign. Replace the signs with real effects one at a time. Units on fire have `burning`.
+- **Your levels, upgrades and tricks are in the game,** ported from the mockups without changing the drawings. Please look over what is new:
+  - `unitArt.ts` and `landArt.ts` have a sheet for each level. `showUnit` replaces `showMovement`.
+  - `unitMotion.ts` gives each type its own length for an attack.
+  - `effects/UpgradeShows.ts` plays the moment of an upgrade in `LandView.ts`.
+  - `effects/Tricks.ts` uses the pieces of `Effects.ts`, so all effects share one budget.
+  - The stand-ins `LevelMarks.ts` and `TrickMarks.ts` are gone.
 - Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed, totem and great lodge by itself, but needs its own sign.

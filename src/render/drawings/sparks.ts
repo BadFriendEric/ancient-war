@@ -4,9 +4,10 @@
 import type { ElementType } from '../../sim';
 import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
 import { drawStormCloud } from './evolving';
+import { TRICK_PICTURES } from './tricks';
 import { BONE, crest, FOUR, type Glow, GOLD, HOLLOW, PALETTES, ROCK, skull, WOOD } from './drawFigure';
 
-type Paint = (g: CanvasRenderingContext2D) => void;
+export type Paint = (g: CanvasRenderingContext2D) => void;
 export interface Picture {
   name: string;
   width: number;
@@ -301,6 +302,7 @@ export const PICTURES: readonly Picture[] = [
   ...(['strike', 'rally', 'unbroken'] as const).map((mood): Picture => ({ name: `spirit-${mood}`, width: 336, height: 300, paint: spirit(mood) })),
   ...FOUR.flatMap((element) => Array.from({ length: BEAST_FRAMES }, (_, i): Picture => ({ name: `${element}-beast${i}`, width: 200, height: 170, paint: beast(element, i / BEAST_FRAMES) }))),
   { name: 'storm-cloud', width: 170, height: 84, paint: (g) => { g.scale(0.455, 0.455); drawStormCloud(g, 2.4, 0); } },
+  ...TRICK_PICTURES,
   { name: 'leaf', width: 30, height: 20, paint: leaf },
   { name: 'shadow', width: 64, height: 24, paint: (g) => { new Pen(g).fill(disc(0, 0, 28, 9), HOLLOW, lit); } },
 ];
