@@ -13,16 +13,23 @@ import {
 import { bake, type Frame, frameKey } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { poseOf } from './drawings/poses';
-import { GathererMark } from './gathererMarks';
+import { GathererMark, SelectionMark } from './gathererMarks';
 import { type Spots, updateSpots } from './gathererSpots';
+import type { Standing } from './gathererTaps';
 import { PLACES, type Point, SITES } from './map';
 
 const FRAME: Frame = { width: 92, height: 66, x: 46, y: 58 };
 const SCALE = 0.31;
 const WORK = { name: 'work', count: 18, seconds: 2.4 };
 const WALK = { name: 'walk', count: 10, seconds: 0.7 };
-/** More than this at one site would hide it. The number below still counts them all. */
-const MOST_SHOWN = 8;
+/** Where they stand at a site, from its middle to their feet. As far apart as possible. */
+const PLACES_AT_SITE = [
+  { x: -54, y: 10 },
+  { x: 54, y: 10 },
+  { x: -27, y: 24 },
+  { x: 27, y: 24 },
+  { x: 0, y: 32 },
+] as const;
 /** From the middle of a site down to the feet of those who walk past. */
 const PATH = 34;
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
@@ -57,14 +64,19 @@ export class GathererView {
   readonly #spots: Spots = new Map();
   /** Where each gatherer was last drawn, so that a new walk starts there. */
   readonly #last = new Map<number, Point>();
+  readonly #selection: SelectionMark;
+  /** Everyone on screen now, to find out who was tapped. */
+  standing: Standing[] = [];
   readonly #walks = new Map<number, { to: ElementType | 'lodge'; start: Point }>();
 
   constructor(scene: Scene) {
     this.#scene = scene;
+    this.#selection = new SelectionMark(scene);
   }
 
-  update(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
+  update(own: PlayerView['own'], rules: DeepReadonly<Rules>, selected: number | null): void {
     const { gatherers } = own;
+    this.standing = [];
     const seconds = this.#scene.time.now / 1000;
     let used = 0;
     const show = (
@@ -92,6 +104,8 @@ export class GathererView {
       const marks = gatherer.evolved === null ? [] : gatherer.learned;
       mark.update(x, y, isReady(gatherer, own), marks, seconds);
       this.#last.set(gatherer.id, { x, y });
+      const site = movement === WORK ? element : null;
+      this.standing.push({ id: gatherer.id, x, y, site });
       used += 1;
     };
 
@@ -101,13 +115,10 @@ export class GathererView {
       const element = gatherer.at;
       const { x, y } = SITES[element];
       const i = this.#spots.get(gatherer.id)?.spot ?? 0;
-      if (i < MOST_SHOWN) {
-        // From the outside in, on both sides of the site and facing it.
-        const left = i % 2 === 0;
-        const inward = Math.floor(i / 2);
-        const away = 52 - (inward % 2) * 24;
-        show(gatherer, element, WORK, [x + (left ? -away : away), y + 12 + inward * 6], !left);
-      }
+      // Testing mode allows more than there are places for, so they start again a bit higher.
+      const place = PLACES_AT_SITE[i % PLACES_AT_SITE.length] ?? PLACES_AT_SITE[0];
+      const higher = Math.floor(i / PLACES_AT_SITE.length) * 12;
+      show(gatherer, element, WORK, [x + place.x + higher, y + place.y - higher], place.x > 0);
     }
     for (const gatherer of gatherers) {
       const { id, at, walking, learned, evolving } = gatherer;
@@ -138,6 +149,7 @@ export class GathererView {
         target.x < start.x,
       );
     }
+    this.#selection.update(this.standing.find(({ id }) => id === selected) ?? null);
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
     for (const mark of this.#marks.slice(used)) mark.hide();
   }

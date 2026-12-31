@@ -1,6 +1,7 @@
 import { type GameObjects, Input, Scene } from 'phaser';
 import { createOpponent, type Opponent } from '../ai/opponents';
 import {
+  canApply,
   type Command,
   DEFAULT_RULES,
   type DeepReadonly,
@@ -13,8 +14,9 @@ import { AbilityPanel } from './AbilityPanel';
 import { AscensionChoice } from './AscensionChoice';
 import { addCalmSwitch } from './effects/CalmSwitch';
 import { LandView } from './LandView';
-import type { PlaceId } from './map';
-import { PlacePopup } from './PlacePopup';
+import { tappedGatherer } from './gathererTaps';
+import { isSite, type PlaceId, type Point } from './map';
+import { PlacePopup, type Selection } from './PlacePopup';
 import { RoadView } from './RoadView';
 import { StatusBar } from './StatusBar';
 import { COLORS, textStyle } from './style';
@@ -44,8 +46,8 @@ export class MatchScene extends Scene {
   private status!: StatusBar;
   private abilities!: AbilityPanel;
   private choice!: AscensionChoice;
-  /** The place whose options are open. */
-  private selected!: PlaceId | null;
+  private selected!: Selection;
+  private lastTap!: Point | null;
 
   constructor() {
     super('Match');
@@ -59,6 +61,7 @@ export class MatchScene extends Scene {
     this.opponent = createOpponent('adapter', seed);
     this.phase = 'ready';
     this.selected = null;
+    this.lastTap = null;
     this.skipIntro = data.skipIntro ?? false;
   }
 
@@ -66,20 +69,19 @@ export class MatchScene extends Scene {
     const send = (command: Command) => {
       this.send(command);
     };
-    const select = (id: PlaceId | null) => {
-      this.selected = id === this.selected ? null : id;
-    };
     addTerrain(this)
       .setDepth(-1)
       .setInteractive()
-      .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-        select(null);
+      .on(Input.Events.GAMEOBJECT_POINTER_DOWN, ({ worldX, worldY }: Input.Pointer) => {
+        this.tapLand(null, { x: worldX, y: worldY });
       });
-    this.land = new LandView(this, select);
+    this.land = new LandView(this, (place, at) => {
+      this.tapLand(place, at);
+    });
     this.road = new RoadView(this);
     this.abilities = new AbilityPanel(this, send);
-    this.popup = new PlacePopup(this, send, () => {
-      select(null);
+    this.popup = new PlacePopup(this, send, (selection) => {
+      this.selected = selection;
     });
     this.status = new StatusBar(this);
     this.choice = new AscensionChoice(this, send);
@@ -101,7 +103,9 @@ export class MatchScene extends Scene {
     const stopped = view.result !== null || this.paused;
     const elapsed = this.paused ? 0 : delta * this.speed;
     const units = this.road.draw(view, rules, stopped ? 1 : alpha, elapsed);
-    this.land.update(view, rules, this.selected);
+    const place = this.selected?.kind === 'place' ? this.selected.place : null;
+    const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
+    this.land.update(view, rules, place, gatherer);
     this.popup.update(view, rules, this.selected, units);
     this.abilities.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
@@ -141,6 +145,32 @@ export class MatchScene extends Scene {
     if (this.phase === 'playing') this.runner.send(YOU, command);
   }
 
+  /** Selects a gatherer or a place, or sends the selected gatherer to the tapped site. */
+  private tapLand(place: PlaceId | null, at: Point): void {
+    const { selected, lastTap } = this;
+    this.lastTap = at;
+    const site = place !== null && isSite(place) ? place : null;
+    if (selected?.kind === 'gatherer' && site !== null) {
+      const command = { type: 'moveGatherer', gatherer: selected.id, to: site } as const;
+      if (canApply(this.view(), command, this.runner.rules)) {
+        this.send(command);
+        this.selected = null;
+        return;
+      }
+    }
+    // Buildings are never covered by those who walk past.
+    if (place === null || site !== null) {
+      const current = selected?.kind === 'gatherer' ? selected.id : null;
+      const id = tappedGatherer(at, site, this.land.standing, current, lastTap);
+      if (id !== null || current !== null) {
+        this.selected = id === null ? null : { kind: 'gatherer', id };
+        return;
+      }
+    }
+    const again = selected?.kind === 'place' && selected.place === place;
+    this.selected = place === null || again ? null : { kind: 'place', place };
+  }
+
   private askOpponent(): void {
     const command = this.opponent(viewFor(this.runner.state, OPPONENT), this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);
@@ -156,7 +186,7 @@ export class MatchScene extends Scene {
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
       'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
-      'Tap a gathering site to see who works there, or to add someone. Tap one to move them.',
+      'Tap a gatherer, then the site where they should work. You can also add more of them.',
       'After 100 seconds with one element they glow. Tap them to choose an upgrade.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',

@@ -52,6 +52,11 @@ export const PLOTS: readonly Point[] = [
 
 /** The area that reacts to taps, around the point of a place. */
 export const PLACE_AREA = { width: 116, height: 128 };
+/** Wider, because gatherers stand on both sides of a site. */
+export const SITE_AREA = { width: 144, height: 128 };
+
+/** Where the options of a selected gatherer go: above the sites, which must stay free to tap. */
+export const GATHERER_PANEL = { x: 458, bottom: 532 };
 
 /** From the right, because most players have fewer than three abilities. */
 export const ABILITY_BUTTONS = [
@@ -59,6 +64,10 @@ export const ABILITY_BUTTONS = [
   { x: 966, y: 614, width: 148, height: 98 },
   { x: 810, y: 614, width: 148, height: 98 },
 ] as const;
+
+export function isSite(id: PlaceId): id is ElementType {
+  return Object.hasOwn(SITES, id);
+}
 
 export function placePosition(id: PlaceId): Point {
   if (typeof id !== 'number') return PLACES[id];

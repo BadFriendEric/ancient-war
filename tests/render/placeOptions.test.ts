@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { placeOptions } from '../../src/render/placeOptions';
+import { gathererOptions, gathererTitle, placeOptions } from '../../src/render/placeOptions';
 import {
   createGatherer,
   createSim,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
+  type UpgradeId,
   viewFor,
 } from '../../src/sim';
 
@@ -62,47 +63,14 @@ describe('placeOptions', () => {
     expect(options.every(({ command }) => command === null)).toBe(true);
   });
 
-  it('shows everyone at a site, those on their way, and room for one more', () => {
+  it('offers one more gatherer at a site, until the village is full', () => {
     const { own, view } = start();
     own.resources = eachElement(() => 1000);
-    own.gatherers = [
-      { ...createGatherer(7, 'air'), walking: { from: 'fire', ticksLeft: 10 } },
-      { ...createGatherer(5, 'air'), learned: ['fire'] },
-      createGatherer(6, 'earth'),
-    ];
-    const options = placeOptions('air', view(), DEFAULT_RULES);
-    expect(options.map(({ opens }) => opens)).toEqual([5, 7, null]);
-    expect(options.map(({ ready }) => ready)).toEqual([true, false, false]);
-    expect(options[0]?.experience).toEqual([{ element: 'fire', share: 1 }]);
-    expect(options[2]?.command).toEqual({ type: 'buyGatherer', element: 'air' });
-  });
-
-  it('offers to move the chosen gatherer to every other site', () => {
-    const { view } = start();
-    const options = placeOptions('fire', view(), DEFAULT_RULES, 0);
-    expect(options.map(({ command }) => command)).toEqual(
-      (['water', 'earth', 'air'] as const).map((to) => ({
-        type: 'moveGatherer',
-        gatherer: 0,
-        to,
-      })),
-    );
-    expect(options.every(({ possible }) => possible)).toBe(true);
-  });
-
-  it('offers both upgrades to a gatherer who is ready, unless they are taken', () => {
-    const { own, view } = start();
-    own.gatherers = [{ ...createGatherer(0, 'fire'), learned: ['fire'] }];
-    own.upgrades = ['damage'];
-    const [economy, army, ...moves] = placeOptions('fire', view(), DEFAULT_RULES, 0);
-    expect(economy).toMatchObject({
-      command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
-      possible: true,
-      ready: true,
-    });
-    expect(army).toMatchObject({ possible: false, ready: false });
-    expect(army?.amounts).toEqual([{ element: 'fire', text: 'Taken' }]);
-    expect(moves).toHaveLength(3);
+    const [add, ...others] = placeOptions('air', view(), DEFAULT_RULES);
+    expect(others).toEqual([]);
+    expect(add).toMatchObject({ possible: true, command: { type: 'buyGatherer', element: 'air' } });
+    own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
+    expect(placeOptions('air', view(), DEFAULT_RULES)[0]?.possible).toBe(false);
   });
 
   it('shows all upgrades in the great lodge, and whoever is evolving there', () => {
@@ -118,18 +86,49 @@ describe('placeOptions', () => {
     expect(
       options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
     ).toEqual([{ element: 'fire', text: 'Yours' }]);
-    // It is in the lodge now, not at its site.
-    expect(placeOptions('earth', view(), DEFAULT_RULES)).toHaveLength(1);
-    expect(placeOptions('lodge', view(), DEFAULT_RULES, 3).map(({ name }) => name)).toEqual([
-      'Then to',
-      'Then to',
-      'Then to',
+  });
+});
+
+describe('a selected gatherer', () => {
+  function select(changes: Partial<ReturnType<typeof createGatherer>>, upgrades: UpgradeId[] = []) {
+    const { own, view } = start();
+    own.resources = eachElement(() => 1000);
+    const gatherer = { ...createGatherer(0, 'fire'), ...changes };
+    own.gatherers = [gatherer];
+    own.upgrades = upgrades;
+    return {
+      options: gathererOptions(gatherer, view(), DEFAULT_RULES),
+      title: gathererTitle(gatherer, view().own),
+    };
+  }
+
+  it('shows what it knows, and can get company at its site', () => {
+    const { options } = select({ learned: ['water'], evolved: 'healing' });
+    expect(options.map(({ command }) => command)).toEqual([
+      null,
+      { type: 'buyGatherer', element: 'fire' },
     ]);
+    expect(options[0]?.experience).toEqual([{ element: 'water', share: 1 }]);
+    expect(options[0]?.name).toBe('Healing');
   });
 
-  it('goes back to the site once the chosen gatherer has left it', () => {
-    const { view } = start();
-    const elsewhere = placeOptions('water', view(), DEFAULT_RULES, 0);
-    expect(elsewhere).toEqual(placeOptions('water', view(), DEFAULT_RULES));
+  it('is offered both upgrades when it is ready, unless they are taken', () => {
+    const { options, title } = select({ learned: ['fire'] }, ['damage']);
+    const [, economy, army] = options;
+    expect(title).toContain('can evolve');
+    expect(economy).toMatchObject({
+      command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
+      possible: true,
+      ready: true,
+      closes: true,
+    });
+    expect(army).toMatchObject({ possible: false, ready: false, lines: ['Taken'] });
+  });
+
+  it('can be told where to go after evolving, but nobody can join it on the way', () => {
+    const evolving = { upgrade: 'health', walkTicksLeft: 9, ticksLeft: 190 } as const;
+    const { options, title } = select({ evolving });
+    expect(options).toHaveLength(1);
+    expect(title).toContain('afterwards');
   });
 });

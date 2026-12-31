@@ -15,10 +15,22 @@ import {
 } from '../sim';
 import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
+import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { addGreatLodge } from './greatLodge';
 import { addIcon, addLandArt } from './landArt';
-import { CASTLES, PLACE_AREA, type PlaceId, placePosition, PLACES, PLOTS, SITES } from './map';
+import {
+  CASTLES,
+  isSite,
+  PLACE_AREA,
+  type PlaceId,
+  placePosition,
+  PLACES,
+  PLOTS,
+  type Point,
+  SITE_AREA,
+  SITES,
+} from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 
 /** From the middle of a place down to the doorstep of its building. */
@@ -39,6 +51,8 @@ export class LandView {
   readonly #scene: Scene;
   readonly #castles: { fill: GameObjects.Rectangle; health: GameObjects.Text }[];
   readonly #selection: GameObjects.Rectangle;
+  /** Around the sites to which a selected gatherer can go. */
+  readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
   readonly #plots: PlotView[];
   readonly #sites: Record<ElementType, GameObjects.Text>;
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
@@ -46,7 +60,7 @@ export class LandView {
   readonly #gatherers: GathererView;
   readonly #championStatus: GameObjects.Text;
 
-  constructor(scene: Scene, select: (id: PlaceId) => void) {
+  constructor(scene: Scene, onTap: (id: PlaceId, at: Point) => void) {
     this.#scene = scene;
     this.#selection = scene.add
       .rectangle(0, 0, PLACE_AREA.width, PLACE_AREA.height, 0xffffff, 0.2)
@@ -98,6 +112,18 @@ export class LandView {
       earth: createBar('earth'),
       air: createBar('air'),
     };
+    const createDestination = (element: ElementType) =>
+      scene.add
+        .rectangle(SITES[element].x, SITES[element].y, SITE_AREA.width - 8, SITE_AREA.height)
+        .setRounded(12)
+        .setStrokeStyle(4, COLORS.highlight)
+        .setFillStyle(COLORS.highlight, 0.12);
+    this.#destinations = {
+      fire: createDestination('fire'),
+      water: createDestination('water'),
+      earth: createDestination('earth'),
+      air: createDestination('air'),
+    };
     this.#gatherers = new GathererView(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
@@ -113,11 +139,12 @@ export class LandView {
     const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
       const { x, y } = placePosition(id);
+      const { width, height } = isSite(id) ? SITE_AREA : PLACE_AREA;
       scene.add
-        .zone(x, y, PLACE_AREA.width, PLACE_AREA.height)
+        .zone(x, y, width, height)
         .setInteractive({ useHandCursor: true })
-        .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-          select(id);
+        .on(Input.Events.GAMEOBJECT_POINTER_DOWN, ({ worldX, worldY }: Input.Pointer) => {
+          onTap(id, { x: worldX, y: worldY });
         });
     }
   }
@@ -126,6 +153,8 @@ export class LandView {
     { clock, own, enemy }: PlayerView,
     rules: DeepReadonly<Rules>,
     selected: PlaceId | null,
+    /** The ID of the selected gatherer. */
+    gatherer: number | null,
   ): void {
     [own, enemy].forEach(({ baseHealth }, player) => {
       this.#castles[player]?.fill.setScale(baseHealth / rules.baseHealth, 1);
@@ -139,12 +168,21 @@ export class LandView {
     }
 
     for (const element of ELEMENTS) this.#updateSite(element, own, rules);
-    this.#gatherers.update(own, rules);
+    this.#gatherers.update(own, rules, gatherer);
+    const chosen = own.gatherers.find(({ id }) => id === gatherer);
+    for (const element of ELEMENTS) {
+      this.#destinations[element].setVisible(chosen !== undefined && chosen.at !== element);
+    }
     this.#plots.forEach((plot, slot) => {
       this.#updatePlot(plot, slot, own, rules);
     });
     this.#updateChampion(own, clock, rules);
     this.#updateLodge(own, rules);
+  }
+
+  /** Everyone on screen now, to find out who was tapped. */
+  get standing(): readonly Standing[] {
+    return this.#gatherers.standing;
   }
 
   #updateLodge(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {

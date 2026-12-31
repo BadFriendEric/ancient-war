@@ -23,7 +23,7 @@ import {
   UPGRADES,
 } from '../sim';
 import type { PlaceId } from './map';
-import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { BUILDING_NAMES, gathererName } from './names';
 import { POWER_INFO, powerLines } from './powerInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
@@ -47,53 +47,36 @@ export interface PlaceOption {
   possible: boolean;
   /** Whether you are done here after choosing it. */
   closes: boolean;
-  /** The ID of the gatherer whose options this opens, instead of giving a command. */
+  /** The ID of the gatherer this selects, instead of giving a command. */
   opens: number | null;
   /** Bars for what a gatherer has learned, from 0 to 1. */
   experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
-  /** Shows a gatherer who has evolved, or an upgrade you have. */
+  /** An upgrade that you have. */
   evolved: boolean;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
 }
 
-/** Everyone who belongs to a place or is on the way there, always in the same order. */
-function gatherersOf({ gatherers }: PlayerView['own'], place: PlaceId): OwnGatherer[] {
-  return gatherers
-    .filter(({ at, evolving }) => (evolving === null ? at : 'lodge') === place)
-    .sort((a, b) => a.id - b.id);
+export function popupTitle(id: PlaceId): string | null {
+  return id === 'lodge' ? 'The great lodge' : null;
 }
 
-/** Says what a pop-up is about, where the place itself does not. */
-export function popupTitle(id: PlaceId, view: PlayerView, chosen: number | null): string | null {
-  const gatherer = openGatherer(id, view, chosen);
-  if (gatherer === undefined) return id === 'lodge' ? 'The great lodge' : null;
+/** Says what you can do with a selected gatherer. */
+export function gathererTitle(gatherer: OwnGatherer, own: PlayerView['own']): string {
   const name = gathererName(gatherer.id);
-  const { evolving, evolved } = gatherer;
-  if (evolving !== null) return `Afterwards, ${name} will go to ${ELEMENT_NAMES[gatherer.at]}`;
-  if (evolved !== null) return `${name}, who brought ${UPGRADE_NAMES[evolved]}`;
-  if (isReady(gatherer, view.own) && lodgeGuest(view.own)) return `${name}: the lodge is busy`;
-  return name;
+  if (gatherer.evolving !== null) return `Tap where ${name} goes afterwards`;
+  if (!isReady(gatherer, own)) return `Tap where ${name} should go`;
+  return lodgeGuest(own) ? `${name}: the lodge is busy` : `${name} can evolve, or go elsewhere`;
 }
 
-/** Whose options a pop-up shows: the chosen gatherer, for as long as it belongs to the place. */
-export function openGatherer(id: PlaceId, view: PlayerView, chosen: number | null) {
-  return gatherersOf(view.own, id).find((gatherer) => gatherer.id === chosen);
-}
-
-/** Everything the pop-up of a place shows, or that of one gatherer there. */
+/** Everything the pop-up of a place shows. */
 export function placeOptions(
   id: PlaceId,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
-  chosen: number | null = null,
 ): PlaceOption[] {
-  const gatherer = openGatherer(id, view, chosen);
-  if (gatherer !== undefined) {
-    return [...evolveOptions(gatherer, view, rules), ...moveOptions(gatherer, view, rules)];
-  }
   switch (id) {
     case 'lodge':
       return lodgeOptions(view, rules);
@@ -103,7 +86,7 @@ export function placeOptions(
     case 'water':
     case 'earth':
     case 'air':
-      return siteOptions(id, view, rules);
+      return [addOption(id, view, rules)];
     default: {
       const building = view.own.buildings[id] ?? null;
       return building === null
@@ -111,6 +94,37 @@ export function placeOptions(
         : buildingOptions(id, building, view, rules);
     }
   }
+}
+
+/**
+ * What a selected gatherer knows, its upgrades if it is ready, and adding another one beside it.
+ * Moving has no option here, because you tap the site itself.
+ */
+export function gathererOptions(
+  gatherer: OwnGatherer,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const { at, evolved, walking, evolving } = gatherer;
+  const experience = ELEMENTS.map((element) => ({
+    element,
+    // In steps, so that the panel is not drawn again every second.
+    share: Math.floor(learningShare(gatherer, element, rules) * 20) / 20,
+  })).filter(({ share }) => share > 0);
+  const atWork = walking === null && evolving === null;
+  const full = view.own.gatherers.length >= rules.gatherers.most;
+  return [
+    {
+      ...EMPTY,
+      name: evolved === null ? 'Learned' : UPGRADE_NAMES[evolved],
+      lines: experience.length === 0 ? ['nothing', 'yet'] : [],
+      experience,
+      evolved: evolved !== null,
+      small: true,
+    },
+    ...evolveOptions(gatherer, view, rules),
+    ...(atWork && !full ? [addOption(at, view, rules)] : []),
+  ];
 }
 
 const EMPTY: Omit<PlaceOption, 'name'> = {
@@ -151,40 +165,26 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
   ];
 }
 
-function siteOptions(
+/** Buys a gatherer who starts at this site. */
+function addOption(
   element: ElementType,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
-): PlaceOption[] {
+): PlaceOption {
   const { gatherers, gatherersBought } = view.own;
   const perSecond = Number((TICK_RATE / rules.gatherInterval).toFixed(1));
   const full = gatherers.length >= rules.gatherers.most;
-  return [
-    ...gatherersOf(view.own, element).map((gatherer) => ({
-      ...EMPTY,
-      name: gathererName(gatherer.id),
-      opens: gatherer.id,
-      experience: ELEMENTS.map((learned) => ({
-        element: learned,
-        // In steps, so that the pop-up is not drawn again every second.
-        share: Math.floor(learningShare(gatherer, learned, rules) * 20) / 20,
-      })).filter(({ share }) => share > 0),
-      ready: isReady(gatherer, view.own),
-      evolved: gatherer.evolved !== null,
+  return option(
+    view,
+    rules,
+    { type: 'buyGatherer', element },
+    {
+      name: 'Add one',
+      lines: [full ? `${rules.gatherers.most} at most` : `+${perSecond}/s`],
+      amounts: full ? [] : [{ element, text: String(gathererPrice(gatherersBought, rules)) }],
       small: true,
-    })),
-    option(
-      view,
-      rules,
-      { type: 'buyGatherer', element },
-      {
-        name: 'Add',
-        lines: [full ? `${rules.gatherers.most} at most` : `+${perSecond}/s`],
-        amounts: full ? [] : [{ element, text: String(gathererPrice(gatherersBought, rules)) }],
-        small: true,
-      },
-    ),
-  ];
+    },
+  );
 }
 
 function evolveOptions(
@@ -192,27 +192,23 @@ function evolveOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  return offeredUpgrades(gatherer).map((upgrade) => ({
-    ...option(
-      view,
-      rules,
-      { type: 'evolve', gatherer: gatherer.id, upgrade },
-      {
-        name: UPGRADE_NAMES[upgrade],
-        lines: upgradeEffect(upgrade, rules),
-        amounts: [
-          {
-            element: UPGRADES[upgrade].element,
-            text: isTaken(view.own, upgrade)
-              ? 'Taken'
-              : `${rules.evolving.lodgeTicks / TICK_RATE} s`,
-          },
-        ],
-        closes: true,
-      },
-    ),
-    ready: !isTaken(view.own, upgrade),
-  }));
+  return offeredUpgrades(gatherer).map((upgrade) => {
+    const taken = isTaken(view.own, upgrade);
+    return {
+      ...option(
+        view,
+        rules,
+        { type: 'evolve', gatherer: gatherer.id, upgrade },
+        {
+          name: UPGRADE_NAMES[upgrade],
+          lines: taken ? ['Taken'] : upgradeEffect(upgrade, rules),
+          closes: true,
+          small: true,
+        },
+      ),
+      ready: !taken,
+    };
+  });
 }
 
 /** Every upgrade, one element per column: the economy above and the army below. */
@@ -239,25 +235,6 @@ function lodgeOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOpt
           small: true,
         };
       }),
-    ),
-  );
-}
-
-function moveOptions(
-  gatherer: OwnGatherer,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption[] {
-  return ELEMENTS.filter((to) => to !== gatherer.at).map((to) =>
-    option(
-      view,
-      rules,
-      { type: 'moveGatherer', gatherer: gatherer.id, to },
-      {
-        name: gatherer.evolving === null ? 'Move to' : 'Then to',
-        lines: [ELEMENT_NAMES[to]],
-        amounts: [{ element: to, text: String(gatherersOf(view.own, to).length) }],
-      },
     ),
   );
 }

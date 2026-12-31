@@ -120,7 +120,8 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
-| `PlacePopup.ts`, `placeOptions.ts`      | What you can do at the selected place                              |
+| `gathererTaps.ts`                       | Which gatherer a tap is meant for                                  |
+| `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
 | `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
 | `StatusBar.ts`                          | Elements, the front line and the clock                             |
 | `AbilityPanel.ts`, `AscensionChoice.ts` | Using abilities, and choosing powers during an Ascension           |

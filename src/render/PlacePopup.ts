@@ -1,10 +1,11 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
 import { addIcon } from './landArt';
-import { type PlaceId, placePosition, type Point } from './map';
+import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
 import {
   type Amount,
-  openGatherer,
+  gathererOptions,
+  gathererTitle,
   type PlaceOption,
   placeOptions,
   popupTitle,
@@ -23,44 +24,61 @@ const TITLE_HEIGHT = 32;
 const GAP = 4;
 const PADDING = 8;
 
-/** What you can do at the selected place, right next to it. */
+/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
+export type Selection = { kind: 'place'; place: PlaceId } | { kind: 'gatherer'; id: number } | null;
+
+/** What you can do at the selected place, right next to it, or with the selected gatherer. */
 export class PlacePopup {
   readonly #scene: Scene;
   readonly #send: (command: Command) => void;
-  readonly #close: () => void;
+  readonly #select: (selection: Selection) => void;
   #container: GameObjects.Container | null = null;
   #place: PlaceId | null = null;
-  /** The gatherer whose options are open, instead of those of the place. */
-  #gatherer: number | null = null;
   #size = { width: 0, height: 0 };
   #corner: Point = { x: 0, y: 0 };
   /** The options on screen, to notice when they change. */
   #shown = '';
 
-  constructor(scene: Scene, send: (command: Command) => void, close: () => void) {
+  constructor(
+    scene: Scene,
+    send: (command: Command) => void,
+    select: (selection: Selection) => void,
+  ) {
     this.#scene = scene;
     this.#send = send;
-    this.#close = close;
+    this.#select = select;
   }
 
   /** Avoids covering `units` when it opens or changes size, and then stays where it is. */
   update(
     view: PlayerView,
     rules: DeepReadonly<Rules>,
-    place: PlaceId | null,
+    selection: Selection,
     units: readonly Point[],
   ): void {
-    if (place !== this.#place) this.#gatherer = null;
-    const open = place === null ? undefined : openGatherer(place, view, this.#gatherer);
-    if (open === undefined) this.#gatherer = null;
-    const options = place === null ? [] : placeOptions(place, view, rules, this.#gatherer);
-    const title = place === null ? null : popupTitle(place, view, this.#gatherer);
-    const shown = JSON.stringify([place, title, options]);
+    const place = selection?.kind === 'place' ? selection.place : null;
+    const gatherer =
+      selection?.kind === 'gatherer'
+        ? view.own.gatherers.find(({ id }) => id === selection.id)
+        : undefined;
+    const options =
+      gatherer !== undefined
+        ? gathererOptions(gatherer, view, rules)
+        : place !== null
+          ? placeOptions(place, view, rules)
+          : [];
+    const title =
+      gatherer !== undefined
+        ? gathererTitle(gatherer, view.own)
+        : place !== null
+          ? popupTitle(place)
+          : null;
+    const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) return;
     this.#shown = shown;
     this.#container?.destroy();
     this.#container = null;
-    if (place === null) {
+    if (options.length === 0) {
       this.#place = null;
       return;
     }
@@ -70,17 +88,29 @@ export class PlacePopup {
     const wide = !small && (options.length <= 2 || place === 'champion');
     const cardWidth = wide ? 196 : 132;
     const cardHeight = small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
-    const perRow = place === 'lodge' && open === undefined ? PER_ROW_IN_LODGE : PER_ROW;
+    const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
     const columns = Math.min(perRow, options.length);
     const rows = Math.ceil(options.length / perRow);
     const top = PADDING + (title === null ? 0 : TITLE_HEIGHT);
-    const width = columns * (cardWidth + GAP) - GAP + 2 * PADDING;
+    const heading =
+      title === null
+        ? null
+        : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
+    const cards = columns * (cardWidth + GAP) - GAP;
+    const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
+    heading?.setPosition(width / 2, top - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
-    if (place !== this.#place || width !== this.#size.width || height !== this.#size.height) {
+    if (place === null) {
+      this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
+    } else if (
+      place !== this.#place ||
+      width !== this.#size.width ||
+      height !== this.#size.height
+    ) {
       this.#corner = popupPosition(placePosition(place), { width, height }, units);
       this.#size = { width, height };
-      this.#place = place;
     }
+    this.#place = place;
     this.#container = this.#scene.add
       .container(this.#corner.x, this.#corner.y, [
         // Interactive, so that taps between the cards do nothing.
@@ -90,16 +120,10 @@ export class PlacePopup {
           .setRounded(12)
           .setStrokeStyle(3, COLORS.highlight)
           .setInteractive(),
-        ...(title === null
-          ? []
-          : [
-              this.#scene.add
-                .text(width / 2, top - TITLE_HEIGHT / 2, title, textStyle(24, COLORS.highlightText))
-                .setOrigin(0.5),
-            ]),
+        ...(heading === null ? [] : [heading]),
         ...options.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight, rules).setPosition(
-            PADDING + (index % perRow) * (cardWidth + GAP),
+            (width - cards) / 2 + (index % perRow) * (cardWidth + GAP),
             top + Math.floor(index / perRow) * (cardHeight + GAP),
           ),
         ),
@@ -127,9 +151,9 @@ export class PlacePopup {
       background
         .setInteractive({ useHandCursor: true })
         .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-          if (opens !== null) this.#gatherer = opens;
+          if (opens !== null) this.#select({ kind: 'gatherer', id: opens });
           if (command !== null) this.#send(command);
-          if (closes) this.#close();
+          if (closes) this.#select(null);
         });
     }
 
