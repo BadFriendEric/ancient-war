@@ -133,4 +133,6 @@ Before step 3 is done, test it with a crowded late game and on the owner's phone
 
 ## Requests to the gameplay session
 
+- **Unit size is decided:** the owner likes units on the road at `UNIT_SCALE` 1.3, about 90 game pixels tall. When `feature/elements` and `feature/effects` are merged, keep the size and spacing in `RoadView.ts` from `feature/effects`, then check them on the narrower road.
+- **New art waits for the gameplay changes.** When they are finished, list here what needs art. Known so far: castles, lodges, the land, the four gathering sites, gatherers and element icons.
 - `DESIGN.md` still calls the art mosaic-style in two places. It is now Beast Cloaks, described in `ART.md`.
