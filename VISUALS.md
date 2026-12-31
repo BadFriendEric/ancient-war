@@ -130,11 +130,11 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
 1. **Done.** Settle the style with a mockup: two or three clearly different takes on the cartoon tribal look. Each shows the same units, a lodge and a gatherer, both large and at game size, with one effect from the lab playing.
 2. **Done.** Build `src/render/effects/` with reusable pieces. See "Effects" in `ART.md`.
 3. **Done.** Ordinary attacks, hits and deaths, using the recipes in the rules.
-4. **Done.** Heavy Strike and Rally as big moments. More abilities are coming: each only needs an entry in `effects/abilityShows.ts`. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
+4. **Done.** Heavy Strike, Rally, Stampede and Unbroken as big moments. A new ability only needs an entry in `effects/abilityShows.ts`. The ability choice could become a cinematic, which is a future idea in `DESIGN.md`.
 5. **First pass done.** Lodges, strongholds, sites and land in the chosen style. See `ART.md`.
 6. **First pass done.** Animated gatherers.
 7. Lightning and the other rare elements, as the rules add them.
-8. **Chosen, not in the game yet.** The owner picked these from `mockups/evolving.html`. The gameplay for the first three is in `main` now, with stand-ins to replace. The last three wait for theirs:
+8. **The first three are in the game.** The owner picked these from `mockups/evolving.html`. The last three wait for their gameplay:
 
    | What               | Chosen                    | How it looks                                                                                     |
    | ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -145,7 +145,7 @@ If `docs/v2-design` is already merged, start from an up-to-date `main` instead. 
    | The enemy's hint   | A. Pennants on the towers | The stronghold flares, then a pennant joins a line between the towers                            |
    | The Stormcaller    | B. Cloud rider            | It rides a small thundercloud, and a bigger cloud drops one bolt on each enemy                   |
 
-   The finished drawings are in `src/render/drawings/evolving.ts`, and the mockup's "Chosen" page shows them together. Nothing in the game uses them yet. With five gatherers at most, draw them about a third larger than today.
+   All drawings are in `src/render/drawings/evolving.ts`, and the mockup's "Chosen" page shows them together. Gatherers are 16% larger than before, not a third: with a third, five at one site hid each other. The sign for Fire with Air is not used yet, because no upgrade has two elements.
 
 **Speed.** Aim for 60 frames per second on the owner's phone, with fewer effects on slower ones. In 300 automated matches, the most units on the road at once was usually about 52, and never more than 82. Measured on the owner's computer in the browser at phone size:
 
@@ -168,14 +168,12 @@ From the owner, on 30 December 2026:
 
 ## Requests to the gameplay session
 
-- **Ascensions are in the game** (see `DESIGN.md`), with simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
-- **Stampede** is a new ability without an entry in `effects/abilityShows.ts`. It reaches the same enemies as Heavy Strike, does less damage, and moves the survivors back by `rules.abilities.stampedePush` in a single tick. Being thrown or driven back should look different from walking.
-- **Unbroken** makes a fallen champion get back up where it stands. `champion.risenAt` is the match time at which it did, or `null`.
+- **Ascensions are in the game** (see `DESIGN.md`). Still simple stand-ins for you to replace: the icons in `powerInfo.ts`, and the names that flash on the road.
 - **Growth** happens to both champions when the match continues after the second and third Ascension. `champion.growth` counts it, so the champion could look bigger or fiercer.
 - Small changes in your files: `moments.ts` and `RoadView.ts` use `champion` (growth and passives) instead of levels, and the label with levels above champions is gone.
-- **Gatherers evolve now**, with simple stand-ins for you to replace: `greatLodge.ts` draws the great lodge, and `gathererMarks.ts` the glow and star of a gatherer who is ready, and the beads of one who has evolved. The bar at each site is there too.
+- `DESIGN.md` still says that a gatherer who is ready glows with a star above its head, and that evolved ones wear the colours of what they learned. Now it is a floating seed, and a sign on the back for the element of the upgrade. The intro in `MatchScene.ts` already says so.
 - `GathererView.ts` changed: everyone keeps their spot at a site (`gathererSpots.ts`), walks start where they were last drawn, and lead to the great lodge as well. In `RoadView.ts`, one line now keeps health bars from growing beyond full, because units can have more health than the enemy may know.
-- **Players now tap gatherers directly.** `GathererView.ts` spreads up to five of them across a site, and `gathererMarks.ts` has a stand-in for the selected one: a white ring and an arrow. `LandView.ts` lights up the sites they can go to. If you change how big gatherers are or where they stand, keep each one visible in a group of five, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
+- **Players tap gatherers directly.** `GathererView.ts` spreads up to five of them across a site, and `gathererMarks.ts` marks the selected one with a white ring and an arrow. If you change how big gatherers are or where they stand, keep each one visible in a group of five, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
 - Unit size is decided: `UNIT_SCALE` 1.3 in `RoadView.ts`. At that size, units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - Fortified buildings: the view of your own land needs which gatherer fortifies which building.
 - The enemy's hint: the view needs which elements each finished evolution had, in order, for both players. `own.upgrades` has yours, but the enemy's are still hidden. The last one is enough to notice a new flare.

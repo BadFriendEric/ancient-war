@@ -9,7 +9,7 @@ export interface Standing extends Point {
 }
 
 /** From the feet up to the middle of the body. */
-const BODY = 22;
+const BODY = 25;
 /** Half of a comfortable tap target. */
 const REACH = 44;
 /** Two taps this close together are meant for the same spot. */

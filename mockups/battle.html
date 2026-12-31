@@ -58,6 +58,8 @@
       <span id="sizes"></span>
       <button id="strike">Heavy Strike</button>
       <button id="rally">Rally</button>
+      <button id="stampede">Stampede</button>
+      <button id="unbroken">Unbroken</button>
       <button id="slow">Slow motion</button>
       <button id="calm">Calm</button>
       <output id="speed"></output>
@@ -119,7 +121,7 @@
         state.players.forEach((player) => {
           player.units.length = 0;
           player.champion.ticksUntilReturn = null;
-          player.champion.abilities = ['heavyStrike', 'rally'].map((type) => ({
+          player.champion.abilities = ['heavyStrike', 'rally', 'stampede'].map((type) => ({
             type,
             ticksUntilReady: 0,
             lastUsed: null,
@@ -171,6 +173,18 @@
       };
       document.querySelector('#strike').onclick = use('heavyStrike');
       document.querySelector('#rally').onclick = use('rally');
+      document.querySelector('#stampede').onclick = use('stampede');
+      document.querySelector('#unbroken').onclick = () => {
+        const { champion, units } = match.runner.state.players[user];
+        champion.passives = ['unbroken'];
+        champion.risenAt = null;
+        const own = units.find(({ type }) => type === 'champion');
+        if (own === undefined) return;
+        // The next blow hits whoever is in front.
+        own.health = 1;
+        own.progress = Math.max(...units.map(({ progress }) => progress)) + 1;
+        user = 1 - user;
+      };
       slow.onclick = () => {
         match.speed = match.speed < 1 ? 1 : 0.25;
         mark();

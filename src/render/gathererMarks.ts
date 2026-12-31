@@ -1,63 +1,108 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
+import { bake, type Frame, frameKey } from './bake';
+import { drawSeed, drawSign, SIGN } from './drawings/evolving';
+import type { Point } from './map';
 import { COLORS } from './style';
 
-const GLOW_SECONDS = 2.4;
 /** Over all gatherers, whose depth is their y / 100,000. */
-const STAR_DEPTH = 0.01;
+const ABOVE_ALL = 0.01;
+/**
+ * Behind everyone at the same site, because a sign is wider than a gatherer. The lowest place at a
+ * site is less than this many pixels below the highest.
+ */
+const SIGN_BEHIND = 32;
 
-/** Stand-in pictures that show who needs you. One set for each gatherer on screen. */
+const SEED = 'gatherer-seed';
+const SIGNS = 'gatherer-sign';
+const SEED_FRAME: Frame = { width: 48, height: 68, x: 24, y: 172 };
+/** Texture pixels per game pixel, so that something this small stays sharp. */
+const SEED_SHARPNESS = 2;
+const SEED_SECONDS = 2;
+const SIGN_FRAME: Frame = { width: 86, height: 90, x: 43, y: 50 };
+/** The same time as in the drawing, so that it repeats without a jump. */
+const SIGN_MOVE = { count: 16, seconds: 2 };
+
+/** `scale` is the size of a gatherer. */
+export function createMarkArt(scene: Scene, scale: number): void {
+  bake(
+    scene,
+    SIGNS,
+    SIGN_FRAME,
+    scale * SIGN.scale,
+    ELEMENTS.map((element) => ({
+      name: element,
+      count: SIGN_MOVE.count,
+      paint: (g, phase) => {
+        drawSign(g, [element], phase * SIGN_MOVE.seconds);
+      },
+    })),
+  );
+  bake(
+    scene,
+    SEED,
+    SEED_FRAME,
+    scale * SEED_SHARPNESS,
+    ELEMENTS.map((element) => ({
+      name: element,
+      count: 1,
+      paint: (g) => {
+        drawSeed(g, [element], 0);
+      },
+    })),
+  );
+}
+
+interface Look {
+  feet: Point;
+  facingLeft: boolean;
+  /** From -1 to 1, with the steps of its walk. */
+  bob: number;
+  /** The element it can evolve in now. */
+  ready: ElementType | null;
+  /** The element of the upgrade it brought. */
+  evolved: ElementType | null;
+  seconds: number;
+}
+
+/** What shows that a gatherer can evolve, or has evolved. One for each gatherer on screen. */
 export class GathererMark {
-  readonly #glow: GameObjects.Ellipse;
-  readonly #ring: GameObjects.Ellipse;
-  /** Above everyone's heads, because a crowd hides the glow. */
-  readonly #star: GameObjects.Star;
-  /** One for each element, for those who have evolved. */
-  readonly #beads: GameObjects.Arc[];
+  /** Floats above everyone's heads, so that no crowd hides it. */
+  readonly #seed: GameObjects.Image;
+  /** On its back. */
+  readonly #sign: GameObjects.Image;
 
   constructor(scene: Scene) {
-    this.#glow = scene.add.ellipse(0, 0, 54, 60, COLORS.highlight);
-    this.#ring = scene.add.ellipse(0, 0, 46, 16).setStrokeStyle(3, COLORS.highlight);
-    this.#star = scene.add
-      .star(0, 0, 4, 5, 13, COLORS.highlight)
-      .setStrokeStyle(3, COLORS.shade)
-      .setDepth(STAR_DEPTH);
-    this.#beads = ELEMENTS.map((element) =>
-      scene.add
-        .circle(0, 0, 6, COLORS[element])
-        .setStrokeStyle(3, COLORS.shade)
-        .setDepth(STAR_DEPTH),
-    );
+    this.#seed = scene.add
+      .image(0, 0, SEED)
+      .setOrigin(0.5, SEED_FRAME.y / SEED_FRAME.height)
+      .setScale(1 / SEED_SHARPNESS)
+      .setDepth(ABOVE_ALL);
+    this.#sign = scene.add
+      .image(0, 0, SIGNS)
+      .setOrigin(SIGN_FRAME.x / SIGN_FRAME.width, SIGN_FRAME.y / SIGN_FRAME.height);
   }
 
-  /** At the feet of a gatherer. The glow swells slowly, because it can wait. */
-  update(
-    x: number,
-    y: number,
-    ready: boolean,
-    marks: readonly ElementType[],
-    seconds: number,
-  ): void {
-    const swell = 0.5 - 0.5 * Math.cos((seconds / GLOW_SECONDS) * 2 * Math.PI);
-    const depth = y / 100_000 - 0.000_001;
-    this.#glow
-      .setPosition(x, y - 20)
-      .setDepth(depth)
-      .setAlpha(0.22 + 0.25 * swell)
-      .setVisible(ready);
-    this.#ring.setPosition(x, y).setDepth(depth).setVisible(ready);
-    this.#star.setPosition(x, y - 58 - 5 * swell).setVisible(ready);
-    this.#beads.forEach((bead, i) => {
-      const place = marks.indexOf(ELEMENTS[i] ?? 'fire');
-      bead.setPosition(x + (place - (marks.length - 1) / 2) * 13, y - 58).setVisible(place >= 0);
-    });
+  update({ feet: { x, y }, facingLeft, bob, ready, evolved, seconds }: Look): void {
+    this.#seed.setVisible(ready !== null);
+    if (ready !== null) {
+      const wave = Math.sin((seconds / SEED_SECONDS) * 2 * Math.PI);
+      this.#seed.setFrame(frameKey(ready, 0), false, false).setPosition(x, y + wave * 3);
+    }
+    this.#sign.setVisible(evolved !== null);
+    if (evolved !== null) {
+      const frame = Math.floor(((seconds / SIGN_MOVE.seconds) % 1) * SIGN_MOVE.count);
+      this.#sign
+        .setFrame(frameKey(evolved, frame), false, false)
+        .setPosition(x + (facingLeft ? 4 : -4), y - 46 + bob)
+        .setFlipX(facingLeft)
+        .setDepth((y - SIGN_BEHIND) / 100_000);
+    }
   }
 
   hide(): void {
-    this.#glow.setVisible(false);
-    this.#ring.setVisible(false);
-    this.#star.setVisible(false);
-    for (const bead of this.#beads) bead.setVisible(false);
+    this.#seed.setVisible(false);
+    this.#sign.setVisible(false);
   }
 }
 
@@ -67,11 +112,11 @@ export class SelectionMark {
   readonly #arrow: GameObjects.Triangle;
 
   constructor(scene: Scene) {
-    this.#ring = scene.add.ellipse(0, 0, 54, 20).setStrokeStyle(4, 0xffffff);
+    this.#ring = scene.add.ellipse(0, 0, 58, 21).setStrokeStyle(4, 0xffffff);
     this.#arrow = scene.add
       .triangle(0, 0, 0, 0, 26, 0, 13, 17, 0xffffff)
       .setStrokeStyle(4, COLORS.shade)
-      .setDepth(STAR_DEPTH);
+      .setDepth(ABOVE_ALL);
   }
 
   /** At the feet of a gatherer, or `null` to hide it. */
@@ -80,8 +125,8 @@ export class SelectionMark {
     this.#arrow.setVisible(feet !== null);
     if (feet === null) return;
     this.#ring.setPosition(feet.x, feet.y).setDepth(feet.y / 100_000 - 0.000_001);
-    // Above the star of someone who is ready.
-    this.#arrow.setPosition(feet.x, feet.y - 88);
+    // Above the seed of someone who is ready.
+    this.#arrow.setPosition(feet.x, feet.y - 100);
   }
 }
 

@@ -10,11 +10,13 @@ What changed for players, newest first. Each version is one update of the [live 
 - **New powers:** Stampede damages enemies and drives them back. Warleader strengthens the units around your champion, Might your champion itself, and Unbroken lets it get back up. Harvest and Great Harvest give elements, and Mend heals your castle.
 - **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
 - **Direct each gatherer yourself.** Tap one to see their name and what they know, then tap the site where they should work. In a crowd, tap the same spot again to pick the next one.
-- **Gatherers evolve.** After 100 seconds with one element, a gatherer glows. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
+- **Gatherers evolve.** After 100 seconds with one element, a glowing seed floats above a gatherer. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
+- **The great lodge is a sleeping beast.** Its eyes open and burn while someone evolves inside, and then it roars them out. From then on they carry a sign on their back: a sun, a wave, a standing stone or a spiral.
 - There are eight upgrades, two for each element. Each gatherer can bring one. Tap the great lodge to see them all.
 - The opponent's gatherers evolve too. You can't see that yet.
 - **Battle effects:** every blow, hit and death now bursts with fire, water, stone and wind, matching what the unit is made of. Fallen units break apart into their elements.
-- **Heavy Strike and Rally are big moments:** the champion's beast rises as a giant spirit. Heavy Strike makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals.
+- **Heavy Strike, Rally and Stampede are big moments.** Heavy Strike raises the champion's beast as a giant spirit, makes all four elements break out of the road and throws enemies into the air. Rally sends light and leaves into every unit it heals. Stampede sends a herd of spirit beasts down the road, and enemies slide back before it.
+- **Unbroken champions really get back up:** they fall, their elements fly back into them, and they rise with a roar.
 - **Calm effects:** a switch below the clock shows fewer, softer effects without flashes. It starts on if your device asks for reduced motion.
 
 **Changed**
@@ -23,6 +25,7 @@ What changed for players, newest first. Each version is one update of the [live 
 - **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
 - Selling a building returns half of what you paid for it.
 - A gatherer who is still walking can be sent somewhere else.
+- Gatherers are a little larger, and spread out more at their site.
 - **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
 - Buildings cost twice as much and send out units half as often, so each one matters more.
 
@@ -30,7 +33,7 @@ What changed for players, newest first. Each version is one update of the [live 
 
 - Building counters to the enemy's units helps less than it should.
 - Some powers are much better than others. Heavy Strike, Warleader and Might win more often than the rest.
-- The great lodge, the glow, the icons of powers and the marks on evolved gatherers are simple stand-ins for now.
+- The icons of powers are simple stand-ins for now.
 
 ## 0.4: Elements and beasts (30 December 2026)
 

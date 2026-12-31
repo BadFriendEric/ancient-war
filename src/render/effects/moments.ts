@@ -1,6 +1,6 @@
 import { type CombatantType, combatStats, type DeepReadonly, LANE_LENGTH } from '../../sim';
 import { showOf } from './abilityShows';
-import type { Ability, ChampionStrength, PlayerId, PlayerView, Rules } from '../../sim';
+import type { ChampionStrength, PlayerId, PlayerView, Power, Rules } from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
@@ -9,16 +9,16 @@ export type Moment =
   | { kind: 'death'; player: PlayerId; id: number; type: CombatantType }
   | Use;
 
-/** A champion's ability that reaches others on the road. */
+/** A power of a champion at work: an ability, or getting back up. */
 export interface Use {
   kind: 'use';
   player: PlayerId;
   /** The champion. */
   id: number;
   type: 'champion';
-  ability: Ability;
+  ability: Power;
   progress: number;
-  /** The enemies that were hit, or the own units that were healed. */
+  /** The enemies that were hit, the own units that were healed, or the champion itself. */
   touched: number[];
 }
 
@@ -28,8 +28,8 @@ type Unit = PlayerView['own']['units'][number];
 export interface Snapshot {
   units: Unit[];
   strength: ChampionStrength;
-  /** When each ability was last used. */
-  uses: { type: Ability; lastUsed: number | null }[];
+  /** When each ability was last used, and when the champion got back up. */
+  uses: { type: Power; lastUsed: number | null }[];
 }
 
 type Both<T> = readonly [T, T];
@@ -37,12 +37,15 @@ type Both<T> = readonly [T, T];
 export function snapshot({ own, enemy }: PlayerView): Both<Snapshot> {
   const copy = (
     units: readonly Unit[],
-    { growth, passives }: DeepReadonly<ChampionStrength>,
+    { growth, passives, risenAt }: PlayerView['enemy']['champion'],
     abilities: PlayerView['enemy']['abilities'],
   ) => ({
     units: units.map((unit) => ({ ...unit })),
     strength: { growth, passives: [...passives] },
-    uses: abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
+    uses: [
+      ...abilities.map(({ type, lastUsed }) => ({ type, lastUsed })),
+      { type: 'unbroken' as const, lastUsed: risenAt },
+    ],
   });
   return [
     copy(own.units, own.champion, own.champion.abilities),
@@ -99,6 +102,7 @@ function abilityUses(
       const other = player === 0 ? 1 : 0;
       const strikes = show.touches === 'enemies';
       const near = before[strikes ? other : player].units.filter((unit) => {
+        if (show.touches === 'itself') return unit.id === id;
         const at = strikes ? LANE_LENGTH - unit.progress : unit.progress;
         return Math.abs(at - progress) <= rules.abilities.range && (strikes || unit.id !== id);
       });

@@ -1,5 +1,6 @@
-// Everything the owner chose for gatherers who evolve. Not in the game yet: the rules for it come
-// first. mockups/evolving.html shows it. Something evolved has one or two elements, main one first.
+// Everything the owner chose for gatherers who evolve. The seed, the signs and the great lodge are in
+// the game. The rest waits for its rules, and mockups/evolving.html shows it. Something evolved has
+// one or two elements, main one first.
 import type { ElementType } from '../../sim';
 import { blob, clamp, disc, mix, Pen, type Point, poly, tube } from './draw';
 import { BONE, drawFigure, type Glow, GOLD, HOLLOW, PALETTES, ROCK, WOOD } from './drawFigure';
@@ -51,8 +52,15 @@ function spiral(pen: Pen, r: number, turns: number, width: number, color: string
   pen.fill(tube(points, points.map((_, i) => width * (0.35 + Math.sin((i / 21) * Math.PI * 0.8)))), color, lit);
 }
 
-/** A sign for each element, and one for each pair that has its own upgrades. */
-function sign(pen: Pen, learned: Learned, time: number): void {
+/** From the feet of a gatherer to the middle of the sign on its back, and how large that is. */
+export const SIGN = { x: -10, y: -98, scale: 1.12 };
+
+/**
+ * A sign for each element, and one for each pair that has its own upgrades. Drawn around its middle.
+ * Repeats every 2 seconds.
+ */
+export function drawSign(g: CanvasRenderingContext2D, learned: Learned, time: number): void {
+  const pen = new Pen(g);
   if (learned.length === 2) {
     // A burning whirlwind: long flames that all bend the same way, unlike the straight sun.
     const turn = (time / 2) * (TAU / 4);
@@ -93,16 +101,21 @@ function sign(pen: Pen, learned: Learned, time: number): void {
   }
 }
 
+/** What holds the sign on its back. Drawn over the gatherer. */
+export function drawStrap(g: CanvasRenderingContext2D, color: string = GOLD[2]): void {
+  const pen = new Pen(g);
+  pen.fill(tube([[-26, -74], [0, -68], [25, -76]], [9, 11, 9]), color, bright);
+  pen.fill(disc(3, -66, 8), GOLD[1], bright);
+}
+
 /** An evolved gatherer carries the sign of what it learned on its back. */
 export function drawEvolvedGatherer(g: CanvasRenderingContext2D, learned: Learned, pose: Pose): void {
-  const pen = new Pen(g);
   const bob = pose.action === 'walk' ? Math.sin(pose.phase * TAU * 2) * 3 : 0;
-  at(g, [-10, -98 + bob], 1.12, () => {
-    sign(pen, learned, pose.time);
+  at(g, [SIGN.x, SIGN.y + bob], SIGN.scale, () => {
+    drawSign(g, learned, pose.time);
   });
   drawFigure(g, 'gatherer', pose, learned[0]);
-  pen.fill(tube([[-26, -74], [0, -68], [25, -76]], [9, 11, 9]), learned.length === 2 ? air.main : GOLD[2], bright);
-  pen.fill(disc(3, -66, 8), GOLD[1], bright);
+  drawStrap(g, learned.length === 2 ? air.main : undefined);
 }
 
 // ---------- The great lodge ----------

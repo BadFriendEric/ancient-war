@@ -29,6 +29,8 @@ export interface Piece {
   aims?: boolean;
   /** Plays `picture`0 up to this many pictures over its life. */
   frames?: number;
+  /** How often it plays them. Once if left out. */
+  repeats?: number;
   /** On the ground, below the units. */
   ground?: boolean;
   /** Mirrored, for the player who faces left. */
@@ -107,9 +109,9 @@ export class Pieces {
   }
 }
 
-function frameOf({ picture, frames }: Piece, share: number): string {
+function frameOf({ picture, frames, repeats = 1 }: Piece, share: number): string {
   if (frames === undefined) return picture;
-  return `${picture}${Math.min(frames - 1, Math.floor(share * frames))}`;
+  return `${picture}${Math.min(frames * repeats - 1, Math.floor(share * frames * repeats)) % frames}`;
 }
 
 function show(piece: Live): void {

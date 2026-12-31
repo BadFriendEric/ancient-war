@@ -89,7 +89,7 @@ describe('battle moments', () => {
 
 describe('abilities', () => {
   /** You have a champion halfway, and use an ability at match time 50. */
-  function use(ability: 'heavyStrike' | 'rally', player: 0 | 1 = 0) {
+  function use(ability: 'heavyStrike' | 'rally' | 'stampede', player: 0 | 1 = 0) {
     const state = createSim(1);
     const champion = { id: 7, type: 'champion', health: 500, progress: MIDDLE } as const;
     const unit = { type: 'melee', health: 50, ticksUntilAttack: 9 } as const;
@@ -116,6 +116,29 @@ describe('abilities', () => {
     const { moments, again } = use('heavyStrike');
     expect(moments).toEqual([{ ...moment, player: 0, ability: 'heavyStrike', touched: [3] }]);
     expect(again).toEqual([]);
+  });
+
+  it('sees a stampede, although the enemies it hit have moved', () => {
+    expect(use('stampede').moments).toEqual([
+      { ...moment, player: 0, ability: 'stampede', touched: [3] },
+    ]);
+  });
+
+  it('sees a champion get back up, once each life', () => {
+    const state = createSim(1);
+    state.players[1].units = [
+      { id: 7, type: 'champion', health: 1, progress: MIDDLE, ticksUntilAttack: 0 },
+    ];
+    const see = () => snapshot(viewFor(state, 0));
+    const before = see();
+    state.players[1].champion.risenAt = 50;
+    const after = see();
+    expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
+      { ...moment, player: 1, ability: 'unbroken', touched: [7] },
+    ]);
+    expect(battleMoments(after, see(), DEFAULT_RULES)).toEqual([]);
+    state.players[1].champion.risenAt = null;
+    expect(battleMoments(after, see(), DEFAULT_RULES)).toEqual([]);
   });
 
   it('sees which units a rally reached, but not the champion itself', () => {

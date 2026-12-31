@@ -17,7 +17,7 @@ import { formatSeconds } from './format';
 import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
-import { addGreatLodge } from './greatLodge';
+import { GreatLodge } from './greatLodge';
 import { addIcon, addLandArt } from './landArt';
 import {
   CASTLES,
@@ -55,6 +55,7 @@ export class LandView {
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
   readonly #plots: PlotView[];
   readonly #sites: Record<ElementType, GameObjects.Text>;
+  readonly #lodge: GreatLodge;
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
   readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
@@ -84,7 +85,7 @@ export class LandView {
     this.#championStatus = label(champion.x, champion.y + 48);
 
     const { lodge } = PLACES;
-    addGreatLodge(scene);
+    this.#lodge = new GreatLodge(scene);
     this.#lodgeBar = {
       back: scene.add.rectangle(lodge.x, lodge.y + 44, BAR_WIDTH + 4, 12, COLORS.shade),
       fill: scene.add
@@ -186,13 +187,16 @@ export class LandView {
   }
 
   #updateLodge(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
-    const evolving = lodgeGuest(own)?.evolving ?? null;
+    const guest = lodgeGuest(own);
+    const evolving = guest?.evolving ?? null;
+    const { lodgeTicks } = rules.evolving;
+    const share =
+      evolving === null ? 0 : 1 - Math.min(1, evolving.ticksLeft / Math.max(1, lodgeTicks));
+    this.#lodge.update(guest, share);
     const { back, fill } = this.#lodgeBar;
     back.setVisible(evolving !== null);
     fill.setVisible(evolving !== null);
-    if (evolving === null) return;
-    const { lodgeTicks } = rules.evolving;
-    fill.setScale(1 - Math.min(1, evolving.ticksLeft / Math.max(1, lodgeTicks)), 1);
+    fill.setScale(share, 1);
   }
 
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {

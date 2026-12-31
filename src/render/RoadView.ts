@@ -12,12 +12,13 @@ import {
   UNIT_TYPES,
 } from '../sim';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
+import { isCalm } from './effects/calm';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { POWER_INFO } from './powerInfo';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { addUnitArt, IDLE_SECONDS, showMovement, UNIT_SCALE, walkLength } from './unitArt';
-import { type Motion, movementOf, recordMotion } from './unitMotion';
+import { type Motion, movementOf, recordMotion, slideOf } from './unitMotion';
 
 const COMBATANTS: readonly CombatantType[] = [...UNIT_TYPES, 'champion'];
 /** Distance between the rows of a group, and between the units in a row, in pixels. */
@@ -40,6 +41,8 @@ const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
 const WIDE = 1.5;
 const SPIKES = 9;
+/** How far a unit leans back while it is driven back, in degrees. */
+const LEAN = 26;
 
 /** Where the road meets each castle. */
 const GATES = [gate(0), gate(1)] as const;
@@ -108,11 +111,11 @@ export class RoadView {
     this.#ground.clear();
     return this.#withUnits(view).flatMap(([side, { units }]) => {
       const moving = units.map(({ id, type, progress }) => {
-        const { previous, current } = side.motions.get(id) ?? {
-          previous: progress,
-          current: progress,
-        };
-        return { id, type, progress: previous + (current - previous) * alpha };
+        const motion = side.motions.get(id);
+        if (motion === undefined) return { id, type, progress };
+        const { previous, current } = motion;
+        const { ahead } = slideOf(motion, alpha);
+        return { id, type, progress: previous + (current - previous) * alpha + ahead };
       });
       const stacks = stackUnits(moving, ROW);
       const isOwn = side.player === 0;
@@ -197,11 +200,16 @@ export class RoadView {
         // Whoever stands lower on the screen is closer, so they are drawn in front.
         const unit = units[i];
         const reaction = unit && this.effects.reaction(player, unit.id);
+        const motion = unit && side.motions.get(unit.id);
+        const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
+        const tint = reaction?.tint ?? null;
         drawn.push({ x, y: y + FEET });
         picture
           .setPosition(x + (reaction?.x ?? 0), y + FEET + (reaction?.y ?? 0))
           .setDepth(y / 10_000)
-          .setTintMode(reaction?.white === true ? TintModes.FILL : TintModes.MULTIPLY)
+          .setAngle((reaction?.tilt ?? 0) + (isCalm() ? 0 : lean))
+          .setTint(tint ?? 0xffffff)
+          .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         this.#animate(picture, side, unit, alpha);
         this.#drawRing(player, { x, y: y + FEET }, type);

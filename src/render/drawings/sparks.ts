@@ -16,6 +16,8 @@ export interface Picture {
 /** Pictures of a flame growing, and of a splash rising and falling. */
 export const BLOOM_FRAMES = 6;
 export const ROCKS = 3;
+/** Pictures of one leap of a beast from the herd. */
+export const BEAST_FRAMES = 6;
 
 const lit = { glow: true };
 
@@ -182,16 +184,29 @@ const chip = (color: string, points: readonly Point[]): Paint => (g) => {
   new Pen(g).fill(poly(points), color);
 };
 
-/** The champion's beast as a giant spirit: burning with its four elements, or glowing with new life. */
-function spirit(angry: boolean): Paint {
+type Mood = 'strike' | 'rally' | 'unbroken';
+const BODIES: Record<Mood, Glow> = {
+  strike: PALETTES.fire.glow,
+  rally: ['#fffbe0', '#d8f58a', '#5fb54a'],
+  unbroken: ['#ffffff', '#c9f3ff', '#58aee0'],
+};
+const MANES: Record<Mood, readonly ElementType[]> = {
+  strike: FOUR,
+  rally: ['earth', 'air', 'earth', 'air'],
+  unbroken: ['air', 'water', 'air', 'water'],
+};
+
+/** The champion's beast as a giant spirit: burning with its four elements, glowing with new life, or cold as a ghost that came back. */
+function spirit(mood: Mood): Paint {
   const { fire, earth, air } = PALETTES;
-  const body: Glow = angry ? fire.glow : ['#fffbe0', '#d8f58a', '#5fb54a'];
+  const angry = mood !== 'rally';
+  const body = BODIES[mood];
   return (g) => {
     const pen = new Pen(g);
     const gape = angry ? 7 : 0;
     pen.at([-22, 148], 0, () => {
       // A mane that streams away behind it.
-      (angry ? FOUR : (['earth', 'air', 'earth', 'air'] as const)).forEach((name, i) => {
+      MANES[mood].forEach((name, i) => {
         const y = -78 + i * 17;
         pen.fill(tube([[6, y + 8], [-28, y - 6 + i * 3], [-58, y + 12], [-82 + i * 7, y - 4]], [24, 22, 14, 2]), PALETTES[name].glow[2], lit);
         pen.fill(tube([[6, y + 8], [-24, y - 3 + i * 3], [-48, y + 11]], [12, 11, 2]), PALETTES[name].glow[1], lit);
@@ -220,6 +235,46 @@ function spirit(angry: boolean): Paint {
   };
 }
 
+/** One beast of a stampeding herd: a dark body with a burning edge, its antlers lowered. Its hooves are at y = 55. */
+function beast(element: ElementType, t: number): Paint {
+  const { deep, glow, main } = PALETTES[element];
+  return (g) => {
+    const pen = new Pen(g);
+    const turn = t * Math.PI * 2;
+    // Stretched while it leaps, and gathered while it lands.
+    const stretch = Math.sin(turn);
+    pen.at([-8, -stretch * 5], stretch * 0.05, () => {
+      const leg = (x: number, side: number, late: number, far: boolean) => {
+        const swing = Math.sin(turn + late) * side;
+        const lift = Math.max(0, Math.cos(turn + late)) * 12;
+        const points: Point[] = [[x, 6], [x + swing * 16 + side * 5, 28 - lift * 0.4], [x + swing * 36, 53 - lift]];
+        pen.fill(tube(points, [22, 13, 9]), glow[2], lit);
+        if (!far) pen.fill(tube(points, [14, 7, 4]), deep, lit);
+      };
+      leg(-42, -1, 0.5, true);
+      leg(30, 1, 0.5, true);
+      // The mane and tail stream behind it.
+      for (const [y, long] of [[-26, 34], [-12, 46], [4, 30]] as const) {
+        pen.fill(tube([[-20, y], [-52, y - 6 + stretch * 5], [-62 - long * 0.6, y + 6 - stretch * 4]], [26, 18, 1]), glow[2], lit);
+        pen.fill(tube([[-20, y], [-48, y - 4 + stretch * 5], [-54 - long * 0.3, y + 4]], [14, 9, 1]), glow[1], lit);
+      }
+      const hide = (k: number) => blob([[-58 * k, -2], [-46 * k, -28 * k], [-6, -32 * k], [22, -46 * k], [50 * k, -30 * k], [48 * k, 6 * k], [16, 20 * k], [-34 * k, 17 * k]], 7);
+      pen.fill(hide(1.1), glow[2], lit);
+      pen.fill(hide(0.94), deep, lit);
+      pen.fill(tube([[-40, -14], [-4, -20], [26, -30]], [2, 9, 3]), main, lit);
+      leg(-34, -1, 0, false);
+      leg(38, 1, 0, false);
+      pen.at([34, 16], 0.42, () => {
+        const wear = { pen, type: 'champion', main: PALETTES[element], second: PALETTES[element], sway: () => 0, time: 0, angry: true } as const;
+        crest(wear);
+        skull(wear);
+        pen.fill(disc(23, -55, 9, 7), HOLLOW, lit);
+        pen.fill(disc(23, -55, 6), glow[1], lit);
+      }, 0.66);
+    });
+  };
+}
+
 /** Falls slowly where Rally brings life back. */
 const leaf: Paint = (g) => {
   const pen = new Pen(g);
@@ -242,8 +297,8 @@ export const PICTURES: readonly Picture[] = [
   { name: 'smoke', width: 56, height: 56, paint: cloud('#4a3d52') },
   { name: 'wood', width: 34, height: 18, paint: chip(WOOD, [[-14, -4], [13, -6], [15, 3], [-12, 6]]) },
   { name: 'bone', width: 34, height: 22, paint: chip(BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },
-  { name: 'spirit-strike', width: 336, height: 300, paint: spirit(true) },
-  { name: 'spirit-rally', width: 336, height: 300, paint: spirit(false) },
+  ...(['strike', 'rally', 'unbroken'] as const).map((mood): Picture => ({ name: `spirit-${mood}`, width: 336, height: 300, paint: spirit(mood) })),
+  ...FOUR.flatMap((element) => Array.from({ length: BEAST_FRAMES }, (_, i): Picture => ({ name: `${element}-beast${i}`, width: 200, height: 170, paint: beast(element, i / BEAST_FRAMES) }))),
   { name: 'leaf', width: 30, height: 20, paint: leaf },
   { name: 'shadow', width: 64, height: 24, paint: (g) => { new Pen(g).fill(disc(0, 0, 28, 9), HOLLOW, lit); } },
 ];

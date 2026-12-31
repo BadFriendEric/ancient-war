@@ -187,7 +187,7 @@ export class MatchScene extends Scene {
       '',
       'Gatherers bring in Fire, Water, Earth and Air. Combine them to build beside the road.',
       'Tap a gatherer, then the site where they should work. You can also add more of them.',
-      'After 100 seconds with one element they glow. Tap them to choose an upgrade.',
+      'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Ranged beats melee. Melee beats anti-armor.',
