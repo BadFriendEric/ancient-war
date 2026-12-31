@@ -112,6 +112,64 @@ All of it is built, and described in [DESIGN.md](DESIGN.md#gatherers): training,
 
 The balance report has a scripted opponent for each of three plans: evolve early for the army, evolve early for the economy, and wait for the Stormcaller. You play against one of them at random.
 
+## Lodges that grow
+
+Playtests showed that spending is not interesting enough yet. Openings are slow, the road is flooded at the end, and the units feel alike. Every normal lodge sends out one unit every 16 seconds whatever it costs, and 80% of automated players fill all eight plots, half of them by about 6:00. After that, elements have little use.
+
+### What is agreed
+
+- **Lodges have levels.** You start with cheap units early, and upgrade their lodges during the match. A late battle should have cooler, more powerful units, not only more of them.
+- Each level makes the units stronger and adds a new trick.
+- Levels are a single line for now. Later, each one offers two choices.
+- The four units become more different from each other: in reach, pace, toughness and movement.
+- The eight plots stay equal for now, until it is clearer what they should become.
+- Levels and distinct units are built and playtested before any new kind of building.
+
+### Levels **(proposed)**
+
+- There are three levels. Level 1 costs the recipe, level 2 costs the recipe again, and level 3 costs twice the recipe.
+- Each level multiplies a unit's health and damage by 1.4. A unit is then worth about twice as much at level 2, and four times as much at level 3.
+- So an element buys about as much strength in a new lodge as in a level. New lodges give variety and more units. Levels give tricks and save plots.
+- Upgrading takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
+- Selling returns half of everything paid. The Earth upgrade that makes buildings cheaper also applies to levels. Fortifying works as before.
+- The enemy can tell a unit's level by its look, but doesn't see your lodges.
+- The Stormcaller has no levels yet.
+
+### Units at level 1 **(proposed)**
+
+| Unit         | Recipe             | One every | Character                                     |
+| ------------ | ------------------ | --------- | --------------------------------------------- |
+| Ember Dancer | 40 Fire, 20 Earth  | 12 s      | Fastest and weakest. Affordable at the start  |
+| Wind Slinger | 80 Air, 40 Fire    | 16 s      | Fragile. Reaches 16% of the road, up from 10% |
+| Tide Spear   | 60 Water, 40 Air   | 16 s      | One heavy hit every 3 s                       |
+| Stone Bearer | 90 Earth, 50 Water | 24 s      | Slowest, about 350 health, low damage         |
+
+Each unit still counters the same one, for double damage.
+
+### Tricks **(proposed)**
+
+A unit at level 3 has both of its tricks.
+
+| Unit         | Level 2                                                           | Level 3                                                                          |
+| ------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Ember Dancer | **Kindle:** hits burn for half their damage again over 3 s        | **Last Blaze:** explodes when it falls, for 3 times its damage to enemies nearby |
+| Wind Slinger | **Twin Blades:** hits the two closest enemies                     | **Whirlwind:** every fourth throw pushes its targets back by 2% of the road      |
+| Stone Bearer | **Stone Skin:** takes half damage from units that count as ranged | **Living Wall:** your other units nearby take 25% less damage                    |
+| Tide Spear   | **Undertow:** each hit adds 4% of the target's full health        | **Riptide:** hits the three closest enemies                                      |
+
+- "Nearby" is 5% of the road in both directions.
+- Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either.
+- Undertow also works on champions, but not on bases.
+- Whirlwind doesn't move champions.
+
+### What the test should answer about lodges
+
+1. Is there something worth buying in the first minute, and still at 8:00?
+2. Do players choose between a new lodge and a level, or is one always right?
+3. Can you tell the units and their levels apart without reading?
+4. Is a late battle more impressive, and not just more crowded?
+5. Do counters still matter without deciding everything?
+
 ## Screen
 
 The zoomed-out screen and the great lodge are built.
@@ -130,7 +188,7 @@ The zoomed-out screen and the great lodge are built.
 
 ### Buildings that affect combat
 
-Besides unit buildings, war plots can hold structures that affect the stretch of road beside them. This finally makes the choice of plot matter. **(proposed)**
+Besides unit buildings, war plots can hold structures that affect the stretch of road beside them. This would make the choice of plot matter. **(proposed)** These wait until it is decided [what plots should become](#ideas-to-come-back-to).
 
 | Name          | Recipe             | Effect on the road beside it         |
 | ------------- | ------------------ | ------------------------------------ |
@@ -198,9 +256,12 @@ The rules are simple, so spectacle carries much of the fun. **Effects are the mo
 - **Too much to read.** Four elements and a rare one make five numbers on a phone, so the rare one stays hidden until it is unlocked.
 - **Snowballing.** Gatherers who work faster also pay for more gatherers. That is why the speed bonus is small and upgrades don't stack, but the balance report must track it. Comebacks are already down to about 10% of automated matches.
 - **One best recipe.** More choices also mean more chances that one is clearly best, or that one order of evolutions always is.
+- **A flooded road.** Cheaper lodges may fill all eight plots sooner, and the road with them. If levels don't draw enough elements away, try fewer plots or slower lodges.
+- **Too many tricks.** Eight new tricks may be too much to read in a crowd. Each needs an effect you recognise at once.
+- **Stalemate.** Units that push back or protect others may freeze the front line.
 - **Balance testing.** The scripted opponents can only judge strategies they know, so each new recipe or evolution needs an opponent that plays it.
 
-One problem of today's version should improve further: elements pile up unspent once all eight plots are full. Structures and upgrades give them a use.
+One problem of today's version should improve further: elements pile up unspent once all eight plots are full. Levels for lodges should give them a use.
 
 ## Build order **(proposed)**
 
@@ -210,9 +271,11 @@ Each step is playable and gets its own patch notes.
 2. **Style mockups:** units, a lodge and a gathering site. No game code. The art session is working on these.
 3. **Animated gatherers.**
 4. **New art and effects:** units, champion, village, lodges, land and attacks. A separate session works on this at the same time, starting from the effects lab.
-5. **Evolving gatherers:** the [test version](#test-version-proposed), with matches of about 10 minutes. The gameplay session is working on this and doesn't need to wait for the art.
+5. **Done: evolving gatherers.** The [test version](#test-version-proposed), with matches of about 10 minutes.
 6. **Done: [Ascensions](#ascensions).** Built in the middle of step 5: after the great lodge and its eight upgrades, and before the enemy's hint and fortifying.
-7. **More to discover:** rare elements, Growth, more evolutions, and structures that affect the road.
+7. **Lodges that grow:** [levels and distinct units](#lodges-that-grow). This is next for the gameplay session.
+8. **New kinds of buildings:** for defence and the economy, once it is decided what plots should become.
+9. **More to discover:** rare elements, Growth, more evolutions, and structures that affect the road.
 
 Step 5 tests the main idea, that unusual plans are fun and can win. We should learn that from one mixed evolution before designing six.
 
@@ -222,6 +285,10 @@ Agreed, but not part of the next steps:
 
 - [ ] **Longer formats: 10, 20 and 30 minutes.** The game should be more fun with time to build towards meaningful upgrades. This needs more than a longer clock: most automated matches end with a destroyed base well before five minutes, so defence, costs and the shared ability choices must also scale with the format.
 - [ ] **More evolutions.** Something unique for every pair of elements, and fortifying effects that depend on who does it.
+- [ ] **Two choices for each level of a lodge,** so that players combine upgrades in their own way.
+- [ ] **More units, from very cheap to very expensive.** You then choose between many small ones and saving up for a big one.
+- [ ] **A skill tree within a match,** which unlocks new units and buildings. It could start with level 3 needing a gatherer who has learned the lodge's main element.
+- [ ] **Buildings that don't send out units,** for defence and the economy, with a new menu for building. Tabs could separate units, economy and defence.
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
 - [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
 - [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
@@ -240,6 +307,15 @@ Liked, but not agreed or designed yet:
 - **More roles for evolved gatherers:** march as a hero, teach others, become an elder who helps the whole village, or scout the enemy's buildings.
 - **Other ways to unlock things:** fusing two buildings, giving up an element for the whole match, protecting a slow ritual, or a deed in battle.
 
+Ideas for **plots and new buildings**:
+
+- **Two kinds of plots.** Village plots near your castle hold lodges and economy buildings. Road posts hold structures that affect the road beside them, so only there does the position matter.
+- **Units that join the road beside their lodge.** Plots further forward would then need a real risk.
+- **Watchtower:** attacks enemies who come near. It and other structures could go quiet while the enemy has pushed past them.
+- **Drying Racks:** all gatherers bring in a little more, but it takes a lodge's place. Careful: one extra gatherer already wins 86% of even matches.
+- **Trading Post:** slowly turns the element you have most of into the one you have least of.
+- **Bonuses for groups** of the same unit, first for Ember Dancers.
+
 Ideas for **comebacks and tension**, set aside for later:
 
 - **Shared events**
@@ -253,7 +329,6 @@ Ideas for **comebacks and tension**, set aside for later:
   - _Embers of the fallen:_ lost units return a little of their elements.
   - _Ancestors' anger:_ Favor comes faster while the enemy is on your half.
 - **More to decide late**
-  - _Ascend a building:_ improve it in one of two directions.
   - _The great work:_ a huge visible project that nearly wins the match when finished.
   - _Burn the village:_ sacrifice a building for a burst of its units.
   - _Stances:_ tell the army to hold, push or guard, with a long cooldown.
