@@ -118,7 +118,7 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
-**Units can also come from picture files.** `src/dev/artFiles.ts` loads an art set before the game starts, only in testing mode. `sheetOf` in `unitArt.ts` then takes the pictures from the set, or from the drawings if the set doesn't have that unit. Both are put into the same kind of sheet, so nothing else has to know the difference. See [ART-SETS.md](art/ART-SETS.md).
+**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `greatLodge.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. See [ART-SETS.md](art/ART-SETS.md).
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
 
@@ -136,7 +136,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `Terrain.ts`, `landArt.ts`             | The land, and pictures of buildings, sites and icons               |
 | `RoadView.ts`, `stacks.ts`, `steps.ts` | The battle, with units grouped into crowds                         |
 | `unitArt.ts`, `unitMotion.ts`          | Pictures of the units, and which movement to show                  |
-| `artSets.ts`                           | Finds the pictures of an art set, which replace drawn units        |
+| `artSets.ts`, `fileArt.ts`             | Pictures from files, which replace drawings                        |
 | `effects/`                             | Battle effects, their speed and flash limits, and the calm version |
 | `LandView.ts`                          | Castles, plots, gathering sites and the champion's house           |
 | `lodgeChanges.ts`                      | When a building reaches its next level                             |

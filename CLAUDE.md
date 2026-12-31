@@ -8,7 +8,7 @@ A low-APM strategy game for the browser. The game is at version 0.5, and version
 - `docs/ROADMAP.md`: the way to 1.0, known problems and ideas. Move each part into `DESIGN.md` when it is built.
 - `docs/experiments/`: one document for each experiment, with its reasons. When one is kept, say so in its first lines and describe its rules in `DESIGN.md`. When its rules change later, only change `DESIGN.md`.
 - `docs/ARCHITECTURE.md`: how the code fits together and why.
-- `docs/art/ART.md`: the art style. `docs/art/VISUALS.md`: the plan for effects and art, which a separate session works on. `docs/art/ART-SETS.md`: how to swap the pictures of units.
+- `docs/art/ART.md`: the art style. `docs/art/VISUALS.md`: the plan for effects and art, which a separate session works on. `docs/art/ART-SETS.md`: how to switch between art styles. Anything new on the land should be replaceable by a set too: ask `fileSheet` before drawing it.
 - `PATCH_NOTES.md`: what changed for players.
 
 Put new documents into `docs`, not into the main folder.

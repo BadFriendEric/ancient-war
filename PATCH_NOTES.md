@@ -10,7 +10,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **Behind the scenes**
 
-- Units can be shown with other pictures in testing mode, to compare art styles.
+- Testing mode can switch between art styles: today's, and others made of picture files.
 
 ## 0.5: Ascension (31 December 2026)
 

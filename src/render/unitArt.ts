@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
-import { type ArtSet, findPictures, MOVEMENTS, pictureAt, type UnitPictures } from './artSets';
+import type { Folder } from './artSets';
 import {
   bake,
   bakeLater,
@@ -15,6 +15,7 @@ import { drawStormcaller } from './drawings/evolving';
 import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
+import { fileSheet, standOnFeet } from './fileArt';
 
 /** How large units are on the road. */
 export const UNIT_SCALE = 1.3;
@@ -22,8 +23,7 @@ export const UNIT_SCALE = 1.3;
 const FIGURE_SCALE = 0.35;
 /** Texture pixels per game pixel at scale 1. As sharp as the largest units on the road. */
 const SHARPNESS = 1.3;
-/** The same for pictures from files, which can be sharper on large screens. */
-const MOST_SHARPNESS = 1.5;
+const ACTIONS = ['idle', 'walk', 'attack'] as const;
 /** Seconds that the idle movement takes. */
 export const IDLE_SECONDS = 2;
 /** The cloud of a Stormcaller always takes this long to float up and down. */
@@ -75,6 +75,16 @@ function isLevelled(type: CombatantType): type is LevelledUnit {
   return type !== 'champion' && type !== 'stormcaller';
 }
 
+/** Where an art set has the pictures of each unit. */
+const FILES: Record<CombatantType, Folder> = {
+  melee: 'ember-dancer',
+  ranged: 'wind-slinger',
+  armored: 'stone-bearer',
+  antiArmor: 'tide-spear',
+  stormcaller: 'stormcaller',
+  champion: 'champion',
+};
+
 interface Sheet {
   key: string;
   frame: Frame;
@@ -88,14 +98,6 @@ interface Sheet {
   pictureOf: (action: Action, phase: number) => string;
 }
 
-/** Pictures from files, which replace the drawings of some units. */
-let artSet: ArtSet<HTMLImageElement> = new Map();
-
-/** Call before the game starts. */
-export function useArtSet(units: ArtSet<HTMLImageElement>): void {
-  artSet = units;
-}
-
 const sheets = new Map<string, Sheet>();
 
 /** Which texture shows a unit at this level. Only champions differ between the players. */
@@ -103,9 +105,9 @@ function sheetOf(type: CombatantType, look: Look, player: PlayerId): Sheet {
   const id = `${type}-${look}-${player}`;
   let sheet = sheets.get(id);
   if (sheet === undefined) {
-    const found = findPictures(artSet, type, look, player);
-    sheet =
-      found === null ? drawnSheet(type, look, player) : sheetOfFiles(found.unit, found.pictures);
+    const folders: Folder[] =
+      type === 'champion' && player === 1 ? ['champion-enemy', 'champion'] : [FILES[type]];
+    sheet = fileSheet(folders, look) ?? drawnSheet(type, look, player);
     sheets.set(id, sheet);
   }
   return sheet;
@@ -129,39 +131,8 @@ function drawnSheet(type: CombatantType, look: Look, player: PlayerId): Sheet {
   };
 }
 
-function sheetOfFiles(
-  unit: string,
-  { height, feet: [x, y], stride, blow, pictures }: UnitPictures<HTMLImageElement>,
-): Sheet {
-  // They all have the same size. Small ones are never enlarged here.
-  const [{ width: right, height: down } = { width: 1, height: 1 }] = pictures.idle;
-  const scale = Math.min(1, (height * MOST_SHARPNESS) / down);
-  return {
-    key: `art-${unit}`,
-    frame: frameAround({ left: x, up: y, right: right - x, down: down - y }, scale),
-    scale,
-    movements: () =>
-      MOVEMENTS.map((name) => {
-        const files = pictures[name];
-        const paint = (g: CanvasRenderingContext2D, phase: number) => {
-          const file = files[Math.round(phase * files.length)];
-          if (file === undefined) return;
-          g.imageSmoothingQuality = 'high';
-          g.drawImage(file, -x, -y);
-        };
-        return { name, count: files.length, paint };
-      }),
-    size: height / down / scale,
-    stride,
-    pictureOf: (action, phase) => {
-      const movement = MOVEMENTS.find((name) => name === action) ?? 'idle';
-      return frameKey(movement, pictureAt(movement, phase, pictures[movement].length, blow));
-    },
-  };
-}
-
 function movementsOf(type: CombatantType, look: Look, player: PlayerId): Movement[] {
-  return MOVEMENTS.map((action) => {
+  return ACTIONS.map((action) => {
     const { count, seconds } =
       action === 'attack' ? ATTACKS[type] : { count: 12, seconds: action === 'idle' ? 2 : 1 };
     return {
@@ -240,11 +211,6 @@ export function showUnit(
   }
   picture.setFrame(pictureOf(action, phase), false, false);
   return size;
-}
-
-function standOnFeet(picture: GameObjects.Image, { x, y, width, height }: Frame): void {
-  // Flipping turns the picture around its middle, so the feet move to the other side.
-  picture.setOrigin((picture.flipX ? width - x : x) / width, y / height);
 }
 
 /** How many game pixels one repeat of the walk covers. */

@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LANE_LENGTH } from '../sim';
 import { paintLand } from './drawings/land';
+import { landFile } from './fileArt';
 import {
   CASTLES,
   MEADOW,
@@ -20,10 +21,15 @@ const SIZE = { width: 1280, height: 720 };
 /** The land, road and river. Painted into one image, because it never changes. */
 export function addTerrain(scene: Scene): GameObjects.Image {
   if (!scene.textures.exists(TEXTURE)) paint(scene);
-  return scene.add.image(0, 0, TEXTURE).setOrigin(0);
+  return scene.add.image(0, 0, TEXTURE).setOrigin(0).setDisplaySize(SIZE.width, SIZE.height);
 }
 
 function paint(scene: Scene): void {
+  const file = landFile();
+  if (file !== null) {
+    scene.textures.addImage(TEXTURE, file);
+    return;
+  }
   const texture = scene.textures.createCanvas(TEXTURE, SIZE.width, SIZE.height);
   if (texture === null) return;
   paintLand(texture.getContext(), {

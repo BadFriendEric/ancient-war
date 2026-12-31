@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkSets } from '../../src/dev/artFiles';
-import { findPictures, pictureAt, readSet, setNames } from '../../src/render/artSets';
+import { findArt, type Folder, pictureAt, readSet, setNames } from '../../src/render/artSets';
 import { STRIKE } from '../../src/render/drawings/poses';
 
 const INFO = { height: 120, feet: [50, 90], stride: 80, blow: 1 };
@@ -8,7 +8,7 @@ const files = (...paths: string[]) =>
   Object.fromEntries(paths.map((path) => [`../../art/sets/${path}`, `url:${path}`]));
 const infos = (units: Record<string, unknown>) =>
   Object.fromEntries(
-    Object.entries(units).map(([unit, info]) => [`../../art/sets/${unit}/unit.json`, info]),
+    Object.entries(units).map(([unit, info]) => [`../../art/sets/${unit}/info.json`, info]),
   );
 const DANCER = [
   ...['a/ember-dancer/1/idle/0.webp', 'a/ember-dancer/1/attack/0.webp'],
@@ -25,9 +25,9 @@ describe('sets of pictures', () => {
   });
 
   it('sort pictures by number, and stand still for a missing movement', () => {
-    const { units, problems } = readSet('a', files(...DANCER), infos({ 'a/ember-dancer/1': INFO }));
+    const { set, problems } = readSet('a', files(...DANCER), infos({ 'a/ember-dancer/1': INFO }));
     expect(problems).toEqual([]);
-    expect(units.get('ember-dancer/1')).toEqual({
+    expect(set.arts.get('ember-dancer/1')).toEqual({
       ...INFO,
       pictures: {
         idle: ['url:a/ember-dancer/1/idle/0.webp'],
@@ -38,7 +38,7 @@ describe('sets of pictures', () => {
   });
 
   it.each([
-    ['a missing unit.json', DANCER, {}],
+    ['a missing info.json', DANCER, {}],
     ['a blow after the last picture', DANCER, { 'a/ember-dancer/1': { ...INFO, blow: 3 } }],
     ['feet that are not two numbers', DANCER, { 'a/ember-dancer/1': { ...INFO, feet: [1] } }],
     ['an unknown unit', ['a/melee/1/idle/0.webp'], { 'a/melee/1': INFO }],
@@ -46,42 +46,49 @@ describe('sets of pictures', () => {
     ['no idle pictures', ['a/champion/1/walk/0.webp'], { 'a/champion/1': INFO }],
   ])('leave out a unit with %s, and say so', (_, paths, given) => {
     const good = 'a/tide-spear/1';
-    const { units, problems } = readSet(
+    const { set, problems } = readSet(
       'a',
       files(...paths, `${good}/idle/0.webp`),
       infos({ ...given, [good]: { ...INFO, blow: 0 } }),
     );
-    expect([...units.keys()]).toEqual(['tide-spear/1']);
+    expect([...set.arts.keys()]).toEqual(['tide-spear/1']);
     expect(problems).toHaveLength(1);
   });
 
   it('use the closest lower level, and drawings where there is none', () => {
     const names = ['ember-dancer/1', 'ember-dancer/3', 'tide-spear/2'];
-    const { units } = readSet(
+    const { set } = readSet(
       'a',
       files(...names.map((name) => `a/${name}/idle/0.webp`)),
       infos(Object.fromEntries(names.map((name) => [`a/${name}`, INFO]))),
     );
-    const found = (...[type, look]: [Parameters<typeof findPictures>[1], 1 | 2 | 3]) =>
-      findPictures(units, type, look, 0)?.unit ?? null;
-    expect([found('melee', 1), found('melee', 2), found('melee', 3)]).toEqual([
+    const found = (folder: Folder, look: 1 | 2 | 3) => findArt(set, [folder], look)?.id ?? null;
+    expect([found('ember-dancer', 1), found('ember-dancer', 2), found('ember-dancer', 3)]).toEqual([
       ...['ember-dancer/1', 'ember-dancer/1', 'ember-dancer/3'],
     ]);
-    expect([found('antiArmor', 1), found('ranged', 3)]).toEqual([null, null]);
+    expect([found('tide-spear', 1), found('wind-slinger', 3)]).toEqual([null, null]);
   });
 
-  it("let the enemy's champion have pictures of its own", () => {
-    const names = ['champion/1', 'champion-enemy/1'];
-    const { units } = readSet(
+  it('take the first folder they have', () => {
+    const names = ['gatherer/1', 'fire-gatherer/1'];
+    const { set } = readSet(
       'a',
-      files(...names.map((name) => `a/${name}/idle/0.webp`)),
+      files('a/land.webp', ...names.map((name) => `a/${name}/idle/0.webp`)),
       infos(Object.fromEntries(names.map((name) => [`a/${name}`, INFO]))),
     );
-    const champions = () =>
-      ([0, 1] as const).map((player) => findPictures(units, 'champion', 1, player)?.unit);
-    expect(champions()).toEqual(names);
-    units.delete('champion-enemy/1');
-    expect(champions()).toEqual(['champion/1', 'champion/1']);
+    expect(findArt(set, ['fire-gatherer', 'gatherer'], 1)?.id).toBe('fire-gatherer/1');
+    expect(findArt(set, ['air-gatherer', 'gatherer'], 1)?.id).toBe('gatherer/1');
+    expect(set.land).toBe('url:a/land.webp');
+  });
+
+  it('need no stride for what never walks, and name movements that do not exist', () => {
+    const { set, problems } = readSet(
+      'a',
+      files('a/castle/1/idle/0.webp', 'a/castle/1/dance/0.webp'),
+      infos({ 'a/castle/1': { height: 160, feet: [90, 150] } }),
+    );
+    expect(set.arts.has('castle/1')).toBe(true);
+    expect(problems).toEqual([expect.stringContaining('dance')]);
   });
 });
 

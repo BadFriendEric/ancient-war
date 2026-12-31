@@ -1,53 +1,81 @@
-import type { CombatantType, PlayerId } from '../sim';
 import { type Look, LOOKS } from './drawings/levels';
 import { STRIKE } from './drawings/poses';
 
-// A set of pictures that replaces drawn units, such as renders from Blender. Pictures are at
-// art/sets/<set>/<unit>/<level>/<movement>/<number>.webp, and docs/art/ART-SETS.md explains them.
+// A set of pictures that replaces what the game draws, such as renders from Blender. Pictures are at
+// art/sets/<set>/<folder>/<level>/<movement>/<number>.webp, and docs/art/ART-SETS.md explains them.
 
-/** The folder of each unit. */
-const FOLDERS = {
-  'ember-dancer': 'melee',
-  'wind-slinger': 'ranged',
-  'stone-bearer': 'armored',
-  'tide-spear': 'antiArmor',
-  stormcaller: 'stormcaller',
-  champion: 'champion',
-  /** Optional. Without it, both players' champions look the same. */
-  'champion-enemy': 'champion',
-} as const satisfies Record<string, CombatantType>;
-type Folder = keyof typeof FOLDERS;
+const UNIT = { levels: LOOKS, movements: ['idle', 'walk', 'attack'] } as const;
+const ONE_LEVEL = [1] as const;
+const LODGE = { levels: LOOKS, movements: ['idle'] } as const;
+const PLACE = { levels: ONE_LEVEL, movements: ['idle'] } as const;
+const GATHERER = { levels: ONE_LEVEL, movements: ['idle', 'walk', 'work'] } as const;
 
-export const MOVEMENTS = ['idle', 'walk', 'attack'] as const;
-export type MovementName = (typeof MOVEMENTS)[number];
+/** Everything a set can replace. */
+export const FOLDERS = {
+  'ember-dancer': UNIT,
+  'wind-slinger': UNIT,
+  'stone-bearer': UNIT,
+  'tide-spear': UNIT,
+  stormcaller: { ...UNIT, levels: ONE_LEVEL },
+  champion: { ...UNIT, levels: ONE_LEVEL },
+  /** Without it, the enemy's champion looks like yours. */
+  'champion-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'ember-dancer-lodge': LODGE,
+  'wind-slinger-lodge': LODGE,
+  'stone-bearer-lodge': LODGE,
+  'tide-spear-lodge': LODGE,
+  'stormcaller-lodge': PLACE,
+  'champion-lodge': PLACE,
+  castle: PLACE,
+  'castle-enemy': PLACE,
+  plot: PLACE,
+  'fire-site': PLACE,
+  'water-site': PLACE,
+  'earth-site': PLACE,
+  'air-site': PLACE,
+  /** Who works at each site. Without a colour of their own, all look like `gatherer`. */
+  gatherer: GATHERER,
+  'fire-gatherer': GATHERER,
+  'water-gatherer': GATHERER,
+  'earth-gatherer': GATHERER,
+  'air-gatherer': GATHERER,
+  'great-lodge': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
+} as const satisfies Record<string, { levels: readonly Look[]; movements: readonly string[] }>;
+export type Folder = keyof typeof FOLDERS;
 
-/** What `unit.json` says. */
-export interface UnitInfo {
-  /** How tall a whole picture is on the road, in game pixels, with everything empty around it. */
+/** What `info.json` says. */ export interface ArtInfo {
+  /** How tall a whole picture is in the game, in game pixels, with everything empty around it. */
   height: number;
-  /** Where its feet are in every picture, in pixels of the picture from the top left. */
+  /** Where it touches the ground in every picture, in pixels of the picture from the top left. */
   feet: [number, number];
-  /** How far it gets on the road with one round of its walk, in game pixels. */
+  /** How far it gets with one round of its walk, in game pixels. Only for those who walk. */
   stride: number;
-  /** The picture of the attack in which the blow lands. The first one is 0. */
+  /** The picture of the attack in which the blow lands. The first one is 0. Only for units. */
   blow: number;
 }
 
-/** A unit at one level. `Picture` is an address at first, and then the loaded picture. */
-export interface UnitPictures<Picture> extends UnitInfo {
-  pictures: Record<MovementName, Picture[]>;
+/** Something at one level. `Picture` is an address at first, and then the loaded picture. */
+export interface Art<Picture> extends ArtInfo {
+  /** By movement. Never empty. */
+  pictures: Record<string, Picture[]>;
 }
 
-/** Units by folder and level, such as `ember-dancer/1`. */
-export type ArtSet<Picture> = Map<string, UnitPictures<Picture>>;
+export interface ArtSet<Picture> {
+  /** By folder and level, such as `ember-dancer/1`. */
+  arts: Map<string, Art<Picture>>;
+  /** The whole background. */
+  land: Picture | null;
+}
 
 /** Taller ones would need too much memory. */
 const TALLEST = 400;
+const LAND = /art\/sets\/([^/]+)\/land\.\w+$/;
 const PATH = /art\/sets\/([^/]+)\/([^/]+)\/([^/]+)\/(?:([^/]+)\/)?([^/]+)$/;
 
 interface Entry {
   set: string;
-  unit: string;
+  id: string;
   movement: string | undefined;
   file: string;
 }
@@ -55,83 +83,94 @@ interface Entry {
 function entryOf(path: string): Entry | null {
   const [, set, folder, level, movement, file] = PATH.exec(path) ?? [];
   if (set === undefined || file === undefined) return null;
-  return { set, unit: `${folder ?? ''}/${level ?? ''}`, movement, file };
+  return { set, id: `${folder ?? ''}/${level ?? ''}`, movement, file };
 }
 
 export function setNames(paths: readonly string[]): string[] {
-  return [...new Set(paths.flatMap((path) => entryOf(path)?.set ?? []))].sort();
+  return [
+    ...new Set(paths.flatMap((path) => entryOf(path)?.set ?? LAND.exec(path)?.[1] ?? [])),
+  ].sort();
 }
 
 /**
- * Finds the units of a set. Whatever can't be used is left out and named in `problems`, so that
+ * Finds everything in a set. Whatever can't be used is left out and named in `problems`, so that
  * one mistake never hides the rest.
  */
 export function readSet(
   name: string,
   /** The address of each picture, by its path. */
   pictures: Readonly<Record<string, string>>,
-  /** The contents of each `unit.json`, by its path. */
+  /** The contents of each `info.json`, by its path. */
   infos: Readonly<Record<string, unknown>>,
-): { units: ArtSet<string>; problems: string[] } {
-  const units: ArtSet<string> = new Map();
+): { set: ArtSet<string>; problems: string[] } {
+  const arts = new Map<string, Art<string>>();
+  let land: string | null = null;
   const problems: string[] = [];
-  const found = new Map<string, Record<MovementName, { number: number; url: string }[]>>();
+  const found = new Map<string, Map<string, { number: number; url: string }[]>>();
   for (const [path, url] of Object.entries(pictures)) {
+    if (LAND.exec(path)?.[1] === name) land = url;
     const entry = entryOf(path);
     if (entry?.set !== name) continue;
     const number = Number(/^(\d+)\.\w+$/.exec(entry.file)?.[1] ?? NaN);
-    const movement = MOVEMENTS.find((one) => one === entry.movement);
-    if (movement === undefined || Number.isNaN(number)) {
-      problems.push(`${path}: must be a number inside a folder named ${MOVEMENTS.join(', ')}`);
+    if (entry.movement === undefined || Number.isNaN(number)) {
+      problems.push(`${path}: must be a number inside the folder of a movement`);
       continue;
     }
-    const unit = found.get(entry.unit) ?? { idle: [], walk: [], attack: [] };
-    unit[movement].push({ number, url });
-    found.set(entry.unit, unit);
+    const movements = found.get(entry.id) ?? new Map<string, { number: number; url: string }[]>();
+    movements.set(entry.movement, [...(movements.get(entry.movement) ?? []), { number, url }]);
+    found.set(entry.id, movements);
   }
   const given = new Map(
     Object.entries(infos).flatMap(([path, info]) => {
       const entry = entryOf(path);
-      return entry?.set === name ? [[entry.unit, info] as const] : [];
+      return entry?.set === name ? [[entry.id, info] as const] : [];
     }),
   );
 
-  for (const unit of new Set([...found.keys(), ...given.keys()])) {
-    const problem = (text: string) => problems.push(`${name}/${unit}: ${text}`);
-    const [folder = '', level] = unit.split('/');
-    if (!(folder in FOLDERS)) {
-      problem(`unknown unit. Use ${Object.keys(FOLDERS).join(', ')}`);
+  for (const id of new Set([...found.keys(), ...given.keys()])) {
+    const problem = (text: string) => problems.push(`${name}/${id}: ${text}`);
+    const [folder = '', level] = id.split('/');
+    if (!isFolder(folder)) {
+      problem(`unknown folder. Use ${Object.keys(FOLDERS).join(', ')}`);
       continue;
     }
-    if (!LOOKS.some((look) => String(look) === level)) {
-      problem(`the level must be ${LOOKS.join(', ')}`);
+    const { levels, movements }: { levels: readonly Look[]; movements: readonly string[] } =
+      FOLDERS[folder];
+    if (!levels.some((one) => String(one) === level)) {
+      problem(`the level must be ${levels.join(', ')}`);
       continue;
     }
-    const listed = found.get(unit);
-    if (listed === undefined || listed.idle.length === 0) {
+    const listed = found.get(id) ?? new Map<string, { number: number; url: string }[]>();
+    const unknown = [...listed.keys()].filter((one) => !movements.includes(one));
+    if (unknown.length > 0) {
+      problem(`has no movement ${unknown.join(', ')}. Use ${movements.join(', ')}`);
+    }
+    const inOrder = (movement: string) =>
+      (listed.get(movement) ?? []).sort((a, b) => a.number - b.number).map(({ url }) => url);
+    const idle = inOrder('idle');
+    if (idle.length === 0) {
       problem('has no pictures in "idle"');
       continue;
     }
-    const inOrder = (movement: MovementName) =>
-      listed[movement].sort((a, b) => a.number - b.number).map(({ url }) => url);
-    const idle = inOrder('idle');
-    const [walk, attack] = [inOrder('walk'), inOrder('attack')];
-    const all = {
-      idle,
-      walk: walk.length > 0 ? walk : idle,
-      attack: attack.length > 0 ? attack : idle,
-    };
-    const info = checkInfo(given.get(unit), attack.length);
-    if (typeof info === 'string') problem(`unit.json ${info}`);
-    else units.set(unit, { ...info, pictures: all });
+    const all = Object.fromEntries(
+      movements.map((movement) => {
+        const urls = inOrder(movement);
+        return [movement, urls.length > 0 ? urls : idle];
+      }),
+    );
+    const info = checkInfo(given.get(id), movements.includes('walk'), inOrder('attack').length);
+    if (typeof info === 'string') problem(`info.json ${info}`);
+    else arts.set(id, { ...info, pictures: all });
   }
-  return { units, problems };
+  return { set: { arts, land }, problems };
 }
 
+const isFolder = (name: string): name is Folder => Object.hasOwn(FOLDERS, name);
+
 /** Returns what is wrong as text. */
-function checkInfo(info: unknown, attacks: number): UnitInfo | string {
+function checkInfo(info: unknown, walks: boolean, attacks: number): ArtInfo | string {
   if (typeof info !== 'object' || info === null) return 'is missing';
-  const { height, feet, stride, blow = 0 } = info as Record<string, unknown>;
+  const { height, feet, stride = walks ? null : 1, blow = 0 } = info as Record<string, unknown>;
   const isPositive = (value: unknown): value is number => typeof value === 'number' && value > 0;
   if (!isPositive(height) || height > TALLEST) return `needs a "height" of up to ${TALLEST}`;
   if (!isPositive(stride)) return 'needs a "stride" above 0';
@@ -144,22 +183,17 @@ function checkInfo(info: unknown, attacks: number): UnitInfo | string {
   return { height, feet: [x, y], stride, blow };
 }
 
-/** The pictures of a unit, or else those of a lower level. Null if it has to be drawn. */
-export function findPictures<Picture>(
-  units: ArtSet<Picture>,
-  type: CombatantType,
+/** The first of these folders that the set has, at this level or a lower one. Null if none. */
+export function findArt<Picture>(
+  { arts }: ArtSet<Picture>,
+  folders: readonly Folder[],
   look: Look,
-  player: PlayerId,
-): { unit: string; pictures: UnitPictures<Picture> } | null {
-  const folders = (Object.keys(FOLDERS) as Folder[]).filter((folder) => FOLDERS[folder] === type);
-  // The enemy's own champion comes last in the list.
-  if (player === 1) folders.reverse();
-  else folders.splice(1);
+): { id: string; art: Art<Picture> } | null {
   for (const folder of folders) {
     for (const lower of LOOKS.filter((one) => one <= look).reverse()) {
-      const unit = `${folder}/${lower}`;
-      const pictures = units.get(unit);
-      if (pictures !== undefined) return { unit, pictures };
+      const id = `${folder}/${lower}`;
+      const art = arts.get(id);
+      if (art !== undefined) return { id, art };
     }
   }
   return null;
@@ -169,7 +203,7 @@ export function findPictures<Picture>(
  * Which picture to show, with `phase` from 0 up to 1. The rules decide when a blow lands, always at
  * the same share of an attack, so the pictures before and after it are fitted around that moment.
  */
-export function pictureAt(action: MovementName, phase: number, count: number, blow: number) {
+export function pictureAt(action: string, phase: number, count: number, blow: number): number {
   if (action !== 'attack') return Math.min(count - 1, Math.floor(phase * count));
   if (phase < STRIKE) return Math.min(count - 1, Math.floor((phase / STRIKE) * blow));
   const after = Math.floor(((phase - STRIKE) / (1 - STRIKE)) * (count - blow));

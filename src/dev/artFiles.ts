@@ -1,4 +1,4 @@
-import { type ArtSet, readSet, setNames, type UnitPictures } from '../render/artSets';
+import { type Art, type ArtSet, readSet, setNames } from '../render/artSets';
 
 // Vite finds the files by itself, so a new folder is enough to add a set.
 const PICTURES = import.meta.glob<string>('../../art/sets/**/*.{webp,png}', {
@@ -6,7 +6,7 @@ const PICTURES = import.meta.glob<string>('../../art/sets/**/*.{webp,png}', {
   query: '?url',
   import: 'default',
 });
-const INFOS = import.meta.glob('../../art/sets/**/unit.json', { eager: true, import: 'default' });
+const INFOS = import.meta.glob('../../art/sets/**/info.json', { eager: true, import: 'default' });
 
 export const SET_NAMES = setNames([...Object.keys(PICTURES), ...Object.keys(INFOS)]);
 
@@ -14,31 +14,38 @@ export const SET_NAMES = setNames([...Object.keys(PICTURES), ...Object.keys(INFO
 export const checkSets = () =>
   SET_NAMES.map((name) => ({ name, ...readSet(name, PICTURES, INFOS) }));
 
-/** Loads all pictures of a set. A unit that can't be loaded is left out, and will be drawn. */
+/** Loads all pictures of a set. Whatever can't be loaded is left out, and will be drawn. */
 export async function loadArtSet(
   name: string,
-): Promise<{ units: ArtSet<HTMLImageElement>; problems: string[] }> {
-  const { units, problems } = readSet(name, PICTURES, INFOS);
+): Promise<{ set: ArtSet<HTMLImageElement>; problems: string[] }> {
+  const { set, problems } = readSet(name, PICTURES, INFOS);
   if (!SET_NAMES.includes(name)) problems.push(`There is no set named "${name}"`);
-  const loaded: ArtSet<HTMLImageElement> = new Map();
-  await Promise.all(
-    [...units].map(async ([unit, { pictures, ...info }]) => {
-      try {
-        const [idle, walk, attack] = await Promise.all(
-          [pictures.idle, pictures.walk, pictures.attack].map((urls) =>
-            Promise.all(urls.map(load)),
+  const arts = new Map<string, Art<HTMLImageElement>>();
+  const attempt = async (what: string, action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (error) {
+      problems.push(`${name}/${what}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  let land: HTMLImageElement | null = null;
+  await Promise.all([
+    attempt('land', async () => {
+      if (set.land !== null) land = await load(set.land);
+    }),
+    ...[...set.arts].map(([id, { pictures, ...info }]) =>
+      attempt(id, async () => {
+        const loaded = await Promise.all(
+          Object.entries(pictures).map(
+            async ([movement, urls]) => [movement, await Promise.all(urls.map(load))] as const,
           ),
         );
-        if (idle === undefined || walk === undefined || attack === undefined) return;
-        checkSizes([...idle, ...walk, ...attack]);
-        const ready: UnitPictures<HTMLImageElement> = { ...info, pictures: { idle, walk, attack } };
-        loaded.set(unit, ready);
-      } catch (error) {
-        problems.push(`${name}/${unit}: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }),
-  );
-  return { units: loaded, problems };
+        checkSizes(loaded.flatMap(([, images]) => images));
+        arts.set(id, { ...info, pictures: Object.fromEntries(loaded) });
+      }),
+    ),
+  ]);
+  return { set: { arts, land }, problems };
 }
 
 async function load(url: string): Promise<HTMLImageElement> {

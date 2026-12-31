@@ -1,6 +1,6 @@
 import type { MatchScene } from '../render/MatchScene';
 import { formatClock } from '../render/format';
-import { useArtSet } from '../render/unitArt';
+import { useArtSet } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -152,7 +152,10 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   const address = new URL(location.href);
   const chosen = address.searchParams.get('art') ?? '';
   const select = document.createElement('select');
-  select.append(new Option('Drawn by the game', ''), ...SET_NAMES.map((name) => new Option(name)));
+  select.append(
+    new Option('Beast Cloaks (drawn by the game)', ''),
+    ...SET_NAMES.map((name) => new Option(name)),
+  );
   select.value = SET_NAMES.includes(chosen) ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
@@ -161,16 +164,14 @@ async function createArtChoice(): Promise<HTMLElement[]> {
     location.href = address.href;
   });
   const label = document.createElement('label');
-  label.append('Art of the units ', select);
+  label.append('Art style ', select);
   if (chosen === '') return [createLine(label)];
 
-  const { units, problems } = await loadArtSet(chosen);
-  useArtSet(units);
+  const { set, problems } = await loadArtSet(chosen);
+  useArtSet(set);
+  const files = [...set.arts.keys(), ...(set.land === null ? [] : ['land'])].sort();
   const note = document.createElement('output');
-  note.textContent = [
-    `From files: ${[...units.keys()].sort().join(', ') || 'nothing'}`,
-    ...problems,
-  ].join('. ');
+  note.textContent = [`From files: ${files.join(', ') || 'nothing'}`, ...problems].join('. ');
   for (const problem of problems) console.warn(problem);
   return [createLine(label), note];
 }
