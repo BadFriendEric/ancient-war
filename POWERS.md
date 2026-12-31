@@ -1,10 +1,10 @@
-# Experiment: powers worth clashing for
+# Powers worth clashing for
 
-New powers to choose from at each Ascension. The branch is `feature/ascension-powers`, which already contains the element wheel ([ELEMENTS.md](ELEMENTS.md)), the offering ([OFFERING.md](OFFERING.md)) and the clash ([ASCENSION.md](ASCENSION.md)).
+The powers to choose from at each Ascension. The owner played the first step and keeps it, so [DESIGN.md](DESIGN.md#ascensions) now describes the rules that are built. This document explains the reasons and plans the second step. It builds on the element wheel ([ELEMENTS.md](ELEMENTS.md)), the offering ([OFFERING.md](OFFERING.md)) and the clash ([ASCENSION.md](ASCENSION.md)).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
-**Built so far:** step 1, to be played. It has your element, the three kinds of card, the four Commands, the three Devotions, and Early Wisdom, Sixth Soul and Reforge. Stronger Commands, the other wild cards and the draw between two come in step 2.
+**Built so far:** step 1. It has your element, the three kinds of card, the four Commands, the three Devotions, and Early Wisdom, Sixth Soul and Reforge. Stronger Commands, the other wild cards and the draw between two come in step 2.
 
 ## Why
 
