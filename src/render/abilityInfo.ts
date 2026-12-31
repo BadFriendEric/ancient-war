@@ -23,7 +23,7 @@ export const ABILITY_INFO: Record<Ability, AbilityInfo> = {
   heavyStrike: {
     name: 'Heavy Strike',
     color: 0xf08a3c,
-    summary: 'Hits all enemies near the champion',
+    summary: 'Hits every enemy nearby',
     pro: 'Grows with Fighter levels',
     con: 'Needs enemies close by',
     unusable: 'No enemy near',
@@ -31,7 +31,7 @@ export const ABILITY_INFO: Record<Ability, AbilityInfo> = {
   rally: {
     name: 'Rally',
     color: 0x5fc46b,
-    summary: 'Heals the units near the champion',
+    summary: 'Heals units nearby',
     pro: 'Grows with Commander levels',
     con: 'Does not heal your champion',
     unusable: 'No one to heal',

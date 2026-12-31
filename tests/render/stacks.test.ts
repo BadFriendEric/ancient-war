@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stackUnits } from '../../src/render/stacks';
+import { formation, MOST_SHOWN, stackUnits } from '../../src/render/stacks';
 
 describe('stackUnits', () => {
   it('groups units of one type at the same spot', () => {
@@ -10,33 +10,46 @@ describe('stackUnits', () => {
   });
 
   it('keeps units of one type apart when they are far apart', () => {
-    const stacks = stackUnits(
-      [
-        { type: 'melee', progress: 20 },
-        { type: 'melee', progress: 50 },
-      ],
-      10,
-    );
+    const units = [20, 50].map((progress) => ({ type: 'melee', progress }) as const);
+    const stacks = stackUnits(units, 10);
     expect(stacks.map(({ count, progress }) => [count, progress])).toEqual([
       [1, 50],
       [1, 20],
     ]);
   });
 
-  it('draws different types one behind the other, in lane order', () => {
+  it('draws groups one behind the other in lane order, with room for every row', () => {
     const stacks = stackUnits(
       [
-        { type: 'armored', progress: 49 },
-        { type: 'melee', progress: 50 },
-        { type: 'ranged', progress: 48 },
-        { type: 'armored', progress: 49 },
+        ...Array.from({ length: 4 }, () => ({ type: 'melee', progress: 90 }) as const),
+        { type: 'armored', progress: 89 },
+        { type: 'champion', progress: 88 },
+        { type: 'ranged', progress: 87 },
       ],
       10,
     );
     expect(stacks).toEqual([
-      { type: 'melee', count: 1, progress: 50 },
-      { type: 'armored', count: 2, progress: 40 },
-      { type: 'ranged', count: 1, progress: 30 },
+      { type: 'melee', count: 4, progress: 90 },
+      { type: 'armored', count: 1, progress: 70 },
+      { type: 'champion', count: 1, progress: 60 },
+      { type: 'ranged', count: 1, progress: 40 },
     ]);
+  });
+});
+
+describe('formation', () => {
+  it('fills rows of three around the middle of the road', () => {
+    expect(formation(1)).toEqual([{ back: 0, across: 0 }]);
+    expect(formation(5)).toEqual([
+      { back: 0, across: -1 },
+      { back: 0, across: 0 },
+      { back: 0, across: 1 },
+      { back: 1, across: -0.5 },
+      { back: 1, across: 0.5 },
+    ]);
+  });
+
+  it('shows a limited number of units', () => {
+    expect(formation(40)).toHaveLength(MOST_SHOWN);
   });
 });

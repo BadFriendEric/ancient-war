@@ -29,8 +29,8 @@ The state has two clocks. `tick` counts every step and is what commands and repl
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Collect income from harvesters, once per second.
-3. Spawn units from buildings whose timer is up, and bring back champions.
+2. Collect income from harvesters, once per second, and the Favor everyone earns.
+3. Run buildings whose timer is up: each sends out a unit or, for a shrine, adds 1 Favor. Bring back champions.
 4. Resolve abilities used this tick: heals, then strikes.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
@@ -44,6 +44,8 @@ Most commands only change their own player. Heavy Strike also changes the enemy,
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
 A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. Its upgrade levels and return timer are in `champion`. `UnitType` is the four units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `combatStats`, which includes upgrades.
+
+`BuildingType` is the four units plus `shrine`. `buildingStats` returns any building's cost and timer, so building, selling, opponents and the screen need no special cases for shrines. Favor is a separate number in a player's state, not one of the `Resources`, because harvesters cannot collect it.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report uses for experiments. A replay needs the same rules as the original match.
 
@@ -66,13 +68,13 @@ Luck uses a separate random sequence for each player, so one player's hits never
 
 An opponent is a function from a view to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which builds counters to the units it sees. The others exist for the balance report.
 
-Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random. The plan also decides which ability it chooses first.
+Each opponent also has a champion plan: none, fighter, commander or mixed. On the page it is picked at random. The plan also decides which ability it chooses first. Each strategy builds a set number of shrines, or none if its champion plan is none.
 
 Views control what is drawn, not what a browser knows. In a match against the AI, the full state is still in memory. PvP will need a server that sends each player only their own view.
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, champion path, number of shrines and first ability wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
@@ -81,6 +83,21 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 `PreloadScene` loads the unit pictures once, then starts `MatchScene`. They are SVGs that `npm run art` writes to `src/render/assets`, and they are committed so that a build does not need the script.
 
 The world is 1280x720 game pixels, scaled to fit the screen. The layout is landscape.
+
+`MatchScene` runs the match and remembers which place is selected. The rest is split up:
+
+| File                                  | Role                                                          |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `map.ts`                              | Where everything is, and the curve of the road                |
+| `Terrain.ts`, `scenery.ts`            | The land, drawn once into a texture, and the building art     |
+| `RoadView.ts`, `stacks.ts`            | The battle, with units grouped into crowds                    |
+| `LandView.ts`                         | Castles, plots, farm, mine and the champion's house           |
+| `PlacePopup.ts`, `placeOptions.ts`    | What you can do at the selected place                         |
+| `popupPosition.ts`                    | Puts the pop-up where it hides the least of the fighting      |
+| `StatusBar.ts`                        | Resources, the front line and the clock                       |
+| `AbilityPanel.ts`, `AbilityChoice.ts` | Using abilities, and choosing them while the match is stopped |
+
+The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
 ## Tradeoffs
 
@@ -92,7 +109,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | Phaser's frame `delta` as the clock           | Smooth, already available                        | Phaser smooths and caps it, so match time can drift slightly from real time                      |
 | Phaser's `AUTO` renderer                      | Still runs without WebGL                         | Phaser 4 deprecates Canvas, so avoid WebGL-only features or guard them                           |
 | The balance script uses Vite's `runnerImport` | Runs TypeScript in Node with no extra dependency | Vite marks it experimental, so an upgrade could break the script                                 |
-| Rendering has no automated tests              | No fake DOM or browser in CI                     | Check visual changes by running the game                                                         |
+| Drawing has no automated tests                | No fake DOM or browser in CI                     | Check visual changes by running the game. Files without Phaser, such as `map.ts`, are tested     |
 | TypeScript 6.0, not 7                         | Type-aware linting works                         | Slower compiler until `typescript-eslint` supports 7                                             |
 
 ## Build and deployment

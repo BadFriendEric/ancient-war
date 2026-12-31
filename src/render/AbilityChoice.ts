@@ -10,8 +10,9 @@ import {
 import { ABILITY_INFO, abilityEffect, addAbilityIcon } from './abilityInfo';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
-const CARD = { y: 350, width: 390, height: 355, gap: 20 };
-const BAR = { y: 330, width: 1210 };
+const PANEL_TOP = 412;
+const CARD = { y: 474, width: 390, height: 238, gap: 20 };
+const BAR = { y: 463, width: 1210 };
 /** So that a tap meant for a normal button does not choose a card. */
 const TAP_DELAY_MS = 400;
 
@@ -30,7 +31,7 @@ interface Card {
   ability: Ability | null;
 }
 
-/** Covers everything below the lane while both players choose an ability, then shows both. */
+/** Stops the game while both players choose an ability, then shows both choices. */
 export class AbilityChoice {
   readonly #scene: Scene;
   readonly #screen: GameObjects.Container;
@@ -42,14 +43,14 @@ export class AbilityChoice {
   constructor(scene: Scene, send: (command: Command) => void) {
     this.#scene = scene;
     // Interactive, so that taps do not reach the buttons underneath.
-    const shade = scene.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0.25).setInteractive();
-    this.#title = scene.add.text(640, 294, '', textStyle(40)).setOrigin(0.5);
-    this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, 10, COLORS.highlight);
+    const shade = scene.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0.35).setInteractive();
+    this.#title = scene.add.text(640, 436, '', textStyle(34)).setOrigin(0.5);
+    this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, 8, COLORS.highlight);
     this.#cards = ABILITIES.map(() => this.#createCard(send));
     this.#screen = scene.add
       .container(0, 0, [
         shade,
-        scene.add.rectangle(640, 491, 1280, 458, COLORS.shade),
+        scene.add.rectangle(0, PANEL_TOP, 1280, 720 - PANEL_TOP, COLORS.shade).setOrigin(0),
         this.#title,
         this.#timer,
         ...this.#cards.map(({ container }) => container),
@@ -136,7 +137,8 @@ export class AbilityChoice {
     const background = scene.add
       .rectangle(0, CARD.height / 2, CARD.width - 8, CARD.height - 8, COLORS.button)
       .setInteractive({ useHandCursor: true });
-    const icon = (ability: Ability) => addAbilityIcon(scene, ability).setPosition(0, 56);
+    const icon = (ability: Ability) =>
+      addAbilityIcon(scene, ability).setPosition(-152, 40).setScale(0.75);
     const icons = {
       heavyStrike: icon('heavyStrike'),
       rally: icon('rally'),
@@ -145,13 +147,13 @@ export class AbilityChoice {
     const card: Card = {
       container: scene.add.container(0, CARD.y),
       background,
-      owner: text(275, 34, COLORS.highlightText),
+      owner: text(158, 34, COLORS.highlightText),
       icons,
-      name: text(94, 38),
-      effect: text(144, 32, COLORS.highlightText),
-      summary: text(188, 24),
-      pro: text(262, 24, '#8fe39a'),
-      con: text(300, 24, '#ff9c8a'),
+      name: text(12, 34),
+      effect: text(58, 28, COLORS.highlightText),
+      summary: text(98, 24),
+      pro: text(148, 24, '#8fe39a'),
+      con: text(184, 24, '#ff9c8a'),
       ability: null,
     };
     const { container, owner, name, effect, summary, pro, con } = card;

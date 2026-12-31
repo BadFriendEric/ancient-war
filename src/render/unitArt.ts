@@ -1,12 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type CombatantType, type PlayerId, UNIT_TYPES, type UnitType } from '../sim';
-
-export const UNIT_NAMES: Record<UnitType, string> = {
-  melee: 'Melee',
-  ranged: 'Ranged',
-  armored: 'Armored',
-  antiArmor: 'Anti-armor',
-};
+import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
 
 const TEAMS = ['blue', 'red'] as const;
 /** SVGs become fixed-size textures, so load them larger than they are drawn. */

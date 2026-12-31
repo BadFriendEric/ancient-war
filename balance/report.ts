@@ -113,6 +113,14 @@ function abilityPlans(matches: number): string[] {
   ];
 }
 
+function shrineCounts(matches: number): string[] {
+  const names = ['0 shrines', '1 shrine', '2 shrines', '3 shrines'];
+  return [
+    `SHRINES: adapter against adapter, win rate of the row's number of shrines (${2 * matches} matches per pair)`,
+    ...comparePreferences(names, (name) => ({ shrines: names.indexOf(name) }), matches),
+  ];
+}
+
 interface Played {
   names: readonly [OpponentName, OpponentName];
   match: Match;
@@ -226,6 +234,7 @@ export function createReport(matches: number): string {
     counters(Math.ceil(matches / 10)),
     championPlans(perPair),
     abilityPlans(perPair),
+    shrineCounts(perPair),
     strategies(played, perPair),
     endings(played),
     earlyLeads(matches),

@@ -26,9 +26,9 @@ Interface colours are in `src/render/style.ts`. `PLAYER_COLORS` there should sta
 
 ## Sizes
 
-- An ordinary unit is about 70 units tall and the champion about 120. The lane draws them at 0.8.
+- An ordinary unit is about 70 units tall and the champion about 120. The road draws them at 0.65, and buildings and buttons a little smaller.
 - Unit pictures share one frame, with the feet at the same point. If `FRAME` in `art/build.mjs` changes, update `FEET` in `src/render/unitArt.ts`.
 
 ## Not drawn yet
 
-Bases, buildings, resource icons, ability effects and movement. Backgrounds wait until the screen layout is decided.
+Castles, buildings, the land, resource icons, ability effects and movement. The valley screen draws simple stand-ins for them in `src/render/scenery.ts` and `Terrain.ts`.

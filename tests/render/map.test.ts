@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ABILITY_BUTTONS,
+  CASTLES,
+  PLACE_AREA,
+  type PlaceId,
+  placePosition,
+  PLOTS,
+  type Point,
+  RIVER,
+  ROAD,
+  ROAD_WIDTH,
+  roadPosition,
+} from '../../src/render/map';
+import { popupPosition } from '../../src/render/popupPosition';
+import { DEFAULT_RULES, LANE_LENGTH } from '../../src/sim';
+
+const places: PlaceId[] = ['champion', 'farm', 'mine', ...PLOTS.keys()];
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+describe('the road', () => {
+  it('runs from one castle to the other', () => {
+    for (const player of [0, 1] as const) {
+      expect(distance(roadPosition(player, 0), CASTLES[player])).toBeLessThan(60);
+      const enemy = CASTLES[player === 0 ? 1 : 0];
+      expect(distance(roadPosition(player, LANE_LENGTH), enemy)).toBeLessThan(60);
+    }
+  });
+
+  it('is the same road for both players', () => {
+    const mine = roadPosition(0, 0.3 * LANE_LENGTH);
+    expect(distance(mine, roadPosition(1, 0.7 * LANE_LENGTH))).toBeLessThan(0.001);
+  });
+
+  it('covers equal distances for equal progress', () => {
+    const steps = Array.from({ length: 21 }, (_, i) => roadPosition(0, (i * LANE_LENGTH) / 20));
+    const lengths = steps.slice(1).map((step, i) => distance(step, steps[i] ?? step));
+    expect(Math.max(...lengths) / Math.min(...lengths)).toBeLessThan(1.02);
+  });
+
+  it('crosses the river exactly halfway', () => {
+    const bridge = roadPosition(0, LANE_LENGTH / 2);
+    expect(Math.min(...RIVER.map((point) => distance(point, bridge)))).toBeLessThan(0.001);
+  });
+});
+
+describe('places', () => {
+  it('has one plot for every building slot', () => {
+    expect(PLOTS).toHaveLength(DEFAULT_RULES.buildingSlots);
+  });
+
+  it('are large enough to tap, on the screen, and do not overlap', () => {
+    expect(PLACE_AREA.width).toBeGreaterThanOrEqual(88);
+    expect(PLACE_AREA.height).toBeGreaterThanOrEqual(88);
+    places.forEach((id, i) => {
+      const { x, y } = placePosition(id);
+      expect(x).toBeGreaterThanOrEqual(PLACE_AREA.width / 2);
+      expect(y + PLACE_AREA.height / 2).toBeLessThanOrEqual(720);
+      for (const other of places.slice(i + 1)) {
+        const { x: otherX, y: otherY } = placePosition(other);
+        const apart =
+          Math.abs(x - otherX) >= PLACE_AREA.width || Math.abs(y - otherY) >= PLACE_AREA.height;
+        expect(apart, `${id} and ${other}`).toBe(true);
+      }
+    });
+  });
+
+  it('keep buildings off the road', () => {
+    for (const id of places) {
+      const { x, y } = placePosition(id);
+      for (const road of ROAD) {
+        // The building itself: 104 wide, from 56 above to 46 below its point.
+        const dx = Math.max(0, Math.abs(road.x - x) - 52);
+        const dy = Math.max(0, y - 56 - road.y, road.y - y - 46);
+        expect(Math.hypot(dx, dy), String(id)).toBeGreaterThan(ROAD_WIDTH / 2);
+      }
+    }
+  });
+});
+
+describe('pop-ups', () => {
+  const size = { width: 632, height: 160 };
+
+  it('stay on the screen and never cover the place they belong to', () => {
+    for (const id of places) {
+      const place = placePosition(id);
+      const { x, y } = popupPosition(place, size, []);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + size.width).toBeLessThanOrEqual(1280);
+      expect(y + size.height).toBeLessThanOrEqual(720);
+      const covered =
+        place.x > x && place.x < x + size.width && place.y > y && place.y < y + size.height;
+      expect(covered, String(id)).toBe(false);
+    }
+  });
+
+  it('leave the ability buttons free', () => {
+    for (const id of places) {
+      const { x, y } = popupPosition(placePosition(id), size, []);
+      for (const button of ABILITY_BUTTONS) {
+        expect(x + size.width <= button.x || y + size.height <= button.y, String(id)).toBe(true);
+      }
+    }
+  });
+});
