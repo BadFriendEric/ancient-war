@@ -314,6 +314,17 @@ The owner likes the effects of A2 and the art of B1, and not C for now. They wan
 
 All four use one skeleton and the same four warriors: a woman of Fire, a man of Earth, a woman of Air and a man of Water. A style is only a set of values and a few rules in `mockups/anime/people.js`, so mixes are easy to try.
 
+### Third round: Blender
+
+The owner likes styles 1 and 4 best and wants to see what Blender can do. [mockups/blender.html](../../mockups/blender.html) shows one 3D model of the Ember Dancer in five looks, two poses and all around, next to the version drawn by code. The scripts are in [art](../../art/README.md). None of it is in the game.
+
+What the trial taught us:
+
+- One model gives every look, pose and angle. Only materials, light and outlines change.
+- Bodies, faces and cloth look far more natural than when drawn by code.
+- At game size the drawn version still reads a little better, because its shapes are bigger and its lines bolder. A model for the game needs a bigger head, a bigger weapon and thicker lines.
+- She has no skeleton that can be animated yet. Poses are built by the script.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
