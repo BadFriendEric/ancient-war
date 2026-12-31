@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STRIKE } from '../../src/render/drawings/poses';
-import { type Motion, movementOf, recordMotion } from '../../src/render/unitMotion';
+import { type Motion, movementOf, recordMotion, slideOf } from '../../src/render/unitMotion';
 
 const unit = { id: 1, type: 'melee', health: 10, progress: 100, ticksUntilAttack: 0 } as const;
 const STRIDE = 1000;
@@ -18,6 +18,24 @@ describe('unit movement', () => {
   it('walks while its position changes', () => {
     const motion = recordMotion({ ...unit, progress: 300 }, recordMotion(unit, undefined));
     expect(movementOf(motion, 0.5, STRIDE)).toEqual({ action: 'walk', phase: 0.2 });
+  });
+
+  it('slides from where it stood when it is driven back, without walking', () => {
+    let motion = recordMotion({ ...unit, progress: 40 }, recordMotion(unit, undefined));
+    const drawn = (alpha: number) => {
+      const { previous, current } = motion;
+      return previous + (current - previous) * alpha + slideOf(motion, alpha).ahead;
+    };
+    expect(drawn(0)).toBe(100);
+    expect(movementOf(motion, 0.5, STRIDE)).toBeNull();
+    let last = 100;
+    for (let tick = 0; tick < 20; tick++) {
+      expect(drawn(1)).toBeLessThanOrEqual(last);
+      last = drawn(1);
+      motion = recordMotion({ ...unit, progress: 40 }, motion);
+    }
+    expect(last).toBe(40);
+    expect(motion.shove).toBeNull();
   });
 
   it('stands still when it has nobody to fight', () => {

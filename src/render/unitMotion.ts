@@ -7,6 +7,8 @@ type Unit = PlayerView['own']['units'][number];
 const ATTACK_TICKS = 18;
 /** A unit that has not attacked for this long is no longer in a fight. */
 const FIGHT_TICKS = 40;
+/** How long a unit slides after it was driven back. The rules move it at once. */
+const SHOVE_TICKS = 10;
 
 /** What a unit did on the last two ticks. */
 export interface Motion {
@@ -15,6 +17,8 @@ export interface Motion {
   ticksUntilAttack: number;
   /** Null until its first attack. */
   ticksSinceAttack: number | null;
+  /** How far it was driven back, and how many ticks ago. Null once it has come to a stop. */
+  shove: { distance: number; ticks: number } | null;
 }
 
 /** Call every tick with the result of the tick before. */
@@ -23,12 +27,31 @@ export function recordMotion(unit: Unit, before: Motion | undefined): Motion {
   const since = before?.ticksSinceAttack ?? null;
   // The countdown only jumps up when the unit attacks.
   const attacked = before !== undefined && ticksUntilAttack > before.ticksUntilAttack;
+  // Units only ever march forward, so something drove it back.
+  const driven = before === undefined ? 0 : Math.max(0, before.current - progress);
+  const old = before?.shove ?? null;
+  const sliding = old !== null && old.ticks + 1 < SHOVE_TICKS ? old : null;
   return {
-    previous: before?.current ?? progress,
+    previous: driven > 0 ? progress : (before?.current ?? progress),
     current: progress,
     ticksUntilAttack,
     ticksSinceAttack: attacked ? 0 : since === null ? null : since + 1,
+    shove:
+      driven > 0
+        ? { distance: driven, ticks: 0 }
+        : sliding && { ...sliding, ticks: sliding.ticks + 1 },
   };
+}
+
+/**
+ * How a unit that was driven back slides: how much further forward it still is, in lane units, and
+ * how far it leans back, from 0 to 1.
+ */
+export function slideOf({ shove }: Motion, alpha: number): { ahead: number; lean: number } {
+  if (shove === null) return { ahead: 0, lean: 0 };
+  const left = 1 - Math.min(1, (shove.ticks + alpha) / SHOVE_TICKS);
+  // Fast at first, then it finds its feet.
+  return { ahead: shove.distance * left * left, lean: Math.sin(left * Math.PI) };
 }
 
 /**
@@ -41,7 +64,8 @@ export function movementOf(
   /** How far one repeat of the walk goes, in lane units. */
   stride: number,
 ): { action: Exclude<Action, 'idle'>; phase: number } | null {
-  const { previous, current, ticksUntilAttack, ticksSinceAttack } = motion;
+  const { previous, current, ticksUntilAttack, ticksSinceAttack, shove } = motion;
+  if (shove !== null) return null;
   if (current !== previous) {
     const progress = previous + (current - previous) * alpha;
     return { action: 'walk', phase: (progress / stride) % 1 };

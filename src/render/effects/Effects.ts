@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { CombatantType, ElementType } from '../../sim';
-import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
+import { BEAST_FRAMES, BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
 import type { AbilityShow } from './abilityShows';
 import { isCalm } from './calm';
@@ -23,6 +23,11 @@ const FLIGHT_MS = 150;
 
 /** How fast an ability spreads from the champion to the end of its reach. */
 const SPREAD_MS = 260;
+
+/** The herd of a stampede. `runUp` is how far behind the champion it appears, in pixels. */
+const HERD = { count: 9, calm: 3, runUp: 150, beyond: 60, ms: 760, spread: 420 };
+/** From the middle of a beast's picture down to its hooves. */
+const HOOVES = 55;
 
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
@@ -49,6 +54,8 @@ export class Effects {
   readonly #shade: GameObjects.Rectangle;
   #mood = { color: 0, alpha: 0, ms: 1, age: Infinity };
   readonly #flashes = new FlashLimiter();
+  /** What starts later, in play time. */
+  #later: { left: number; run: () => void }[] = [];
   /** What this device can handle. Shrinks when frames take too long. */
   #budget = BUDGET.most;
   #frames = { time: 0, count: 0 };
@@ -73,6 +80,10 @@ export class Effects {
   update(elapsed: number): void {
     this.#review(this.#scene.game.loop.rawDelta);
     this.#pieces.update(elapsed);
+    for (const one of this.#later) one.left -= elapsed;
+    const due = this.#later.filter(({ left }) => left <= 0);
+    this.#later = this.#later.filter(({ left }) => left > 0);
+    for (const { run } of due) run();
     this.#mood.age += elapsed;
     const { color, alpha, ms, age } = this.#mood;
     const share = Math.min(1, age / ms);
@@ -187,7 +198,22 @@ export class Effects {
     reached: readonly Point[],
   ): void {
     if (!isCalm()) this.#mood = { ...show.mood, age: 0 };
-    this.#spirit(show.spirit, champion, forward);
+    if (show.wave === 'return') this.#gather(champion, show.after);
+    const start = () => {
+      this.#release(show, champion, forward, places, reached);
+    };
+    if (show.after === 0) start();
+    else this.#later.push({ left: show.after, run: start });
+  }
+
+  #release(
+    show: AbilityShow,
+    champion: Point,
+    forward: number,
+    places: readonly Place[],
+    reached: readonly Point[],
+  ): void {
+    if (show.spirit !== null) this.#spirit(show.spirit, champion, forward);
     show.rings.forEach((element, i) => {
       this.#ring(champion, element, 3.4 - i * 0.45, 0.34, i * 130, 700);
     });
@@ -198,7 +224,15 @@ export class Effects {
       this.#cloud(champion, 'dust', 8);
     }
     if (show.wave === 'elements') this.#eruption(places);
-    else this.#leaves(places);
+    else if (show.wave === 'leaves') this.#leaves(places);
+    else if (show.wave === 'herd') this.#herd(champion, forward, places, reached);
+    else {
+      // All four elements stand around the champion.
+      EVERYTHING.forEach(({ element }, i) => {
+        const x = champion.x + (i - 1.5) * 44;
+        this.bloom(element, { x, y: champion.y + (i % 2 === 0 ? 8 : -8) }, 1.4, i * 40, true);
+      });
+    }
     if (show.lights === null) return;
     for (const feet of reached) this.#light(champion, feet, show.lights);
   }
@@ -211,6 +245,102 @@ export class Effects {
       // The furthest burst the highest, like a wave that breaks.
       this.bloom(element, { x, y: y + 8 }, 1.35 + share * 0.75, delay, true);
       this.bloom('earth', { x: x + 16, y: y - 6 }, 0.7 + share * 0.3, delay + 50, true);
+    });
+  }
+
+  /** Spirit beasts run along the road, on both sides of the units, and drive everyone before them. */
+  #herd(
+    champion: Point,
+    forward: number,
+    places: readonly Place[],
+    reached: readonly Point[],
+  ): void {
+    const calm = isCalm();
+    const end = places.reduce<Point>(
+      (best, place) => ((place.x - best.x) * forward > 0 ? place : best),
+      champion,
+    );
+    const from = { x: champion.x - forward * HERD.runUp, y: champion.y };
+    const long = (end.x - from.x) * forward + HERD.beyond;
+    const count = calm ? HERD.calm : HERD.count;
+    for (let i = 0; i < count; i++) {
+      // Half of them run behind the units, and those are not always the same elements.
+      const behind = (i + Math.floor(i / 4)) % 2 === 0;
+      const across = behind ? random(-34, -16) : random(8, 26);
+      const size = behind ? random(0.78, 0.92) : random(0.92, 1.12);
+      const life = HERD.ms * random(0.92, 1.1);
+      const delay = (i / count) * HERD.spread;
+      const element = EVERYTHING[i % EVERYTHING.length]?.element ?? 'fire';
+      const y = from.y + across;
+      this.#pieces.add({
+        picture: `${element}-beast`,
+        frames: BEAST_FRAMES,
+        repeats: 3,
+        x: from.x - forward * random(0, 30),
+        y: y - HOOVES * size,
+        vx: (forward * long * 1000) / life,
+        vy: ((end.y - from.y) * 1000) / life,
+        life,
+        delay,
+        from: size * 0.7,
+        to: size,
+        alpha: calm ? 0.6 : 0.95,
+        fadesAfter: 0.8,
+        flip: forward < 0,
+        ground: behind,
+        vital: true,
+      });
+      // The ground breaks and dust rises under its hooves.
+      for (const share of [0.25, 0.5, 0.75]) {
+        const at = { x: from.x + forward * long * share, y: y + (end.y - from.y) * share };
+        this.#cloud(at, 'dust', calm ? 1 : 3, delay + life * share);
+      }
+    }
+    for (const { x, y, share } of places) {
+      if ((x - champion.x) * forward <= 0) continue;
+      this.bloom('earth', { x, y: y + 16 }, 0.5 + share * 0.3, share * HERD.ms * 0.7, true);
+    }
+    for (const feet of reached) this.#cloud(feet, 'dust', 3);
+  }
+
+  /** What burst out of the champion flies back into it, and arrives after `ms`. */
+  #gather({ x, y }: Point, ms: number): void {
+    const to = { x, y: y - 24 };
+    divide(EVERYTHING, isCalm() ? 10 : 44).forEach((element, i) => {
+      const angle = random(-Math.PI, Math.PI);
+      const far = random(110, 240);
+      const life = ms * random(0.45, 0.8);
+      const from = { x: to.x + Math.cos(angle) * far, y: to.y + Math.sin(angle) * far * 0.7 };
+      this.#pieces.add({
+        picture: `${element}-${i % 3 === 0 ? 'streak' : 'shard'}`,
+        ...from,
+        vx: ((to.x - from.x) * 1000) / life,
+        vy: ((to.y - from.y) * 1000) / life,
+        life,
+        delay: random(0, ms - life),
+        from: 0.8,
+        to: 1.7,
+        aims: true,
+        fadesAfter: 0.95,
+        vital: true,
+      });
+    });
+    // Rings that close around it, instead of opening.
+    EVERYTHING.slice(0, isCalm() ? 1 : 3).forEach(({ element }, i) => {
+      this.#pieces.add({
+        picture: `${element}-ring`,
+        x,
+        y,
+        life: ms * 0.6,
+        delay: i * ms * 0.18,
+        from: 2.6,
+        to: 0.2,
+        flat: 0.34,
+        alpha: 0.85,
+        fadesAfter: 0.9,
+        ground: true,
+        vital: true,
+      });
     });
   }
 
@@ -379,7 +509,7 @@ export class Effects {
     });
   }
 
-  #cloud({ x, y }: Point, picture: 'dust' | 'smoke', count: number): void {
+  #cloud({ x, y }: Point, picture: 'dust' | 'smoke', count: number, delay = 0): void {
     for (let i = 0; i < count; i++) {
       this.#pieces.add({
         picture,
@@ -388,6 +518,7 @@ export class Effects {
         vx: random(-55, 55),
         vy: random(-50, -12),
         life: random(380, 720),
+        delay,
         from: 0.4,
         to: random(0.8, 1.2),
         alpha: 0.5,

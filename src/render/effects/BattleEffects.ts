@@ -9,7 +9,7 @@ import {
 } from '../../sim';
 import { type Point, roadPosition } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
-import { type AbilityShow, showOf } from './abilityShows';
+import { RISE, showOf } from './abilityShows';
 import { isCalm } from './calm';
 import { Effects } from './Effects';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
@@ -37,6 +37,18 @@ const FEET = 14;
 /** The colour of a body that falls. */
 const SHADE = 0x2a1f33;
 const FALL = { ms: 420, distance: 34 };
+/** How far a champion falls over before it gets back up, in degrees, and how quickly. */
+const DOWN = { angle: 80, ms: 200 };
+
+/** How a unit moves because of what was done to it, besides what the rules say. */
+export interface Reaction {
+  x: number;
+  y: number;
+  /** In degrees. */
+  tilt: number;
+  /** One colour for the whole unit, or `null`. */
+  tint: number | null;
+}
 
 interface Fallen {
   picture: GameObjects.Image;
@@ -53,7 +65,9 @@ export class BattleEffects {
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean }>();
   /** Units that are in the air because of an ability. */
-  readonly #leaps = new Map<string, { at: number } & AbilityShow['leap']>();
+  readonly #leaps = new Map<string, { at: number; height: number; ms: number }>();
+  /** When champions fell that get back up. */
+  readonly #rises = new Map<string, number>();
   #before: readonly [Snapshot, Snapshot] | null = null;
   #waiting: Moment[] = [];
   #fallen: Fallen[] = [];
@@ -75,15 +89,17 @@ export class BattleEffects {
     this.#before = after;
   }
 
-  /** How a unit that was just hit moves back, and whether it is white. */
-  reaction(player: PlayerId, id: number): { x: number; y: number; white: boolean } {
+  reaction(player: PlayerId, id: number): Reaction {
     const key = `${player}-${id}`;
+    const rise = this.#rises.get(key);
+    if (rise !== undefined) return rising(player, this.#now - rise);
     const y = -this.#heightOf(key);
     const hit = this.#hits.get(key);
-    if (hit === undefined) return { x: 0, y, white: false };
+    if (hit === undefined) return { x: 0, y, tilt: 0, tint: null };
     const age = this.#now - hit.at;
     const push = isCalm() ? 0 : Math.max(0, 1 - age / PUSH.ms) * PUSH.distance;
-    return { x: player === 0 ? -push : push, y, white: hit.white && age < WHITE_MS };
+    const tint = hit.white && age < WHITE_MS ? 0xffffff : null;
+    return { x: player === 0 ? -push : push, y, tilt: 0, tint };
   }
 
   #heightOf(key: string): number {
@@ -113,6 +129,8 @@ export class BattleEffects {
     for (const [key, { at, ms }] of this.#leaps) {
       if (this.#now - at > ms) this.#leaps.delete(key);
     }
+
+    for (const [key, at] of this.#rises) if (this.#now - at > RISE.up) this.#rises.delete(key);
 
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
@@ -156,9 +174,11 @@ export class BattleEffects {
           return { x, y: y + FEET, share };
         }),
     );
-    const owner = show.touches === 'allies' ? player : player === 0 ? 1 : 0;
+    const owner = show.touches === 'enemies' ? (player === 0 ? 1 : 0) : player;
     const reached = touched.flatMap((id) => {
-      this.#leaps.set(`${owner}-${id}`, { at: this.#now, ...show.leap });
+      const key = `${owner}-${id}`;
+      if (show.leap !== null) this.#leaps.set(key, { at: this.#now, ...show.leap });
+      if (show.touches === 'itself') this.#rises.set(key, this.#now);
       const spot = spots[owner].get(id);
       return spot?.shown === true ? [spot] : [];
     });
@@ -198,4 +218,20 @@ export class BattleEffects {
       return true;
     });
   }
+}
+
+/** Falls like the dead do, lies there as a dark shape, and jumps back to its feet. */
+function rising(player: PlayerId, age: number): Reaction {
+  const fallen = Math.min(1, age / DOWN.ms);
+  const risen = Math.max(0, (age - RISE.down) / (RISE.up - RISE.down));
+  const tint = risen > 0 ? null : SHADE;
+  // The calm version only shows the colour.
+  if (isCalm()) return { x: 0, y: 0, tilt: 0, tint };
+  const down = fallen * fallen * (1 - risen * risen);
+  return {
+    x: 0,
+    y: -Math.sin(Math.min(1, risen) * Math.PI) * 26,
+    tilt: (player === 0 ? -1 : 1) * DOWN.angle * down,
+    tint,
+  };
 }
