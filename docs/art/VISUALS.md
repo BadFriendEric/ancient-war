@@ -325,6 +325,17 @@ What the trial taught us:
 - At game size the drawn version still reads a little better, because its shapes are bigger and its lines bolder. A model for the game needs a bigger head, a bigger weapon and thicker lines.
 - She has no skeleton that can be animated yet. Poses are built by the script.
 
+**The owner likes look B, Dark ink, best,** because it stands out from the rest. Start future mockups from it: black shadows, little colour, burning edges in the colour of the element, glowing eyes.
+
+### Fourth round: drawn by hand
+
+The owner found a reference of a 3D model that looks like an illustration, with ink lines inside its shapes. [mockups/inked.html](../../mockups/inked.html) uses that technique for a richer Ember Dancer, in sunlight, at night and in dark ink.
+
+- Blender only supplies colour, light, depth and which part is where. `art/inked.py` draws the ink, the shadows, the pencil strokes and the paper from that.
+- The look comes just as much from the model: layered clothes, folds, stitching and many locks of hair.
+- At game size these details disappear and she becomes thin. This version suits large pictures: cards, the choice of a champion, the ascension scene. Units on the road need simpler, bolder shapes in the same style.
+- If it is ever animated, the wobble of the ink has to be held still or changed on purpose, or it will flicker.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

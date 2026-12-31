@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: the inked Ember Dancer</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 16px;
+        max-width: 1600px;
+        background: #0d0b14;
+        color: #ece6f4;
+        font:
+          500 16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+        gap: 18px;
+      }
+      figure {
+        margin: 0;
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+      img,
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+      }
+      .tall {
+        aspect-ratio: 1.6;
+        object-fit: cover;
+        object-position: 50% 45%;
+        background: #d9c7a4;
+      }
+      .whole {
+        aspect-ratio: 1.6;
+        object-fit: contain;
+        background: #d9c7a4;
+      }
+      h2 {
+        margin: 10px 0 0;
+        color: #ffd68a;
+        font-size: 20px;
+      }
+      p {
+        margin: 0;
+        color: #c3bcd2;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A trial, not in the game. Run `npm run dev`, then open /ancient-war/mockups/inked.html -->
+    <main>
+      <figure>
+        <canvas id="dark"></canvas>
+        <h2>Dark ink</h2>
+        <p>Your favourite, with the richer model and the pen strokes of your reference.</p>
+      </figure>
+      <figure>
+        <canvas id="darkface"></canvas>
+        <h2>Dark ink, up close</h2>
+        <p>Black shadows, burning edges and glowing eyes.</p>
+      </figure>
+      <figure class="wide">
+        <img src="./inked/pictures/inked-scene.webp" alt="The Ember Dancer in a field of grass" />
+        <h2>In the sun</h2>
+        <p>Made to be compared with your reference. She, the grass and the flowers are 3D.</p>
+      </figure>
+      <figure>
+        <canvas id="night"></canvas>
+        <h2>At night, with fire behind her</h2>
+        <p>The same drawing with other light, in the spirit world.</p>
+      </figure>
+      <figure>
+        <img class="tall" src="./inked/pictures/inked-face.webp" alt="Her face up close" />
+        <h2>Up close</h2>
+        <p>Ink, pencil strokes in the shadows, and one clean shadow on the face.</p>
+      </figure>
+      <figure>
+        <canvas id="game"></canvas>
+        <h2>Size in the game</h2>
+        <p>Beside the two earlier versions.</p>
+      </figure>
+      <figure>
+        <img class="whole" src="./inked/pictures/inked-body.webp" alt="All of her" />
+        <h2>From head to toe</h2>
+        <p>The picture itself has no background, so it can stand anywhere.</p>
+      </figure>
+    </main>
+    <script type="module" src="./inked/main.js"></script>
+  </body>
+</html>
