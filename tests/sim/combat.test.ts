@@ -27,7 +27,9 @@ describe('counters', () => {
 describe('damage', () => {
   it('varies by up to 10% and reaches both ends', () => {
     const rng = createRng(1);
-    const rolls = Array.from({ length: 1000 }, () => rollDamage(rng, 1000, 100, 0, DEFAULT_RULES));
+    const rolls = Array.from({ length: 1000 }, () =>
+      rollDamage(rng, 1000, [100, 100, 100], DEFAULT_RULES),
+    );
     expect(Math.min(...rolls)).toBe(900);
     expect(Math.max(...rolls)).toBe(1100);
   });
@@ -35,7 +37,7 @@ describe('damage', () => {
   it('is doubled against a countered unit', () => {
     const rules = { ...DEFAULT_RULES, damageVariancePercent: 0 };
     const damage = (target: 'antiArmor' | 'ranged' | 'champion' | null) =>
-      rollDamage(createRng(1), 10, counterPercent('melee', target, rules), 0, rules);
+      rollDamage(createRng(1), 10, [counterPercent('melee', target, rules), 100, 100], rules);
     expect(damage('antiArmor')).toBe(20);
     expect([damage('ranged'), damage('champion'), damage(null)]).toEqual([10, 10, 10]);
   });

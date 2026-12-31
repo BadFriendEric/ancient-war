@@ -2,8 +2,10 @@ import { LANE_LENGTH } from './constants';
 import type { ChampionLevels } from './data/champion';
 import type { Rules } from './data/rules';
 import type { CombatantType, CombatStats } from './data/units';
+import type { UpgradeId } from './data/upgrades';
 import { nextInt, type RngState } from './rng';
-import type { DeepReadonly, PlayerState, Unit } from './state';
+import type { DeepReadonly, Economy, PlayerState, Unit } from './state';
+import { bonus, type Owner } from './upgrades';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -14,7 +16,10 @@ interface Hits {
   baseDamage: number;
 }
 
-/** Stats including champion upgrades. Levels only matter for a champion. */
+/**
+ * What everyone can know about a unit: its stats including champion upgrades. Levels only matter
+ * for a champion. The rules use `unitStats`, which adds the owner's hidden upgrades.
+ */
 export function combatStats(
   type: CombatantType,
   levels: DeepReadonly<ChampionLevels>,
@@ -28,6 +33,23 @@ export function combatStats(
     ...stats,
     health: raise(stats.health, fighterHealthPercent),
     attack: raise(stats.attack, fighterAttackPercent),
+  };
+}
+
+/** Health and speed as they really are, including what the owner's gatherers brought. */
+export function unitStats(
+  type: CombatantType,
+  owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
+  rules: ReadonlyRules,
+): CombatStats {
+  const stats = combatStats(type, owner.champion.levels, rules);
+  if (type === 'champion' || owner.upgrades.length === 0) return stats;
+  const raise = (value: number, id: UpgradeId) =>
+    Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
+  return {
+    ...stats,
+    health: raise(stats.health, 'health'),
+    speed: raise(stats.speed, 'marching'),
   };
 }
 
@@ -68,11 +90,17 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0) continue;
 
-    const stats = combatStats(unit.type, levels, rules);
-    const bonus =
-      rules.champion.commanderDamagePercent * commanderLevel(unit, champion, levels, rules);
+    const stats = unitStats(unit.type, attacker, rules);
+    const commanded =
+      100 + rules.champion.commanderDamagePercent * commanderLevel(unit, champion, levels, rules);
+    const upgraded = unit.type === 'champion' ? 100 : 100 + bonus(attacker, 'damage', rules);
     const hit = (type: CombatantType | null) =>
-      rollDamage(attacker.rng, stats.attack, counterPercent(unit.type, type, rules), bonus, rules);
+      rollDamage(
+        attacker.rng,
+        stats.attack,
+        [counterPercent(unit.type, type, rules), commanded, upgraded],
+        rules,
+      );
 
     if (target !== undefined && LANE_LENGTH - unit.progress - target.progress <= stats.range) {
       hits.unitDamage += hit(target.type);
@@ -112,17 +140,17 @@ export function counterPercent(
   return rules.units[attacker].strongAgainst === target ? rules.counterPercent : 100;
 }
 
-/** Damage of one hit, including luck. */
+/** Damage of one hit, including luck. Every percentage multiplies it, and 100 changes nothing. */
 export function rollDamage(
   rng: RngState,
   attack: number,
-  counter: number,
-  bonus: number,
+  percents: readonly [number, number, number],
   rules: ReadonlyRules,
 ): number {
   const variance = rules.damageVariancePercent;
   const luck = 100 - variance + nextInt(rng, 2 * variance + 1);
-  return Math.max(1, Math.floor((attack * counter * (100 + bonus) * luck) / 1_000_000));
+  const [a, b, c] = percents;
+  return Math.max(1, Math.floor((attack * a * b * c * luck) / 100_000_000));
 }
 
 function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): void {
@@ -164,7 +192,7 @@ function marchUnits(
   // With no enemy units, the closest obstacle is the enemy base at progress 0.
   const obstacle = LANE_LENGTH - (enemyFront ?? 0);
   for (const unit of player.units) {
-    const { range, speed } = combatStats(unit.type, player.champion.levels, rules);
+    const { range, speed } = unitStats(unit.type, player, rules);
     if (obstacle - unit.progress > range) unit.progress += speed;
   }
 }

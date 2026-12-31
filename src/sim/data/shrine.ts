@@ -10,6 +10,6 @@ export interface FavorRules {
 
 export const FAVOR: FavorRules = {
   trickleInterval: 80,
-  shrineCost: eachElement(() => 30),
+  shrineCost: eachElement(() => 60),
   shrineInterval: 60,
 };

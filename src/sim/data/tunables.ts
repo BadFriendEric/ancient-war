@@ -35,10 +35,12 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 }
 
 // The limits must be safe in every combination, because values are only checked one at a time.
-// The shortest range must stay over twice the top speed, or enemies could pass each other.
+// The shortest range must stay over twice the top speed, including the marching upgrade, or
+// enemies could pass each other.
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
-const COST = { min: 0, max: 300, step: 5 };
+const MAX_MARCHING = 20;
+const COST = { min: 0, max: 600, step: 5 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 
 const UNIT_NAMES = {
@@ -60,7 +62,7 @@ export const TUNABLES: readonly Tunable[] = [
       attackInterval: { label: 'Time between attacks', min: 2, max: 100, step: 1, unit: 'ticks' },
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
-      spawnInterval: { label: 'Time per unit', min: 20, max: 600, step: 5, unit: 'ticks' },
+      spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
       ...perElement('buildingCost', 'Cost', COST),
     }),
   ),
@@ -72,8 +74,33 @@ export const TUNABLES: readonly Tunable[] = [
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
     gathererWalkTicks: { label: 'Walk to another site', min: 0, max: 400, step: 5, unit: 'ticks' },
     gathererPrice: { label: 'First new gatherer', min: 0, max: 300, step: 5 },
-    gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 50, step: 1 },
+    gathererPriceIncrease: { label: 'Added per gatherer', min: 0, max: 200, step: 5 },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
+  }),
+  ...group('Experience', 'gatherers.', {
+    most: { label: 'Most gatherers', min: 1, max: 12, step: 1 },
+    experienceInterval: {
+      label: 'Time to gain 1 experience',
+      min: 1,
+      max: 100,
+      step: 1,
+      unit: 'ticks',
+    },
+    skilledAt: { label: 'Experience to be faster', min: 5, max: 600, step: 5 },
+    skilledPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+    learnedAt: { label: 'Experience to be ready', min: 5, max: 600, step: 5 },
+    learnedPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+  }),
+  ...group('Evolving', 'evolving.', {
+    lodgeTicks: { label: 'Time in the lodge', min: 0, max: 1_200, step: 20, unit: 'ticks' },
+    'percent.gathering': { label: 'Fire: gathers more (%)', ...PERCENT },
+    'percent.damage': { label: 'Fire: unit damage (%)', ...PERCENT },
+    'percent.learning': { label: 'Water: others learn faster (%)', ...PERCENT },
+    'percent.healing': { label: 'Water: healing a second (%)', min: 0, max: 20, step: 1 },
+    'percent.building': { label: 'Earth: cheaper buildings (%)', min: 0, max: 90, step: 5 },
+    'percent.health': { label: 'Earth: unit health (%)', ...PERCENT },
+    'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
+    'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
   }),
   ...group('Favor', 'favor.', {
     trickleInterval: { label: 'Time per free Favor', min: 10, max: 400, step: 5, unit: 'ticks' },
@@ -135,7 +162,7 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Match', '', {
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
-    baseHealth: { label: 'Base health', min: 100, max: 10_000, step: 100, needsRestart: true },
+    baseHealth: { label: 'Base health', min: 100, max: 50_000, step: 100, needsRestart: true },
     ...perElement('startingResources', 'Start with', {
       min: 0,
       max: 1_000,
@@ -144,7 +171,7 @@ export const TUNABLES: readonly Tunable[] = [
     }),
     ...perElement('startingGatherers', 'First gatherers', {
       min: 0,
-      max: 10,
+      max: 3,
       step: 1,
       needsRestart: true,
     }),

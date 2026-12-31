@@ -1,12 +1,14 @@
 import {
   type AbilityPlan,
   CHAMPION_PLANS,
+  EVOLVING_PLANS,
   OPPONENT_NAMES,
   type OpponentName,
   type Preferences,
 } from '../src/ai/opponents';
 import {
   ABILITIES,
+  createGatherer,
   createSim,
   DEFAULT_RULES,
   ELEMENTS,
@@ -130,6 +132,14 @@ function shrineCounts(matches: number): string[] {
   ];
 }
 
+function evolvingPlans(matches: number): string[] {
+  return [
+    `EVOLVING: adapter against adapter, win rate of the row's favourite kind of upgrade (${2 * matches} matches per pair)`,
+    '"none" never evolves a gatherer.',
+    ...comparePreferences(EVOLVING_PLANS, (evolving) => ({ evolving }), matches),
+  ];
+}
+
 /** Which recipes work best together, and whether every element is worth gathering. */
 function recipes(matches: number, played: readonly Played[]): string[] {
   const pairs = new Map<string, UnitType[]>(
@@ -217,6 +227,7 @@ function endings(played: readonly Played[]): string[] {
   const upgrades = results.flatMap(({ state }) =>
     state.players.map(({ champion }) => champion.levels.fighter + champion.levels.commander),
   );
+  const evolved = results.flatMap(({ evolvedAt }) => evolvedAt);
   const deaths = results.reduce((sum, { championDeaths }) => sum + championDeaths, 0);
   const first = results.flatMap(({ firstBuildingAt }) =>
     firstBuildingAt.filter((tick) => tick !== null),
@@ -240,6 +251,9 @@ function endings(played: readonly Played[]): string[] {
     `First building           median ${seconds(median(first))}`,
     `All slots full           ${percent(full.length, 2 * total)} of players, median ${seconds(median(full))}`,
     `Unspent at the end       median ${median(unspent)} elements`,
+    `Evolved gatherers        median ${median(evolved.map((times) => times.length))} per player, the first at ${seconds(
+      median(evolved.flatMap(([first]) => (first === undefined ? [] : [first]))),
+    )}`,
     `Champion upgrades        median ${median(upgrades)} per player`,
     `Champion deaths          ${(deaths / total).toFixed(1)} per match, both sides together`,
   ];
@@ -262,7 +276,7 @@ function earlyLeads(matches: number): string[] {
       ELEMENTS.slice(0, gatherers).forEach((_, i) => {
         const element = ELEMENTS[(seed + 2 * i) % ELEMENTS.length];
         const { gatherers } = state.players[side];
-        if (element) gatherers.push({ id: gatherers.length, at: element, walking: null });
+        if (element) gatherers.push(createGatherer(gatherers.length, element));
       });
       const [left, right] = createPlayers(['adapter', 'adapter'], seed);
       const late = (player: typeof left): typeof left => {
@@ -289,6 +303,7 @@ export function createReport(matches: number): string {
     championPlans(perPair),
     abilityPlans(perPair),
     shrineCounts(perPair),
+    evolvingPlans(perPair),
     recipes(perPair, played),
     strategies(played, perPair),
     endings(played),

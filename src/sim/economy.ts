@@ -3,10 +3,11 @@ import { combatStats } from './combat';
 import type { Command, PlayerId } from './commands';
 import type { Ability } from './data/abilities';
 import type { Rules } from './data/rules';
-import { type BuildingType, buildingStats } from './buildings';
+import { buildingStats } from './buildings';
 import { add, canAfford, eachElement, type Elements, subtract } from './data/elements';
-import { moveToEnd } from './gatherers';
-import type { DeepReadonly, Economy, SimState } from './state';
+import { createGatherer, moveToEnd, walkTicks } from './gatherers';
+import type { Building, DeepReadonly, SimState } from './state';
+import { isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
 import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -15,10 +16,9 @@ export function gathererPrice(bought: number, rules: ReadonlyRules): number {
   return rules.gathererPrice + bought * rules.gathererPriceIncrease;
 }
 
-/** What selling a building of this type returns. */
-export function refund(type: BuildingType, rules: ReadonlyRules): Elements {
-  const { cost } = buildingStats(type, rules);
-  return eachElement((element) => Math.floor((cost[element] * rules.refundPercent) / 100));
+/** What selling a building returns. */
+export function refund({ paid }: DeepReadonly<Building>, rules: ReadonlyRules): Elements {
+  return eachElement((element) => Math.floor((paid[element] * rules.refundPercent) / 100));
 }
 
 /** Whether a command would do anything right now. The simulation, screen and AI all use this. */
@@ -37,17 +37,29 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   const { resources, favor, gatherers, gatherersBought, buildings, champion } = own;
   switch (command.type) {
     case 'build': {
-      const { cost } = buildingStats(command.building, rules);
+      const { cost } = buildingStats(command.building, own, rules);
       const free = buildings[command.slot] === null;
       return free && canAfford(resources, cost);
     }
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
     case 'buyGatherer':
-      return resources[command.element] >= gathererPrice(gatherersBought, rules);
+      return (
+        gatherers.length < rules.gatherers.most &&
+        resources[command.element] >= gathererPrice(gatherersBought, rules)
+      );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
-      return gatherer?.walking === null && gatherer.at !== command.to;
+      return gatherer !== undefined && gatherer.at !== command.to;
+    }
+    case 'evolve': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      return (
+        gatherer !== undefined &&
+        lodgeGuest(own) === undefined &&
+        offeredUpgrades(gatherer).includes(command.upgrade) &&
+        !isTaken(own, command.upgrade)
+      );
     }
     case 'upgradeChampion': {
       // No cost means the path is already at its last level.
@@ -86,15 +98,19 @@ export function applyCommand(
   const { resources, gatherers, buildings, champion } = player;
   switch (command.type) {
     case 'build': {
-      const { cost, interval } = buildingStats(command.building, rules);
+      const { cost, interval } = buildingStats(command.building, player, rules);
       subtract(resources, cost);
-      buildings[command.slot] = { type: command.building, ticksUntilDone: interval };
+      buildings[command.slot] = {
+        type: command.building,
+        paid: { ...cost },
+        ticksUntilDone: interval,
+      };
       break;
     }
     case 'sell': {
       const building = buildings[command.slot];
       if (!building) return;
-      add(resources, refund(building.type, rules));
+      add(resources, refund(building, rules));
       buildings[command.slot] = null;
       break;
     }
@@ -102,13 +118,31 @@ export function applyCommand(
       resources[command.element] -= gathererPrice(player.gatherersBought, rules);
       player.gatherersBought += 1;
       // Nobody ever leaves the village, so this ID is new.
-      gatherers.push({ id: gatherers.length, at: command.element, walking: null });
+      gatherers.push(createGatherer(gatherers.length, command.element));
       break;
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       if (!gatherer) return;
-      gatherer.walking = { from: gatherer.at, ticksLeft: rules.gathererWalkTicks };
+      if (gatherer.evolving !== null) {
+        gatherer.at = command.to;
+        return;
+      }
+      // Whoever is still walking turns around, and needs the full time again.
+      const from = gatherer.walking?.from ?? gatherer.at;
+      gatherer.walking = { from, ticksLeft: walkTicks(player, rules) };
       gatherer.at = command.to;
+      moveToEnd(gatherers, gatherer);
+      break;
+    }
+    case 'evolve': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      if (!gatherer) return;
+      gatherer.walking = null;
+      gatherer.evolving = {
+        upgrade: command.upgrade,
+        walkTicksLeft: walkTicks(player, rules),
+        ticksLeft: rules.evolving.lodgeTicks,
+      };
       moveToEnd(gatherers, gatherer);
       break;
     }
@@ -135,11 +169,5 @@ export function applyCommand(
       if (command.ability === 'warChest') add(resources, rules.abilities.warChest);
       break;
     }
-  }
-}
-
-export function collectIncome({ resources, gatherers }: Economy): void {
-  for (const { at, walking } of gatherers) {
-    if (walking === null) resources[at] += 1;
   }
 }

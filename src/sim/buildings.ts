@@ -1,7 +1,8 @@
 import type { DeepReadonly } from './state';
 import type { Rules } from './data/rules';
-import type { Elements } from './data/elements';
+import { eachElement, type Elements } from './data/elements';
 import { UNIT_TYPES, type UnitType } from './data/units';
+import { bonus, type Owner } from './upgrades';
 
 export const BUILDING_TYPES = [...UNIT_TYPES, 'shrine'] as const;
 
@@ -14,11 +15,19 @@ export interface BuildingStats {
   interval: number;
 }
 
-/** The one place that knows what any building costs and how fast it works. */
+/** The one place that knows what any building costs its owner and how fast it works. */
 export function buildingStats(
   type: BuildingType,
-  { units, favor }: DeepReadonly<Rules>,
+  owner: Owner,
+  rules: DeepReadonly<Rules>,
 ): DeepReadonly<BuildingStats> {
-  if (type === 'shrine') return { cost: favor.shrineCost, interval: favor.shrineInterval };
-  return { cost: units[type].buildingCost, interval: units[type].spawnInterval };
+  const { units, favor } = rules;
+  const stats =
+    type === 'shrine'
+      ? { cost: favor.shrineCost, interval: favor.shrineInterval }
+      : { cost: units[type].buildingCost, interval: units[type].spawnInterval };
+  const discount = bonus(owner, 'building', rules);
+  if (discount === 0) return stats;
+  const cost = eachElement((element) => Math.floor((stats.cost[element] * (100 - discount)) / 100));
+  return { ...stats, cost };
 }

@@ -6,6 +6,29 @@ What changed for players, newest first. Each version is one update of the [live 
 
 **New**
 
+- **Gatherers learn from their work.** The longer one gathers an element, the faster it gets: 10% after 50 seconds and 20% after 100. The bar at each site shows how far its best learner is.
+- **Every gatherer is someone.** Tap a site to see who works there and what they know, then tap one to move them.
+- **Gatherers evolve.** After 100 seconds with one element, a gatherer glows. Tap them and choose an upgrade, one for your economy or one for your army. They go to the new **great lodge** for 20 seconds, and the upgrade lasts for the rest of the match.
+- There are eight upgrades, two for each element. Each gatherer can bring one. Tap the great lodge to see them all.
+- The opponent's gatherers evolve too. You can't see that yet.
+
+**Changed**
+
+- **Fewer gatherers, and each one matters more:** you start with one instead of four and can have five at most. Each one gathers twice as fast. A new one costs 100, and 50 more each time.
+- Selling a building returns half of what you paid for it.
+- A gatherer who is still walking can be sent somewhere else.
+- **Longer matches:** the clock starts at 10 minutes instead of 5, and castles have five times as much health.
+- Buildings cost twice as much and send out units half as often, so each one matters more.
+
+**Known issues**
+
+- Building counters to the enemy's units helps less than it should.
+- The great lodge, the glow and the marks on evolved gatherers are simple stand-ins for now.
+
+## 0.4: Elements and beasts (30 December 2026)
+
+**New**
+
 - **New characters:** units and champions are now cartoon hunters under the cloaks of invented beasts, in the colours of their elements.
 - **Headwear shows the type:** a fanged skull for melee, a long beak for ranged, a wide-horned helmet for armored, one sharp horn for anti-armor, and antlers for the champion.
 - **Bigger units:** twice as tall on the road.

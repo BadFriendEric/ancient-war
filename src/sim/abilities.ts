@@ -1,4 +1,4 @@
-import { combatStats, findChampion, reduceByToughness, removeDead } from './combat';
+import { combatStats, findChampion, reduceByToughness, removeDead, unitStats } from './combat';
 import { LANE_LENGTH } from './constants';
 import type { Ability } from './data/abilities';
 import type { Rules } from './data/rules';
@@ -7,7 +7,7 @@ import type { DeepReadonly, PlayerState, SimState, Unit } from './state';
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** The part of a player that abilities depend on. Both states and views have it. */
-type Fighters = DeepReadonly<Pick<PlayerState, 'units' | 'champion'>>;
+type Fighters = DeepReadonly<Pick<PlayerState, 'units' | 'champion' | 'upgrades'>>;
 
 /** Damage before the target's toughness. */
 export function heavyStrikeDamage({ champion }: Fighters, rules: ReadonlyRules): number {
@@ -43,7 +43,7 @@ export function rallyHealing(
   const champion = findChampion(own.units);
   if (champion === undefined || unit.type === 'champion') return 0;
   if (Math.abs(unit.progress - champion.progress) > rules.abilities.range) return 0;
-  const { health: full } = rules.units[unit.type];
+  const { health: full } = unitStats(unit.type, own, rules);
   return Math.min(full - unit.health, Math.floor((full * rallyPercent(own, rules)) / 100));
 }
 
