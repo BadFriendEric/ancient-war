@@ -2,7 +2,9 @@ import { resolveAbilities } from './abilities';
 import { advanceChoice, startChoice } from './choice';
 import { combatStats, fight, march } from './combat';
 import type { ScheduledCommand } from './commands';
+import { buildingStats } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
+import type { CombatantType } from './data/units';
 import { applyCommand, collectIncome } from './economy';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 
@@ -32,8 +34,11 @@ export function step(
   }
 
   if ((state.clock + 1) % rules.harvestInterval === 0) state.players.forEach(collectIncome);
+  if ((state.clock + 1) % rules.favor.trickleInterval === 0) {
+    for (const player of state.players) player.favor += 1;
+  }
   for (const player of state.players) {
-    spawnUnits(player, rules);
+    runBuildings(player, rules);
     returnChampion(player, rules);
   }
   resolveAbilities(state, rules);
@@ -45,24 +50,22 @@ export function step(
   if (state.result === null) startChoice(state, rules);
 }
 
-function spawnUnits(player: PlayerState, rules: DeepReadonly<Rules>): void {
+function runBuildings(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const building of player.buildings) {
     if (building === null) continue;
-    // Checked before counting down, so the first unit takes one full interval.
-    if (building.ticksUntilSpawn === 0) {
-      const stats = rules.units[building.unit];
-      player.units.push({
-        id: player.nextUnitId,
-        type: building.unit,
-        health: stats.health,
-        progress: 0,
-        ticksUntilAttack: 0,
-      });
-      player.nextUnitId += 1;
-      building.ticksUntilSpawn = stats.spawnInterval;
+    // Checked before counting down, so the first result takes one full interval.
+    if (building.ticksUntilDone === 0) {
+      if (building.type === 'shrine') player.favor += 1;
+      else spawnUnit(player, building.type, rules.units[building.type].health);
+      building.ticksUntilDone = buildingStats(building.type, rules).interval;
     }
-    building.ticksUntilSpawn -= 1;
+    building.ticksUntilDone -= 1;
   }
+}
+
+function spawnUnit(player: PlayerState, type: CombatantType, health: number): void {
+  player.units.push({ id: player.nextUnitId, type, health, progress: 0, ticksUntilAttack: 0 });
+  player.nextUnitId += 1;
 }
 
 function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
@@ -73,14 +76,7 @@ function returnChampion(player: PlayerState, rules: DeepReadonly<Rules>): void {
     return;
   }
   champion.ticksUntilReturn = null;
-  player.units.push({
-    id: player.nextUnitId,
-    type: 'champion',
-    health: combatStats('champion', champion.levels, rules).health,
-    progress: 0,
-    ticksUntilAttack: 0,
-  });
-  player.nextUnitId += 1;
+  spawnUnit(player, 'champion', combatStats('champion', champion.levels, rules).health);
 }
 
 function coolDownAbilities({ champion }: PlayerState): void {

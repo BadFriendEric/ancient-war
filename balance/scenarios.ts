@@ -108,5 +108,5 @@ export const FREE_BUILDINGS: Rules = {
 
 /** One building of the same type per tick, and nothing else. */
 export function buildOnly(unit: UnitType, buildings: number): Opponent {
-  return ({ tick }) => (tick < buildings ? { type: 'build', unit } : null);
+  return ({ tick }) => (tick < buildings ? { type: 'build', building: unit, slot: tick } : null);
 }

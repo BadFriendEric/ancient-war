@@ -1,8 +1,9 @@
 import {
   type Ability,
   ABILITIES,
+  buildingStats,
+  type BuildingType,
   canApply,
-  type ChampionPath,
   type Command,
   createRng,
   type DeepReadonly,
@@ -38,6 +39,7 @@ export type AbilityPlan = Ability | 'unused';
 export interface Preferences {
   champion?: ChampionPlan | undefined;
   ability?: AbilityPlan | undefined;
+  shrines?: number | undefined;
 }
 
 type Purchase = 'harvester' | 'building';
@@ -50,10 +52,13 @@ interface Plan {
   maxHarvestersBought: number;
   adapts: boolean;
   champion: ChampionPlan;
+  /** How many shrines to build in total, spread between the unit buildings. */
+  shrines: number;
 }
 
 const BALANCED: Omit<Plan, 'adapts'> = {
   champion: 'mixed',
+  shrines: 1,
   opening: ['building', 'harvester', 'building', 'harvester', 'building', 'harvester'],
   units: ['melee', 'antiArmor', 'ranged', 'armored'],
   maxHarvestersBought: 6,
@@ -66,6 +71,7 @@ const PLANS: Record<OpponentName, Plan> = {
     maxHarvestersBought: 3,
     adapts: false,
     champion: 'fighter',
+    shrines: 0,
   },
   economist: {
     opening: ['harvester', 'harvester', 'harvester', 'harvester'],
@@ -73,6 +79,7 @@ const PLANS: Record<OpponentName, Plan> = {
     maxHarvestersBought: 8,
     adapts: false,
     champion: 'commander',
+    shrines: 2,
   },
   steady: { ...BALANCED, adapts: false },
   adapter: { ...BALANCED, adapts: true },
@@ -84,7 +91,10 @@ interface Sighting {
 }
 
 /** How much each building of a type counts against building another. */
-const REPEAT_PENALTY = 2;
+const REPEAT_PENALTY = 4;
+
+/** Only sell a building with a matchup below this. Selling costs half the building. */
+const WORST_KEPT_MATCHUP = -3;
 
 const FAVOURITE_ABILITY: Partial<Record<ChampionPlan, Ability>> = {
   fighter: 'heavyStrike',
@@ -99,7 +109,7 @@ const DECISION_TICKS = TICK_RATE;
 const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
 const TICKS_BETWEEN_MOVES = 5 * TICK_RATE;
 /** How long to remember enemy units. Long enough to see a few from every building. */
-const MEMORY_TICKS = 25 * TICK_RATE;
+const MEMORY_TICKS = 15 * TICK_RATE;
 
 export function createOpponent(
   name: OpponentName,
@@ -109,6 +119,7 @@ export function createOpponent(
 ): Opponent {
   const plan = PLANS[name];
   const championPlan = preferences.champion ?? plan.champion;
+  const plannedShrines = preferences.shrines ?? (championPlan === 'none' ? 0 : plan.shrines);
   // The seed varies which building comes first, so matches differ.
   const rng = createRng(seed);
   const firstUnit = nextInt(rng, plan.units.length);
@@ -145,13 +156,9 @@ export function createOpponent(
       }
     }
 
+    // Favor has no other use, so there is no reason to wait.
     const upgrade = nextUpgrade(view, championPlan, rules);
-    if (upgrade !== null) {
-      return (
-        ifPossible(view, { type: 'upgradeChampion', path: upgrade.path }, rules) ??
-        saveFor(view, upgrade.cost)
-      );
-    }
+    if (upgrade !== null) return upgrade;
 
     const purchase =
       plan.opening[built + own.harvestersBought] ??
@@ -162,11 +169,15 @@ export function createOpponent(
       const resource = own.harvesters.iron * 2 < own.harvesters.food ? 'iron' : 'food';
       return ifPossible(view, { type: 'buyHarvester', resource }, rules);
     }
-    const planned = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
-    const unit = response ?? planned;
+    const shrines = own.buildings.filter((building) => building?.type === 'shrine').length;
+    const empty = own.buildings.length - built;
+    const shrineDue = built - shrines >= 2 * (shrines + 1) || empty <= plannedShrines - shrines;
+    const nextUnit = plan.units[(firstUnit + built - shrines) % plan.units.length] ?? 'melee';
+    const building: BuildingType =
+      shrines < plannedShrines && shrineDue ? 'shrine' : (response ?? nextUnit);
     return (
-      ifPossible(view, { type: 'build', unit }, rules) ??
-      saveFor(view, rules.units[unit].buildingCost)
+      ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
+      saveFor(view, buildingStats(building, rules).cost)
     );
   };
 }
@@ -228,22 +239,17 @@ function usefulAbility(view: PlayerView, rules: DeepReadonly<Rules>): Ability | 
     );
 }
 
-/** One upgrade for every two buildings, then the rest once every slot is full. */
+/** The plan's next champion upgrade, if there is enough Favor for it. */
 function nextUpgrade(
-  { own }: PlayerView,
+  view: PlayerView,
   plan: ChampionPlan,
   rules: DeepReadonly<Rules>,
-): { path: ChampionPath; cost: DeepReadonly<Resources> } | null {
+): Command | null {
   if (plan === 'none') return null;
-  const { levels } = own.champion;
-  const built = own.buildings.filter((building) => building !== null).length;
-  const slotsFull = built === own.buildings.length;
-  if (!slotsFull && levels.fighter + levels.commander >= Math.floor(built / 2)) return null;
-
-  const mixed = levels.fighter <= levels.commander ? 'fighter' : 'commander';
+  const { fighter, commander } = view.own.champion.levels;
+  const mixed = fighter <= commander ? 'fighter' : 'commander';
   const path = plan === 'mixed' ? mixed : plan;
-  const cost = rules.champion.upgradeCosts[levels[path]];
-  return cost === undefined ? null : { path, cost };
+  return ifPossible(view, { type: 'upgradeChampion', path }, rules);
 }
 
 function ifPossible(
@@ -300,7 +306,7 @@ function bestResponse(
 ): UnitType | null {
   if (UNIT_TYPES.every((type) => enemies[type] === 0)) return null;
   const score = (unit: UnitType): number => {
-    const built = own.buildings.filter((building) => building?.unit === unit).length;
+    const built = own.buildings.filter((building) => building?.type === unit).length;
     return matchup(unit, enemies, rules) - built * REPEAT_PENALTY;
   };
   return UNIT_TYPES.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
@@ -316,11 +322,13 @@ function sellWeakest(
   const { buildings, resources } = view.own;
   if (buildings.includes(null)) return null;
   const scores = buildings.map((building) =>
-    building === null ? Infinity : matchup(building.unit, enemies, rules),
+    building === null || building.type === 'shrine'
+      ? Infinity
+      : matchup(building.type, enemies, rules),
   );
   const worst = Math.min(...scores);
   const cost = rules.units[replacement].buildingCost;
   const affordable = resources.food >= cost.food && resources.iron >= cost.iron;
-  if (!affordable || worst >= 0) return null;
+  if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
   return { type: 'sell', slot: scores.indexOf(worst) };
 }

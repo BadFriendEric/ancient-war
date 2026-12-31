@@ -9,7 +9,7 @@ import {
   type PlayerView,
 } from '../sim';
 import { Button } from './Button';
-import { formatResources, formatSeconds } from './format';
+import { formatSeconds } from './format';
 import { textStyle } from './style';
 
 const X = 790;
@@ -65,7 +65,7 @@ export class ChampionPanel {
     const { upgradeCosts } = DEFAULT_RULES.champion;
     for (const { path, button } of this.#buttons) {
       const cost = upgradeCosts[levels[path]];
-      const price = cost ? formatResources(cost) : 'Fully upgraded';
+      const price = cost === undefined ? 'Fully upgraded' : `${cost} Favor`;
       button.update(
         `${PATH_NAMES[path]} ${levels[path]}/${upgradeCosts.length}\n${EFFECTS[path]}\n${price}`,
         playing && canApply(view, { type: 'upgradeChampion', path }, DEFAULT_RULES),

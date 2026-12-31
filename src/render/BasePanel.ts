@@ -1,5 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  buildingStats,
   canApply,
   type Command,
   DEFAULT_RULES,
@@ -30,6 +31,7 @@ export class BasePanel {
   readonly #harvesterRows: Record<Resource, { move: Button; buy: Button; count: GameObjects.Text }>;
   readonly #slots: SlotView[];
   readonly #buildButtons: { unit: UnitType; button: Button; shape: GameObjects.Shape }[];
+  #emptySlot = 0;
   /** The slot waiting for a second tap to confirm its sale. */
   #selling: number | null = null;
 
@@ -56,7 +58,7 @@ export class BasePanel {
       const x = BUILD.x + index * (BUILD.width + BUILD.gap);
       const button = new Button(scene, { ...BUILD, x }, () => {
         this.#selling = null;
-        send({ type: 'build', unit });
+        send({ type: 'build', building: unit, slot: this.#emptySlot });
       });
       const shape = addUnitShape(scene, unit, PLAYER_COLORS[0]).setPosition(
         x + BUILD.width / 2,
@@ -68,6 +70,7 @@ export class BasePanel {
 
   update(view: PlayerView, playing: boolean): void {
     const { own } = view;
+    this.#emptySlot = own.buildings.indexOf(null);
     const can = (command: Command) => playing && canApply(view, command, DEFAULT_RULES);
     const price = harvesterPrice(own.harvestersBought, DEFAULT_RULES);
 
@@ -86,7 +89,7 @@ export class BasePanel {
 
     for (const { unit, button, shape } of this.#buildButtons) {
       const { buildingCost, strongAgainst } = DEFAULT_RULES.units[unit];
-      const enabled = can({ type: 'build', unit });
+      const enabled = can({ type: 'build', building: unit, slot: this.#emptySlot });
       button.update(
         `${UNIT_NAMES[unit]}\n${formatResources(buildingCost, '\n')}\nBeats ${UNIT_NAMES[strongAgainst].toLowerCase()}`,
         enabled,
@@ -128,16 +131,16 @@ export class BasePanel {
     selling: boolean,
     playing: boolean,
   ): void {
-    for (const unit of UNIT_TYPES) shapes[unit].setVisible(!selling && building?.unit === unit);
+    for (const unit of UNIT_TYPES) shapes[unit].setVisible(!selling && building?.type === unit);
     progress.setVisible(!selling && building !== null);
     if (building === null) {
       button.update('Empty', false);
       return;
     }
-    const { spawnInterval } = DEFAULT_RULES.units[building.unit];
-    progress.setScale(1 - building.ticksUntilSpawn / spawnInterval, 1);
+    const { interval } = buildingStats(building.type, DEFAULT_RULES);
+    progress.setScale(1 - building.ticksUntilDone / interval, 1);
     if (selling) {
-      const returned = formatResources(refund(building.unit, DEFAULT_RULES), '\n');
+      const returned = formatResources(refund(building.type, DEFAULT_RULES), '\n');
       button.update(`Sell for\n${returned}`, playing, COLORS.selected);
     } else {
       button.update('', playing);

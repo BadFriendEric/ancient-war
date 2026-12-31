@@ -55,7 +55,7 @@ describe('the choice', () => {
     const before = structuredClone(state.players);
     expect(state.choice?.phase).toBe('choosing');
 
-    send(state, [0, { type: 'build', unit: 'melee' }]);
+    send(state, [0, { type: 'build', building: 'melee', slot: 0 }]);
     for (let i = 2; i < rules.choiceTicks; i++) step(state, []);
     expect(state.clock).toBe(milestone);
     expect(state.players).toEqual(before);
