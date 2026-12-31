@@ -20,9 +20,18 @@ export type Command =
   | { type: 'chooseAbility'; ability: Ability }
   | { type: 'useAbility'; ability: Ability };
 
-export interface ScheduledCommand {
+export interface PlayerCommand {
   /** The value of `state.tick` when the command is applied. */
   tick: number;
   player: PlayerId;
   command: Command;
 }
+
+/** Changes one value of the rules for both players. Separate, so that no player can send one. */
+interface TuneCommand {
+  tick: number;
+  player: null;
+  command: { type: 'tune'; stat: string; value: number };
+}
+
+export type ScheduledCommand = PlayerCommand | TuneCommand;

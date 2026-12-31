@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH, type PlayerView } from '../sim';
+import { type DeepReadonly, ELEMENTS, LANE_LENGTH, type PlayerView, type Rules } from '../sim';
 import { formatClock } from './format';
 import type { Currency } from './placeOptions';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
@@ -59,12 +59,12 @@ export class StatusBar {
     this.#clock = add(scene.add.text(1208, Y, '', textStyle(32)).setOrigin(0.5));
   }
 
-  update({ clock, own, enemy }: PlayerView): void {
+  update({ clock, own, enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
     for (const element of ELEMENTS) {
       this.#amounts[element].setText(String(own.resources[element]));
     }
     this.#amounts.favor.setText(String(own.favor));
-    this.#clock.setText(formatClock(DEFAULT_RULES.matchTicks - clock));
+    this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
 
     for (const [player, { units }] of ([own, enemy] as const).entries()) {
       const front = Math.max(0, ...units.map(({ progress }) => progress));

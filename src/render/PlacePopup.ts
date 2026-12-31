@@ -1,5 +1,5 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
-import { type Command, DEFAULT_RULES, type PlayerView } from '../sim';
+import { type Command, type DeepReadonly, type PlayerView, type Rules } from '../sim';
 import { addCurrencyIcon, addFavorIcon } from './currencyIcons';
 import { type PlaceId, placePosition, type Point } from './map';
 import { type Amount, type PlaceOption, placeOptions } from './placeOptions';
@@ -29,8 +29,13 @@ export class PlacePopup {
   }
 
   /** Avoids covering `units` when it opens, and then stays where it is. */
-  update(view: PlayerView, place: PlaceId | null, units: readonly Point[]): void {
-    const options = place === null ? [] : placeOptions(place, view);
+  update(
+    view: PlayerView,
+    rules: DeepReadonly<Rules>,
+    place: PlaceId | null,
+    units: readonly Point[],
+  ): void {
+    const options = place === null ? [] : placeOptions(place, view, rules);
     const shown = JSON.stringify([place, options]);
     if (shown === this.#shown) return;
     this.#shown = shown;
@@ -58,7 +63,7 @@ export class PlacePopup {
           .setStrokeStyle(3, COLORS.highlight)
           .setInteractive(),
         ...options.map((option, index) =>
-          this.#createCard(option, cardWidth).setPosition(
+          this.#createCard(option, cardWidth, rules).setPosition(
             PADDING + index * (cardWidth + GAP),
             PADDING,
           ),
@@ -67,7 +72,11 @@ export class PlacePopup {
       .setDepth(0.8);
   }
 
-  #createCard(option: PlaceOption, width: number): GameObjects.Container {
+  #createCard(
+    option: PlaceOption,
+    width: number,
+    rules: DeepReadonly<Rules>,
+  ): GameObjects.Container {
     const scene = this.#scene;
     const { name, lines, building, amounts, command, possible, closes } = option;
     const middle = width / 2;
@@ -97,7 +106,7 @@ export class PlacePopup {
           : this.#amountsInRow(amounts, middle, 121)),
       );
     } else {
-      parts.push(...this.#picture(building, middle), text(64, name));
+      parts.push(...this.#picture(building, middle, rules), text(64, name));
       if (amounts.length > 2) parts.push(...this.#amountsInPairs(amounts, width));
       else {
         amounts.forEach((amount, i) => {
@@ -109,10 +118,14 @@ export class PlacePopup {
   }
 
   /** The unit a building sends out, and the enemy it beats. */
-  #picture(building: NonNullable<PlaceOption['building']>, middle: number) {
+  #picture(
+    building: NonNullable<PlaceOption['building']>,
+    middle: number,
+    rules: DeepReadonly<Rules>,
+  ) {
     const scene = this.#scene;
     if (building === 'shrine') return [addFavorIcon(scene, 20).setPosition(middle, 26)];
-    const { strongAgainst } = DEFAULT_RULES.units[building];
+    const { strongAgainst } = rules.units[building];
     return [
       addUnitArt(scene, building, 0, 0.5).setPosition(middle - 38, 46),
       addUnitArt(scene, strongAgainst, 1, 0.5).setPosition(middle + 38, 46),

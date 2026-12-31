@@ -6,6 +6,7 @@ import { DEFAULT_RULES, type Rules } from './data/rules';
 import type { ElementType, Elements } from './data/elements';
 import type { CombatantType } from './data/units';
 import { createRng, nextUint32, type RngState } from './rng';
+import type { Tuning } from './tuning';
 
 export interface Building {
   type: BuildingType;
@@ -90,6 +91,8 @@ export interface SimState {
   /** `null` unless the match is stopped for a choice. */
   choice: Choice | null;
   players: [PlayerState, PlayerState];
+  /** Rules changed during the match, by path. Empty unless testing mode changed something. */
+  tuning: Tuning;
   /** `null` while the match is running. */
   result: MatchResult | null;
 }
@@ -122,6 +125,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     clock: 0,
     choice: null,
     players: [createPlayer(), createPlayer()],
+    tuning: {},
     result: null,
   };
 }

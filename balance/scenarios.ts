@@ -13,10 +13,10 @@ import {
   ELEMENTS,
   type Elements,
   nextUint32,
+  type PlayerCommand,
   type PlayerId,
   recipe,
   type Rules,
-  type ScheduledCommand,
   type SimState,
   step,
   UNIT_TYPES,
@@ -26,7 +26,7 @@ import {
 
 export interface Match {
   state: SimState;
-  commands: ScheduledCommand[];
+  commands: PlayerCommand[];
   /** The player whose base was damaged first, or `null` if neither was or both were. */
   hitFirst: PlayerId | null;
   /** Match time when each player first had every building slot full. */
@@ -58,7 +58,7 @@ export function playMatch(
 
   while (state.result === null) {
     const commands = ([0, 1] as const).flatMap((player) => {
-      const command = players[player](viewFor(state, player));
+      const command = players[player](viewFor(state, player), rules);
       return command === null ? [] : [{ tick: state.tick, player, command }];
     });
     match.commands.push(...commands);
@@ -91,13 +91,12 @@ export function playMatch(
 export function createPlayers(
   names: readonly [OpponentName, OpponentName],
   seed: number,
-  rules: DeepReadonly<Rules> = DEFAULT_RULES,
   preferences: readonly [Preferences?, Preferences?] = [],
 ): Players {
   const rng = createRng(seed ^ 0x5bd1e995);
   return [
-    createOpponent(names[0], nextUint32(rng), rules, preferences[0]),
-    createOpponent(names[1], nextUint32(rng), rules, preferences[1]),
+    createOpponent(names[0], nextUint32(rng), preferences[0]),
+    createOpponent(names[1], nextUint32(rng), preferences[1]),
   ];
 }
 
@@ -106,7 +105,7 @@ export function playOpponents(
   names: readonly [OpponentName, OpponentName],
   rules: DeepReadonly<Rules> = DEFAULT_RULES,
 ): Match {
-  return playMatch(createSim(seed, rules), createPlayers(names, seed, rules), rules);
+  return playMatch(createSim(seed, rules), createPlayers(names, seed), rules);
 }
 
 /** For testing combat between ordinary units on its own, without champions or abilities. */

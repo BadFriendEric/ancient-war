@@ -1,10 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
   type Ability,
-  DEFAULT_RULES,
+  type DeepReadonly,
+  ELEMENTS,
   heavyStrikeDamage,
   type PlayerView,
   rallyPercent,
+  type Rules,
 } from '../sim';
 
 interface AbilityInfo {
@@ -46,14 +48,24 @@ export const ABILITY_INFO: Record<Ability, AbilityInfo> = {
 };
 
 /** What the ability does at your champion's current levels, in a few words. */
-export function abilityEffect(ability: Ability, own: PlayerView['own']): string {
+export function abilityEffect(
+  ability: Ability,
+  own: PlayerView['own'],
+  rules: DeepReadonly<Rules>,
+): string {
   switch (ability) {
     case 'heavyStrike':
-      return `${heavyStrikeDamage(own, DEFAULT_RULES)} damage`;
+      return `${heavyStrikeDamage(own, rules)} damage`;
     case 'rally':
-      return `Heals ${rallyPercent(own, DEFAULT_RULES)}%`;
-    case 'warChest':
-      return `+${DEFAULT_RULES.abilities.warChest.fire} of each element`;
+      return `Heals ${rallyPercent(own, rules)}%`;
+    case 'warChest': {
+      const { warChest } = rules.abilities;
+      const amount = warChest.fire;
+      if (ELEMENTS.every((element) => warChest[element] === amount)) {
+        return `+${amount} of each element`;
+      }
+      return `+${ELEMENTS.reduce((sum, element) => sum + warChest[element], 0)} elements`;
+    }
   }
 }
 
