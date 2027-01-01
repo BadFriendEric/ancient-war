@@ -4,8 +4,8 @@ import {
   type ElementType,
   experienceIn,
   gatherPercent,
-  isReady,
-  learningShare,
+  isRingFull,
+  ringShare,
   type SimState,
   step,
 } from '../../src/sim';
@@ -52,17 +52,17 @@ describe('experience', () => {
   it('makes gathering faster twice, then stops', () => {
     const state = createStarted(1);
     runTo(state, skilledAt * experienceInterval - 1);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(100);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(100);
     step(state, []);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(110);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(110);
     runTo(state, learnedAt * experienceInterval - 1);
-    expect(isReady(gatherer(state, 0), state.players[0])).toBe(false);
+    expect(isRingFull(gatherer(state, 0), DEFAULT_RULES)).toBe(false);
     step(state, []);
-    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES, 'fire')).toBe(120);
-    expect(isReady(gatherer(state, 0), state.players[0])).toBe(true);
+    expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(120);
+    expect(isRingFull(gatherer(state, 0), DEFAULT_RULES)).toBe(true);
     runTo(state, (learnedAt + 20) * experienceInterval);
     expect(experienceIn(gatherer(state, 0), 'fire')).toBe(learnedAt);
-    expect(learningShare(gatherer(state, 0), 'fire', DEFAULT_RULES)).toBe(1);
+    expect(ringShare(gatherer(state, 0), DEFAULT_RULES)).toBe(1);
   });
 
   it('adds up fractions of an element exactly', () => {
@@ -74,16 +74,5 @@ describe('experience', () => {
     expect(state.players[0].resources.fire - before).toBe(
       (skilledAt + 11) * perSecond + freeIncome(state.clock),
     );
-  });
-
-  it('remembers the order in which elements were learned', () => {
-    const state = createStarted(1);
-    gatherer(state, 0).experience.air = 9_900;
-    gatherer(state, 0).experience.fire = 9_900;
-    move(state, 0, 'air');
-    runTo(state, 200);
-    move(state, 0, 'fire');
-    runTo(state, 400);
-    expect(gatherer(state, 0).learned).toEqual(['air', 'fire']);
   });
 });

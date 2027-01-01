@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clarity and the Spirit Tree</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1280px;
+        padding: 16px;
+        background: #17131f;
+        color: #f3ead8;
+        font:
+          17px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+      }
+      h2 {
+        margin: 34px 0 6px;
+        color: #ffcf6e;
+      }
+      h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin: 20px 0 8px;
+      }
+      p {
+        margin: 4px 0 12px;
+        max-width: 70ch;
+      }
+      .row,
+      nav {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 14px 8px 0;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 2px solid #5a4d70;
+        border-radius: 10px;
+        background: #2a2338;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: #ffcf6e;
+        background: #4a3a22;
+      }
+      .figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #2a2338;
+      }
+      figure canvas {
+        background: #84b357;
+      }
+      figcaption {
+        padding: 6px 12px 8px;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Clarity and the Spirit Tree</h1>
+    <p>Fourth round: buds, planting and fruit. Nothing here is in the game.</p>
+    <nav><button id="calm">Calm version</button></nav>
+
+    <h2>1. From a seed to a fruit</h2>
+    <p>
+      A full ring gives a seed. You choose one of two buds, the gatherer plants the seed, and the
+      bough wakes. Waiting times are much shorter here than in the game.
+    </p>
+    <div id="story-buttons"></div>
+    <div id="story"></div>
+
+    <h2>2. Buds and fruit, closer</h2>
+    <div id="pieces"></div>
+
+    <h2>Chosen: the village</h2>
+    <p>
+      The tree is the heart of the village. The four places to gather stand around its front and
+      sides, and your offering lies at its feet.
+    </p>
+    <div id="village-buttons"></div>
+    <div id="village"></div>
+
+    <h2>Chosen: the tree, closer</h2>
+    <p>
+      The skull and antlers of B, with a full crown. Violet leaves are asleep. Each quarter wakes in
+      the colours of its element as its buds open: Earth, Water, Fire and Air, from left to right.
+    </p>
+    <div id="great-tree"></div>
+
+    <h2>Earlier: three small trees</h2>
+    <p>
+      Each bough grows with its open buds: Earth on the left, then Water, Fire and Air. The boughs
+      look the same whichever buds you chose, so the enemy can't tell.
+    </p>
+    <div id="trees"></div>
+
+    <h2>Earlier: today’s village with a small tree</h2>
+    <p>
+      Your tree stands where the great lodge is now, and the enemy's beside their castle. Both
+      places are only a suggestion, because the plots may move.
+    </p>
+    <div id="scene-buttons"></div>
+    <div id="scene"></div>
+
+    <h2>Earlier: gifts that units wear</h2>
+    <p>The first unit in each row has no gift. Below, they stand at the size in the game.</p>
+    <div id="gifts" class="figures"></div>
+
+    <h2>Earlier: one ring, one seed</h2>
+    <p>
+      Each part has the colour of the element it came from. The largest part decides the seed, and
+      about half Fire and half Air make a storm seed.
+    </p>
+    <div id="rings" class="figures"></div>
+
+    <h2>Earlier: powers with words</h2>
+    <p>
+      Names below the symbols, and the name again where a power works. Cards keep their pictures, as
+      you chose, so they aren't here.
+    </p>
+    <div id="words" class="figures"></div>
+
+    <h2>From the first round</h2>
+    <p>The baskets are chosen. The symbols stay, but only next to words.</p>
+    <div id="baskets" class="figures"></div>
+    <div id="symbols"></div>
+    <script type="module" src="./spirit/main.js"></script>
+  </body>
+</html>

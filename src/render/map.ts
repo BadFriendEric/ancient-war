@@ -10,7 +10,7 @@ export interface Point {
 }
 
 /** A place you can tap. Numbers are building slots. */
-export type PlaceId = 'champion' | 'lodge' | ElementType | number;
+export type PlaceId = 'champion' | 'tree' | ElementType | number;
 
 export const ROAD_WIDTH = 76;
 
@@ -20,34 +20,39 @@ export const CASTLES = [
   { x: 1198, y: 255 },
 ] as const;
 
-/** Where each element is gathered. Nothing is built here. */
+/** The foot of the Spirit Tree, in the middle of your village. */
+export const TREE: Point = { x: 390, y: 600 };
+/** The enemy's, beside their castle. Smaller, because it is far away. */
+export const ENEMY_TREE: Point = { x: 992, y: 216 };
+
+/** Where each element is gathered, around the tree and each below its own bough. */
 export const SITES: Readonly<Record<ElementType, Point>> = {
-  fire: { x: 240, y: 600 },
-  water: { x: 385, y: 600 },
-  earth: { x: 530, y: 600 },
-  air: { x: 675, y: 600 },
+  earth: { x: 118, y: 556 },
+  water: { x: 266, y: 622 },
+  fire: { x: 526, y: 622 },
+  air: { x: 674, y: 556 },
 };
 
-/** The meadow around the gathering sites and the great lodge. */
-export const MEADOW = { x: 8, y: 512, width: 748, height: 204 };
+/** The meadow of your village, with the tree and the gathering sites. */
+export const MEADOW = { x: 6, y: 462, width: 752, height: 254 };
 
 export const PLACES = {
   /** Between your castle and the meadow. */
-  champion: { x: 82, y: 450 },
-  /** The great lodge, where gatherers evolve. Beside the sites where they work. */
-  lodge: { x: 85, y: 600 },
+  champion: { x: 74, y: 428 },
+  /** The middle of the area that reacts to taps: the face of the tree and the crown above it. */
+  tree: { x: 396, y: 516 },
   ...SITES,
 } as const;
 
-/** War grounds beside the road, one for each building slot. */
+/** War grounds beside the road, one for each building slot. Five above it, then three below. */
 export const PLOTS: readonly Point[] = [
-  { x: 250, y: 137 },
-  { x: 400, y: 137 },
-  { x: 550, y: 143 },
+  { x: 196, y: 142 },
+  { x: 326, y: 138 },
+  { x: 456, y: 139 },
+  { x: 586, y: 144 },
   { x: 830, y: 150 },
-  { x: 250, y: 392 },
-  { x: 400, y: 398 },
-  { x: 550, y: 410 },
+  { x: 196, y: 388 },
+  { x: 614, y: 404 },
   { x: 850, y: 425 },
 ];
 
@@ -55,19 +60,41 @@ export const PLOTS: readonly Point[] = [
 export const PLACE_AREA = { width: 116, height: 128 };
 /** Wider, because gatherers stand on both sides of a site. */
 export const SITE_AREA = { width: 144, height: 128 };
+/** Taller, because the tree is. It fits between the sites on both sides. */
+const TREE_AREA = { width: 116, height: 188 };
 
-/** Where the options of a selected gatherer go: above the sites, which must stay free to tap. */
-export const GATHERER_PANEL = { x: 458, bottom: 532 };
+/** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
+export const GATHERER_PANEL = { x: 396, bottom: 466 };
+/** All buds of the tree at once. Wide, so it stays below the buttons, and above the tree's face. */
+export const TREE_PANEL = { x: 60, y: 156 };
 
-/** For Commands. From the right, because most players have fewer than three. */
-export const ORDER_BUTTONS = [
-  { x: 1122, y: 614, width: 148, height: 98 },
-  { x: 966, y: 614, width: 148, height: 98 },
-  { x: 810, y: 614, width: 148, height: 98 },
-] as const;
+/**
+ * Explains a selected gatherer or power. This corner is empty and close to a thumb, so new panels
+ * belong here too. Between the last plot, the enemy castle and the time until the next Ascension.
+ */
+export const INFO_CORNER = { x: 912, y: 376, width: 358, height: 190 };
+
+/**
+ * For the powers you chose, from the right. Each has room for its symbol and its name, because nobody
+ * can guess a symbol. One for each Ascension.
+ */
+export const POWER_ROW = {
+  right: 1270,
+  y: 614,
+  height: 98,
+  gap: 10,
+  width: 168,
+  most: 3,
+} as const;
 
 export function isSite(id: PlaceId): id is ElementType {
   return Object.hasOwn(SITES, id);
+}
+
+/** How large the area is that reacts to taps on a place. */
+export function areaOf(id: PlaceId): { width: number; height: number } {
+  if (id === 'tree') return TREE_AREA;
+  return isSite(id) ? SITE_AREA : PLACE_AREA;
 }
 
 export function placePosition(id: PlaceId): Point {

@@ -3,6 +3,7 @@ import {
   type Building,
   type Command,
   canApply,
+  CLOUD,
   championStats,
   combatStats,
   createGatherer,
@@ -14,7 +15,6 @@ import {
   isLodge,
   LANE_LENGTH,
   neighboursOf,
-  nextTrade,
   PLOT_PLACES,
   type SimState,
   step,
@@ -25,19 +25,17 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
+import { breatheFire } from '../../src/sim/beasts';
 import { runHuts } from '../../src/sim/huts';
-import { makeUnit, withUnits } from './helpers';
+import { landUnits } from '../../src/sim/landings';
+import { hut, makeUnit, withUnits } from './helpers';
 
-const { huts, evolving, counterPercent } = DEFAULT_RULES;
+const { huts, fortifyPercent, counterPercent } = DEFAULT_RULES;
 
-/** Beside the road at 41%. */
+/** Above the road at 30%. */
 const MIDDLE = 2;
 /** Across the river. */
-const FAR = 3;
-
-export function hut(type: HutType, ticksUntilDone = 0): Building {
-  return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0 };
-}
+const FAR = 4;
 
 /** An enemy that never moves, at this distance from your castle. */
 function enemyAt(at: number, type: Unit['type'] = 'melee', id = 0): Unit {
@@ -54,11 +52,10 @@ function run(state: SimState, ticks: number): void {
   for (let i = 0; i < ticks; i++) step(state, []);
 }
 
-/** An evolved gatherer who already helps in this slot. */
+/** A gatherer who already helps in this slot. */
 function helper(slot: number) {
   return {
     ...createGatherer(0, 'fire'),
-    evolved: 'gathering' as const,
     fortifying: { slot, walkTicksLeft: 0, arrived: true },
   };
 }
@@ -100,7 +97,7 @@ describe('huts', () => {
   });
 
   it('are neighbours only within their row', () => {
-    expect([0, 1, 3, 4, 7].map(neighboursOf)).toEqual([[1], [0, 2], [2], [5], [6]]);
+    expect([0, 1, 4, 5, 7].map(neighboursOf)).toEqual([[1], [0, 2], [3], [6], [6]]);
   });
 
   it('work across the river only while one of your units is further forward', () => {
@@ -137,7 +134,7 @@ describe('a Watchfire', () => {
     const more = burnt('armored', ({ players: [player] }) => {
       player.gatherers = [helper(MIDDLE)];
     });
-    expect(more).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+    expect(more).toBeCloseTo((percent * (100 + fortifyPercent)) / 100, 0);
   });
 
   it('only burns the closest one, and nobody out of reach', () => {
@@ -191,14 +188,15 @@ describe('a Healing Pool', () => {
   });
 
   it('adds up with others, and does more with a helper', () => {
-    const two = healed('armored', at, ({ players: [player] }) => {
-      player.buildings[MIDDLE + 4] = hut('healingPool');
+    const between = (at + (PLOT_PLACES[MIDDLE - 1] ?? 0)) / 2;
+    const two = healed('armored', between, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = hut('healingPool');
     });
     expect(two).toBeCloseTo(2 * percent, 0);
     const helped = healed('armored', at, ({ players: [player] }) => {
       player.gatherers = [helper(MIDDLE)];
     });
-    expect(helped).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+    expect(helped).toBeCloseTo((percent * (100 + fortifyPercent)) / 100, 0);
   });
 
   it('never heals above full health', () => {
@@ -249,51 +247,217 @@ describe('War Drums', () => {
   });
 });
 
-describe('a Wind Market', () => {
-  const { gives, gets, interval } = huts.windMarket;
-  const purse = (fire: number, water: number) => ({ fire, water, earth: 100, air: 100 });
+describe('a Thunderhead', () => {
+  const { interval, readyPercent, crossTicks, percent, giantPercent } = huts.thunderhead;
+  const grown = interval ?? 0;
+  const unleash = { type: 'unleash', slot: MIDDLE } as const;
+  /** A cloud that has grown for this share of its time, in percent. */
+  const cloud = (share: number, enemies: Unit[]): SimState => {
+    const state = withHut('thunderhead', [], enemies);
+    state.players[0].buildings[MIDDLE] = hut('thunderhead', grown - (grown * share) / 100);
+    return state;
+  };
+  const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+  /** Only what huts do, so that nobody walks or fights. */
+  const pass = (state: SimState, ticks: number) => {
+    for (let i = 0; i < ticks; i++) runHuts(state, DEFAULT_RULES);
+  };
+  const lost = (unit: Unit, full: number) => full - unit.health;
 
-  it('turns what you have most of into what you have least of', () => {
-    expect(nextTrade(purse(200, 20), DEFAULT_RULES)).toEqual({ from: 'fire', to: 'water' });
-    const state = withHut('windMarket', [], []);
-    state.players[0].resources = purse(200, 20);
-    run(state, 1);
-    const { resources, buildings } = state.players[0];
-    expect(resources).toEqual(purse(200 - gives, 20 + gets));
-    expect(buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+  it('strikes every enemy on the road exactly once, and champions less', () => {
+    const enemies = [
+      enemyAt(0, 'armored', 0),
+      enemyAt(LANE_LENGTH / 2, 'armored', 1),
+      enemyAt(LANE_LENGTH / 2, 'champion', 2),
+      enemyAt(LANE_LENGTH, 'armored', 3),
+    ];
+    const fulls = enemies.map(({ health }) => health);
+    const state = cloud(100, enemies);
+    pass(state, 1);
+    expect(stage(state)).toBe(CLOUD.crossing);
+    pass(state, crossTicks / 2);
+    const [close, middle, champion, far] = enemies.map((unit, i) => lost(unit, fulls[i] ?? 0));
+    const share = (i: number, less = 100) =>
+      Math.floor(((fulls[i] ?? 0) * percent * less) / 10_000);
+    expect([close, middle, champion, far]).toEqual([share(0), share(1), share(2, giantPercent), 0]);
+    pass(state, crossTicks);
+    expect(enemies.map((unit, i) => lost(unit, fulls[i] ?? 0))).toEqual([
+      share(0),
+      share(1),
+      share(2, giantPercent),
+      share(3),
+    ]);
+    const building = state.players[0].buildings[MIDDLE];
+    expect(building && !isLodge(building) && building.done).toBe(
+      share(0) + share(1) + share(2, giantPercent) + share(3),
+    );
   });
 
-  it('waits when you have about as much of everything', () => {
-    const state = withHut('windMarket', [], []);
-    state.players[0].resources = purse(100, 100 - gives);
-    run(state, 1);
-    expect(state.players[0].resources).toEqual(purse(100, 100 - gives));
-    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(0);
+  it('lets nobody slip through by walking towards it', () => {
+    const enemies = Array.from({ length: 12 }, (_, id) =>
+      enemyAt(8_000 * id + 3_000, 'armored', id),
+    );
+    const state = cloud(100, enemies);
+    const fulls = enemies.map(({ health }) => health);
+    for (let i = 0; i <= crossTicks; i++) {
+      pass(state, 1);
+      for (const unit of enemies) unit.progress = Math.min(LANE_LENGTH, unit.progress + 400);
+    }
+    enemies.forEach((unit, i) => {
+      const full = fulls[i] ?? 0;
+      expect(lost(unit, full)).toBe(Math.floor((full * percent) / 100));
+    });
+  });
+
+  it('can be released once it has grown enough, but never for nobody', () => {
+    const possible = (state: SimState) => canApply(viewFor(state, 0), unleash, DEFAULT_RULES);
+    const early = cloud(readyPercent - 5, [enemyAt(50_000)]);
+    pass(early, 1);
+    expect(possible(early)).toBe(false);
+    const empty = cloud(readyPercent, []);
+    pass(empty, 1);
+    expect(possible(empty)).toBe(false);
+    const ready = cloud(readyPercent, [enemyAt(50_000)]);
+    pass(ready, 1);
+    expect([stage(ready), possible(ready)]).toEqual([CLOUD.ready, true]);
+    step(ready, [{ tick: ready.tick, player: 0, command: unleash }]);
+    expect([stage(ready), possible(ready)]).toEqual([CLOUD.crossing, false]);
+  });
+
+  it('breaks loose by itself, waits for an enemy, and a new cloud grows', () => {
+    const state = cloud(100, []);
+    pass(state, 5);
+    expect(stage(state)).toBe(CLOUD.ready);
+    state.players[1].units.push(enemyAt(50_000));
+    pass(state, 1);
+    expect(stage(state)).toBe(CLOUD.crossing);
+    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(grown - 1);
+    pass(state, crossTicks);
+    expect(stage(state)).toBe(0);
+  });
+
+  it('strikes the same units again with its next storm', () => {
+    const unit = enemyAt(50_000, 'armored');
+    const full = unit.health;
+    const state = cloud(100, [unit]);
+    pass(state, crossTicks + 1);
+    const building = state.players[0].buildings[MIDDLE];
+    if (building) building.ticksUntilDone = 0;
+    pass(state, crossTicks + 1);
+    expect(lost(unit, full)).toBe(2 * Math.floor((full * percent) / 100));
   });
 });
 
 describe('a Beast Nest', () => {
-  const { interval } = huts.beastNest;
-  const hatched = (setup?: (state: SimState) => void): SimState => {
+  const { interval, healthPercents, attackPercents, roarPush, biteReach } = huts.beastNest;
+  const grown = interval ?? 0;
+  /** An egg that has grown for this share of its time, in percent. */
+  const egg = (percent: number, own: Unit[] = [], enemies: Unit[] = []): SimState => {
+    const state = withHut('beastNest', own, enemies);
+    state.players[0].buildings[MIDDLE] = hut('beastNest', grown - (grown * percent) / 100);
+    run(state, 1);
+    return state;
+  };
+  const send = (state: SimState, command: Command) => {
+    step(state, [{ tick: state.tick, player: 0, command }]);
+  };
+  const unleash = { type: 'unleash', slot: MIDDLE } as const;
+  const hatched = (): SimState => {
     const state = withHut('beastNest', [], []);
-    setup?.(state);
     run(state, 1);
     return state;
   };
 
-  it('hatches a beast as strong as the champion is then, and lays a new egg', () => {
-    const state = hatched(({ players: [player] }) => {
+  it('hatches one of three sizes, as strong as the champion is then, times more', () => {
+    for (const [i, percent] of [50, 75, 100].entries()) {
+      const state = egg(percent - (i === 2 ? 1 : 0));
+      const [player] = state.players;
       player.champion.growth = 2;
-    });
-    const [player] = state.players;
-    const [beast] = player.units;
-    if (!beast) throw new Error('No beast');
-    const expected = championStats({ growth: 2, powers: [] }, DEFAULT_RULES);
-    expect(beast).toMatchObject({ type: 'beast', health: expected.health });
-    expect(player.buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
-    // It stays as it is when the champion grows.
-    player.champion.growth = 3;
-    expect(unitStats(beast, player, DEFAULT_RULES)).toEqual(expected);
+      if (i === 2) run(state, grown / 100);
+      else send(state, unleash);
+      const [beast] = player.units;
+      if (!beast) throw new Error('No beast');
+      const champion = championStats({ growth: 2, powers: [] }, DEFAULT_RULES);
+      const health = (champion.health * (healthPercents[i] ?? 0)) / 100;
+      const attack = (champion.attack * (attackPercents[i] ?? 0)) / 100;
+      expect(beast).toMatchObject({ type: 'beast', health, beast: { size: i + 1 } });
+      // It stays as it is when the champion grows.
+      player.champion.growth = 3;
+      expect(unitStats(beast, player, DEFAULT_RULES)).toMatchObject({ health, attack });
+      expect(player.buildings[MIDDLE]?.ticksUntilDone).toBeGreaterThan(grown - 60);
+    }
+  });
+
+  it('can only be tapped once the egg is large enough', () => {
+    const early = egg(40);
+    expect(canApply(viewFor(early, 0), unleash, DEFAULT_RULES)).toBe(false);
+    send(early, unleash);
+    expect(early.players[0].units).toEqual([]);
+    const late = egg(50);
+    expect(canApply(viewFor(late, 0), unleash, DEFAULT_RULES)).toBe(true);
+    const sleeping = withHut('watchfire', [], []);
+    expect(canApply(viewFor(sleeping, 0), unleash, DEFAULT_RULES)).toBe(false);
+  });
+
+  it('roars all enemies back, but no champions or beasts', () => {
+    const enemies = [enemyAt(90_000), enemyAt(40_000, 'champion', 1), enemyAt(98_000, 'melee', 2)];
+    const state = egg(50, [], enemies);
+    const before = enemies.map(({ progress }) => progress);
+    const nest = state.players[0].buildings[MIDDLE];
+    if (!nest || isLodge(nest)) throw new Error('No nest');
+    nest.unleashed = true;
+    runHuts(state, DEFAULT_RULES);
+    expect(enemies.map(({ progress }) => progress)).toEqual([
+      (before[0] ?? 0) - roarPush,
+      before[1],
+      0,
+    ]);
+  });
+
+  it('bites everyone within its reach at once', () => {
+    const beast = makeUnit('beast', { progress: 50_000, beast: { size: 1, ticksUntilBreath: 0 } });
+    const near = [0, 1, 2].map((id) => enemyAt(50_000 + biteReach - id * 1_000, 'armored', id));
+    const far = enemyAt(50_000 + 2 * biteReach, 'armored', 3);
+    const full = far.health;
+    run(withUnits([beast], [...near, far]), 1);
+    expect(near.every(({ health }) => health < full)).toBe(true);
+    expect(far.health).toBe(full);
+  });
+
+  it('lets only the largest breathe fire, at everyone ahead, and not all the time', () => {
+    const { breathPercent, breathInterval, breathReach, giantPercent } = huts.beastNest;
+    const burnt = (size: number, ticks: number) => {
+      const beast = makeUnit('beast', { progress: 50_000, beast: { size, ticksUntilBreath: 0 } });
+      beast.ticksUntilAttack = 100_000;
+      const enemies = [
+        enemyAt(50_000 + breathReach, 'armored', 0),
+        enemyAt(50_000 + breathReach, 'champion', 1),
+        enemyAt(50_000 + 2 * breathReach, 'armored', 2),
+      ];
+      const full = enemies.map(({ health }) => health);
+      const state = withUnits([beast], enemies);
+      for (let i = 0; i < ticks; i++) breatheFire(state, DEFAULT_RULES);
+      return enemies.map(({ health }, i) => ((full[i] ?? 0) - health) / ((full[i] ?? 1) / 100));
+    };
+    expect(burnt(2, 1)).toEqual([0, 0, 0]);
+    const once = [breathPercent, (breathPercent * giantPercent) / 100, 0];
+    expect(burnt(3, 1)).toEqual(once);
+    expect(burnt(3, breathInterval)).toEqual(once);
+    expect(burnt(3, breathInterval + 1)[0]).toBe(2 * breathPercent);
+  });
+
+  it('treats both players the same when eggs hatch on the same tick', () => {
+    const units = () => [makeUnit('melee', { id: 0, progress: 45_000 })];
+    const state = withUnits(units(), units());
+    for (const player of state.players) {
+      player.buildings[MIDDLE] = hut('beastNest');
+      player.nextUnitId = 1;
+    }
+    Object.assign(state.players[1].rng, state.players[0].rng);
+    run(state, 600);
+    const [a, b] = state.players;
+    expect(a.units.some(({ type }) => type === 'beast')).toBe(true);
+    expect(a.units).toEqual(b.units);
   });
 
   it('sends out a beast that fights, but never returns', () => {
@@ -309,14 +473,12 @@ describe('a Beast Nest', () => {
     expect(player.champion.ticksUntilReturn).toBeGreaterThan(1_000);
   });
 
-  it('shows everyone only how far the egg has cracked', () => {
-    const stages = [2_400, 1_800, 1_000, 300, 10].map((left) => {
-      const state = withHut('beastNest', [], []);
-      state.players[0].buildings[MIDDLE] = hut('beastNest', left);
-      return viewFor(state, 1).enemy.huts;
-    });
-    expect(stages).toEqual(
-      [0, 1, 2, 3, 4].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage }]),
+  it('shows everyone only how large the egg is', () => {
+    const seen = [10, 30, 45, 60, 80, 97].map((percent) => viewFor(egg(percent), 1).enemy.huts);
+    expect(seen).toEqual(
+      [0, 1, 2, 3, 4, 5].map((stage) => [
+        { type: 'beastNest', slot: MIDDLE, stage, struck: [], longArms: false },
+      ]),
     );
   });
 
@@ -343,44 +505,79 @@ describe('a Beast Nest', () => {
 
 describe('a Sleeping Giant', () => {
   const at = PLOT_PLACES[MIDDLE] ?? 0;
-  const { interval, awakeTicks, percent } = huts.sleepingGiant;
+  const { interval, wakesFor, firstBlowTicks, blowInterval, blows, percent, push, giantPercent } =
+    huts.sleepingGiant;
   const giant = ({ players: [player] }: SimState) => player.buildings[MIDDLE];
   const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+  const unleash = { type: 'unleash', slot: MIDDLE } as const;
+  const crowd = (count: number, type: Unit['type'] = 'armored') =>
+    Array.from({ length: count }, (_, id) => enemyAt(at + id * 100, type, id));
+  /** Only what huts do, so that nobody walks or fights. */
+  const pass = (state: SimState, ticks: number) => {
+    for (let i = 0; i < ticks; i++) runHuts(state, DEFAULT_RULES);
+  };
 
-  it('sleeps until an enemy comes near, and everyone sees it wake', () => {
-    const state = withHut('sleepingGiant', [], []);
-    run(state, 5);
-    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([0, 0]);
-    state.players[1].units.push(enemyAt(at));
-    run(state, 1);
-    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([1, (interval ?? 0) - 1]);
-    expect(giant(state)).toMatchObject({ awakeTicks });
-  });
-
-  it('hits everyone nearby while it is awake, and then sleeps again', () => {
-    const enemies = [enemyAt(at, 'armored', 0), enemyAt(at + 500, 'armored', 1)];
-    const state = withHut('sleepingGiant', [], enemies);
-    const full = enemies.map(({ health }) => health);
-    run(state, TICK_RATE);
-    enemies.forEach(({ health }, i) => {
-      const lost = (((full[i] ?? 0) - health) * 100) / (full[i] ?? 1);
-      expect(lost).toBeCloseTo(percent, 0);
-    });
-    state.players[1].units = [];
-    run(state, awakeTicks);
-    expect(stage(state)).toBe(0);
-    const late = enemyAt(at, 'armored', 2);
-    state.players[1].units = [late];
-    const { health } = late;
-    run(state, 2 * TICK_RATE);
-    expect(late.health).toBe(health);
-  });
-
-  it('wakes only for enemies in reach', () => {
+  it('snores through a few enemies, but wakes for many, or for a champion or beast', () => {
+    const wakes = (enemies: Unit[]) => {
+      const state = withHut('sleepingGiant', [], enemies);
+      pass(state, 1);
+      return stage(state) === 1 && giant(state)?.ticksUntilDone === (interval ?? 0) - 1;
+    };
+    expect(wakes([])).toBe(false);
+    expect(wakes(crowd(wakesFor - 1))).toBe(false);
+    expect(wakes(crowd(wakesFor))).toBe(true);
+    expect(wakes(crowd(1, 'champion'))).toBe(true);
+    expect(wakes(crowd(1, 'beast'))).toBe(true);
     const reach = huts.sleepingGiant.reach ?? 0;
-    const state = withHut('sleepingGiant', [], [enemyAt(at + 3 * reach)]);
-    run(state, 1);
+    expect(
+      wakes(crowd(wakesFor).map((one) => ({ ...one, progress: LANE_LENGTH - at - 3 * reach }))),
+    ).toBe(false);
+  });
+
+  it('can be woken for a single enemy, but never for nobody', () => {
+    const possible = (state: SimState) => canApply(viewFor(state, 0), unleash, DEFAULT_RULES);
+    expect(possible(withHut('sleepingGiant', [], []))).toBe(false);
+    const state = withHut('sleepingGiant', [], crowd(1));
+    expect(possible(state)).toBe(true);
+    step(state, [{ tick: state.tick, player: 0, command: unleash }]);
+    expect(stage(state)).toBe(1);
+    expect(possible(state)).toBe(false);
+  });
+
+  it('is ready as soon as it is built', () => {
+    const state = withUnits([], []);
+    state.players[0].resources = eachElement(() => 500);
+    const command = { type: 'build', building: 'sleepingGiant', slot: MIDDLE } as const;
+    step(state, [{ tick: state.tick, player: 0, command }]);
+    expect(giant(state)?.ticksUntilDone).toBe(0);
+  });
+
+  it('strikes all enemies nearby with each blow, throws them back, and sleeps again', () => {
+    const enemies = [...crowd(wakesFor), enemyAt(at, 'champion', 9)];
+    const [first] = enemies;
+    const champion = enemies.at(-1);
+    if (!first || !champion) throw new Error('No enemies');
+    const [full, place] = [first.health, first.progress];
+    const fullChampion = champion.health;
+    const state = withHut('sleepingGiant', [], enemies);
+    pass(state, 1);
+    pass(state, firstBlowTicks - 1);
+    expect([stage(state), first.health]).toEqual([1, full]);
+    pass(state, 1);
+    expect([stage(state), first.progress]).toEqual([2, place - push]);
+    expect(full - first.health).toBe(Math.floor((full * percent) / 100));
+    expect(champion.progress).toBe(LANE_LENGTH - at);
+    const less = (fullChampion * percent * giantPercent) / 10_000;
+    expect(fullChampion - champion.health).toBe(Math.floor(less));
+    pass(state, (blows - 1) * blowInterval);
+    expect(stage(state)).toBe(1 + blows);
+    expect(fullChampion - champion.health).toBe(blows * Math.floor(less));
+    pass(state, firstBlowTicks);
     expect(stage(state)).toBe(0);
+    pass(state, blowInterval);
+    expect(fullChampion - champion.health).toBe(blows * Math.floor(less));
+    const building = giant(state);
+    expect(building && !isLodge(building) && building.done).toBeGreaterThan(0);
   });
 });
 
@@ -432,7 +629,7 @@ describe('a Mirror Pool', () => {
 });
 
 describe('a Sky Sling', () => {
-  /** Where a new unit of a lodge beside the sling is, after one tick. */
+  /** Where a new unit of a lodge is, after one tick. */
   const thrown = (own: Unit[], setup?: (state: SimState) => void) => {
     const state = withHut('skySling', own, []);
     const [player] = state.players;
@@ -444,7 +641,7 @@ describe('a Sky Sling', () => {
   };
   const walked = DEFAULT_RULES.units.armored.speed;
 
-  it('lands units of its neighbours beside your foremost unit, even a champion', () => {
+  it('throws units to your foremost unit, even a champion', () => {
     const own = () => makeUnit('melee', { id: 0, progress: 5_000 });
     expect(thrown([own()])).toEqual([5_000 + walked]);
     const champion = makeUnit('champion', { id: 1, progress: 30_000 });
@@ -455,13 +652,46 @@ describe('a Sky Sling', () => {
     expect(thrown([])).toEqual([walked]);
   });
 
-  it('only helps its neighbours', () => {
+  it('helps every lodge, wherever it stands', () => {
     const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
     const places = thrown(own, ({ players: [player] }) => {
       player.buildings[MIDDLE - 1] = null;
-      player.buildings[MIDDLE + 2] = { ...lodge('armored'), ticksUntilDone: 0 };
+      player.buildings[MIDDLE + 4] = { ...lodge('armored'), ticksUntilDone: 0 };
     });
-    expect(places).toEqual([walked]);
+    expect(places).toEqual([30_000 + walked]);
+  });
+
+  it('lets whoever lands strike every enemy nearby once, more if they beat them', () => {
+    const { landReach, landPercent, flightTicks } = huts.skySling;
+    const enemies = [
+      enemyAt(30_000 + landReach, 'armored', 0),
+      // Water beats Fire.
+      enemyAt(30_000 + landReach, 'melee', 1),
+      enemyAt(30_000 + landReach + 1, 'armored', 2),
+    ];
+    for (const enemy of enemies) enemy.health = 1_000;
+    const unit = makeUnit('antiArmor', { progress: 30_000, landsIn: flightTicks });
+    const state = withUnits([unit], enemies);
+    const lost = () => enemies.map(({ health }) => 1_000 - health);
+    for (let i = 1; i < flightTicks; i++) landUnits(state, DEFAULT_RULES);
+    expect(lost()).toEqual([0, 0, 0]);
+    for (let i = 0; i < 5; i++) landUnits(state, DEFAULT_RULES);
+    const blow = (DEFAULT_RULES.units.antiArmor.attack * landPercent) / 100;
+    expect(lost()).toEqual([blow, (blow * counterPercent) / 100, 0]);
+  });
+
+  it('counts whom it threw, and a second one changes nothing', () => {
+    const state = withHut('skySling', [makeUnit('melee', { progress: 30_000 })], []);
+    const [player] = state.players;
+    player.nextUnitId = 10;
+    player.buildings[MIDDLE + 1] = hut('skySling');
+    player.buildings[MIDDLE - 1] = { ...lodge('armored'), ticksUntilDone: 0 };
+    run(state, 1);
+    expect(player.units).toHaveLength(2);
+    expect([MIDDLE, MIDDLE + 1].map((slot) => player.buildings[slot])).toMatchObject([
+      { done: 1 },
+      { done: 0 },
+    ]);
   });
 
   it('also throws the extra units of War Drums', () => {
@@ -475,7 +705,7 @@ describe('a Sky Sling', () => {
 
   it('cannot be fortified', () => {
     const state = withHut('skySling', [], []);
-    state.players[0].gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    state.players[0].gatherers = [createGatherer(0, 'fire')];
     const command = { type: 'fortify', gatherer: 0, slot: MIDDLE } as const;
     expect(canApply(viewFor(state, 0), command, DEFAULT_RULES)).toBe(false);
   });
@@ -505,5 +735,57 @@ describe('the sandbox', () => {
     // Selling what was free returns nothing.
     send({ type: 'sell', slot: 0 });
     expect(player.resources).toEqual(eachElement(() => 0));
+  });
+});
+
+describe('what huts have done', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const done = (state: SimState, slot = MIDDLE) => {
+    const building = state.players[0].buildings[slot];
+    return building && !isLodge(building) ? building.done : null;
+  };
+
+  it('is the damage of a Watchfire, but no more than there was health', () => {
+    const enemy = enemyAt(at, 'armored');
+    const state = withHut('watchfire', [], [enemy]);
+    const full = enemy.health;
+    run(state, 2 * TICK_RATE);
+    expect(done(state)).toBe(full - enemy.health);
+
+    const weak = { ...enemyAt(at, 'armored'), health: 3 };
+    const last = withHut('watchfire', [], [weak]);
+    last.players[0].buildings[MIDDLE + 4] = hut('watchfire');
+    run(last, TICK_RATE);
+    expect((done(last) ?? 0) + (done(last, MIDDLE + 4) ?? 0)).toBe(3);
+  });
+
+  it('is the health that a Healing Pool really gave back', () => {
+    const [hurt, healthy] = [makeUnit('armored'), makeUnit('armored', { id: 1 })];
+    for (const unit of [hurt, healthy]) unit.progress = at;
+    hurt.health -= 2;
+    const state = withHut('healingPool', [hurt, healthy], []);
+    run(state, 3 * TICK_RATE);
+    expect(done(state)).toBe(2);
+  });
+
+  it('is the units of War Drums and the copies of a Mirror Pool', () => {
+    const drums = withHut('warDrums', [], []);
+    for (const slot of [1, 3]) drums.players[0].buildings[slot] = lodge();
+    run(drums, 1);
+    expect(done(drums)).toBe(drums.players[0].units.length);
+    expect(done(drums)).toBe(2);
+    const pool = withHut('mirrorPool', [], [enemyAt(at)]);
+    run(pool, 1);
+    expect(done(pool)).toBe(1);
+  });
+
+  it('stays hidden from the enemy', () => {
+    const state = withHut('watchfire', [], [enemyAt(at, 'armored')]);
+    const before = JSON.stringify(viewFor(state, 1));
+    const fire = state.players[0].buildings[MIDDLE];
+    if (!fire || isLodge(fire)) throw new Error('No hut');
+    fire.done = 987_654;
+    expect(JSON.stringify(viewFor(state, 1))).toBe(before);
+    expect(viewFor(state, 0).own.buildings[MIDDLE]).toMatchObject({ done: 987_654 });
   });
 });

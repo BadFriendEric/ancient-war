@@ -1,9 +1,11 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LANE_LENGTH } from '../sim';
-import { paintLand } from './drawings/land';
-import { landFile } from './fileArt';
+import { type Land, paintLand } from './drawings/land';
+import { paintVillage } from './drawings/fine/village';
+import { drawnStyle, landFile } from './fileArt';
 import {
   CASTLES,
+  ENEMY_TREE,
   MEADOW,
   PLACES,
   PLOTS,
@@ -17,6 +19,8 @@ import {
 
 const TEXTURE = 'terrain';
 const SIZE = { width: 1280, height: 720 };
+/** Texture pixels per game pixel, for a style that brings its own land. */
+const LAND_SHARPNESS = 1.5;
 
 /** The land, road and river. Painted into one image, because it never changes. */
 export function addTerrain(scene: Scene): GameObjects.Image {
@@ -30,19 +34,33 @@ function paint(scene: Scene): void {
     scene.textures.addImage(TEXTURE, file);
     return;
   }
-  const texture = scene.textures.createCanvas(TEXTURE, SIZE.width, SIZE.height);
+  const style = drawnStyle();
+  const sharpness = style === null ? 1 : LAND_SHARPNESS;
+  const texture = scene.textures.createCanvas(
+    TEXTURE,
+    SIZE.width * sharpness,
+    SIZE.height * sharpness,
+  );
   if (texture === null) return;
-  paintLand(texture.getContext(), {
+  const g = texture.getContext();
+  g.scale(sharpness, sharpness);
+  (style?.paintLand ?? paintLand)(g, landShape());
+  paintVillage(g);
+  texture.refresh();
+}
+
+/** Where everything on the land is, for whoever paints it. */
+export function landShape(): Land {
+  return {
     ...SIZE,
     road: [CASTLES[0], ...ROAD.filter((_, i) => i % 4 === 0), CASTLES[1]],
     roadWidth: ROAD_WIDTH,
     river: RIVER,
     bridge: { at: roadPosition(0, LANE_LENGTH / 2), angle: roadAngle(0.5) },
     paths: PLOTS.map((plot) => [plot, nearest(ROAD, plot)] as const),
-    trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES]),
+    trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES, ENEMY_TREE]),
     meadow: MEADOW,
-  });
-  texture.refresh();
+  };
 }
 
 function nearest(points: readonly Point[], { x, y }: Point): Point {
@@ -50,7 +68,10 @@ function nearest(points: readonly Point[], { x, y }: Point): Point {
   return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
 }
 
-/** Trees in the same places every time, away from the road, river, buildings and meadow. */
+/** Your village is open. Trees only stand behind it, and on the other side of the river. */
+const FOREST = { left: 800, above: 210 };
+
+/** Trees in the same places every time, away from the road, river, buildings and village. */
 function forest(buildings: readonly Point[]): Point[] {
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
@@ -59,7 +80,7 @@ function forest(buildings: readonly Point[]): Point[] {
   for (let i = 0; i < 420 && trees.length < 90; i++) {
     const [x, y] = [random() * 1280, 100 + random() * 610];
     const clear =
-      (x > MEADOW.x + MEADOW.width + 20 || y < MEADOW.y) &&
+      (x > FOREST.left || y < FOREST.above) &&
       paths.every((point) => Math.hypot(point.x - x, point.y - y + 14) > 70) &&
       buildings.every((point) => Math.abs(point.x - x) > 78 || Math.abs(point.y - y) > 92) &&
       trees.every((tree) => Math.hypot(tree.x - x, tree.y - y) > 26);

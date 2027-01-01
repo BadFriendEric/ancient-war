@@ -3,13 +3,13 @@
  * move one, move its picture in `src/render/map.ts` too. A test checks that they agree.
  */
 export const PLOT_PLACES: readonly number[] = [
-  12_000, 26_000, 41_000, 69_000, 12_000, 26_000, 41_000, 69_000,
+  9_000, 19_500, 30_000, 43_000, 70_000, 6_500, 47_000, 69_500,
 ];
 
-/** Slots that stand side by side, in order. Neighbours are next to each other in the same row. */
+/** Above the road and below it. Slots that stand side by side, in order. Neighbours are next to each other in the same row. */
 export const PLOT_ROWS: readonly (readonly number[])[] = [
-  [0, 1, 2, 3],
-  [4, 5, 6, 7],
+  [0, 1, 2, 3, 4],
+  [5, 6, 7],
 ];
 
 export function neighboursOf(slot: number): number[] {

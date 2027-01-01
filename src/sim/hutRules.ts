@@ -1,7 +1,6 @@
 import { counterFactor, type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
-import { ELEMENTS, type ElementType, type Elements } from './data/elements';
-import type { HutType } from './data/huts';
+import { beastSize, CLOUD, giantAwakeTicks, type HutType, LARGEST_BEAST } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
@@ -16,7 +15,8 @@ export interface HutTurn {
   /** Where it stands, as distance from its owner's castle. */
   at: number;
   owner: PlayerState;
-  enemy: DeepReadonly<PlayerState>;
+  /** Never change it directly. Use `hurt` and `push`. */
+  enemy: PlayerState;
   /** Enemies on its stretch of road, closest to the hut first. Empty for a village hut. */
   near: readonly Unit[];
   /** Your own units there, but no champion or beast. */
@@ -31,6 +31,8 @@ export interface HutTurn {
   hurt: (unit: Unit, damage: number) => void;
   /** Sends a unit of yours onto the road, also once every hut has had its turn. */
   send: (unit: UnitKind, arrival?: Arrival) => void;
+  /** Throws an enemy back along the road, after all damage. Never moves champions and beasts. */
+  push: (unit: Unit, distance: number) => void;
 }
 
 export interface HutBehaviour {
@@ -38,6 +40,15 @@ export interface HutBehaviour {
   everySecond?: (turn: HutTurn) => void;
   /** When its timer has run out. It starts again if this returns `true`, and waits otherwise. */
   act?: (turn: HutTurn) => boolean;
+  /** On every tick while it is awake, after that time has counted down by one. */
+  whileAwake?: (turn: HutTurn) => void;
+  /** Whether its owner can also let it act now. Without this, it only acts by itself. */
+  isReady?: (
+    hut: DeepReadonly<Hut>,
+    near: readonly DeepReadonly<Unit>[],
+    /** Every enemy on the road. */
+    enemies: readonly DeepReadonly<Unit>[],
+  ) => boolean;
 }
 
 /** What each hut does. Everything else about huts is in `huts.ts`. */
@@ -54,50 +65,69 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   healingPool: {
-    everySecond: ({ friends, owner, power, rules }) => {
+    everySecond: ({ hut, friends, owner, power, rules }) => {
       for (const unit of friends) {
         const { health: full } = unitStats(unit, owner, rules);
         const healed = Math.floor((full * rules.huts.healingPool.percent * power) / 10_000);
-        unit.health = Math.min(full, unit.health + Math.max(1, healed));
+        const before = unit.health;
+        unit.health = Math.min(full, before + Math.max(1, healed));
+        hut.done += Math.max(0, unit.health - before);
       }
     },
   },
 
   warDrums: {
-    act: ({ slot, owner, rules, send }) => {
+    act: ({ hut, slot, owner, rules, send }) => {
       const lodges = neighboursOf(slot).flatMap((other) => {
         const lodge = owner.buildings[other] ?? null;
-        return lodge !== null && isLodge(lodge)
-          ? [{ lodge, progress: entrance(owner, other) }]
-          : [];
+        return lodge !== null && isLodge(lodge) ? [{ lodge, arrival: entrance(owner) }] : [];
       });
-      for (const { lodge, progress } of lodges) {
-        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, { progress });
+      for (const { lodge, arrival } of lodges) {
+        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, arrival);
       }
+      hut.done += lodges.length * rules.huts.warDrums.units;
       // Without a lodge beside them, they wait.
       return lodges.length > 0;
     },
   },
 
-  windMarket: {
-    act: ({ owner: { resources }, rules }) => {
-      const trade = nextTrade(resources, rules);
-      if (trade === null) return false;
-      resources[trade.from] -= rules.huts.windMarket.gives;
-      resources[trade.to] += rules.huts.windMarket.gets;
+  thunderhead: {
+    whileAwake: (turn) => {
+      const { hut, enemy, rules, hurt } = turn;
+      const { percent, giantPercent } = rules.huts.thunderhead;
+      const front = stormFront(hut.awakeTicks, rules);
+      for (const unit of enemy.units) {
+        // Remembered, because units move too: nobody may slip through or be struck twice.
+        if (LANE_LENGTH - unit.progress > front || hut.struck.includes(unit.id)) continue;
+        hut.struck.push(unit.id);
+        hurt(unit, share(turn, unit, percent, giantPercent));
+      }
+    },
+    act: ({ hut, enemy, rules }) => {
+      // Also when it was tapped and the last enemy fell on this tick.
+      if (hut.awakeTicks > 0 || enemy.units.length === 0) return false;
+      hut.awakeTicks = rules.huts.thunderhead.crossTicks;
+      hut.struck = [];
       return true;
     },
+    isReady: ({ stage }, _near, enemies) => stage === CLOUD.ready && enemies.length > 0,
   },
 
   beastNest: {
-    act: ({ owner, send }) => {
-      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null });
+    act: ({ hut, owner, enemy, rules, send, push }) => {
+      const size = hut.ticksUntilDone === 0 ? LARGEST_BEAST : beastSize(hut.stage);
+      if (size === 0) return false;
+      const beast = { size };
+      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null, beast });
+      for (const unit of enemy.units) push(unit, rules.huts.beastNest.roarPush);
+      hut.done += 1;
       return true;
     },
+    isReady: ({ stage }) => beastSize(stage) > 0,
   },
 
   mirrorPool: {
-    act: ({ at, near, enemy, rules, send }) => {
+    act: ({ hut, at, near, enemy, rules, send }) => {
       const health = (unit: Unit) => unitStats(unit, enemy, rules).health;
       const [first, ...others] = near.filter(({ type }) => !isGiant(type));
       if (first === undefined) return false;
@@ -110,6 +140,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       const front = Math.max(0, ...enemy.units.map(({ progress }) => progress));
       const free = LANE_LENGTH - front - rules.huts.mirrorPool.gap;
       send({ type, level, infusion }, { progress: Math.max(0, Math.min(at, free)), copy: true });
+      hut.done += 1;
       return true;
     },
   },
@@ -118,32 +149,40 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   skySling: {},
 
   sleepingGiant: {
-    everySecond: (turn) => {
-      const { hut, near, rules, hurt } = turn;
-      if (hut.awakeTicks === 0) return;
-      const { percent, giantPercent } = rules.huts.sleepingGiant;
-      for (const unit of near) hurt(unit, share(turn, unit, percent, giantPercent));
+    whileAwake: (turn) => {
+      const { hut, near, rules, hurt, push } = turn;
+      const giant = rules.huts.sleepingGiant;
+      if (giantBlows(hut.awakeTicks, rules) === giantBlows(hut.awakeTicks + 1, rules)) return;
+      for (const unit of near) {
+        hurt(unit, share(turn, unit, giant.percent, giant.giantPercent));
+        push(unit, giant.push);
+      }
     },
     act: ({ hut, near, rules }) => {
-      if (near.length === 0) return false;
-      hut.awakeTicks = rules.huts.sleepingGiant.awakeTicks;
+      const { wakesFor } = rules.huts.sleepingGiant;
+      // It snores through single enemies, unless its owner wakes it.
+      const isWorthIt =
+        near.length >= (hut.unleashed ? 1 : wakesFor) || near.some(({ type }) => isGiant(type));
+      if (hut.awakeTicks > 0 || !isWorthIt) return false;
+      hut.awakeTicks = giantAwakeTicks(rules.huts.sleepingGiant);
       return true;
     },
+    isReady: ({ ticksUntilDone, awakeTicks }, near) =>
+      ticksUntilDone === 0 && awakeTicks === 0 && near.length > 0,
   },
 };
 
-/** What a Wind Market would trade now, or `null` if you have about as much of everything. */
-export function nextTrade(
-  resources: DeepReadonly<Elements>,
-  rules: DeepReadonly<Rules>,
-): { from: ElementType; to: ElementType } | null {
-  const { gives } = rules.huts.windMarket;
-  const pick = (better: (a: number, b: number) => boolean) =>
-    ELEMENTS.reduce((best, one) => (better(resources[one], resources[best]) ? one : best));
-  const from = pick((a, b) => a > b);
-  const to = pick((a, b) => a < b);
-  // Never so much that it would soon trade back.
-  return resources[from] - resources[to] > gives && resources[from] >= gives ? { from, to } : null;
+/** How many blows a giant has done once it stays awake for this much longer. */
+export function giantBlows(awakeTicks: number, rules: DeepReadonly<Rules>): number {
+  const { firstBlowTicks, blowInterval, blows } = rules.huts.sleepingGiant;
+  const left = Math.ceil((awakeTicks - firstBlowTicks) / blowInterval);
+  return Math.max(0, Math.min(blows, blows - left));
+}
+
+/** How far a storm has come from its owner's castle, if it goes on for this much longer. */
+export function stormFront(awakeTicks: number, rules: DeepReadonly<Rules>): number {
+  const { crossTicks } = rules.huts.thunderhead;
+  return Math.floor((LANE_LENGTH * (crossTicks - awakeTicks)) / crossTicks);
 }
 
 /** A part of an enemy's full health, which is less for giants. */

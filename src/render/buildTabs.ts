@@ -54,7 +54,7 @@ export function buildCards(
     type: BuildingType,
     details: Pick<BuildCard, 'name' | 'element' | 'about'>,
   ): BuildCard => {
-    const { cost } = buildingStats(type, view.own, rules);
+    const { cost } = buildingStats(type, rules);
     const command = { type: 'build', building: type, slot } as const;
     const used = ELEMENTS.filter((element) => cost[element] > 0);
     const price = used.map((element) => ({ element, text: String(cost[element]) }));
@@ -73,7 +73,9 @@ export function buildCards(
     });
   }
   return HUT_TYPES.filter((type) => rules.huts[type].kind === tab).map((hut) => {
-    const { name, lines } = HUT_INFO[hut];
+    const { name, lines: usual } = HUT_INFO[hut];
+    const hasOne = view.own.buildings.some((building) => building?.type === hut);
+    const lines = hut === 'skySling' && hasOne ? ['You have one. More', 'change nothing'] : usual;
     const about = { kind: 'hut', hut, lines } as const;
     return card(hut, { name, element: rules.huts[hut].element, about });
   });

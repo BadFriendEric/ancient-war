@@ -1,7 +1,8 @@
+import { PLAYSTYLES } from '../ai/opponents';
 import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { formatClock } from '../render/format';
-import { useArtSet } from '../render/fileArt';
+import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -19,6 +20,8 @@ import { changedValues, defaultOf, exportJson, parseSaved } from './values';
 // GitHub Pages shares its storage between all projects of the same owner.
 const STORAGE_KEY = 'ancient-war:tuning';
 const SANDBOX = 'sandbox';
+/** What the address calls the first version of Beast Cloaks. */
+const VERSION_1 = 'beast-cloaks-1';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
@@ -166,26 +169,30 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
     new Option('plays as usual', ''),
     new Option('sleeps', 'asleep'),
     ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
+    ...PLAYSTYLES.map((style) => new Option(`follows ${style}`, style)),
   );
   select.addEventListener('change', () => {
     const favourite = HUT_TYPES.find((type) => type === select.value);
-    match.setOpponent({ asleep: select.value === 'asleep', favourite });
+    const playstyle = PLAYSTYLES.find((style) => style === select.value);
+    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle });
   });
   const label = document.createElement('label');
   label.append('Opponent ', select);
   return label;
 }
 
-/** Shows the set of pictures named in the address, and lets you choose another one. */
+/** Shows the art style named in the address, and lets you choose another one. */
 async function createArtChoice(): Promise<HTMLElement[]> {
   const address = new URL(location.href);
   const chosen = address.searchParams.get('art') ?? '';
   const select = document.createElement('select');
   select.append(
-    new Option('Beast Cloaks (drawn by the game)', ''),
+    new Option('Beast Cloaks 2 (as in the game)', ''),
+    new Option('Beast Cloaks 1 (the first version)', VERSION_1),
     ...SET_NAMES.map((name) => new Option(name)),
   );
-  select.value = SET_NAMES.includes(chosen) ? chosen : '';
+  const isSet = SET_NAMES.includes(chosen);
+  select.value = isSet || chosen === VERSION_1 ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -194,8 +201,12 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   });
   const label = document.createElement('label');
   label.append('Art style ', select);
-  if (chosen === '') return [createLine(label)];
+  // The second name is from when version 2 wasn't the usual one yet.
+  if (chosen === '' || chosen === 'beast-cloaks-2') return [createLine(label)];
 
+  // Version 1 also draws what a set doesn't have.
+  if (isSet || chosen === VERSION_1) useDrawnStyle(null);
+  if (chosen === VERSION_1) return [createLine(label)];
   const { set, problems } = await loadArtSet(chosen);
   useArtSet(set);
   const files = [...set.arts.keys(), ...(set.land === null ? [] : ['land'])].sort();

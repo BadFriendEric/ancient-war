@@ -35,11 +35,10 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 }
 
 // The limits must be safe in every combination, because values are only checked one at a time.
-// The shortest range must stay over twice the top speed, including the marching upgrade, or
-// enemies could pass each other.
+// The shortest range must stay over twice the top speed, or enemies could pass each other. Tailwind
+// is limited by `TOP_SPEED`.
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
-const MAX_MARCHING = 20;
 const TARGETS = { label: 'Enemies hit at once', min: 1, max: 10, step: 1 };
 /** No unit may attack faster than its animation on screen, which takes 18 ticks. */
 const ATTACK_INTERVAL = {
@@ -62,6 +61,8 @@ const HUT_INTERVAL = {
   unit: 'ticks',
 } as const;
 const PERCENT = { min: 0, max: 300, step: 5 };
+/** At least 10, so that a beast always has some health. */
+const BEAST = { min: 10, max: 1_000, step: 10 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
@@ -115,6 +116,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...group('Lodges', '', {
     lodgePrice: { label: 'Price of level 1', ...COST },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
+    fortifyPercent: { label: 'With a helper, faster by (%)', ...PERCENT },
   }),
   ...group('Watchfire', 'huts.watchfire.', {
     price: { label: 'Price', ...COST },
@@ -132,23 +134,45 @@ export const TUNABLES: readonly Tunable[] = [
     interval: HUT_INTERVAL,
     units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
   }),
-  ...group('Wind Market', 'huts.windMarket.', {
+  ...group('Thunderhead', 'huts.thunderhead.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
-    gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
+    interval: { ...HUT_INTERVAL, label: 'A storm breaks loose by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    readyPercent: { label: 'Can be released: from % grown', min: 10, max: 100, step: 5 },
+    crossTicks: { ...HUT_INTERVAL, label: 'Time to cross the valley', max: 400, step: 5 },
+    percent: { label: 'Lightning (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
+    interval: { ...HUT_INTERVAL, label: 'An egg hatches by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    // These two must not overlap.
+    'grownPercents.0': { label: 'Beast: from % grown', min: 10, max: 60, step: 5 },
+    'grownPercents.1': { label: 'Great Beast: from % grown', min: 65, max: 90, step: 5 },
+    ...Object.fromEntries(
+      ['Beast', 'Great Beast', 'Ancient One'].flatMap((name, i) => [
+        [`healthPercents.${i}`, { ...BEAST, label: `${name}: % of champion's health` }],
+        [`attackPercents.${i}`, { ...BEAST, label: `${name}: % of champion's damage` }],
+      ]),
+    ),
+    biteReach: { label: 'How far it bites', ...RANGE },
+    roarPush: { label: 'Roar: push back', min: 0, max: 50_000, step: 500 },
+    breathInterval: { ...HUT_INTERVAL, label: 'Ancient One: time between fire' },
+    breathReach: { ...REACH, label: 'Ancient One: reach of its fire' },
+    breathPercent: { label: 'Ancient One: fire (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Sleeping Giant', 'huts.sleepingGiant.', {
     price: { label: 'Price', ...COST },
     interval: { ...HUT_INTERVAL, label: 'From one waking to the next' },
     reach: REACH,
-    awakeTicks: { ...HUT_INTERVAL, label: 'Stays awake' },
-    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    wakesFor: { label: 'Wakes for this many enemies', min: 1, max: 20, step: 1 },
+    firstBlowTicks: { ...HUT_INTERVAL, label: 'First blow after', max: 200, step: 5 },
+    blowInterval: { ...HUT_INTERVAL, label: 'Time between blows', max: 400, step: 5 },
+    blows: { label: 'Blows', min: 1, max: 10, step: 1 },
+    percent: { label: 'Damage of a blow (% of health)', ...SHARE },
+    push: { label: 'A blow pushes back', min: 0, max: 20_000, step: 500 },
     giantPercent: GIANT,
   }),
   ...group('Mirror Pool', 'huts.mirrorPool.', {
@@ -157,7 +181,12 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
   }),
-  ...group('Sky Sling', 'huts.skySling.', { price: { label: 'Price', ...COST } }),
+  ...group('Sky Sling', 'huts.skySling.', {
+    price: { label: 'Price', ...COST },
+    flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
+    landReach: { ...REACH, label: 'Landing: reach, both ways' },
+    landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },
+  }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
@@ -181,21 +210,26 @@ export const TUNABLES: readonly Tunable[] = [
     },
     skilledAt: { label: 'Experience to be faster', min: 5, max: 600, step: 5 },
     skilledPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
-    learnedAt: { label: 'Experience to be ready', min: 5, max: 600, step: 5 },
+    learnedAt: { label: 'Experience for a seed', min: 5, max: 600, step: 5 },
     learnedPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+    sandboxRingTicks: {
+      label: 'Time for a seed in the sandbox',
+      min: 20,
+      max: 1_200,
+      step: 20,
+      unit: 'ticks',
+    },
   }),
-  ...group('Evolving', 'evolving.', {
-    lodgeTicks: { label: 'Time in the lodge', min: 0, max: 1_200, step: 20, unit: 'ticks' },
-    'percent.gathering': { label: 'Fire: gathers more (%)', ...PERCENT },
-    'percent.damage': { label: 'Fire: unit damage (%)', ...PERCENT },
-    'percent.learning': { label: 'Water: others learn faster (%)', ...PERCENT },
-    'percent.healing': { label: 'Water: healing a second (%)', min: 0, max: 20, step: 1 },
-    'percent.building': { label: 'Earth: cheaper buildings (%)', min: 0, max: 90, step: 5 },
-    'percent.health': { label: 'Earth: unit health (%)', ...PERCENT },
-    'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
-    'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
-    'percent.twofold': { label: 'Fire + Air: share of the other (%)', ...PERCENT },
-    fortifyPercent: { label: 'Fortified buildings faster by (%)', ...PERCENT },
+  ...group('Spirit Tree', 'tree.', {
+    growTicks: { label: 'Grows after each seed for', min: 0, max: 2_400, step: 20, unit: 'ticks' },
+    frenzyPercent: { label: 'Frenzy: damage per unit nearby (%)', min: 0, max: 50, step: 1 },
+    frenzyMostPercent: { label: 'Frenzy: at most (%)', ...PERCENT },
+    spoilsAmount: { label: 'Spoils: Fire per fallen enemy', min: 0, max: 50, step: 1 },
+    calmBloodPercent: { label: 'Calm Blood: healing a second (%)', min: 0, max: 100, step: 1 },
+    flowingWisdomPercent: { label: 'Flowing Wisdom: learn faster (%)', ...PERCENT },
+    thickHidesPercent: { label: 'Thick Hides: health (%)', ...PERCENT },
+    longArmsPercent: { label: 'Long Arms: reach (%)', ...PERCENT },
+    tailwindPercent: { label: 'Tailwind: speed (%)', ...PERCENT },
   }),
   ...group('Champion', 'champion.', {
     'stats.health': { label: 'Health', min: 50, max: 3_000, step: 10 },

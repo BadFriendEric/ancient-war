@@ -2,16 +2,15 @@ import { type GameObjects, Input, type Scene } from 'phaser';
 import {
   type Command,
   type DeepReadonly,
+  ELEMENTS,
   type ElementType,
   type PlayerView,
   type Rules,
 } from '../sim';
-import { COMBINATIONS } from './evolutions';
 import { addIcon } from './landArt';
-import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
+import { GATHERER_PANEL, type PlaceId, placePosition, type Point, TREE_PANEL } from './map';
 import {
   type Amount,
-  gathererOptions,
   gathererTitle,
   type PlaceOption,
   placeOptions,
@@ -25,19 +24,22 @@ import { COLORS, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
 const CARD_HEIGHT = 144;
-/** Two rows of these fit between the road and the gathering sites. */
+/** Three rows of these fit between the road and the lower edge. */
 const SMALL_CARD_HEIGHT = 88;
 /** Of a building to choose, with its element and what that is strong and weak against. */
 const BUILDING_CARD = { width: 176, height: 178 };
 const PER_ROW = 5;
-/** One column for each element, and for each mixture of two. */
-const PER_ROW_IN_LODGE = COMBINATIONS.length;
+/** One column for each bough, wide enough for what a bud does. */
+const PER_ROW_AT_TREE = ELEMENTS.length;
+const BUD_WIDTH = 282;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 /** The least that fits its name and four amounts. */
 const BANNER_WIDTH = 700;
 /** For a symbol and its number. */
 const AMOUNT_WIDTH = 84;
+/** For a symbol and two numbers, such as 48/75. */
+const OF_WIDTH = 116;
 const PADDING = 8;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
@@ -76,14 +78,10 @@ export class PlacePopup {
         : undefined;
     const menu = (selection?.kind === 'place' ? selection.menu : null) ?? null;
     const options =
-      gatherer !== undefined
-        ? gathererOptions(gatherer, view, rules)
-        : place !== null
-          ? placeOptions(place, view, rules, menu)
-          : [];
+      gatherer === undefined && place !== null ? placeOptions(place, view, rules, menu) : [];
     const title =
       gatherer !== undefined
-        ? gathererTitle(gatherer, view)
+        ? gathererTitle(gatherer, view, rules)
         : place !== null
           ? popupTitle(place, view, rules, menu)
           : null;
@@ -103,9 +101,9 @@ export class PlacePopup {
     // Words and refunds need more room than a picture.
     const wide = !small && options.every(({ building }) => building === null);
     const choosing = options.some(({ building }) => building !== null);
-    const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : 132;
+    const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : BUD_WIDTH;
     const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
-    const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
+    const perRow = place === 'tree' ? PER_ROW_AT_TREE : PER_ROW;
     const columns = Math.min(perRow, usual.length);
     const rows = Math.ceil(usual.length / perRow);
     const heading = choosing
@@ -122,6 +120,8 @@ export class PlacePopup {
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
+    } else if (place === 'tree') {
+      this.#corner = TREE_PANEL;
     } else if (
       place !== this.#place ||
       width !== this.#size.width ||
@@ -131,15 +131,16 @@ export class PlacePopup {
       this.#size = { width, height };
     }
     this.#place = place;
+    const back = this.#scene.add
+      .rectangle(0, 0, width, height, COLORS.shade, 0.94)
+      .setOrigin(0)
+      .setRounded(12)
+      .setStrokeStyle(3, COLORS.highlight);
+    // Taps between the cards do nothing. Words alone let them through to the land.
+    if (options.length > 0) back.setInteractive();
     this.#container = this.#scene.add
       .container(this.#corner.x, this.#corner.y, [
-        // Interactive, so that taps between the cards do nothing.
-        this.#scene.add
-          .rectangle(0, 0, width, height, COLORS.shade, 0.94)
-          .setOrigin(0)
-          .setRounded(12)
-          .setStrokeStyle(3, COLORS.highlight)
-          .setInteractive(),
+        back,
         ...(heading === null ? [] : [heading]),
         ...(banner === undefined
           ? []
@@ -182,18 +183,18 @@ export class PlacePopup {
         scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
         ...this.#amountsInRow(
           amounts,
-          width - (amounts.length / 2) * AMOUNT_WIDTH - 16,
+          width - (amounts.length / 2) * (experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH) - 16,
           experience.length === 0 ? height / 2 : 32,
+          experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH,
         ),
         ...this.#sharesInRow(experience, width - 16, 62),
       );
     } else if (option.small) {
-      parts.push(
-        text(18, name, option.evolved ? COLORS.highlightText : undefined),
-        ...this.#experience(experience, middle),
-      );
-      lines.forEach((line, i) => parts.push(text(44 + i * 26, line, '#b8bfcc')));
-      parts.push(...this.#amountsInRow(amounts, middle, 71));
+      parts.push(text(18, name, option.open ? COLORS.highlightText : undefined));
+      if (option.element !== null) {
+        parts.push(addIcon(scene, option.element).setPosition(22, 18));
+      }
+      lines.forEach((line, i) => parts.push(text(44 + i * 25, line, '#b8bfcc')));
     } else if (building === null) {
       parts.push(text(24, name));
       lines.forEach((line, i) => parts.push(text(56 + i * 28, line, '#b8bfcc')));
@@ -223,19 +224,6 @@ export class PlacePopup {
     // Buildings stay easy to read, because you plan the next one while you save for it.
     const faded = building === null && !option.banner ? 0.5 : 0.8;
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
-  }
-
-  /** What a gatherer has learned: a symbol for each element, with a bar below it. */
-  #experience(experience: PlaceOption['experience'], middle: number): GameObjects.GameObject[] {
-    const scene = this.#scene;
-    return experience.flatMap(({ element, share }, i) => {
-      const x = middle + (i - (experience.length - 1) / 2) * 31;
-      return [
-        addIcon(scene, element).setPosition(x, 47),
-        scene.add.rectangle(x - 13, 72, 26, 9, COLORS.shade).setOrigin(0, 0.5),
-        scene.add.rectangle(x - 13, 72, 26 * share, 9, COLORS[element]).setOrigin(0, 0.5),
-      ];
-    });
   }
 
   /** A bar below each amount of a banner, which ends at `right`. */
@@ -282,7 +270,12 @@ export class PlacePopup {
     );
   }
 
-  #amountsInRow(amounts: readonly Amount[], middle: number, y: number): GameObjects.GameObject[] {
+  #amountsInRow(
+    amounts: readonly Amount[],
+    middle: number,
+    y: number,
+    apart = AMOUNT_WIDTH,
+  ): GameObjects.GameObject[] {
     // Symbols that share one word need less room: the last of them is next to it.
     if (amounts.length > 1 && amounts[0]?.text === '') {
       const word = amounts.at(-1)?.text === '' ? 0 : 76;
@@ -290,7 +283,7 @@ export class PlacePopup {
       return amounts.flatMap((amount, i) => this.#amount(amount, first + i * 30, y));
     }
     return amounts.flatMap((amount, i) =>
-      this.#amount(amount, middle + (i - amounts.length / 2) * AMOUNT_WIDTH + 22, y),
+      this.#amount(amount, middle + (i - amounts.length / 2) * apart + 22, y),
     );
   }
 

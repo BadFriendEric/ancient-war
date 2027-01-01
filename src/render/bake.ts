@@ -8,6 +8,9 @@ export interface Frame {
   y: number;
 }
 
+/** What begins to move first: whoever acts, then the land, and last what nobody needs early. */
+export const RANKS = { figures: 0, land: 1, later: 2 } as const;
+
 /** One movement: a series of pictures. `phase` runs from 0 up to 1. */
 export interface Movement {
   name: string;
@@ -53,44 +56,64 @@ export function bake(
   while (steps.next().done !== true);
 }
 
+/** One canvas with room for every picture. Null if the browser has no memory left for it. */
+function layOut(
+  { width, height, x, y }: Frame,
+  scale: number,
+  movements: readonly Movement[],
+): {
+  canvas: HTMLCanvasElement;
+  pictures: { name: string; left: number; top: number; draw: () => void }[];
+} | null {
+  const all = movements.flatMap(({ name, count, paint }) =>
+    Array.from({ length: count }, (_, i) => ({ name: frameKey(name, i), paint, phase: i / count })),
+  );
+  const columns = Math.min(all.length, Math.floor(WIDEST / width));
+  const canvas = document.createElement('canvas');
+  canvas.width = columns * width;
+  canvas.height = Math.ceil(all.length / columns) * height;
+  // Drawn by the processor, so that each picture is really done when its turn is over.
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (g === null) return null;
+  const pictures = all.map(({ name, paint, phase }, i) => {
+    const [left, top] = [(i % columns) * width, Math.floor(i / columns) * height];
+    const draw = () => {
+      g.save();
+      // Nothing may spill into the next picture.
+      g.beginPath();
+      g.rect(left + 1, top + 1, width - 2, height - 2);
+      g.clip();
+      g.translate(left + x, top + y);
+      g.scale(scale, scale);
+      paint(g, phase);
+      g.restore();
+    };
+    return { name, left, top, draw };
+  });
+  return { canvas, pictures };
+}
+
 /** The same, one picture at a time. The texture only exists once all of them are drawn. */
 function* baking(
   scene: Scene,
   key: string,
-  { width, height, x, y }: Frame,
+  frame: Frame,
   scale: number,
   movements: readonly Movement[],
 ): Generator<undefined, void> {
   const { textures } = scene;
   if (textures.exists(key)) return;
-  const pictures = movements.flatMap(({ name, count, paint }) =>
-    Array.from({ length: count }, (_, i) => ({ name: frameKey(name, i), paint, phase: i / count })),
-  );
-  const columns = Math.min(pictures.length, Math.floor(WIDEST / width));
-  const canvas = document.createElement('canvas');
-  canvas.width = columns * width;
-  canvas.height = Math.ceil(pictures.length / columns) * height;
-  // Drawn by the processor, so that each picture is really done when its turn is over.
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  if (g === null) return;
-  const place = (i: number) => [(i % columns) * width, Math.floor(i / columns) * height] as const;
-  for (const [i, { paint, phase }] of pictures.entries()) {
-    const [left, top] = place(i);
-    g.save();
-    // Nothing may spill into the next picture.
-    g.beginPath();
-    g.rect(left + 1, top + 1, width - 2, height - 2);
-    g.clip();
-    g.translate(left + x, top + y);
-    g.scale(scale, scale);
-    paint(g, phase);
-    g.restore();
+  const sheet = layOut(frame, scale, movements);
+  if (sheet === null) return;
+  for (const { draw } of sheet.pictures) {
+    draw();
     yield;
   }
   // Not a CanvasTexture, which would keep a second copy of every pixel.
-  const texture = textures.create(key, canvas);
-  if (texture === null) return;
-  for (const [i, { name }] of pictures.entries()) texture.add(name, 0, ...place(i), width, height);
+  const texture = textures.create(key, sheet.canvas);
+  for (const { name, left, top } of sheet.pictures) {
+    texture?.add(name, 0, left, top, frame.width, frame.height);
+  }
 }
 
 interface Job {
@@ -101,6 +124,8 @@ interface Job {
 /** Textures stay for the whole session, so this does too. A new match goes on where it was. */
 const requested = new Set<string>();
 const jobs: Job[] = [];
+/** Those that are on screen as still pictures. They wait until nothing else does. */
+const moving: (Job & { rank: number })[] = [];
 
 /** Draws a texture during the next frames. Asking for it again does nothing. */
 export function bakeLater(
@@ -117,14 +142,52 @@ export function bakeLater(
   jobs.push({ steps: baking(scene, key, frame, scale, movements()), onDone });
 }
 
+/**
+ * Draws only the first picture now, and shows it for all the others until they are drawn during the
+ * next frames. So the game starts quickly, and everything begins to move soon after. A lower `rank`
+ * has its turn earlier.
+ */
+export function bakeStill(
+  scene: Scene,
+  key: string,
+  frame: Frame,
+  scale: number,
+  movements: readonly Movement[],
+  rank: number,
+): void {
+  if (scene.textures.exists(key)) return;
+  const sheet = layOut(frame, scale, movements);
+  const first = sheet?.pictures[0];
+  if (sheet === null || first === undefined) return;
+  const { canvas, pictures } = sheet;
+  first.draw();
+  const texture = scene.textures.create(key, canvas);
+  if (texture === null) return;
+  const frames = pictures.map(({ name }) =>
+    texture.add(name, 0, first.left, first.top, frame.width, frame.height),
+  );
+  function* others(): Generator<undefined, void> {
+    for (const { draw } of pictures.slice(1)) {
+      draw();
+      yield;
+    }
+    texture?.source[0]?.update();
+    pictures.forEach(({ left, top }, i) => frames[i]?.setCutPosition(left, top));
+  }
+  requested.add(key);
+  moving.push({ steps: others(), onDone: () => undefined, rank });
+  moving.sort((one, other) => one.rank - other.rank);
+}
+
 /** Call every frame. Draws at least one waiting picture, and stops after about this long. */
 export function bakeWaiting(ms: number): void {
   const until = performance.now() + ms;
   do {
-    const [job] = jobs;
+    const queue = jobs.length > 0 ? jobs : moving;
+    const [job] = queue;
     if (job === undefined) return;
     if (job.steps.next().done === true) {
-      jobs.shift();
+      queue.shift();
       job.onDone();
       // Handing over a texture takes a while too, so that is enough for this frame.
       return;

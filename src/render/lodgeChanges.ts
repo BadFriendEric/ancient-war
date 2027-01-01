@@ -1,9 +1,10 @@
-import type { UnitType } from '../sim';
+import type { ElementType, UnitType } from '../sim';
 
 /** What stands on a plot. */
 export interface Built {
   type: UnitType;
   level: number;
+  infusion?: ElementType | null;
 }
 
 /**

@@ -51,6 +51,8 @@ describe('a tap', () => {
   it('also finds those who walk, on open land and past a site', () => {
     const walker = at(4, 145, null);
     expect(tappedGatherer({ x: walker.x + 20, y: walker.y }, null, [walker], null, null)).toBe(4);
-    expect(tappedGatherer(SITES.water, 'water', [walker], null, null)).toBe(4);
+    const { water } = SITES;
+    const passing = { ...walker, x: water.x + 20, y: water.y + 30 };
+    expect(tappedGatherer(water, 'water', [passing], null, null)).toBe(4);
   });
 });

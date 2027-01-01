@@ -14,7 +14,7 @@ What players choose from, and what the powers do, stays the same.
 
 ## What is agreed
 
-- **A fixed sequence:** 3 seconds of clash, 7 seconds to choose, and then the reveal of 1.5 seconds on top.
+- **A fixed sequence:** 3 seconds of clash, 10 seconds to choose, and then the reveal of 1.5 seconds on top.
 - **You can change your choice** until time runs out.
 - **Nobody wins the clash.** Both champions grow equally, and the scene looks even.
 - **Each clash is bigger than the last:** first the two warriors, then the spirits of their beasts, then all four elements breaking loose. The first is built and played on its own before the others.
@@ -26,10 +26,10 @@ The sections below explain each of these. The sequence and the choices are built
 | Phase        | Length                | What happens                                                    |
 | ------------ | --------------------- | --------------------------------------------------------------- |
 | **Clash**    | 3 seconds             | A full-screen scene. Nothing can be tapped                      |
-| **Choosing** | 7 seconds             | The champions strain against each other above the three choices |
+| **Choosing** | 10 seconds            | The champions strain against each other above the three choices |
 | **Reveal**   | 1.5 seconds, as today | They break apart, and both choices are shown                    |
 
-- The whole sequence takes 11.5 seconds. The reveal comes on top of the first 10, because it is where the clash pays off. If it feels too long, take the time from choosing.
+- The whole sequence takes 14.5 seconds. Choosing took 7 at first, which was too short for a new player. The reveal comes on top, because it is where the clash pays off. If it feels too long, take the time from choosing.
 - Choosing never ends early, even when both have chosen.
 - Until time runs out, you can still change your choice. This gives the wait a purpose.
 - Someone who doesn't choose gets a random power, as today.
@@ -57,7 +57,7 @@ The beats and their times are a starting point for the mockups. **(proposed)**
 | 1.9 - 2.2 s | **Impact**   | They collide. The picture holds for a moment, with one flash and one shockwave         |
 | 2.2 - 3.0 s | **Lock**     | Weapon against weapon, they push. The view pulls back, and the choices rise from below |
 
-### Choosing: 7 seconds **(proposed)**
+### Choosing: 10 seconds **(proposed)**
 
 - The champions stay locked in the upper part of the screen, in a movement that repeats. The choices keep the lower part, as today.
 - **Reading comes first.** The scene is calm enough here that all three choices can be read easily.
@@ -120,12 +120,12 @@ The scene is one class, `AscensionCinematic` in `src/render/effects/AscensionCin
 - **Too long, too often.** Three pauses add about 35 seconds to a match, and nobody can skip them. If players get impatient, shorten the later ones.
 - **Interrupting the battle.** Stopping at an exciting moment may annoy. A short warning before it could help.
 - **Close-ups need new drawings.** The champion is drawn for about 90 pixels. At full-screen size, it needs far more detail. This is most of the work.
-- **Too busy to choose.** 7 seconds are enough only if the choices are easy to read.
+- **Too busy to choose.** 10 seconds are enough only if the choices are easy to read.
 
 ## What the test should answer
 
 1. Is it exciting the first time, and still fine the tenth time?
-2. Are 7 seconds enough to read and decide, and not boring once you have?
+2. Are 10 seconds enough to read and decide, and not boring once you have?
 3. Do you understand at once that both champions grow equally?
 4. Do you find your way back into the battle afterwards?
 5. Does it run smoothly on your phone?

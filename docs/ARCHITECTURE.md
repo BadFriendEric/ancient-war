@@ -31,9 +31,9 @@ The state has two clocks. `tick` counts every step and is what commands and repl
 Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
-2. Bring gatherers who have finished walking to their site, and finish evolving. Then collect income and experience, once per second.
+2. Bring gatherers who have finished walking to their site, and plant seeds that have reached the tree. Then collect income and experience, once per second.
 3. Run buildings whose timer is up: each sends out a unit. Bring back champions.
-4. Heal units, by upgrades, tricks and springs. Then resolve the spots of Commands that land on this tick: first all damage, then pushes, then deaths.
+4. Heal units, by buds, tricks and springs. Then resolve the spots of Commands that land on this tick: first all damage, then pushes, then deaths.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
 7. Check whether the match is over. After that, `step` does nothing.
@@ -47,11 +47,11 @@ Most commands only change their own player. Orders also change the enemy, so `pl
 
 Each unit stores its distance from its own base, so the same code serves both sides. Everyone attacks the closest enemy, which is always the enemy unit furthest along the lane. Ranges are more than twice the top speed, so enemies cannot pass each other in one tick.
 
-A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. How much it has grown, its powers and its return timer are in `champion`. `UnitType` is the five units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes the champion's growth and what gatherers brought. `combatStats` leaves out the second part, because the enemy may not know it. The screen uses it for health bars, so a unit with extra health shows a full bar until it drops below the normal amount.
+A champion on the lane is an ordinary entry in its player's `units`, so targeting, marching and drawing treat it like any other unit. How much it has grown, its powers and its return timer are in `champion`. `UnitType` is the five units that buildings produce, and `CombatantType` adds the champion, so the compiler rejects building one. Get stats through `unitStats`, which includes the champion's growth and the buds of the unit's owner. `combatStats` leaves out the buds. The screen uses `unitStats` for both sides, with `enemy.budsAtWork` for the buds of the enemy.
 
-A building is named after the unit it sends out, so its type is a `UnitType`. `buildingStats` returns its cost for its owner and its timer.
+A building is named after the unit it sends out, so its type is a `UnitType`. `buildingStats` returns its cost and its timer, which is shorter while someone helps there.
 
-**Huts** are the buildings that don't send out units of their own. This is an experiment, see [BUILDINGS.md](experiments/BUILDINGS.md). A `Building` is a `Lodge` or a `Hut`, and `isLodge` tells them apart. `data/huts.ts` holds the numbers of each hut and explains how to add or drop one. `hutRules.ts` holds what each does, `everySecond` or when its timer runs out (`act`). `runHuts` in `huts.ts` does the rest, just before the Commands land. A hut may change its owner's elements, health and timers at once. Damage to enemies goes through `hurt` and new units through `send`, and both only count after every hut of both players had its turn. A unit may enter the road anywhere (`entrance` in `spawn.ts` decides it for lodges), but **never behind an enemy**, because targeting relies on enemies never passing each other. `data/plots.ts` holds where each plot is along the road and which ones are neighbours. A test checks that `map.ts` agrees. The enemy's view only includes huts that are marked as `seen`.
+**Huts** are the buildings that don't send out units of their own. This is an experiment, see [BUILDINGS.md](experiments/BUILDINGS.md). A `Building` is a `Lodge` or a `Hut`, and `isLodge` tells them apart. `data/huts.ts` holds the numbers of each hut and explains how to add or drop one. `hutRules.ts` holds what each does, `everySecond` or when its timer runs out (`act`). `runHuts` in `huts.ts` does the rest, just before the Commands land. A hut may change its owner's elements, health and timers at once. Damage to enemies goes through `hurt`, throwing them back through `push` and new units through `send`, and all of these only count after every hut of both players had its turn. A hut with `isReady` can also act earlier, when its owner taps it: the `unleash` command only marks it, and it acts in `runHuts` like the others. `stage` is what everyone can see of a hut, such as the size of an egg or the blows of a giant. `whileAwake` runs on every tick while `awakeTicks` counts down, for a giant that is awake or a storm that crosses the valley. `struck` remembers whom a storm has hit. The fire of the largest beasts is in `beasts.ts`, and those a Sky Sling threw land in `landings.ts`. A unit may enter the road anywhere (`entrance` in `spawn.ts` decides it for lodges), but **never behind an enemy**, because targeting relies on enemies never passing each other. `data/plots.ts` holds where each plot is along the road and which ones are neighbours. A test checks that `map.ts` agrees. The enemy's view only includes huts that are marked as `seen`. `done` counts what a hut has done so far, in whole numbers. Only its owner sees it, and no rule uses it.
 
 `data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. It also has the wheel, `BEATS`: each unit type has an `element` in `data/units.ts`, and `counterPercent` looks up the rest. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
 
@@ -59,19 +59,19 @@ A building is named after the unit it sends out, so its type is a `UnitType`. `b
 
 Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. It is `null` until `moveGatherer` sends someone to a site for the first time, which takes no time. `buyGatherer` calls a new one, and `gathererCost` gives the price in all four elements. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an Ascension. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
 
-Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
+Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `experience` has a part for each element, and all parts together are at most one full ring.
 
-**Evolving:** `data/upgrades.ts` lists the upgrades, with the element and kind of each and one percentage. While a gatherer walks to the great lodge and stays there, `evolving` holds its timers, and `at` is where it will go afterwards. When it finishes, the upgrade joins `upgrades` of its player. The rules ask `bonus(player, upgrade, rules)`, which is 0 without the upgrade, so nothing else needs to know who has what. `offeredUpgrades`, `isTaken` and `isReady` decide what a gatherer can choose. A new upgrade needs an entry in the list, a number, a name in `upgradeInfo.ts`, and one place that uses its bonus.
+**The Spirit Tree** is an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). `data/tree.ts` lists the buds, with the bough, twig and size of each, and their numbers. `tree.ts` decides everything about them: `seedOf` says which seed a gatherer carries, `nextSeed` which one comes next, `openBuds` what it could open, and `canPlant` whether the tree takes it. Rules ask `hasBud(player, id)` where a bud matters, so nothing else needs to know. While a gatherer walks to the tree, `planting` holds the bud and the time left, and `at` is where it will go afterwards. To add a bud, give it an entry in `BUDS`, its numbers, one place in the rules that asks for it, its words in `budInfo.ts`, and something to see in `BudView.ts`. To drop one, remove the same five things.
 
 **Fortifying:** `fortifying` names the building slot, and `at` stays the site to return to. `setHelp` in `buildings.ts` is the only place that changes a building's pace. It scales the time left and rounds up, so coming and going can't save time.
 
-**The hint:** `evolutions` holds what each gatherer had learned when it finished. It is a copy, because someone who has evolved keeps learning. The enemy's view includes this, but not `upgrades`.
+**What the enemy sees of it:** `enemy.boughs` counts the open buds of each bough. `enemy.budsAtWork` names those that units on the road show anyway, which are marked with `seen` in `BUDS`. Long Arms shows on huts that are seen, and `enemy.lodges` is empty without Eagle's Eye.
 
 **Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. From level 2 on, both also have an `infusion`: the second element. `combatStats` and `unitStats` take a unit's type, level and infusion, and `levelCost` gives the price of the next level or `null`. The player chooses the infusion in the `levelUp` command to level 2, from `infusionsFor`. The enemy sees it only on units.
 
 **Tricks:** `GIFTS` in `data/tricks.ts` says which gift each infusion brings, the same for every unit. `greatTrick` in `data/units.ts` is what a unit learns at level 3. The rules ask `hasTrick(unit, trick, rules)` where a trick matters: mostly `attack`, `reduceByToughness` and `removeDead` in `combat.ts`, with burning and Living Wall in `tricks.ts` and healing in `healUnits`. Every attack is worked out for both players before any damage, fire or push applies. `removeDead` takes both players, because an explosion can set off another. To swap a trick, change its entry there, its limits in `tunables.ts` and its texts in `trickInfo.ts`.
 
-**Unlocking:** `needs` in `data/units.ts` names the upgrade that a building requires. `targets` is how many enemies one attack hits. `targetsOf` in `combat.ts` chooses who is hit. The effects use the same function, so lightning always strikes the right units.
+**Unlocking:** `needs` in `data/units.ts` names what must have grown on the tree before a building can be built. `targets` is how many enemies one attack hits. `targetsOf` in `combat.ts` chooses who is hit. The effects use the same function, so lightning always strikes the right units.
 
 Stats and match settings are in `src/sim/data`. `step` and `SimRunner` accept other rules, which the balance report and testing mode use for experiments. A replay needs the same rules as the original match.
 
@@ -102,7 +102,7 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 `viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known, and with them their element. An enemy's spot is visible from the moment they place it, but not the order itself. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
-An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks which kind of upgrade it goes for, or whether it trains a gatherer for the Stormcaller. The others exist for the balance report.
+An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks one playstyle for the whole match: the element it starts with, the bough it grows first and the huts that suit it. The others exist for the balance report.
 
 All opponents choose at random at each Ascension, so the report can compare the cards. A preference makes one always choose the same kind. With a Command, they look at the road for a moment, then place a spot each second where it does most.
 
@@ -110,17 +110,19 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 ## Balance report
 
-`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, kind of upgrade and kind of card wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The CARDS section shows how often each card is on the winning side, also by element, and CARD PLANS compares always choosing the same kind. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, CALLING shows when gatherers are called and whether to do that before the first lodge, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
+`npm run balance` plays the scripted opponents against each other. It prints how often each strategy, playstyle and kind of card wins, how matches end, how often a player recovers after being hit first, and what an early lead is worth. The CARDS section shows how often each card is on the winning side, also by element, and CARD PLANS compares always choosing the same kind. The FORTIFYING section compares helping in buildings with gathering. The WHEEL section lets every unit fight those it should beat, CALLING shows when gatherers are called and whether to do that before the first lodge, OPENINGS compares the first elements, INFUSIONS the second elements of each unit, and SINGLE ELEMENTS shows whether one kind of lodge is enough. The parts run in separate processes at the same time. It uses fixed seeds, so the same code always prints the same report. It can only judge the strategies it has, not how people will play.
 
 ## Rendering
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-`PreloadScene` draws all characters, buildings, sites and icons into textures once, then starts `MatchScene`. The drawing code is in `drawings/`. This takes about a second, needs no picture files, and keeps showing them as cheap as any other picture.
+`PreloadScene` draws all characters, buildings, sites and icons into textures, then starts `MatchScene`. The drawing code is in `drawings/`. This needs no picture files, and keeps showing them as cheap as any other picture.
+
+**Movements are drawn after the start.** All of them together would keep the screen black for many seconds on a slow phone. So `bakeStill` in `bake.ts` only draws the first picture of each texture and shows it for every other one. `MatchScene` draws the rest from a queue, fast behind the intro and slowly during a match. `RANKS` says what comes first.
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
-**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `greatLodge.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. See [ART-SETS.md](art/ART-SETS.md).
+**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `villageSheet.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. Beast Cloaks 2 in `drawings/fine`, which everyone sees, goes through the same `fileSheet`, and the older drawings are version 1. See [ART-SETS.md](art/ART-SETS.md).
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
 
@@ -132,33 +134,51 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                    | Role                                                               |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `map.ts`                                | Where everything is, and the curve of the road                     |
-| `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`, `steps.ts`  | The battle, with units grouped into crowds                         |
-| `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
-| `artSets.ts`, `fileArt.ts`              | Pictures from files, which replace drawings                        |
-| `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
-| `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
-| `lodgeChanges.ts`                       | When a building reaches its next level                             |
-| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
-| `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
-| `GathererView.ts`                       | Gatherers at work and walking                                      |
-| `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
-| `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |
-| `evolutions.ts`                         | Which combinations of elements have upgrades                       |
-| `gathererTaps.ts`                       | Which gatherer a tap is meant for                                  |
-| `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
-| `BuildMenu.ts`, `buildTabs.ts`          | The menu for an empty plot, and what its tabs offer                |
-| `HutView.ts`, `hutArt.ts`, `hutInfo.ts` | Huts: their reach and effects, stand-in pictures, and texts        |
-| `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
-| `StatusBar.ts`                          | Elements, the front line and the clock                             |
-| `OrderPanel.ts`, `AscensionChoice.ts`   | The buttons of Commands, and choosing cards during an Ascension    |
-| `SpotPlacer.ts`, `spotAim.ts`           | Aiming the spots of a Command at the road                          |
-| `sacredGround.ts`, `altar.ts`           | What a Devotion and your element look like on the land             |
-| `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices             |
-| `powerInfo.ts`                          | Names and texts of all powers                                      |
+| File                                    | Role                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `map.ts`                                | Where everything is, and the curve of the road                                                           |
+| `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons                                                     |
+| `RoadView.ts`, `stacks.ts`, `steps.ts`  | The battle, with units grouped into crowds                                                               |
+| `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                                                        |
+| `artSets.ts`, `fileArt.ts`              | Art sets and styles, which replace the usual drawings                                                    |
+| `effects/`                              | Battle effects, their speed and flash limits, and the calm version                                       |
+| `LandView.ts`                           | Castles, plots, gathering sites and the champion's house                                                 |
+| `lodgeChanges.ts`                       | When a building reaches its next level                                                                   |
+| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion. Units that wear their gift only have the first  |
+| `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait                                           |
+| `GathererView.ts`                       | Gatherers at work and walking                                                                            |
+| `TapOrHold.ts`                          | Tells a tap from holding a card or a power                                                               |
+| `powerMoments.ts`                       | When one of your powers does something                                                                   |
+| `powerSymbol.ts`                        | The symbol of each power, drawn in `drawings/powerSymbols.ts`                                            |
+| `InfoCorner.ts`, `gathererInfo.ts`      | The panel at the lower right, and what it says about a gatherer                                          |
+| `LearningRing.ts`                       | What a gatherer has learned, with a part for each element                                                |
+| `Baskets.ts`, `offering.ts`             | What you have saved for the next gatherer                                                                |
+| `gathererMarks.ts`, `spiritTree.ts`     | Seeds and the selected gatherer, and both Spirit Trees                                                   |
+| `treePicture.ts`, `treePlan.ts`         | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
+| `treeBuds.ts`                           | Buds on the tree, and planting. Fruit is ready, but only `mockups/tree.html` uses it                     |
+| `BudChoice.ts`, `budInfo.ts`            | The dark land and the names while you choose a bud, and all words about buds                             |
+| `BudView.ts`, `budMoments.ts`           | What buds do outside the tree, and how the screen notices it                                             |
+| `budShapes.ts`                          | Stand-ins for that: flames, wind, stones, roots and the eagle                                            |
+| `VillageLife.ts`, `villagePlan.ts`      | Creatures and flags, and where everything stands that is only there to look at                           |
+| `villageSheet.ts`                       | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
+| `gathererTaps.ts`                       | Which gatherer a tap is meant for                                                                        |
+| `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                                                      |
+| `BuildMenu.ts`, `buildTabs.ts`          | The menu for an empty plot, and what its tabs offer                                                      |
+| `HutView.ts`, `hutArt.ts`, `hutInfo.ts` | Huts: their reach and effects, stand-in pictures, and texts                                              |
+| `hutWork.ts`, `RisingText.ts`           | What a building has done so far, and short texts that rise on the land                                   |
+| `screenShake.ts`                        | How strong all shaking of the screen is                                                                  |
+| `StormView.ts`                          | The storm of a Thunderhead, which crosses the valley                                                     |
+| `payoffs.ts`, `PayoffView.ts`           | Big moments: noticing them, and the shaking, the short stop of the picture, the large name and stand-ins |
+| `ReadyMarks.ts`                         | The glow and the word at a building that you can tap now                                                 |
+| `HutPictures.ts`, `hutMoves.ts`         | Huts in styles that have pictures of them, and how they move                                             |
+| `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting                                                 |
+| `StatusBar.ts`                          | Elements, the front line and the clock                                                                   |
+| `PowerRow.ts`, `AscensionChoice.ts`     | The row with your powers, and choosing cards during an Ascension                                         |
+| `SpotPlacer.ts`, `spotAim.ts`           | Aiming the spots of a Command at the road                                                                |
+| `LandMarks.ts`, `reachLayout.ts`        | How far defences reach, and which plots are neighbours                                                   |
+| `sacredGround.ts`, `altar.ts`           | What a Devotion and your element look like on the land                                                   |
+| `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices                                                   |
+| `powerInfo.ts`                          | Names and texts of all powers                                                                            |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
@@ -167,6 +187,8 @@ The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascen
 The cards are drawn by `drawings/relics.ts` into one canvas each, again and again while they move, at most one card per frame. They hold still in the calm version, and on devices that need too long to draw them.
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
+
+**Pausing** only stops `MatchScene` from running ticks, so the rules and replays know nothing about it. `MatchScene.pauseAllowed` turns it off, which matches between people will need: set it to `false` before the match starts. Testing mode has its own pause, `paused`, which still lets taps through.
 
 ## Testing mode
 

@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Still to come are their art in the game, the plots and balance.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Their art is in the style Beast Cloaks 2. Still to come are the plots and balance.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -162,16 +162,16 @@ Tapping an empty plot opens three tabs at the bottom of the screen, where they n
 - The balance report only has to run without errors. Its numbers are for later.
 - After playing, note a verdict for each:
 
-| Building       | Fun? | Keep, change or drop | Notes |
-| -------------- | ---- | -------------------- | ----- |
-| Watchfire      |      |                      |       |
-| Healing Pool   |      |                      |       |
-| War Drums      |      |                      |       |
-| Wind Market    |      |                      |       |
-| Beast Nest     |      |                      |       |
-| Mirror Pool    |      |                      |       |
-| Sleeping Giant |      |                      |       |
-| Sky Sling      |      |                      |       |
+| Building       | Fun?          | Keep, change or drop | Notes                                                                          |
+| -------------- | ------------- | -------------------- | ------------------------------------------------------------------------------ |
+| Watchfire      | Yes           | Keep                 | Easy to understand. Feels strong, because it attacks at once and all the time  |
+| Healing Pool   | A little      | Keep                 | Not the most interesting, but it has a place                                   |
+| War Drums      | Yes           | Keep                 | Interesting, and perhaps very strong                                           |
+| Wind Market    | No            | Drop                 | The owner didn't understand what it does                                       |
+| Beast Nest     | Yes, the idea | Change               | The coolest idea of all, but what hatches is too weak for the long wait        |
+| Mirror Pool    | Yes           | Keep                 | Didn't stand out at first. A playtester at once said "Oooh, that seems strong" |
+| Sleeping Giant | Yes, the idea | Change               | Super cool at first, but it took long and then did almost nothing              |
+| Sky Sling      | For some      | Change               | Suits a very aggressive rush, and little else                                  |
 
 ### Questions while playing
 
@@ -246,3 +246,118 @@ What each one needs to show, besides the building itself:
 4. Balance them: prices, limits on how many, and how long matches last.
 5. Decide whether some can be destroyed or overrun.
 6. Give them levels, or a choice between two improvements.
+
+## Second round
+
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Step 1 is built:** the Beast Nest, the Sleeping Giant, the Sky Sling and the Thunderhead, which replaces the Wind Market. The owner has only played the Beast Nest so far. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
+
+### What we learned
+
+Agreed, from the owner:
+
+- **Buildings that build up to something powerful are the most exciting kind.** We want more of them, but the payoff has to be worth the wait.
+- **Most buildings should work wherever they stand.** Those feel good to buy.
+- **Helping only neighbours** is for buildings with an obvious reason, such as War Drums.
+- **Reaching only a part of the road** is fine, if the building is strong there.
+- **A limit earns strength.** A building that depends on its place may be stronger than one that doesn't.
+
+### Why two payoffs fell flat
+
+| Building           | What happened                                                                                                                                                                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Beast Nest**     | Before 3:00, a beast has 600 health. In the same 2 minutes, a plain lodge sends five Stone Bearers with 1,200 together. **So the egg was weaker than an ordinary lodge**                                                                                                    |
+| **Sleeping Giant** | It sleeps for 75 seconds before it can wake at all. Then the first lone enemy wakes it, and its 15 seconds are wasted. An Ember Dancer runs through its reach in about 5 of them. On average it does less than a Watchfire, unless there are more than three enemies nearby |
+
+**The rule for payoffs (proposed):** what comes out is worth at least **two to three times** what a lodge would have sent in the same time. It changes the battle at once, and both players stop to look.
+
+### Step 1: better payoffs
+
+**Beast Nest** (Fire, works anywhere)
+
+- **What hatches is a real giant:** twice the champion's health of that moment, and drawn twice as large. Each bite hits every enemy nearby.
+- **Hatching is an event.** The valley shakes, and its roar throws every enemy unit on the road back by 5%.
+- **You decide when.** From 2 minutes on, you can hatch the egg: one tap opens its panel, and a second one hatches it. Left alone, it keeps growing and hatches by itself after 4 minutes:
+
+| Egg   | Hatches as      | Health, compared with the champion | Damage    |
+| ----- | --------------- | ---------------------------------- | --------- |
+| 2 min | **Beast**       | 2 times                            | The same  |
+| 3 min | **Great Beast** | 3 times                            | 1.5 times |
+| 4 min | **Ancient One** | 4 times, and it breathes fire      | 2 times   |
+
+- The roar doesn't throw champions or beasts back.
+- In the sandbox, an egg grows for 30 seconds instead of 4 minutes: a Beast after 15, a Great Beast after 23, an Ancient One after 30.
+
+- Breathing fire: every 6 seconds, it burns all enemies in the next 10% of the road for 30% of their full health. Champions and beasts take a fifth.
+- The enemy sees how large the egg is. That is their warning, and their time to prepare.
+
+**Sleeping Giant** (Earth, on its part of the road)
+
+- **Ready as soon as it is built,** without the first wait.
+- **It wakes for something worth waking up for:** at least four enemies nearby, or a champion or beast. Or you wake it yourself with a tap. It snores through single enemies.
+- **Three great blows,** one every 3 seconds. Each does 35% of their full health to every enemy nearby, and throws them back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
+- The first blow lands 1.5 seconds after it wakes, so that there is time to see it stand up.
+- It can't be woken while no enemy is nearby, so a tap is never wasted.
+- Then it sleeps for 60 seconds.
+
+**Sky Sling** (Air, works anywhere)
+
+- **It throws the units of all your lodges,** not only of its neighbours.
+- **They land like a blow:** each hits every enemy within 8% of the road once, for three times its own damage. Its own damage alone would be too little to notice, because a Stone Bearer only does 12.
+- This makes it the heart of a rush. The price is that nobody walks the road behind them, so your castle is open.
+- A second one changes nothing, and the menu says so.
+
+**Thunderhead** (Air, works anywhere) replaces the **Wind Market**
+
+- A storm cloud grows over your village for 90 seconds. Then it drifts along the whole road, and lightning strikes **every** enemy unit once, for 40% of its full health. Champions and beasts take a fifth.
+- From 90 seconds on, a tap sends it. Left alone for 30 more, it goes by itself. It waits while no enemy is on the road.
+- It starts at your castle and crosses in 4 seconds. A new cloud starts growing at once. Fortified, it grows 50% faster.
+- In the sandbox, a cloud grows for 20 seconds: it is ready after 15.
+- The enemy sees the cloud grow.
+
+Watchfire, Healing Pool, War Drums and Mirror Pool stay as they are.
+
+All taps follow one rule: **the building does it for you, and a tap only chooses a better moment.** The fruit of the [Spirit Tree](SPIRIT-TREE.md) works the same way.
+
+### Step 2: more that build up
+
+Ideas to choose from, once step 1 has shown what a good payoff feels like. All work anywhere.
+
+| Building         | Element | Idea                                                                                                                                   |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Moon Gate**    | Water   | Remembers each of your units that falls. Every 2 minutes it opens, and up to ten of them walk out together as spirits                  |
+| **Buried Titan** | Earth   | Bones of a titan. Each payment digs up one of five parts, and both players see it. Once whole, it walks down the road, once in a match |
+| **Volcano**      | Fire    | Every unit that falls feeds it, on both sides. When it is full, you choose where on the road it erupts                                 |
+| **Comet Caller** | Air     | Saves up for 3 minutes, then a comet hits the enemy's castle. Both players see the countdown                                           |
+
+### Playstyles
+
+Each building should make you want to play a certain way. The [Spirit Tree](SPIRIT-TREE.md#playstyles) explains them.
+
+| Playstyle                   | Built or in step 1        | Ideas                           |
+| --------------------------- | ------------------------- | ------------------------------- |
+| **The Swarm** (Fire)        | War Drums                 | Volcano, Living Forest          |
+| **The Mountain** (Earth)    | Sleeping Giant, Watchfire | Great Gate, Buried Titan        |
+| **The Tide** (Water)        | Healing Pool, Mirror Pool | Moon Gate, Spirit Ground        |
+| **The Storm** (Air)         | Sky Sling, Thunderhead    | Comet Caller, Whirlwind Gate    |
+| **The Beastmaster** (later) | Beast Nest                | Champion's Hearth, Fusion Altar |
+
+### The plots
+
+With these changes, only War Drums care about neighbours, and only defences about their part of the road. So the layout matters less than we thought, and a new one can wait until the Spirit Tree has been played. Still avoid more art for the land until then. One road stays.
+
+### Questions while playing
+
+1. Did you stop and watch when something hatched, woke or broke loose?
+2. Did you wait for a larger egg, or hatch it early because you needed it?
+3. Could the enemy do anything about it once they saw it coming?
+4. Is a building that builds up now always better than a lodge?
+5. Did you understand each new building from its card alone?
+
+### Notes for building it
+
+- A tap on a building that is ready is a new `Command`. The scripted opponents use it too.
+- Roars, blows and lightning affect the enemy, so resolve them for both players together. The mirror test holds.
+- Throwing units back already exists for Stampede and Whirlwind. Use the same rules.
+- The beast is no longer simply a champion. Copy nothing by hand: take the champion's numbers when it hatches, and multiply them.
+- Dropping the Wind Market should only touch the places listed in `src/sim/data/huts.ts`.
+- Every new number goes into `src/sim/data` and testing mode.

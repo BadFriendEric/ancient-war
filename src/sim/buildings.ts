@@ -3,7 +3,7 @@ import type { Rules } from './data/rules';
 import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
 import { HUT_TYPES, type HutType } from './data/huts';
 import type { UnitType } from './data/units';
-import { bonus, type Owner } from './upgrades';
+import { hasBud, type Owner } from './tree';
 
 export type BuildingType = UnitType | HutType;
 
@@ -29,14 +29,10 @@ export interface BuildingStats {
 }
 
 /** Whether a player may build this at all. */
-export function isUnlocked(
-  type: BuildingType,
-  { upgrades }: Owner,
-  rules: DeepReadonly<Rules>,
-): boolean {
+export function isUnlocked(type: BuildingType, owner: Owner, rules: DeepReadonly<Rules>): boolean {
   if (isHutType(type) || isSandbox(rules)) return true;
   const { needs } = rules.units[type];
-  return needs === null || upgrades.includes(needs);
+  return needs === null || hasBud(owner, needs);
 }
 
 /** Whoever helps in the building on this slot, or is on the way there. */
@@ -67,7 +63,7 @@ export function setHelp(
   const building = player.buildings[slot];
   const interval = () => {
     if (!building) return 1;
-    return buildingStats(building.type, player, rules, isFortified(player, slot)).interval;
+    return buildingStats(building.type, rules, isFortified(player, slot)).interval;
   };
   const before = interval();
   fortifying.arrived = helps;
@@ -76,30 +72,27 @@ export function setHelp(
   }
 }
 
-/** The one place that knows what a building costs its owner and how fast it works. */
+/** The one place that knows what a building costs and how fast it works. */
 export function buildingStats(
   type: BuildingType,
-  owner: Owner,
   rules: DeepReadonly<Rules>,
   fortified = false,
 ): DeepReadonly<BuildingStats> {
   const helped = (ticks: number) =>
-    fortified ? Math.floor((ticks * 100) / (100 + rules.evolving.fortifyPercent)) : ticks;
+    fortified ? Math.floor((ticks * 100) / (100 + rules.fortifyPercent)) : ticks;
   if (isHutType(type)) {
-    const { element, price, interval, fortify } = rules.huts[type];
+    const { element, price, interval: usual, fortify, sandboxTicks } = rules.huts[type];
+    const interval = isSandbox(rules) ? (sandboxTicks ?? usual) : usual;
     const cost = eachElement((one) => (one === element ? price : 0));
     const ticks = interval ?? 0;
     return {
-      cost: reduced(cost, owner, rules),
+      cost: priceOf(cost, rules),
       interval: fortify === 'pace' ? helped(ticks) : ticks,
     };
   }
   const { element, specialCost, spawnInterval } = rules.units[type];
   const interval = helped(spawnInterval);
-  const cost =
-    specialCost === null
-      ? priceIn([element], 100, owner, rules)
-      : reduced(specialCost, owner, rules);
+  const cost = specialCost === null ? priceIn([element], 100, rules) : priceOf(specialCost, rules);
   return { cost, interval };
 }
 
@@ -110,11 +103,10 @@ export function buildingStats(
 export function reforge(
   building: Lodge,
   to: UnitType,
-  owner: Owner,
   fortified: boolean,
   rules: DeepReadonly<Rules>,
 ): void {
-  const interval = () => buildingStats(building.type, owner, rules, fortified).interval;
+  const interval = () => buildingStats(building.type, rules, fortified).interval;
   const before = interval();
   const { element } = rules.units[building.type];
   building.type = to;
@@ -129,23 +121,22 @@ export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): Elemen
 }
 
 /**
- * What the next level of a lodge costs its owner, or `null` if it is not possible. The infusion
+ * What the next level of a lodge costs, or `null` if it is not possible. The infusion
  * pays for level 2, and must be chosen then and only then. Both elements pay for level 3.
  */
 export function levelCost(
   { type, level, infusion }: DeepReadonly<Pick<Lodge, 'type' | 'level' | 'infusion'>>,
   chosen: ElementType | null,
-  owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements | null {
   const percent = level < topLevel(type, rules) ? rules.levels.costPercents[level - 1] : undefined;
   if (percent === undefined) return null;
   if (infusion === null) {
     if (chosen === null || !infusionsFor(type, rules).includes(chosen)) return null;
-    return priceIn([chosen], percent, owner, rules);
+    return priceIn([chosen], percent, rules);
   }
   if (chosen !== null) return null;
-  return priceIn([rules.units[type].element, infusion], percent, owner, rules);
+  return priceIn([rules.units[type].element, infusion], percent, rules);
 }
 
 /** Whether someone can help in a building at all. */
@@ -165,24 +156,16 @@ export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
 function priceIn(
   elements: readonly ElementType[],
   percent: number,
-  owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements {
   const price = Math.floor((rules.lodgePrice * percent) / 100);
-  return reduced(
+  return priceOf(
     eachElement((element) => (elements.includes(element) ? price : 0)),
-    owner,
     rules,
   );
 }
 
-/** A price with what the owner's upgrades take off. */
-function reduced(
-  price: DeepReadonly<Elements>,
-  owner: Owner,
-  rules: DeepReadonly<Rules>,
-): Elements {
-  if (isSandbox(rules)) return eachElement(() => 0);
-  const discount = bonus(owner, 'building', rules);
-  return eachElement((element) => Math.floor((price[element] * (100 - discount)) / 100));
+/** Everything is free in the sandbox. */
+function priceOf(price: DeepReadonly<Elements>, rules: DeepReadonly<Rules>): Elements {
+  return eachElement((element) => (isSandbox(rules) ? 0 : price[element]));
 }

@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                   | What it needs                                                                                                                                                                                                           |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build           | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md) that defend, help the village or do something strange. Still to do: show their art in the game, and decide what plots should become |
-| **0.7**  | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                                                                          |
-| **0.8**  | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                                                                         |
-| **0.9**  | Playing against people  | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                    |
-| **0.10** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                                             |
-| **1.0**  | Public beta             | Fixes from people who have never seen the game                                                                                                                                                                          |
+| Version  | Theme                      | What it needs                                                                                                                                                                                 |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                        |
+| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Before and after it, the [second round of buildings](experiments/BUILDINGS.md#second-round)       |
+| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                          |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                   |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                |
 
 **1.0 is ready when (proposed):**
 
@@ -43,6 +43,19 @@ Each step is one release with its own patch notes. The order can change, and so 
 - Two people can play each other from start to finish without trouble.
 - It runs smoothly on an ordinary phone, and in a desktop browser.
 - Its look is finished enough that nothing is an obvious stand-in.
+
+### What to do next
+
+After full playtests by the owner and a friend. The owner chose the round of clarity first, and the tree as the next experiment. The rest is **(proposed)**.
+
+1. **The round of clarity,** without new mechanics. Built and liked, apart from its part about lodges, which is still open.
+2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). Built, and waiting for the owner to play it.
+3. **The Spirit Tree,** as an experiment.
+4. **[Combat feel](#combat-feel),** at the same time as the tree. [Sound](#sound) follows.
+5. **More buildings that build up to something,** and a look at the layout of the plots.
+6. Balance and polish.
+
+Until the fifth is done, avoid more art for the land, because its layout may change.
 
 ## Known problems
 
@@ -74,10 +87,45 @@ Agreed, but not planned for a certain version:
 - [ ] **More evolutions.** Something unique for every pair of elements, and fortifying effects that depend on who does it.
 - [ ] **Two choices for each level of a lodge,** so that players combine upgrades in their own way. The infusion at level 2 is a first step.
 - [ ] **More units, from very cheap to very expensive.** You then choose between many small ones and saving up for a big one.
-- [ ] **A skill tree within a match,** which unlocks new units and buildings. It could start with level 3 needing a gatherer who has learned the lodge's main element.
+- [x] **A skill tree within a match.** It is now the experiment in [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md).
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
 - [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
 - [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
+
+### New units, summons and champions
+
+The next big step after the Spirit Tree has been played, and only planned so far. First come [armies with a front and a back](experiments/POSITIONING.md), with fewer units and longer fights. Then follow [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
+
+### Focus on a decision
+
+The owner wants to try a picture that gets slightly darker and moves slightly closer while a menu is open. [FOCUS.md](experiments/FOCUS.md) describes the experiment. It is small and changes no rules, so it can be built whenever a session is free.
+
+### Combat feel
+
+**Ready to build,** beside the Spirit Tree, because it only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
+
+### Battle numbers
+
+The owner wants **totals of what each building has done**, as tower defence games such as Bloons TD show for each tower. The numbers that rise in a fight are now part of [combat feel](#combat-feel). This is the second half, for after the [new positions](experiments/POSITIONING.md), because they change who does damage.
+
+Agreed:
+
+- **Totals don't only count damage.** They also show damage absorbed and health healed. Otherwise a lodge of Stone Bearers would look useless beside one of Tide Spears.
+
+**(proposed)**
+
+- **Each lodge shows in its panel** what all its units did: damage dealt, damage absorbed, health healed and enemies defeated. Units don't remember their lodge yet, so the simulation needs that.
+- **Powers and buds of the tree** count as well, such as the damage of a Command or the extra units of Twin Birth.
+- **The full comparison comes after the match:** your best lodge, your biggest hit, and what was worth its price. During a fight it would only distract.
+
+What to keep in mind:
+
+- Totals belong to their owner. During a match, the enemy's view must never include them, because they give away hidden buildings. After the match, they could be shown for both.
+- Count in the simulation, in whole numbers, and let no rule use the totals. `done` of a hut and `hutWork.ts` are the start.
+
+### Sound
+
+The game has no sound at all. The owner wants a round of its own for it, once the visual changes are finished, because it has to fit the whole game and not only the fights. It needs some brainstorming first.
 
 ### Rare elements
 
@@ -127,6 +175,8 @@ Liked, but not agreed or designed yet:
 - **A wild site** by the river, where gatherers learn faster but can be attacked. Home stays safe.
 - **More roles for evolved gatherers:** march as a hero, teach others, become an elder who helps the whole village, or scout the enemy's buildings.
 - **Other ways to unlock things:** fusing two buildings, giving up an element for the whole match, protecting a slow ritual, or a deed in battle.
+
+**New kinds of units,** soon. The owner finds the units of lodges nice, but too alike after a while, apart from their element, armour and weapons. The beasts of the Beast Nest feel uniquely powerful. New units should behave and look as different as they do.
 
 Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experiments/BUILDINGS.md):
 

@@ -11,7 +11,7 @@ import {
   step,
   TICK_RATE,
   type Unit,
-  type UpgradeId,
+  type BudId,
 } from '../../src/sim';
 import { makeUnit, withUnits } from './helpers';
 
@@ -273,11 +273,11 @@ describe('Living Wall', () => {
 });
 
 describe('Wellspring', () => {
-  it('heals a share of full health each second, never above it, on top of the upgrade', () => {
-    const healed = (upgrades: UpgradeId[], health = 1) => {
+  it('heals a share of full health each second, never above it, on top of Calm Blood', () => {
+    const healed = (grown: BudId[], health = 1) => {
       const unit = makeUnit('armored', { level: 2, infusion: 'water', health });
       const state = battle([unit, makeUnit('armored', { id: 1, health })], []);
-      state.players[0].upgrades = upgrades;
+      state.players[0].tree.grown = grown;
       run(state, 10 * TICK_RATE);
       return state.players[0].units.map((one) => one.health - health);
     };
@@ -285,8 +285,8 @@ describe('Wellspring', () => {
     const { health: full } = makeUnit('armored', { level: 2 });
     const share = (health: number, percent: number) => Math.floor((health * percent * 10) / 100);
     expect(healed([])).toEqual([share(full, tricks.wellspringPercent), 0]);
-    const { healing } = DEFAULT_RULES.evolving.percent;
-    expect(healed(['healing'])).toEqual([
+    const { calmBloodPercent: healing } = DEFAULT_RULES.tree;
+    expect(healed(['calmBlood'])).toEqual([
       share(full, tricks.wellspringPercent + healing),
       share(plain, healing),
     ]);

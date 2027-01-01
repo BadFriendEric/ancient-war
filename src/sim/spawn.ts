@@ -1,31 +1,34 @@
 import { type UnitKind, unitStats } from './combat';
-import { neighboursOf } from './data/plots';
+import { isLodge } from './buildings';
 import type { Rules } from './data/rules';
 import type { DeepReadonly, PlayerState } from './state';
 
 /**
- * Where a lodge's units enter the road. With a Sky Sling beside it, that is next to their foremost
- * unit, which is never behind an enemy.
+ * How a lodge's units enter the road. With a Sky Sling, they fly to the player's foremost unit, which
+ * is never behind an enemy.
  */
-export function entrance({ buildings, units }: DeepReadonly<PlayerState>, slot: number): number {
-  const isThrown = neighboursOf(slot).some((other) => buildings[other]?.type === 'skySling');
-  return isThrown ? Math.max(0, ...units.map(({ progress }) => progress)) : 0;
+export function entrance({ buildings, units }: DeepReadonly<PlayerState>): Arrival {
+  const hasSling = buildings.some((building) => building?.type === 'skySling');
+  if (!hasSling || units.length === 0) return {};
+  return { progress: Math.max(0, ...units.map(({ progress }) => progress)), thrown: true };
 }
 
 export interface Arrival {
   /** Where it enters the road. At its castle by default. */
   progress?: number;
   copy?: boolean;
+  /** Whether a Sky Sling throws it there. */
+  thrown?: boolean;
 }
 
 /** Puts a new unit on the road. */
 export function spawnUnit(
   player: PlayerState,
-  { type, level, infusion }: UnitKind,
+  { type, level, infusion, beast = null }: UnitKind,
   rules: DeepReadonly<Rules>,
-  { progress = 0, copy = false }: Arrival = {},
+  { progress = 0, copy = false, thrown = false }: Arrival = {},
 ): void {
-  const { health } = unitStats({ type, level, infusion }, player, rules);
+  const { health } = unitStats({ type, level, infusion, beast, copy }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,
@@ -38,6 +41,11 @@ export function spawnUnit(
     attacks: 0,
     burning: null,
     copy,
+    landsIn: thrown ? rules.huts.skySling.flightTicks : null,
+    beast: beast && { size: beast.size, ticksUntilBreath: 0 },
   });
   player.nextUnitId += 1;
+  // A second sling changes nothing, so only the first one counts.
+  const sling = player.buildings.find((building) => building?.type === 'skySling');
+  if (thrown && sling && !isLodge(sling)) sling.done += 1;
 }

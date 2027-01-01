@@ -3,10 +3,12 @@ import { createAltarArt } from './altar';
 import { createClashArt } from './effects/clash/clashArt';
 import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
-import { createGreatLodgeArt } from './greatLodge';
 import { createLandArt } from './landArt';
-import { createTotemArt } from './totems';
+import { createPowerSymbols } from './powerSymbol';
+import { createTreeArt } from './spiritTree';
+import { createBudLights } from './treeBuds';
 import { createUnitArt } from './unitArt';
+import { createLifeArt } from './VillageLife';
 
 /** Draws the art once, so that restarting a match does not draw it again. */
 export class PreloadScene extends Scene {
@@ -18,9 +20,11 @@ export class PreloadScene extends Scene {
     createUnitArt(this);
     createGathererArt(this);
     createLandArt(this);
-    createGreatLodgeArt(this);
-    createTotemArt(this);
+    createTreeArt(this);
+    createLifeArt(this);
+    createBudLights(this);
     createAltarArt(this);
+    createPowerSymbols(this);
     createEffectArt(this);
     try {
       createClashArt(this);

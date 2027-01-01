@@ -2,17 +2,30 @@ import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { type CombatantType, type CombatStats, isGiant, type UnitType } from './data/units';
-import type { Strength } from './data/upgrades';
+import { BUDS } from './data/tree';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
 import { nextInt, type RngState } from './rng';
-import type { ChampionStrength, DeepReadonly, Economy, PlayerState, SimState, Unit } from './state';
-import { bonus, type Owner } from './upgrades';
+import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
+import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** What decides the stats of a unit, besides its owner. */
-export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>;
+export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>> & {
+  /** Only for a beast. Without it, one counts as the smallest. */
+  readonly beast?: { readonly size: number } | null;
+  /** Buds don't help copies. */
+  readonly copy?: boolean;
+};
+
+/** More enemies than can ever be on the road. */
+const EVERYONE = 1_000;
+/**
+ * However strong a Tailwind is, nobody runs faster. Two of these together stay below the shortest
+ * range in `TUNABLES`, so that enemies never pass each other.
+ */
+const TOP_SPEED = 960;
 
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
@@ -34,15 +47,22 @@ export function combatStats(
   rules: ReadonlyRules,
 ): CombatStats {
   if (!isGiant(unit.type)) return unitCombatStats(unit.type, unit, strength, rules);
-  // A beast stays as strong as the champion was when it hatched.
+  // A beast takes the strength the champion had when it hatched, and multiplies that.
   const growth = unit.type === 'beast' ? unit.level - 1 : strength.growth;
   const { stats, ...added } = rules.champion;
   const raise = (value: number, growthPercent: number) =>
     Math.floor((value * (100 + growthPercent * growth)) / 100);
+  const health = raise(stats.health, added.growthHealthPercent);
+  const attack = raise(stats.attack, added.growthAttackPercent);
+  if (unit.type === 'champion') return { ...stats, health, attack };
+  const { healthPercents, attackPercents, biteReach } = rules.huts.beastNest;
+  const size = (unit.beast?.size ?? 1) - 1;
   return {
     ...stats,
-    health: raise(stats.health, added.growthHealthPercent),
-    attack: raise(stats.attack, added.growthAttackPercent),
+    health: Math.floor((health * (healthPercents[size] ?? 100)) / 100),
+    attack: Math.floor((attack * (attackPercents[size] ?? 100)) / 100),
+    range: biteReach,
+    targets: EVERYONE,
   };
 }
 
@@ -73,21 +93,29 @@ export function championStats(strength: DeepReadonly<ChampionStrength>, rules: R
   return combatStats({ type: 'champion', level: 1, infusion: null }, strength, rules);
 }
 
-/** Health and speed as they really are, including what the owner's gatherers brought. */
+/** As they really are, including what grew on the owner's tree. `marchSpeed` knows how fast they run. */
 export function unitStats(
   unit: UnitKind,
-  owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
+  owner: Owner & DeepReadonly<{ champion: ChampionStrength }>,
   rules: ReadonlyRules,
 ): CombatStats {
   const stats = combatStats(unit, owner.champion, rules);
-  if (isGiant(unit.type) || owner.upgrades.length === 0) return stats;
-  const raise = (value: number, id: Strength) =>
-    Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
-  return {
-    ...stats,
-    health: raise(stats.health, 'health'),
-    speed: raise(stats.speed, 'marching'),
-  };
+  const { type, copy = false } = unit;
+  if (!hasBud(owner, 'thickHides') || !isFollower({ type, copy })) return stats;
+  const percent = 100 + rules.tree.thickHidesPercent;
+  return { ...stats, health: Math.floor((stats.health * percent) / 100) };
+}
+
+/** How far a unit moves in a tick. */
+export function marchSpeed(
+  unit: DeepReadonly<Unit>,
+  owner: Owner & DeepReadonly<{ champion: ChampionStrength }>,
+  rules: ReadonlyRules,
+): number {
+  const { speed } = unitStats(unit, owner, rules);
+  if (!isCarried(unit, owner)) return speed;
+  const faster = Math.floor((speed * (100 + rules.tree.tailwindPercent)) / 100);
+  return Math.max(speed, Math.min(TOP_SPEED, faster));
 }
 
 /** Both sides choose targets before any damage lands, so units can kill each other. */
@@ -157,11 +185,11 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) continue;
 
     const stats = unitStats(unit, attacker, rules);
-    const upgraded = isGiant(unit.type) ? 100 : 100 + bonus(attacker, 'damage', rules);
-    const hit = (percent: number) =>
-      rollDamage(attacker.rng, stats.attack, [percent, upgraded], rules);
-
     const targets = targetsOf(unit, stats, enemies);
+    if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) continue;
+    const wild = 100 + frenzyOf(unit, attacker, rules);
+    const hit = (percent: number) => rollDamage(attacker.rng, stats.attack, [percent, wild], rules);
+
     if (targets.length > 0) {
       const pushes =
         hasTrick(unit, attacker.champion, 'whirlwind', rules) &&
@@ -177,11 +205,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
           hits.pushes.set(target, push);
         }
       }
-    } else if (LANE_LENGTH - unit.progress <= stats.range) {
-      hits.baseDamage += hit(100);
-    } else {
-      continue;
-    }
+    } else hits.baseDamage += hit(100);
     unit.ticksUntilAttack = stats.attackInterval;
     unit.attacks += 1;
   }
@@ -268,11 +292,24 @@ export function removeDead(
 ): void {
   const [a, b] = players;
   for (;;) {
+    const [fallenA, fallenB] = [countFallen(a), countFallen(b)];
     const blastsOnB = removeFallen(a, rules);
     const blastsOnA = removeFallen(b, rules);
+    takeSpoils(a, fallenB, rules);
+    takeSpoils(b, fallenA, rules);
     if (blastsOnA.length === 0 && blastsOnB.length === 0) return;
     explode(a, blastsOnA, rules);
     explode(b, blastsOnB, rules);
+  }
+}
+
+const countFallen = ({ units }: PlayerState): number =>
+  units.filter(({ health }) => health <= 0).length;
+
+/** What the enemies who fell bring to whoever has that bud. */
+function takeSpoils({ tree, resources }: PlayerState, fallen: number, rules: ReadonlyRules): void {
+  if (hasBud({ tree }, 'spoils')) {
+    resources[BUDS.spoils.element] += fallen * rules.tree.spoilsAmount;
   }
 }
 
@@ -308,8 +345,8 @@ function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
     .filter((unit) => unit.health <= 0 && hasTrick(unit, champion, 'lastBlaze', rules))
     .map((unit) => {
       const { attack } = unitStats(unit, player, rules);
-      const percent = rules.tricks.lastBlazePercent * (100 + bonus(player, 'damage', rules));
-      return { at: unit.progress, damage: Math.floor((attack * percent) / 10_000) };
+      const damage = Math.floor((attack * rules.tricks.lastBlazePercent) / 100);
+      return { at: unit.progress, damage };
     });
   player.units = player.units.filter((unit) => unit.health > 0);
   return blasts;
@@ -323,7 +360,7 @@ function marchUnits(
   // With no enemy units, the closest obstacle is the enemy base at progress 0.
   const obstacle = LANE_LENGTH - (enemyFront ?? 0);
   for (const unit of player.units) {
-    const { range, speed } = unitStats(unit, player, rules);
-    if (obstacle - unit.progress > range) unit.progress += speed;
+    const { range } = unitStats(unit, player, rules);
+    if (obstacle - unit.progress > range) unit.progress += marchSpeed(unit, player, rules);
   }
 }

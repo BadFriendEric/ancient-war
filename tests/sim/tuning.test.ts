@@ -116,11 +116,11 @@ describe('the list of tunable values', () => {
   });
 
   it('never lets enemies pass each other in one tick, whatever the values', () => {
+    // `tree.test.ts` checks the same for Tailwind.
     const limits = (key: string) => TUNABLES.filter(({ path }) => path.endsWith(`.${key}`));
     const topSpeed = Math.max(...limits('speed').map(({ max }) => max));
-    const faster = 1 + (limits('marching')[0]?.max ?? Infinity) / 100;
     const ranges = limits('range');
-    expect(Math.min(...ranges.map(({ min }) => min))).toBeGreaterThan(2 * topSpeed * faster);
+    expect(Math.min(...ranges.map(({ min }) => min))).toBeGreaterThan(2 * topSpeed);
     expect(Math.max(...ranges.map(({ max }) => max))).toBeLessThan(LANE_LENGTH);
   });
 });

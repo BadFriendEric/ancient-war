@@ -20,12 +20,14 @@ import {
   type ElementType,
   subtract,
 } from './data/elements';
-import { createGatherer, leaveBuilding, mostGatherers, moveToEnd, walkTicks } from './gatherers';
+import { createGatherer, leaveBuilding, mostGatherers, moveToEnd } from './gatherers';
+import type { HutStats } from './data/huts';
+import { canUnleash } from './huts';
 import { addSpot, hasTargets } from './orders';
 import { hasWildCard } from './powers';
 import { LANE_LENGTH } from './constants';
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState, SimState } from './state';
-import { isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
+import { canPlant, openBuds, seedOf } from './tree';
 import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -62,15 +64,23 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   const { resources, gatherers, buildings, orders, placing } = own;
   switch (command.type) {
     case 'build': {
-      const { cost } = buildingStats(command.building, own, rules);
+      const { cost } = buildingStats(command.building, rules);
       const free = buildings[command.slot] === null;
       return free && isUnlocked(command.building, own, rules) && canAfford(resources, cost);
     }
     case 'levelUp': {
       const building = buildings[command.slot] ?? null;
       const cost =
-        building && isLodge(building) ? levelCost(building, command.infusion, own, rules) : null;
+        building && isLodge(building) ? levelCost(building, command.infusion, rules) : null;
       return cost !== null && canAfford(resources, cost);
+    }
+    case 'unleash': {
+      const building = buildings[command.slot] ?? null;
+      return (
+        building !== null &&
+        !isLodge(building) &&
+        canUnleash(building, command.slot, own, view.enemy.units, rules)
+      );
     }
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
@@ -88,20 +98,17 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       const building = buildings[command.slot] ?? null;
       return (
         gatherer !== undefined &&
-        gatherer.evolved !== null &&
+        gatherer.planting === null &&
         building !== null &&
         canBeFortified(building, rules) &&
         fortifierOf(own, command.slot) === undefined
       );
     }
-    case 'evolve': {
+    case 'plant': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
-      return (
-        gatherer !== undefined &&
-        lodgeGuest(own) === undefined &&
-        offeredUpgrades(gatherer, own).includes(command.upgrade) &&
-        !isTaken(own, command.upgrade)
-      );
+      if (gatherer === undefined || !canPlant(gatherer, own, rules)) return false;
+      const seed = seedOf(gatherer, own, rules);
+      return seed !== null && openBuds(own, seed).includes(command.bud);
     }
     case 'giveOrder': {
       const order = orders.find(({ element }) => element === command.element);
@@ -142,7 +149,7 @@ function sendWalking(
 ): void {
   const from = gatherer.fortifying !== null ? 'building' : (gatherer.walking?.from ?? gatherer.at);
   leaveBuilding(player, gatherer, rules);
-  gatherer.walking = from === null ? null : { from, ticksLeft: walkTicks(player, rules) };
+  gatherer.walking = from === null ? null : { from, ticksLeft: rules.gathererWalkTicks };
   gatherer.at = to;
   moveToEnd(player.gatherers, gatherer);
 }
@@ -160,29 +167,43 @@ export function applyCommand(
   const { resources, gatherers, buildings } = player;
   switch (command.type) {
     case 'build': {
-      const { cost, interval } = buildingStats(command.building, player, rules);
+      const { cost, interval } = buildingStats(command.building, rules);
       subtract(resources, cost);
       const { building: type } = command;
       const paid = { ...cost };
-      const ticksUntilDone = !isSandbox(rules)
-        ? interval
-        : isHutType(type)
-          ? (rules.huts[type].sandboxTicks ?? 0)
-          : 0;
+      const hut: DeepReadonly<HutStats> | null = isHutType(type) ? rules.huts[type] : null;
+      const isReady =
+        hut?.startsReady === true || (isSandbox(rules) && hut?.sandboxTicks === undefined);
+      const ticksUntilDone = isReady ? 0 : interval;
       buildings[command.slot] = isHutType(type)
-        ? { type, paid, ticksUntilDone, awakeTicks: 0 }
+        ? {
+            type,
+            paid,
+            ticksUntilDone,
+            stage: 0,
+            unleashed: false,
+            awakeTicks: 0,
+            struck: [],
+            done: 0,
+          }
         : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
       break;
     }
     case 'levelUp': {
       const building = buildings[command.slot];
       if (!building || !isLodge(building)) return;
-      const cost = levelCost(building, command.infusion, player, rules);
+      const cost = levelCost(building, command.infusion, rules);
       if (!cost) return;
       subtract(resources, cost);
       add(building.paid, cost);
       building.infusion ??= command.infusion;
       building.level += 1;
+      break;
+    }
+    case 'unleash': {
+      const building = buildings[command.slot];
+      // Takes effect in `runHuts`, for both players together.
+      if (building && !isLodge(building)) building.unleashed = true;
       break;
     }
     case 'sell': {
@@ -192,6 +213,8 @@ export function applyCommand(
       buildings[command.slot] = null;
       const helper = fortifierOf(player, command.slot);
       if (helper?.at) sendWalking(player, helper, helper.at, rules);
+      // Whoever never worked anywhere waits at the tree again.
+      else if (helper) leaveBuilding(player, helper, rules);
       break;
     }
     case 'buyGatherer':
@@ -204,7 +227,7 @@ export function applyCommand(
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       if (!gatherer) return;
-      if (gatherer.evolving !== null) {
+      if (gatherer.planting !== null) {
         gatherer.at = command.to;
         return;
       }
@@ -219,21 +242,18 @@ export function applyCommand(
       gatherer.walking = null;
       gatherer.fortifying = {
         slot: command.slot,
-        walkTicksLeft: walkTicks(player, rules),
+        walkTicksLeft: rules.gathererWalkTicks,
         arrived: false,
       };
       moveToEnd(gatherers, gatherer);
       break;
     }
-    case 'evolve': {
+    case 'plant': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       if (!gatherer) return;
+      leaveBuilding(player, gatherer, rules);
       gatherer.walking = null;
-      gatherer.evolving = {
-        upgrade: command.upgrade,
-        walkTicksLeft: walkTicks(player, rules),
-        ticksLeft: rules.evolving.lodgeTicks,
-      };
+      gatherer.planting = { bud: command.bud, ticksLeft: rules.gathererWalkTicks };
       moveToEnd(gatherers, gatherer);
       break;
     }
@@ -261,7 +281,7 @@ export function applyCommand(
     case 'reforge': {
       const building = buildings[command.slot];
       if (!building || !isLodge(building)) return;
-      reforge(building, command.to, player, isFortified(player, command.slot), rules);
+      reforge(building, command.to, isFortified(player, command.slot), rules);
       player.reforged += 1;
       break;
     }

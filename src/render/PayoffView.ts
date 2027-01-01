@@ -1,0 +1,299 @@
+import type { GameObjects, Scene } from 'phaser';
+import {
+  type DeepReadonly,
+  LANE_LENGTH,
+  PLOT_PLACES,
+  type PlayerId,
+  type PlayerView,
+  type Rules,
+  TICK_MS,
+} from '../sim';
+import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
+import { isCalm } from './effects/calm';
+import type { FlashLimiter } from './effects/FlashLimiter';
+import { hutFoot } from './HutView';
+import { BEAST_NAMES } from './hutInfo';
+import { type Point, roadPosition } from './map';
+import { SHAKE } from './screenShake';
+import { StormView } from './StormView';
+import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+
+/** Above the units, and below the texts that rise. */
+const DEPTH = 0.23;
+/** Above everything on the land, and below the buttons. */
+const NAME_DEPTH = 0.3;
+const NAME_Y = 205;
+const NAME_MS = 2_000;
+const ROAR_MS = 1_300;
+const BREATH_MS = 1_100;
+const BLOW_MS = 900;
+const LAND_MS = 650;
+const FLASH_MS = 350;
+/** The picture stands still for this long, and the shaking can still be seen. */
+const FREEZE_MS = 250;
+/** Never more often than this, or the match would stutter. */
+const FREEZE_EVERY_MS = 2_500;
+/** The jaws of the largest beast: above the road in pixels, and ahead of it in lane units. */
+const JAWS = { up: 108, ahead: 3_500 };
+/** From white heat at the jaws to smoke at the far end. */
+const FIRE = [0xfff0b0, 0xffc04a, 0xff7a2f, 0xd8431f] as const;
+
+interface Show {
+  moment: Payoff;
+  from: Point;
+  age: number;
+  ms: number;
+}
+
+/**
+ * The moments when a building that builds up goes off: shaking, a short stop of the picture, a
+ * large name, and stand-ins for what comes out. The match itself never stops.
+ */
+export class PayoffView {
+  readonly #scene: Scene;
+  readonly #flashes: FlashLimiter;
+  readonly #graphics: GameObjects.Graphics;
+  readonly #flash: GameObjects.Rectangle;
+  readonly #name: GameObjects.Text;
+  readonly #whose: GameObjects.Text;
+  readonly #storms: StormView;
+  #memory: PayoffMemory | null = null;
+  #shows: Show[] = [];
+  #nameAge = NAME_MS;
+  #flashAge = FLASH_MS;
+  #frozen = 0;
+  #sinceFreeze = FREEZE_EVERY_MS;
+
+  constructor(scene: Scene, flashes: FlashLimiter) {
+    this.#scene = scene;
+    this.#flashes = flashes;
+    this.#storms = new StormView(scene, flashes);
+    this.#graphics = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
+    this.#flash = scene.add
+      .rectangle(640, 360, 1280, 720, 0xffe2b0)
+      .setDepth(DEPTH)
+      .setVisible(false);
+    this.#name = scene.add
+      .text(640, NAME_Y, '', {
+        ...outlinedTextStyle(84, COLORS.highlightText),
+        strokeThickness: 12,
+      })
+      .setOrigin(0.5)
+      .setDepth(NAME_DEPTH)
+      .setVisible(false);
+    this.#whose = scene.add
+      .text(640, NAME_Y - 62, '', outlinedTextStyle(32))
+      .setOrigin(0.5)
+      .setDepth(NAME_DEPTH)
+      .setVisible(false);
+  }
+
+  /** Call after every tick. */
+  recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
+    const memory = this.#memory;
+    this.#memory = rememberPayoffs(view);
+    if (memory === null) return;
+    for (const moment of payoffs(memory, view)) this.#begin(moment, rules);
+  }
+
+  /**
+   * Call once a frame, with real milliseconds. While this is `true`, leave the picture as it is. The
+   * match goes on, and the picture catches up afterwards.
+   */
+  isFrozen(delta: number): boolean {
+    this.#sinceFreeze += delta;
+    this.#frozen = Math.max(0, this.#frozen - delta);
+    return this.#frozen > 0;
+  }
+
+  /** `elapsed` is play time since the last frame, in milliseconds. */
+  update(rules: DeepReadonly<Rules>, elapsed: number): void {
+    const g = this.#graphics.clear();
+    this.#shows = this.#shows.filter((show) => (show.age += elapsed) < show.ms);
+    for (const show of this.#shows) {
+      if (show.moment.kind === 'hatch') drawRoar(g, show, show.moment.player);
+      else if (show.moment.kind === 'breath') {
+        drawBreath(g, show, show.moment, rules.huts.beastNest.breathReach);
+      } else if (show.moment.kind === 'land') {
+        drawLanding(g, show, show.moment, rules.huts.skySling.landReach);
+      } else if (show.moment.kind === 'blow') {
+        drawBlow(g, show, show.moment, rules.huts.sleepingGiant.reach ?? 0);
+      }
+    }
+    this.#storms.update(elapsed);
+    this.#nameAge += elapsed;
+    const t = Math.min(1, this.#nameAge / NAME_MS);
+    const alpha = Math.min(1, t * 12, (1 - t) * 4);
+    const landing = isCalm() ? 0 : Math.max(0, 1 - t * 10);
+    this.#name
+      .setVisible(t < 1)
+      .setAlpha(alpha)
+      .setScale(1 + landing);
+    this.#whose.setVisible(t < 1).setAlpha(alpha);
+    this.#flashAge += elapsed;
+    const left = Math.max(0, 1 - this.#flashAge / FLASH_MS);
+    this.#flash.setVisible(left > 0).setAlpha(0.4 * left);
+  }
+
+  #begin(moment: Payoff, rules: DeepReadonly<Rules>): void {
+    const { player } = moment;
+    if (moment.kind === 'strike') {
+      this.#storms.strike(player, moment.at, moment.isGiant);
+      return;
+    }
+    if (moment.kind === 'storm') {
+      const { x, y } = hutFoot(player, moment.slot);
+      this.#storms.begin(player, { x, y: y - 90 }, rules.huts.thunderhead.crossTicks * TICK_MS);
+      this.#shake(900, 0.006);
+      this.#freeze();
+      this.#announce(
+        'Thunderstorm',
+        player,
+        'Your storm breaks loose',
+        'The enemy’s storm breaks loose',
+      );
+      return;
+    }
+    if (moment.kind === 'breath') {
+      this.#shows.push({ moment, from: roadPosition(player, moment.at), age: 0, ms: BREATH_MS });
+      this.#shake(300, 0.005);
+      return;
+    }
+    if (moment.kind === 'land') {
+      this.#shows.push({ moment, from: roadPosition(player, moment.at), age: 0, ms: LAND_MS });
+      this.#shake(moment.heavy ? 260 : 160, moment.heavy ? 0.006 : 0.003);
+      return;
+    }
+    if (moment.kind === 'wake') {
+      this.#shake(1_200, 0.004);
+      this.#announce('The giant wakes', player, 'Your hill stirs', 'The enemy’s hill stirs');
+      return;
+    }
+    if (moment.kind === 'blow') {
+      this.#shows.push({ moment, from: hutFoot(player, moment.slot), age: 0, ms: BLOW_MS });
+      this.#shake(450, 0.014);
+      this.#freeze();
+      return;
+    }
+    const { slot, size } = moment;
+    const from = slot === null ? roadPosition(player, 0) : hutFoot(player, slot);
+    this.#shows.push({ moment, from, age: 0, ms: ROAR_MS });
+    this.#shake(500 + size * 200, 0.006 + size * 0.003);
+    this.#freeze();
+    if (this.#flashes.allow(this.#scene.time.now, isCalm())) this.#flashAge = 0;
+    const name = BEAST_NAMES[size - 1] ?? '';
+    this.#announce(name, player, 'Your egg hatches', 'The enemy’s egg hatches');
+  }
+
+  /** A large name, and above it whose it is: yours, or the enemy's. */
+  #announce(name: string, player: PlayerId, yours: string, theirs: string): void {
+    this.#name.setText(name.toUpperCase());
+    this.#whose
+      .setText(player === 0 ? yours : theirs)
+      .setColor(player === 0 ? '#a8d8ef' : '#ff9c8a');
+    this.#nameAge = 0;
+  }
+
+  #shake(ms: number, strength: number): void {
+    if (!isCalm()) this.#scene.cameras.main.shake(ms, strength * SHAKE, true);
+  }
+
+  #freeze(): void {
+    if (isCalm() || this.#sinceFreeze < FREEZE_EVERY_MS) return;
+    this.#frozen = FREEZE_MS;
+    this.#sinceFreeze = 0;
+  }
+}
+
+/** Rings that spread over the whole valley. The calm version shows only one. */
+function drawRoar(g: GameObjects.Graphics, { from, age, ms }: Show, player: PlayerId): void {
+  const rings = isCalm() ? 1 : 4;
+  for (let i = 0; i < rings; i++) {
+    const t = age / ms - i * 0.13;
+    if (t <= 0 || t >= 1) continue;
+    const wide = 1_500 * Math.sqrt(t);
+    g.lineStyle(26 * (1 - t) + 2, i % 2 === 0 ? 0xffc04a : PLAYER_COLORS[player], 0.9 * (1 - t));
+    g.strokeEllipse(from.x, from.y - 30, wide, wide * 0.55);
+  }
+}
+
+/** The ground breaks open along the giant's whole stretch of road, and stones fly up. */
+function drawBlow(
+  g: GameObjects.Graphics,
+  { from, age, ms }: Show,
+  { player, slot }: Extract<Payoff, { kind: 'blow' }>,
+  reach: number,
+): void {
+  const t = age / ms;
+  const at = PLOT_PLACES[slot] ?? 0;
+  const middle = roadPosition(player, at);
+  for (const delay of isCalm() ? [0] : [0, 0.12, 0.24]) {
+    const wave = (t - delay) / (1 - delay);
+    if (wave <= 0) continue;
+    const wide = 420 * Math.sqrt(wave);
+    g.lineStyle(30 * (1 - wave) + 2, 0xe6cfa0, 1 - wave);
+    g.strokeEllipse((from.x + middle.x) / 2, (from.y + middle.y) / 2, wide, wide * 0.5);
+  }
+  const spread = Math.min(1, t * 5);
+  const stones = 15;
+  for (let i = 0; i < stones; i++) {
+    const side = (i / (stones - 1)) * 2 - 1;
+    if (Math.abs(side) > spread) continue;
+    const across = ((i * 37) % 50) - 25;
+    const { x, y } = roadPosition(player, Math.max(0, at + reach * side), across);
+    // Each rises and falls once. In the calm version, only the cracks show.
+    const local = Math.min(1, Math.max(0, t - Math.abs(side) * 0.2) * 1.5);
+    const up = isCalm() ? 0 : 4 * (60 + ((i * 23) % 50)) * local * (1 - local);
+    const size = 9 + ((i * 13) % 9);
+    g.lineStyle(7, 0x3a2c1c, 0.8 * (1 - t)).lineBetween(x - 20, y + 10, x + 18, y + 4);
+    if (isCalm()) continue;
+    g.fillStyle(i % 3 === 0 ? 0x8fbf4a : 0x6d6a5c, Math.min(1, (1 - t) * 3));
+    g.fillTriangle(x - size, y - up + size, x + size, y - up + size * 0.6, x, y - up - size);
+  }
+}
+
+/** A gust of dust that reaches as far as the blow does, and streaks where they came down. */
+function drawLanding(
+  g: GameObjects.Graphics,
+  { from: { x, y }, age, ms }: Show,
+  { player, at, heavy }: Extract<Payoff, { kind: 'land' }>,
+  reach: number,
+): void {
+  const t = age / ms;
+  const edge = roadPosition(player, Math.min(LANE_LENGTH, at + reach));
+  const wide = 2 * Math.abs(edge.x - x) * Math.sqrt(t);
+  const color = heavy ? 0xe6cfa0 : COLORS.air;
+  g.fillStyle(color, 0.35 * (1 - t)).fillEllipse(x, y + 10, wide, wide * 0.42);
+  g.lineStyle((heavy ? 20 : 13) * (1 - t) + 2, color, 1 - t);
+  g.strokeEllipse(x, y + 10, wide, wide * 0.42);
+  if (isCalm() || t > 0.5) return;
+  const back = player === 0 ? -1 : 1;
+  for (const i of [-1, 0, 1]) {
+    g.lineStyle(7, 0xffffff, 0.8 * (1 - 2 * t));
+    g.lineBetween(x + back * 150 + i * 24, y - 150 - i * 14, x + back * 30 + i * 18, y - 30);
+  }
+}
+
+/** A stream of fire along the road, which always follows its bends. */
+function drawBreath(
+  g: GameObjects.Graphics,
+  { age, ms }: Show,
+  { player, at }: Extract<Payoff, { kind: 'breath' }>,
+  reach: number,
+): void {
+  const t = age / ms;
+  const puffs = 26;
+  const reached = Math.min(1, t * 3.5);
+  const fade = Math.min(1, (1 - t) * 2.5);
+  for (let i = puffs - 1; i >= 0; i--) {
+    const share = i / (puffs - 1);
+    if (share > reached) continue;
+    const { x, y } = roadPosition(player, at + JAWS.ahead + reach * share);
+    const wave = isCalm() ? 0 : Math.sin(age / 45 + i * 1.7) * 10 * share;
+    const size = 16 + 54 * share;
+    const color = FIRE[Math.min(FIRE.length - 1, Math.floor(share * FIRE.length))] ?? COLORS.fire;
+    // From the jaws down to the ground.
+    const up = JAWS.up * (1 - share) ** 1.5;
+    g.fillStyle(color, fade * (0.85 - 0.35 * share)).fillCircle(x, y - up + wave, size);
+  }
+}

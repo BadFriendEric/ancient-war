@@ -5,7 +5,6 @@ import {
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
-  levelCost,
   refund,
   type SimState,
   step,
@@ -26,7 +25,7 @@ function withLodge(type: 'melee' | 'stormcaller' = 'melee') {
   // Keep champions out of it.
   for (const { champion } of state.players) champion.ticksUntilReturn = Infinity;
   player.resources = eachElement(() => 1000);
-  player.upgrades = type === 'stormcaller' ? ['stormcaller'] : [];
+  player.tree.grown = type === 'stormcaller' ? ['stormcaller'] : [];
   send(state, { type: 'build', building: type, slot: 0 });
   const lodge = player.buildings[0];
   if (!lodge || !isLodge(lodge)) throw new Error('Not built');
@@ -114,13 +113,6 @@ describe('levels of a lodge', () => {
     expect(lodge.level).toBe(1);
   });
 
-  it('are cheaper with the Earth upgrade', () => {
-    const lodge = { type: 'armored', level: 2, infusion: 'water' } as const;
-    const full = levelCost(lodge, null, { upgrades: [] }, DEFAULT_RULES);
-    const reduced = levelCost(lodge, null, { upgrades: ['building'] }, DEFAULT_RULES);
-    expect(reduced?.earth).toBeLessThan(full?.earth ?? 0);
-  });
-
   it('apply to the unit in progress, but not to units on the road', () => {
     const { state, player, lodge } = withLodge();
     while (player.units.length === 0) step(state, []);
@@ -142,7 +134,7 @@ describe('levels of a lodge', () => {
     const at = (level: number) =>
       unitStats(
         { type: 'armored', level, infusion: null },
-        { upgrades: [], champion },
+        { tree: { grown: [], ticksUntilReady: 0 }, champion },
         DEFAULT_RULES,
       );
     const { champion } = createSim(1).players[0];

@@ -1,16 +1,15 @@
 import { type GameObjects, Input, Scene } from 'phaser';
-import {
-  createOpponent,
-  type EvolvingPlan,
-  type Opponent,
-  type Preferences,
-} from '../ai/opponents';
+import { createOpponent, type Opponent, type Preferences } from '../ai/opponents';
 import {
   canApply,
+  type BudId,
+  BUDS,
   type Command,
   DEFAULT_RULES,
   type DeepReadonly,
   fortifierOf,
+  hasBud,
+  hutReach,
   isLodge,
   type PlayerView,
   type Rules,
@@ -27,13 +26,23 @@ import { addCalmSwitch } from './effects/CalmSwitch';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
+import { gathererInfo } from './gathererInfo';
+import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
-import { OrderPanel } from './OrderPanel';
+import { powerCorner } from './powerInfo';
+import { PowerRow } from './PowerRow';
+import { PayoffView } from './PayoffView';
+import { BudChoice } from './BudChoice';
+import { BUD_NAMES, budLines, plantable } from './budInfo';
+import { BudView } from './BudView';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
+import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
+import { ReadyMarks } from './ReadyMarks';
+import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
@@ -45,10 +54,9 @@ const YOU = 0;
 const OPPONENT = 1;
 /** Stops a tap meant for a button from skipping the result. */
 const RESULT_DELAY_MS = 1000;
-/** Time in each frame for drawing how levels look that are needed soon. */
+/** Time in each frame for drawing what is needed soon, during a match and before it. */
 const BAKING_MS = 4;
-/** The seed decides which one the opponent follows. */
-const OPPONENT_PLANS: readonly EvolvingPlan[] = ['army', 'economy', 'storm'];
+const INTRO_BAKING_MS = 30;
 
 /** One match against the scripted opponent. You are player 0, on the left. */
 export class MatchScene extends Scene {
@@ -56,6 +64,11 @@ export class MatchScene extends Scene {
   startRules: DeepReadonly<Rules> = DEFAULT_RULES;
   speed = 1;
   paused = false;
+  /**
+   * Whether the player may pause. Turn it off for matches between people: the button disappears,
+   * its keys do nothing, and a match that is paused goes on.
+   */
+  pauseAllowed = true;
   private preferences: Preferences = {};
 
   private seed = 0;
@@ -63,14 +76,22 @@ export class MatchScene extends Scene {
   private opponent!: Opponent;
   private phase: 'ready' | 'playing' | 'over' = 'ready';
   private skipIntro = false;
+  /** Unlike `paused`, this covers the match, so that no tap reaches it. */
+  private pausedByPlayer = false;
 
   private land!: LandView;
   private road!: RoadView;
   private huts!: HutView;
+  private ready!: ReadyMarks;
+  private moments!: PayoffView;
+  private buds!: BudView;
+  private budChoice!: BudChoice;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
+  private corner!: InfoCorner;
   private status!: StatusBar;
-  private orders!: OrderPanel;
+  private powers!: PowerRow;
+  private rising!: RisingText;
   private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
@@ -80,6 +101,7 @@ export class MatchScene extends Scene {
   private introduced!: Set<number>;
   private counting = false;
   private countdown!: Countdown;
+  private pauseButton!: PauseButton;
 
   constructor() {
     super('Match');
@@ -92,6 +114,7 @@ export class MatchScene extends Scene {
     this.runner = new SimRunner(seed, this.startRules);
     this.opponent = this.createOpponent();
     this.phase = 'ready';
+    this.pausedByPlayer = false;
     this.selected = null;
     this.lastTap = null;
     this.introduced = new Set();
@@ -115,15 +138,41 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
-    this.orders = new OrderPanel(this, (command) => {
-      this.send(command);
-      // Nothing may hide the road now.
-      this.selected = null;
-    });
+    this.rising = new RisingText(this);
+    this.powers = new PowerRow(
+      this,
+      this.rising,
+      (command) => {
+        this.send(command);
+        // Nothing may hide the road now.
+        this.selected = null;
+      },
+      (index) => {
+        const again = this.selected?.kind === 'power' && this.selected.index === index;
+        this.selected = again ? null : { kind: 'power', index };
+      },
+    );
     this.placer = new SpotPlacer(this, (at) => {
       this.send({ type: 'placeSpot', at });
     });
-    this.huts = new HutView(this);
+    this.huts = new HutView(this, this.rising);
+    this.ready = new ReadyMarks(this);
+    this.moments = new PayoffView(this, flashes);
+    this.buds = new BudView(this, this.rising);
+    this.budChoice = new BudChoice(
+      this,
+      (at) => this.land.tappedBud(at),
+      (bud) => {
+        if (this.selected?.kind !== 'seed') return;
+        this.send({ type: 'plant', gatherer: this.selected.id, bud });
+        this.selected = null;
+      },
+      () => {
+        if (this.selected?.kind === 'seed') {
+          this.selected = { kind: 'gatherer', id: this.selected.id };
+        }
+      },
+    );
     this.menu = new BuildMenu(this, (command) => {
       this.send(command);
       this.selected = null;
@@ -131,44 +180,91 @@ export class MatchScene extends Scene {
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
     });
+    this.corner = new InfoCorner(this);
     this.status = new StatusBar(this);
     this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
     this.countdown = new Countdown(this);
     addCalmSwitch(this);
+    const togglePause = () => {
+      this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
+    };
+    this.pauseButton = new PauseButton(this, togglePause);
+    for (const key of ['P', 'ESC']) {
+      this.input.keyboard?.on(`keydown-${key}`, ({ repeat }: KeyboardEvent) => {
+        if (!repeat) togglePause();
+      });
+    }
 
     if (this.skipIntro) this.start();
     else this.showIntro();
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
-    if (this.phase === 'playing' && !this.paused) {
+    // Nothing moves behind the intro, so there is time for more.
+    bakeWaiting(this.phase === 'playing' ? BAKING_MS : INTRO_BAKING_MS);
+    if (!this.canPause) this.pausedByPlayer = false;
+    const paused = this.paused || this.pausedByPlayer;
+    if (this.phase === 'playing' && !paused) {
       this.runner.advance(delta, this.afterTick, this.speed);
     }
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
+    // Only the picture stands still for a moment. The match goes on.
+    if (this.moments.isFrozen(delta) && view.choice === null && view.result === null) return;
 
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
     else this.selectNewcomer(view);
     const { rules, alpha } = this.runner;
+    const offered = this.offeredBuds(view, rules);
     const stopped = view.result !== null || this.paused;
-    const elapsed = this.paused ? 0 : delta * this.speed;
+    const elapsed = paused ? 0 : delta * this.speed;
     const between = stopped ? 1 : alpha;
     const units = this.road.draw(view, rules, between, elapsed);
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
-    const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
-    this.land.update(view, rules, place, gatherer, elapsed, between);
+    const gatherer =
+      this.selected?.kind === 'gatherer' || this.selected?.kind === 'seed'
+        ? this.selected.id
+        : null;
+    this.land.update(view, rules, place, gatherer, offered, elapsed, between);
+    this.budChoice.update(offered);
     const empty = typeof place === 'number' && view.own.buildings[place] === null ? place : null;
     this.menu.update(empty, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
+    this.ready.update(view, rules);
+    this.moments.update(rules, elapsed);
+    this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
     this.popup.update(view, rules, this.selected, units);
-    this.orders.update(view, rules, this.phase === 'playing');
-    this.placer.update(view, rules, this.phase === 'playing');
+    const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
+    const index = this.selected?.kind === 'power' ? this.selected.index : null;
+    const power = index === null ? undefined : view.own.champion.powers[index];
+    this.corner.update(
+      offered.length > 0
+        ? {
+            choices: offered.map((id) => ({
+              element: BUDS[id].element,
+              name: BUD_NAMES[id],
+              lines: budLines(id, rules),
+            })),
+          }
+        : chosen
+          ? gathererInfo(chosen, view, rules)
+          : power
+            ? powerCorner(power, view.own, rules)
+            : null,
+    );
+    this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
+    this.rising.update(elapsed);
+    this.placer.update(view, rules, this.phase === 'playing' && offered.length === 0);
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);
+    this.pauseButton.update(this.canPause, this.pausedByPlayer);
+  }
+
+  private get canPause(): boolean {
+    return this.pauseAllowed && this.phase === 'playing';
   }
 
   /** What testing mode shows about this match. */
@@ -200,8 +296,22 @@ export class MatchScene extends Scene {
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
+    this.powers.recordTick(this.view(), this.runner.rules);
+    this.moments.recordTick(this.view(), this.runner.rules);
+    this.buds.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
+
+  /** The buds you choose between. Without any, a choice that was open closes. */
+  private offeredBuds(view: PlayerView, rules: DeepReadonly<Rules>): readonly BudId[] {
+    const { selected } = this;
+    if (selected?.kind !== 'seed') return [];
+    const gatherer = view.own.gatherers.find(({ id }) => id === selected.id);
+    const buds = gatherer && plantable(gatherer, view, rules);
+    if (buds) return buds;
+    this.selected = { kind: 'gatherer', id: selected.id };
+    return [];
+  }
 
   /** What the selected plot reaches: its hut, or what the open tab of the menu offers. */
   private preview(
@@ -211,15 +321,18 @@ export class MatchScene extends Scene {
   ): Preview | null {
     if (typeof place !== 'number') return null;
     const building = own.buildings[place] ?? null;
-    if (building === null) return this.menu.preview(place, rules);
+    const longArms = hasBud(own, 'longArms');
+    if (building === null) return this.menu.preview(place, longArms, rules);
     if (isLodge(building)) return null;
-    const { kind, reach, element } = rules.huts[building.type];
+    const { kind, element, neighbours } = rules.huts[building.type];
+    const reach = hutReach(building.type, longArms, rules);
+    if (kind === 'village' && neighbours !== true) return null;
     return { slot: place, kind, reach: reach ?? 0, element };
   }
 
   private createOpponent(): Opponent {
-    const evolving = OPPONENT_PLANS[this.seed % OPPONENT_PLANS.length];
-    return createOpponent('adapter', this.seed, { evolving, ...this.preferences });
+    // The seed decides which playstyle it follows.
+    return createOpponent('adapter', this.seed, this.preferences);
   }
 
   private view(): PlayerView {
@@ -270,6 +383,15 @@ export class MatchScene extends Scene {
         return;
       }
     }
+    if (selected?.kind === 'gatherer' && place === 'tree') {
+      const view = this.view();
+      const gatherer = view.own.gatherers.find(({ id }) => id === selected.id);
+      const { rules } = this.runner;
+      if (gatherer && plantable(gatherer, view, rules) !== null) {
+        this.selected = { kind: 'seed', id: selected.id };
+        return;
+      }
+    }
     // Buildings are never covered by those who walk past.
     if (place === null || site !== null) {
       const current = selected?.kind === 'gatherer' ? selected.id : null;
@@ -296,8 +418,9 @@ export class MatchScene extends Scene {
     const view = viewFor(this.runner.state, OPPONENT);
     // Only gets their pictures ready. You still don't learn what the enemy has built.
     for (const building of view.own.buildings) {
-      if (building !== null && isLodge(building))
-        prepareUnitArt(this, building.type, building.level);
+      if (building === null || !isLodge(building)) continue;
+      const { type, level, infusion } = building;
+      prepareUnitArt(this, type, level, { infusion });
     }
     const command = this.opponent(view, this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);
@@ -313,9 +436,9 @@ export class MatchScene extends Scene {
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
       'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
-      'Choose where your gatherer starts. Call more at the great lodge, with some of each.',
-      'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
-      'Then they can also help in a building, which makes it faster.',
+      'Choose where your gatherer starts. Call more at the Spirit Tree, with some of each.',
+      'After 100 seconds of work, a seed floats above them. Tap them, then the tree, to plant it.',
+      'Each seed opens a bud, which makes your whole village stronger in its own way.',
       '',
       'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
       'Water beats Fire. Fire beats Air. Air beats Earth. Earth beats Water.',

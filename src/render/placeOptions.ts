@@ -1,7 +1,10 @@
 import {
+  beastSize,
   BEATS,
+  buildingStats,
   canApply,
   canBeFortified,
+  CLOUD,
   championStats,
   type Command,
   type DeepReadonly,
@@ -9,25 +12,20 @@ import {
   type Elements,
   type ElementType,
   fortifierOf,
-  gathererCost,
   hasWildCard,
   GIFTS,
   infusionsFor,
   isFortified,
   isLodge,
-  isReady,
-  isTaken,
+  BUD_IDS,
+  BUDS,
+  hasBud,
   levelCost,
-  learningShare,
-  lodgeGuest,
   leadingElements,
   losesTo,
-  mostGatherers,
   isHeld,
   LANE_LENGTH,
-  nextTrade,
   PLOT_PLACES,
-  offeredUpgrades,
   type PlayerView,
   powerId,
   refund,
@@ -35,18 +33,21 @@ import {
   TICK_RATE,
   topLevel,
   type Trick,
+  ringOf,
+  seedOf,
   UNIT_TYPES,
   type UnitType,
-  UPGRADE_IDS,
-  UPGRADES,
+  waiting,
+  workersAt,
 } from '../sim';
-import { COMBINATIONS, learnedKey } from './evolutions';
-import { HUT_INFO } from './hutInfo';
+import { BUD_NAMES, budLines, plantable, seedName, seedStatus } from './budInfo';
+import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
+import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { offering } from './offering';
 import { POWER_NAMES, powerElement, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
-import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
 
 type OwnBuilding = NonNullable<PlayerView['own']['buildings'][number]>;
 type OwnLodge = Extract<OwnBuilding, { readonly type: UnitType }>;
@@ -55,7 +56,7 @@ type OwnGatherer = PlayerView['own']['gatherers'][number];
 
 export type LodgeMenu = 'infuse' | 'reforge';
 
-/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
+/** What is selected: a place, a gatherer by its ID, one of your powers, or nothing. */
 export type Selection =
   | {
       kind: 'place';
@@ -64,6 +65,10 @@ export type Selection =
       menu?: LodgeMenu;
     }
   | { kind: 'gatherer'; id: number }
+  /** You choose a bud for the seed of this gatherer. */
+  | { kind: 'seed'; id: number }
+  /** In the order you chose them. */
+  | { kind: 'power'; index: number }
   | null;
 
 export interface Amount {
@@ -93,12 +98,14 @@ export interface PlaceOption {
   closes: boolean;
   /** What this selects, instead of giving a command. */
   opens: Selection;
-  /** Bars for what a gatherer has learned, from 0 to 1. */
+  /** Bars that compare the elements, from 0 to 1. */
   experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
-  /** An upgrade that you have. */
-  evolved: boolean;
+  /** A bud that is open, or someone who already helps. */
+  open: boolean;
+  /** Shown as a symbol beside the name of a low card. */
+  element: ElementType | null;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
   /** One low card above all others, as wide as they are together. */
@@ -120,7 +127,7 @@ export function popupTitle(
   menu: LodgeMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
-  if (id === 'lodge') return 'The great lodge';
+  if (id === 'tree') return treeTitle(own);
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
   if (!isLodge(building)) return HUT_INFO[building.type].name;
@@ -130,19 +137,30 @@ export function popupTitle(
   return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
 }
 
+function treeTitle(own: PlayerView['own']): string {
+  const open = own.tree.grown.filter((id) => id !== 'stormcaller').length;
+  if (open === BUD_IDS.length) return 'The Spirit Tree: every bud is open';
+  const { ticksUntilReady } = own.tree;
+  return ticksUntilReady > 0
+    ? `The Spirit Tree grows, and takes a seed in ${Math.ceil(ticksUntilReady / TICK_RATE)} s`
+    : 'The Spirit Tree: gatherers bring seeds to open its buds';
+}
+
 /** Says what you can do with a selected gatherer. */
-export function gathererTitle(gatherer: OwnGatherer, { own, countdown }: PlayerView): string {
+export function gathererTitle(
+  gatherer: OwnGatherer,
+  { own, countdown }: PlayerView,
+  rules: DeepReadonly<Rules>,
+): string {
   const name = gathererName(gatherer.id);
   if (countdown > 0 && gatherer.at !== null) {
     return `${name} starts at ${ELEMENT_NAMES[gatherer.at]}, unless you tap another`;
   }
   if (gatherer.at === null) return `Tap where ${name} starts`;
-  if (gatherer.evolved !== null) {
-    return `${name} (${UPGRADE_NAMES[gatherer.evolved]}): tap a site or a building`;
-  }
-  if (gatherer.evolving !== null) return `Tap where ${name} goes afterwards`;
-  if (!isReady(gatherer, own)) return `Tap where ${name} should go`;
-  return lodgeGuest(own) ? `${name}: the lodge is busy` : `${name} can evolve, or go elsewhere`;
+  if (gatherer.planting !== null) return `Tap where ${name} goes afterwards`;
+  const seed = seedOf(gatherer, own, rules);
+  if (seed === null) return `Tap a site or a building for ${name}`;
+  return `${name} has ${seedName(seed)}. ${seedStatus(own)}`;
 }
 
 /** Everything the pop-up of a place shows. */
@@ -153,8 +171,8 @@ export function placeOptions(
   menu: LodgeMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
-    case 'lodge':
-      return lodgeOptions(view, rules);
+    case 'tree':
+      return treeOptions(view, rules);
     case 'champion':
       return championOptions(view, rules);
     case 'fire':
@@ -178,35 +196,6 @@ export function placeOptions(
   }
 }
 
-/**
- * Nothing for someone who waits to be sent to a first site. Nothing for someone who has evolved,
- * because the panel would hide the buildings to send them to.
- * Otherwise: what a selected gatherer knows, and its upgrades if it is ready.
- * Moving has no option here, because you tap the site itself.
- */
-export function gathererOptions(
-  gatherer: OwnGatherer,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption[] {
-  if (gatherer.evolved !== null || gatherer.at === null || view.countdown > 0) return [];
-  const experience = ELEMENTS.map((element) => ({
-    element,
-    // In steps, so that the panel is not drawn again every second.
-    share: Math.floor(learningShare(gatherer, element, rules) * 20) / 20,
-  })).filter(({ share }) => share > 0);
-  return [
-    {
-      ...EMPTY,
-      name: 'Learned',
-      lines: experience.length === 0 ? ['nothing', 'yet'] : [],
-      experience,
-      small: true,
-    },
-    ...evolveOptions(gatherer, view, rules),
-  ];
-}
-
 const EMPTY: Omit<PlaceOption, 'name'> = {
   lines: [],
   building: null,
@@ -217,7 +206,8 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   opens: null,
   experience: [],
   ready: false,
-  evolved: false,
+  open: false,
+  element: null,
   small: false,
   banner: false,
 };
@@ -267,28 +257,25 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
 
 /** Calls a new gatherer with an offering, as long as the village has room. */
 function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { gatherers, resources } = view.own;
-  if (gatherers.length >= mostGatherers(view.own, rules)) return [];
-  const cost = gathererCost(view.own, rules);
-  const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
-  // More names than two would not fit, and the prices show them too.
-  const free = view.own.freeGatherers > 0;
-  const almost = missing.length === 1 || missing.length === 2;
-  const status = `needs ${missing.map((element) => ELEMENT_NAMES[element]).join(' and ')}`;
+  const state = offering(view, rules);
+  if (state === null) return [];
+  const { baskets, missing } = state;
+  const free = baskets.every(({ need }) => need === 0);
+  const status = missing && `needs ${ELEMENT_NAMES[missing.element]} most`;
   return [
     option(
       view,
       rules,
       { type: 'buyGatherer' },
       {
-        name: `Call ${gathererName(gatherers.length)}`,
-        lines: [free ? 'for free' : almost ? status : 'a new gatherer'],
+        name: `Call ${gathererName(view.own.gatherers.length)}`,
+        lines: [free ? 'for free' : (status ?? 'a new gatherer')],
         amounts: free
           ? []
-          : ELEMENTS.map((element) => ({
+          : baskets.map(({ element, have, need }) => ({
               element,
-              text: String(cost[element]),
-              missing: missing.includes(element),
+              text: `${have}/${need}`,
+              missing: have < need,
             })),
         closes: true,
         small: true,
@@ -298,66 +285,34 @@ function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[
   ];
 }
 
-function evolveOptions(
-  gatherer: OwnGatherer,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption[] {
-  return offeredUpgrades(gatherer, view.own).map((upgrade) => {
-    const taken = isTaken(view.own, upgrade);
-    return {
-      ...option(
-        view,
-        rules,
-        { type: 'evolve', gatherer: gatherer.id, upgrade },
-        {
-          name: UPGRADE_NAMES[upgrade],
-          lines: taken ? ['Taken'] : upgradeEffect(upgrade, rules),
-          closes: true,
-          small: true,
-        },
-      ),
-      ready: !taken,
-    };
-  });
-}
-
 /**
- * Calling a gatherer, and then every upgrade: one column for each element and for each mixture, the
- * economy above and the army below.
+ * Calling a gatherer, and then every bud: one column for each bough, with the army above the village.
+ * Those that a seed could open now lead to the choice.
  */
-function lodgeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+function treeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   const { own } = view;
-  const guest = lodgeGuest(own);
-  const upgrades: PlaceOption[] = (['economy', 'army'] as const).flatMap((kind) =>
-    COMBINATIONS.flatMap((elements) =>
-      UPGRADE_IDS.filter(
-        (id) =>
-          learnedKey(UPGRADES[id].elements) === learnedKey(elements) && UPGRADES[id].kind === kind,
-      ).map((id) => {
-        const evolving = guest?.evolving?.upgrade === id ? guest.evolving : null;
-        const seconds =
-          evolving && Math.ceil((evolving.walkTicksLeft + evolving.ticksLeft) / TICK_RATE);
-        const status = seconds === null ? '' : `${seconds} s`;
-        return {
-          ...EMPTY,
-          name: UPGRADE_NAMES[id],
-          lines: [upgradeEffect(id, rules)[1]],
-          // The status goes after the last symbol.
-          amounts: elements.map((element, i) => ({
-            element,
-            text: i < elements.length - 1 ? '' : own.upgrades.includes(id) ? 'Yours' : status,
-          })),
-          // Shows who is evolving, and where they go afterwards.
-          opens: evolving === null || !guest ? null : { kind: 'gatherer', id: guest.id },
-          evolved: own.upgrades.includes(id),
-          ready: evolving !== null,
-          small: true,
-        };
-      }),
-    ),
+  const carriers = own.gatherers.flatMap((gatherer) =>
+    (plantable(gatherer, view, rules) ?? []).map((id) => ({ id, carrier: gatherer.id })),
   );
-  return [...callOptions(view, rules), ...upgrades];
+  const buds = (['army', 'village'] as const).flatMap((twig) =>
+    ELEMENTS.flatMap((element) =>
+      BUD_IDS.filter((id) => BUDS[id].element === element && BUDS[id].twig === twig),
+    ).map((id): PlaceOption => {
+      const carrier = carriers.find((one) => one.id === id)?.carrier;
+      const open = hasBud(own, id);
+      return {
+        ...EMPTY,
+        name: open ? `${BUD_NAMES[id]} (open)` : BUD_NAMES[id],
+        lines: budLines(id, rules),
+        element: BUDS[id].element,
+        opens: carrier === undefined ? null : { kind: 'seed', id: carrier },
+        ready: carrier !== undefined,
+        open,
+        small: true,
+      };
+    }),
+  );
+  return [...callOptions(view, rules), ...buds];
 }
 
 function buildingOptions(
@@ -390,21 +345,14 @@ function hutOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
+  if (hut.type === 'beastNest') return nestOptions(slot, hut, view, rules);
   const { lines, waits } = HUT_INFO[hut.type];
   const { interval } = rules.huts[hut.type];
   const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
-  const trade = hut.type === 'windMarket' ? nextTrade(view.own.resources, rules) : null;
-  const { gives, gets } = rules.huts.windMarket;
-  const swap: Amount[] =
-    trade === null
-      ? []
-      : [
-          { element: trade.from, text: `-${gives}` },
-          { element: trade.to, text: `+${gets}` },
-        ];
   const timer = (): PlaceOption[] => {
+    if (hut.type === 'thunderhead') return [cloudCard(slot, hut, view, rules)];
     if (seconds > 0) {
-      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`], amounts: swap }];
+      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`] }];
     }
     return waits === undefined ? [] : [{ ...EMPTY, name: 'Waits', lines: [waits] }];
   };
@@ -415,12 +363,83 @@ function hutOptions(
     name: held ? 'Works now' : 'Waits',
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
+  const work = workCard(hut.type, hut.done);
+  const unleash = { type: 'unleash', slot } as const;
+  const now = canApply(view, unleash, rules) ? UNLEASH_CARDS[hut.type] : undefined;
+  const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
-    { ...EMPTY, name: 'What it does', lines: [...lines] },
-    ...(interval === null ? [] : timer()),
-    ...(rules.huts[hut.type].kind === 'defence' && isAcross ? [army] : []),
+    now === undefined
+      ? { ...EMPTY, name: 'What it does', lines: [...lines] }
+      : option(view, rules, unleash, { ...now, closes: true, ready: true }),
+    ...(work === null ? [] : [{ ...EMPTY, ...work }]),
+    // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
+    ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
     sellOption(slot, hut, view, rules),
+  ];
+}
+
+/** When a cloud can be released, and then when it breaks loose by itself. */
+function cloudCard(
+  slot: number,
+  cloud: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  const { interval } = buildingStats(cloud.type, rules, isFortified(view.own, slot));
+  const early = (interval * (100 - rules.huts.thunderhead.readyPercent)) / 100;
+  const inSeconds = (ticks: number) => [`in ${Math.ceil(Math.max(0, ticks) / TICK_RATE)} s`];
+  if (cloud.stage !== CLOUD.ready) {
+    return { ...EMPTY, name: 'Ready', lines: inSeconds(cloud.ticksUntilDone - early) };
+  }
+  if (view.enemy.units.length === 0) {
+    return { ...EMPTY, name: 'Waits', lines: [HUT_INFO.thunderhead.waits ?? ''] };
+  }
+  return { ...EMPTY, name: 'By itself', lines: inSeconds(cloud.ticksUntilDone) };
+}
+
+/** What hatches now, and what it would become if you wait. */
+function nestOptions(
+  slot: number,
+  nest: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const { grownPercents, healthPercents } = rules.huts.beastNest;
+  const strength = (size: number) => {
+    const percent = healthPercents[size - 1] ?? 0;
+    return `${Math.round(percent / 10) / 10}× champion`;
+  };
+  const size = beastSize(nest.stage);
+  const { interval } = buildingStats(nest.type, rules, isFortified(view.own, slot));
+  const grown = [...grownPercents, 100][size] ?? 100;
+  const left = nest.ticksUntilDone - (interval * (100 - grown)) / 100;
+  const seconds = Math.max(1, Math.ceil(left / TICK_RATE));
+  const work = workCard(nest.type, nest.done);
+  return [
+    ...(size === 0
+      ? [{ ...EMPTY, name: 'What it does', lines: [...HUT_INFO.beastNest.lines] }]
+      : [
+          option(
+            view,
+            rules,
+            { type: 'unleash', slot },
+            {
+              name: 'Hatch now!',
+              lines: [`${BEAST_NAMES[size - 1] ?? ''}:`, strength(size)],
+              closes: true,
+              ready: true,
+            },
+          ),
+        ]),
+    {
+      ...EMPTY,
+      name: BEAST_NAMES[size] ?? 'Ancient One',
+      lines: [`in ${seconds} s`, strength(size + 1)],
+    },
+    ...(work === null || nest.done === 0 ? [] : [{ ...EMPTY, ...work }]),
+    ...helpOptions(slot, view, rules),
+    sellOption(slot, nest, view, rules),
   ];
 }
 
@@ -496,7 +515,7 @@ function infusionOptions(
 ): PlaceOption[] {
   return infusionsFor(building.type, rules).map((infusion) => {
     const gift = GIFTS[infusion];
-    const cost = levelCost(building, infusion, view.own, rules);
+    const cost = levelCost(building, infusion, rules);
     return option(
       view,
       rules,
@@ -524,7 +543,7 @@ function levelOptions(
     const opens: Selection = { kind: 'place', place: slot, menu: 'infuse' };
     return [{ ...EMPTY, name: 'Infuse', lines: [stronger, 'and a gift'], opens }];
   }
-  const cost = levelCost(building, null, view.own, rules);
+  const cost = levelCost(building, null, rules);
   const trick = trickAt(building.level + 1, building, rules);
   if (cost === null || trick === null) return [];
   return [
@@ -548,7 +567,7 @@ function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>)
   const building = own.buildings[slot] ?? null;
   const isStronger =
     building !== null && !isLodge(building) && rules.huts[building.type].fortify === 'power';
-  const faster = `+${rules.evolving.fortifyPercent}% ${isStronger ? 'effect' : 'speed'}`;
+  const faster = `+${rules.fortifyPercent}% ${isStronger ? 'effect' : 'speed'}`;
   const helper = fortifierOf(own, slot);
   if (helper !== undefined) {
     const status = isFortified(own, slot) ? 'helps here' : 'on the way';
@@ -560,13 +579,11 @@ function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>)
         name,
         lines: [status, faster],
         opens: { kind: 'gatherer', id: helper.id },
-        evolved: true,
+        open: true,
       },
     ];
   }
-  const free = own.gatherers.find(
-    ({ evolved, fortifying }) => evolved !== null && fortifying === null,
-  );
+  const free = nextHelper(own);
   if (free === undefined) return [];
   return [
     option(
@@ -576,6 +593,19 @@ function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>)
       { name: 'Fortify', lines: [faster, `Send ${gathererName(free.id)}`], closes: true },
     ),
   ];
+}
+
+/** Whoever waits anyway, or someone from the site where most work. */
+function nextHelper({ gatherers }: PlayerView['own']): OwnGatherer | undefined {
+  const idle = waiting(gatherers)[0];
+  if (idle !== undefined) return idle;
+  const sites = ELEMENTS.map((element) => workersAt(gatherers, element));
+  const fullest = sites.reduce((best, site) => (site.length > best.length ? site : best));
+  // Whoever has learned the least has the least to lose there.
+  return fullest.reduce<OwnGatherer | undefined>(
+    (best, one) => (best === undefined || ringOf(one) < ringOf(best) ? one : best),
+    undefined,
+  );
 }
 
 function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {

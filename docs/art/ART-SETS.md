@@ -13,7 +13,9 @@ Or put the name into the address: <http://localhost:5173/ancient-war/?art=blende
 
 **`moonlit-ink`** fills every folder below. [REVIEW.md](REVIEW.md) shows it, and [art/README.md](../../art/README.md) explains the scripts that made it.
 
-**Beast Cloaks,** today's style, is always there. Below the choice, testing mode lists what comes from files, and any mistakes it found. Everything else keeps its look from today, so **a set with a single unit already works.**
+**Beast Cloaks 2** is the style of the game. It is drawn by code, and has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
+
+**Beast Cloaks 1,** the first version, is at `?art=beast-cloaks-1`. It also draws whatever a set doesn't have, so **a set with a single unit already works.** Below the choice, testing mode lists what comes from files, and any mistakes it found.
 
 ## How the two kinds of art differ
 
@@ -47,21 +49,56 @@ art/sets/<name of the set>/
       idle/0001.webp ...
 ```
 
-| Folders                                                                                               | Levels | Movements                                       |
-| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------- |
-| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                        |
-| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                        |
-| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                          |
-| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                          |
-| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                          |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                          |
-| `great-lodge`                                                                                         | 1      | `idle`, `awake`, `roar`                         |
-| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air` |
+| Folders                                                                                               | Levels | Movements                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
+| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                                                                  |
+| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                                                    |
+| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                                                    |
+| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                                                    |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                                                    |
+| `spirit-tree`: the trunk, the roots and the middle of the crown                                       | 1      | `idle`: one picture                                                                       |
+| `spirit-face`                                                                                         | 1      | `idle`, `awake`, `roar`                                                                   |
+| `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                               | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
+| `spirit-face-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                  | 1      | `idle`                                                                                    |
+| `leaf-ear`                                                                                            | 1      | `idle`, `hop`                                                                             |
+| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`                                           |
+| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full. `full`: what moves once it is full |
+
+What grows on the Spirit Tree. Ordinary matches don't show it yet, but [mockups/tree.html](../../mockups/tree.html) does:
+
+| Folders                                                                                                                           | Movements                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `fire-army-bud`, `fire-army-great-bud`, `fire-village-bud`, `fire-village-great-bud`, and the same for `water`, `earth` and `air` | `idle` (closed), `opening`: the last picture is the open blossom |
+| `fire-fruit`, `water-fruit`, `earth-fruit`                                                                                        | `idle`: from small and grey to grown, `ripe`                     |
+
+Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
+
+| Folders                                  | Movements                                                  |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                                            |
+| `watchfire-bolt`                         | `idle`, flying to the right                                |
+| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                             |
+| `war-drums`                              | `idle`, `beat`                                             |
+| `wind-market`                            | `idle`, `trade`                                            |
+| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch`              |
+| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                                   |
+| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                                    |
+| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)               |
+| `sky-sling`                              | `idle`, `throw`                                            |
+| `thunderhead`, `thunderhead-enemy`       | `idle` (a small cloud), `growing`, `dark`, `ready`, `gone` |
+| `reach-mark`, `reach-mark-enemy`         | `idle` (gold), `fire`, `water`, `earth`, `air`             |
+| `reach-end`, `reach-end-enemy`           | the same                                                   |
+| `neighbour-mark`, `neighbour-link`       | the same                                                   |
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
+- Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar` in `spirit-face`, light wakes the tree.
+- **Units of a set don't wear their gifts,** because the game can't know where their hands are. A small sign beside their element shows the gift instead.
+- Without baskets of its own, a set borrows those of Beast Cloaks 2. Without `full`, a full one shows the last picture of `idle`.
+- **The Spirit Tree is made of layers:** the trunk, four boughs and the face, each with its feet where the whole tree stands. Both players have the same trunk and boughs, and the enemy's are smaller. `height` is the one for your tree.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
 - **Pictures** are named with numbers. They may start at any number and have leading zeros, as Blender names them.
-- **`land`** is 1280 x 720 game pixels, so render it at 1920 x 1080 or more. The road, river, plots and sites must be where they are today, because `map.ts` decides where units walk. Trees and paths are part of it.
+- **`land`** is 1280 x 720 game pixels, so render it at 1920 x 1080 or more. The road, river, plots and sites must be where they are today, because `map.ts` decides where units walk. Trees, paths, the square around the Spirit Tree, huts and fences are part of it.
 
 `info.json` says how to place the pictures:
 
@@ -91,7 +128,8 @@ These are the pictures of today's style, in game pixels. A new style can differ,
 | Champion's lodge, plot | 136           | 118               |          |
 | Castles                | 162           | 142               |          |
 | Gathering sites        | 122           | 100               |          |
-| Great lodge            | 124           | 118               |          |
+| The whole Spirit Tree  | 299           | 273               |          |
+| Buds, as you choose    | 42            | 20                |          |
 | Altar                  | 98            | 87                |          |
 | Gatherers              | 78            | 68                | 24       |
 
@@ -125,6 +163,52 @@ Compare in a real match, not only in close-up:
 4. Do new and old pictures fit together, and do both fit the effects?
 
 `npm test` checks every set in the folder for mistakes.
+
+## A second style drawn by code
+
+Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function that gives the movements of each folder above, and one that paints the land. `fileSheet` asks it first, so whatever can show an art set can show a style too.
+
+- **The drawings** are in `src/render/drawings/fine`. `set.ts` lists them with their sizes and numbers of pictures, and `brush.ts` has the shared tools.
+- **It is the style for everyone,** because `main.ts` calls `useDrawnStyle(FINE)` before the game starts. Testing mode calls `useDrawnStyle(null)` for version 1 and for sets of files. To go back to version 1, remove the line in `main.ts`.
+- **After changing a drawing,** open `/ancient-war/mockups/fine/measure.html` on the dev server and copy its numbers into `extents.ts`. Otherwise parts of the drawing can be cut off.
+- **[mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html)** shows versions 1 and 2 side by side.
+
+**Units wear gifts** from level 2 on (`drawings/fine/gifts.ts`). Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows them all.
+
+With all units at all levels on the road, its textures take about 460 MB. All units at levels 2 and 3 with one gift each are about 115 MB of that, so the same units with different gifts on both sides need that much again. Textures stay until the page is closed. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
+
+## The new buildings
+
+The game shows a building with its pictures if the style has them. Beast Cloaks 2 has pictures of all but the `thunderhead`, which still shows its stand-in. The game no longer uses `wind-market`. The other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
+
+| Folder           | When each one plays                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `watchfire`      | `throw` takes about 0.9 seconds, and the fire leaves after 40% of it. Then `watchfire-bolt` flies, turned towards its target |
+| `healing-pool`   | `heal` about 1 second                                                                                                        |
+| `war-drums`      | `beat` about 1.2 seconds. The blow lands after 48%                                                                           |
+| `wind-market`    | `trade` about 1.6 seconds. It always shows Fire becoming Water, so keep the floating symbols that say what was really traded |
+| `beast-nest`     | `idle`, `warm`, `cracked` and `opening` for the four quarters of the wait, then `hatch` for 2.5 seconds                      |
+| `beast`          | Like a unit. It is wider than a champion, and its blow lands at the usual moment                                             |
+| `mirror-pool`    | `ready` while it waits for an enemy, `copy` for 1.5 seconds                                                                  |
+| `sleeping-giant` | `wake` once in 1.5 seconds, and backwards to fall asleep. `awake` repeats: the fists land after 20% and 70%                  |
+| `thunderhead`    | By how far the cloud has grown. `gone` while its storm crosses the valley, so only what held the cloud is left               |
+| `sky-sling`      | `throw` about 1.2 seconds. Whoever it throws leaves after 46%                                                                |
+
+- Every `idle`, and the stages of the egg, take 2 seconds and repeat.
+- The pictures for both players have banners, so they don't get the ring or square of a stand-in.
+- **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
+- Only what is built is drawn, a little each frame, with the stand-in until it is ready. Each building takes between 6 and 23 MB.
+- A card shows the first frame of `idle`, which has a small texture of its own.
+- **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
+
+### Marks for reach and neighbours
+
+`LandMarks` in `src/render/LandMarks.ts` shows them in every style.
+
+- Without an element (`null`), marks are gold. That suits the preview of a tab, which isn't about one building yet.
+- Yours are smooth stones, and the enemy's are fangs that lie further out.
+- Where several defences reach, the marks of their elements take turns. `reachLayout.ts` decides where each one goes.
+- The colour on the road itself isn't part of it. The marks are clear without it.
 
 ## What a set can't replace yet
 

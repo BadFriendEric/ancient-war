@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createSim, viewFor } from '../../src/sim';
+import { createSim, eachElement, viewFor } from '../../src/sim';
 import { makeUnit } from './helpers';
 
 it('shows only what everyone may know about the enemy', () => {
@@ -10,10 +10,12 @@ it('shows only what everyone may know about the enemy', () => {
   expect(view.enemy).toEqual({
     baseHealth: 123,
     units: state.players[1].units,
-    evolutions: [],
+    boughs: eachElement(() => 0),
+    budsAtWork: [],
     champion: { growth: 0, powers: [] },
     spots: [],
     huts: [],
+    lodges: [],
   });
   expect(view.own.resources).toEqual(state.players[0].resources);
   // Knowing your own future luck would be cheating too.

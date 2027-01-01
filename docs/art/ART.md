@@ -4,7 +4,9 @@
 
 **Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
-This is the style of the game today. The owner is looking at [other styles](VISUALS.md), and nothing is decided yet.
+The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
+
+**What version 2 adds:** a soft turn from light to shadow on every shape, stitches, fur, feathers and worn bone, light in the air around whatever glows, and more pictures in each movement. Outlines, colours, sizes and every rule below stay the same.
 
 ## Theme
 
@@ -42,6 +44,8 @@ The higher the level, the more **the element takes over**. Level 1 is plain, lev
 
 Level 3 units show their large shapes everywhere on the road, by the owner's choice.
 
+**Gifts** change the outline of a unit, each in its own place, so that they can be told apart on a phone: Kindle burns on the weapon, Wellspring runs around the hips, Stone Skin lies on the shoulders and the back, and Twin Blades float behind. They must stay in front of flames, waves and cloaks.
+
 ## Buildings and land
 
 A first pass. Expect more rounds, so keep it easy to replace.
@@ -51,7 +55,8 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Strongholds** are in the player's colour, with a round mark for you and a jagged one for the enemy.
 - **Gatherers** wear small hoods with round ears and no bone, because they don't fight. Their cloak is the colour of the element they gather. A **seed** floats above whoever can evolve, and those who have evolved carry the **sign** of their upgrade's element on their back. That can differ from the cloak.
 - **Each gathering site is a sleeping giant of its element,** with the same half-closed, glowing eyes: a burning mountain with lava in its jaws, a beast of stone with crystal fins that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns. Gatherers stand in front of them, so faces and outlines are high up. `mockups/sites.html` shows them large and at game size.
-- **The great lodge** is a sleeping beast. Its eyes burn in the element of the upgrade while someone evolves inside, and it opens its jaws to let them out.
+- **The Spirit Tree** is the middle of the village, about 270 game pixels high. Two trunks have grown around an old skull, and its antlers carry the crown. Violet leaves are asleep. Each quarter of the crown belongs to an element, above the place where it is gathered, and wakes in its colours: bright leaves with flames, falling water, moss with stones, or long white plumes. The middle of the crown stays violet.
+- **What only makes the village look lived in** has dull colours, never glows, has no sign on it, and never stands where you tap. Nothing burns there, because fire always means the element. `villagePlan.ts` says where everything stands.
 - **The land** is calmer than the characters, so that they stand out. It is daylight for now. The colours at the top of `land.ts` change the time of day.
 
 ## Movement
@@ -86,29 +91,32 @@ Each movement of a unit has only 12 to 22 pictures. The game adds the rest on ev
 
 The game draws everything in code when it starts, so there are no picture files.
 
-| File in `src/render`                | Holds                                                               |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| `drawings/drawFigure.ts`            | Champions, gatherers, headwear and the element colours              |
-| `drawings/levelUnits.ts`            | The other units at each level, and how each of them moves           |
-| `drawings/levelDancer.ts`           | The same for the Ember Dancer                                       |
-| `drawings/levelLodges.ts`           | Their lodges at each level                                          |
-| `drawings/poses.ts`                 | How they stand, walk, attack and gather                             |
-| `drawings/buildings.ts`             | The champion's lodge, strongholds and empty plots                   |
-| `drawings/sites.ts`                 | The four gathering sites                                            |
-| `drawings/land.ts`                  | Ground, road, river, bridge and trees                               |
-| `drawings/icons.ts`                 | Elements                                                            |
-| `drawings/draw.ts`                  | Drawing tools and the shading                                       |
-| `drawings/sparks.ts`, `tricks.ts`   | The pieces that effects are made of                                 |
-| `effects/`                          | When effects appear, and how they move                              |
-| `bake.ts`                           | Turns drawings into textures with a picture per movement            |
-| `unitArt.ts`, `landArt.ts`          | Which pictures exist, and how large they are                        |
-| `unitMotion.ts`, `GathererView.ts`  | Which movement to show                                              |
-| `drawings/evolving.ts`              | Seeds, signs, totems, pennants, the great lodge and the Stormcaller |
-| `drawings/relics.ts`                | The cards of an Ascension: a stone, a drum and a torn hide          |
-| `drawings/powerPictures.ts`         | The picture of each power on its card                               |
-| `drawings/sacred.ts`                | The altar with your element, and the ground under a Devotion        |
-| `drawings/pieces.ts`                | Puts the pictures of effects into other drawings                    |
-| `gathererMarks.ts`, `greatLodge.ts` | When seeds and signs show, and when the beast wakes up              |
+| File in `src/render`                   | Holds                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `drawings/drawFigure.ts`               | Champions, gatherers, headwear and the element colours                      |
+| `drawings/levelUnits.ts`               | The other units at each level, and how each of them moves                   |
+| `drawings/levelDancer.ts`              | The same for the Ember Dancer                                               |
+| `drawings/levelLodges.ts`              | Their lodges at each level                                                  |
+| `drawings/poses.ts`                    | How they stand, walk, attack and gather                                     |
+| `drawings/buildings.ts`                | The champion's lodge, strongholds and empty plots                           |
+| `drawings/sites.ts`                    | The four gathering sites                                                    |
+| `drawings/land.ts`                     | Ground, road, river, bridge and trees                                       |
+| `drawings/icons.ts`                    | Elements                                                                    |
+| `drawings/draw.ts`                     | Drawing tools and the shading                                               |
+| `drawings/sparks.ts`, `tricks.ts`      | The pieces that effects are made of                                         |
+| `effects/`                             | When effects appear, and how they move                                      |
+| `bake.ts`                              | Turns drawings into textures with a picture per movement                    |
+| `unitArt.ts`, `landArt.ts`             | Which pictures exist, and how large they are                                |
+| `unitMotion.ts`, `GathererView.ts`     | Which movement to show                                                      |
+| `drawings/evolving.ts`                 | Seeds, signs, totems, pennants and the Stormcaller                          |
+| `drawings/relics.ts`                   | The cards of an Ascension: a stone, a drum and a torn hide                  |
+| `drawings/powerPictures.ts`            | The picture of each power on its card                                       |
+| `drawings/sacred.ts`                   | The altar with your element, and the ground under a Devotion                |
+| `drawings/pieces.ts`                   | Puts the pictures of effects into other drawings                            |
+| `gathererMarks.ts`, `spiritTree.ts`    | When seeds and signs show, and when the tree wakes up                       |
+| `drawings/fine/tree.ts`, `village.ts`  | The Spirit Tree, and the details of the village for every style             |
+| `drawings/fine/gifts.ts`, `baskets.ts` | What units wear from their infusion, and the offering for the next gatherer |
+| `drawings/fine/buds.ts`                | Buds, petals, lights and fruit of the tree                                  |
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 

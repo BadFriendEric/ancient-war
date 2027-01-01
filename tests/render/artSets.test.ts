@@ -37,6 +37,13 @@ describe('sets of pictures', () => {
     });
   });
 
+  it('hold the last picture where what follows is missing', () => {
+    const paths = [0, 1, 2].map((i) => `a/fire-basket/1/idle/${i}.webp`);
+    const info = { height: 40, feet: [20, 38] };
+    const { set } = readSet('a', files(...paths), infos({ 'a/fire-basket/1': info }));
+    expect(set.arts.get('fire-basket/1')?.pictures['full']).toEqual([`url:${paths[2] ?? ''}`]);
+  });
+
   it.each([
     ['a missing info.json', DANCER, {}],
     ['a blow after the last picture', DANCER, { 'a/ember-dancer/1': { ...INFO, blow: 3 } }],

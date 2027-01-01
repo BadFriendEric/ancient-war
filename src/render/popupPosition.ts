@@ -1,4 +1,4 @@
-import { ORDER_BUTTONS, CASTLES, type Point, ROAD } from './map';
+import { CASTLES, type Point, POWER_ROW, ROAD } from './map';
 
 interface Size {
   width: number;
@@ -12,9 +12,17 @@ const MARGIN = 4;
 /** The switch for the effects, in the corner below the clock, stays free and easy to tap. */
 const SWITCH = { left: 1144, bottom: 164 };
 
+/** Where a power can be, counted from the right. */
+const POWERS = Array.from({ length: POWER_ROW.most }, (_, i) => ({
+  x: POWER_ROW.right - POWER_ROW.width - i * (POWER_ROW.width + POWER_ROW.gap),
+  y: POWER_ROW.y,
+  width: POWER_ROW.width,
+  height: POWER_ROW.height,
+}));
+
 /**
  * The top left corner for a pop-up next to a place, wherever it hides the least that matters:
- * first the units, then the buttons of Commands, then the road.
+ * first the units, then the row with your powers, then the road.
  */
 export function popupPosition(place: Point, size: Size, units: readonly Point[]): Point {
   const { width, height } = size;
@@ -36,7 +44,7 @@ export function popupPosition(place: Point, size: Size, units: readonly Point[])
       point.y < corner.y + height + margin;
     const count = (points: readonly Point[], margin: number): number =>
       points.filter((point) => hides(point, margin)).length;
-    const buttons = ORDER_BUTTONS.filter(
+    const buttons = POWERS.filter(
       (button) =>
         button.x < corner.x + width &&
         button.x + button.width > corner.x &&

@@ -39,6 +39,8 @@ function look(sides: Sides) {
       attacks: 0,
       burning: null,
       copy: false,
+      landsIn: null,
+      beast: null,
       ...unit,
       id: Number(id),
     }));
@@ -123,7 +125,9 @@ describe('the moments of tricks', () => {
     const dies = (level: number) =>
       moments([{ 0: { type: 'melee', level } }, enemies], [{}, enemies]);
     expect(dies(3)).toEqual([{ kind: 'lastBlaze', player: 0, id: 0, reached: [1] }]);
-    expect(dies(2)).toEqual([{ kind: 'death', player: 0, id: 0, type: 'melee', level: 2 }]);
+    expect(dies(2)).toEqual([
+      { kind: 'death', player: 0, id: 0, type: 'melee', level: 2, infusion: null },
+    ]);
   });
 
   it('shields others near a Living Wall, but not the one who makes it', () => {
