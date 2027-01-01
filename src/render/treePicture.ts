@@ -1,4 +1,4 @@
-import type { GameObjects, Scene } from 'phaser';
+import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType, type PlayerId } from '../sim';
 import { bakeLater, bakeStill, RANKS } from './bake';
 import { standOnFeet } from './fileArt';
@@ -45,6 +45,17 @@ export function prepareBough(scene: Scene, element: ElementType, height: number)
   bakeLater(scene, key, frame, scale, movements);
 }
 
+/** From the foot of your tree: where the light begins to rise, and the top of the crown. */
+const RISES = { from: 12, to: -276 };
+/** What is still dark while the tree grows, and the bright edge of the light, which is this high. */
+const REST = { dark: 0x57506e, edge: 0xe6d2ff, high: 7 };
+
+/** How far the light has risen from 0 to 1, and how clearly all of that shows. */
+export interface Filling {
+  share: number;
+  strength: number;
+}
+
 interface Bough {
   /** The height before and after the last change. The new leaves appear over the old ones. */
   old: GameObjects.Image;
@@ -63,15 +74,22 @@ export class TreePicture {
   readonly #boughs = new Map<ElementType, Bough>();
   readonly #face: GameObjects.Image;
   readonly #faceSheet;
+  readonly #size: number;
+  /** All pictures of the tree, in the order in which they are drawn. */
+  readonly #all: GameObjects.Image[] = [];
+  /** Copies of them: the part that is still dark, and the edge of the light. */
+  readonly #copies: { dark: GameObjects.Image; edge: GameObjects.Image }[] = [];
 
   /** `size` is 1 for yours. */
   constructor(scene: Scene, player: PlayerId, foot: Point, size: number, depth: number) {
     this.#scene = scene;
     this.#foot = foot;
+    this.#size = size;
     const add = (folder: Parameters<typeof villageSheet>[0], texture?: string) => {
       const { key, frame, size: own, pictureOf } = villageSheet(folder);
       const image = scene.add.image(foot.x, foot.y, texture ?? key, pictureOf('idle', 0));
       standOnFeet(image.setScale(own * size).setDepth(depth), frame);
+      this.#all.push(image);
       return image;
     };
     this.#trunk = add('spirit-tree');
@@ -91,7 +109,7 @@ export class TreePicture {
 
   /**
    * Call every frame. `face` is the movement of the face and its phase, and `shift` moves the whole
-   * tree to the side, in pixels.
+   * tree to the side, in pixels. With `filling`, the tree is dark and light rises in it.
    */
   update(
     grown: Grown,
@@ -99,6 +117,7 @@ export class TreePicture {
     calm: boolean,
     face: { movement: string; phase: number } | null = null,
     shift = 0,
+    filling: Filling | null = null,
   ): void {
     const phase = calm ? 0 : (seconds / LOOP_SECONDS) % 1;
     const x = this.#foot.x + shift;
@@ -126,6 +145,47 @@ export class TreePicture {
     }
     const { movement, phase: at } = face ?? { movement: 'idle', phase };
     this.#face.setFrame(this.#faceSheet.pictureOf(movement, at), false, false).setX(x);
+    this.#fill(filling);
+  }
+
+  #fill(filling: Filling | null): void {
+    if (filling === null) {
+      for (const { dark, edge } of this.#copies) {
+        dark.setVisible(false);
+        edge.setVisible(false);
+      }
+      return;
+    }
+    const { share, strength } = filling;
+    const line = this.#foot.y + (RISES.from + (RISES.to - RISES.from) * share) * this.#size;
+    this.#all.forEach((image, i) => {
+      const copies = (this.#copies[i] ??= {
+        dark: this.#copy(image, 0.000_000_4).setTint(REST.dark),
+        edge: this.#copy(image, 0.000_000_5).setTint(REST.edge).setTintMode(TintModes.FILL),
+      });
+      const top = image.y - image.originY * image.displayHeight;
+      const until = Math.min(image.frame.height, Math.max(0, (line - top) / image.scaleY));
+      const high = Math.min(image.frame.height - until, REST.high / image.scaleY);
+      for (const [copy, from, height] of [
+        [copies.dark, 0, until],
+        [copies.edge, until, high],
+      ] as const) {
+        copy
+          .setTexture(image.texture.key, image.frame.name)
+          .setOrigin(image.originX, image.originY)
+          .setPosition(image.x, image.y)
+          .setCrop(0, from, image.frame.width, height)
+          .setAlpha(image.alpha * strength)
+          .setVisible(image.visible && height > 0);
+      }
+    });
+  }
+
+  #copy({ texture, frame, scaleX, scaleY, depth }: GameObjects.Image, above: number) {
+    return this.#scene.add
+      .image(0, 0, texture.key, frame.name)
+      .setScale(scaleX, scaleY)
+      .setDepth(depth + above);
   }
 }
 

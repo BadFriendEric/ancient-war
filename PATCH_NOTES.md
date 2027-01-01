@@ -25,13 +25,25 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **New: hits you can feel**
 
 - **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
-- **Units fall in their own way.** Ember Dancers burn up, Stone Bearers crumble, Tide Spears burst into water, Wind Slingers scatter like leaves, and the cloud of a Stormcaller collapses with a last bolt. Beasts crash to the ground and make it shake. Champions fall to their knees, and a light flies home, because they will return. Everyone you defeat goes with a burst, and several at once share a larger one.
+- **Units fall in their own way.** Ember Dancers burn up, Stone Bearers crumble, Tide Spears burst into water, and Wind Slingers scatter like leaves. Beasts crash to the ground and make it shake. Champions fall to their knees, and a light flies home, because they will return. Everyone you defeat goes with a burst, and several at once share a larger one.
 - **Your units cheer after a won fight,** while they walk on. So do the enemy's, but less.
 - **Castles show their wounds.** They tremble when they are hit, and crack, smoke and burn more at 75, 50 and 25% of their health.
 - **The last blow is worth watching.** When a castle falls, time slows down and the picture comes closer while it collapses. Tap to skip it.
 - **Beasts and champions are heavier.** Dust rises with their steps, and small units shrink back when they strike nearby.
 - **Every wounded unit has a health bar,** on both sides. What was just lost stays pale for a moment before it drains away.
 - **Strong blows knock enemies back further,** and the blades of Wind Slingers now arrive exactly when they hurt.
+
+**New: the Spirit Tree grows with you**
+
+- **The Spirit Tree replaces evolving.** Gatherers learn from any work, and after 100 seconds a seed floats above them. Plant it at the tree, and choose which bud opens. The same gatherer can bring more seeds later.
+- **Eight buds, two for each element,** and each changes something you can see: units that burn hotter in a crowd, wind that drives them to the front, defences that grow long arms, or an eagle that shows you all the enemy's buildings.
+- **Tap the tree to see all buds.** Gold ones can be opened now.
+- **The tree needs 45 seconds between two seeds.** It goes dark, light rises through it, and it shows the seconds.
+- **One ring for each gatherer,** with a part in the colour of each element. Moving never loses anything.
+- **Any gatherer can help in a building now.**
+- **The enemy's tree warns you:** it shows how far each of their boughs has grown. This replaces the pennants.
+- The Stormcaller can't be unlocked for now. It comes back with the next step of the tree.
+- The opponent now follows one element for a whole match.
 
 **New: buildings worth the wait**
 
@@ -45,11 +57,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **New: a village around the Spirit Tree**
 
-- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. Gatherers evolve there, and you call new ones there. While someone evolves, its eyes burn in their elements and some of its leaves wake.
+- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. You plant seeds there, and call new gatherers there.
 - **The gathering sites stand around the tree:** Earth and Air beside it, Water and Fire in front.
 - **New places for buildings:** five above the road and three below. You still have eight, two of them across the river. Where you put defences and War Drums matters more, because the places differ more.
 - **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
-- The enemy has a tree too, beside their castle.
 
 **New: units wear their gift**
 
@@ -82,7 +93,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
 - **You see the enemy's defences,** the egg in their Beast Nest as it cracks, and the cloud of their Thunderhead.
-- Evolved gatherers can help in most of the new buildings too.
+- Gatherers can help in most of the new buildings too.
 - **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
 - Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.
 - The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.

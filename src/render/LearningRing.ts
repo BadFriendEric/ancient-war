@@ -5,6 +5,8 @@ import { COLORS } from './style';
 
 const SIZE = { width: 52, height: 21 };
 const THICK = 5;
+/** In front of everything in the village, so that nobody and no site hides it. Below the seeds. */
+const DEPTH = 0.0096;
 /** Starts in front, because the legs hide the back. */
 const FRONT = Math.PI / 2;
 const STEPS = 40;
@@ -19,15 +21,14 @@ export class LearningRing {
   #shown = '';
 
   constructor(scene: Scene) {
-    this.#lines = scene.add.graphics({ lineJoin: 'round' });
+    this.#lines = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
   }
 
   /** `parts` has the share of a full ring for each element, or is `null` to hide the ring. */
   update({ x, y }: Point, parts: Elements | null): void {
     this.#lines.setVisible(parts !== null);
     if (parts === null) return;
-    // Below everyone's feet, also those who stand further back.
-    this.#lines.setPosition(x, y).setDepth((y - 40) / 100_000);
+    this.#lines.setPosition(x, y);
     let sum = 0;
     const ends = ELEMENTS.map((element) => Math.round((sum += parts[element]) * STEPS));
     const shown = ends.join(' ');

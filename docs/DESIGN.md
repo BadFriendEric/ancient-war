@@ -108,7 +108,7 @@ There are four elements. They pay for everything, and they decide which units be
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
 - A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The lodge of Hawk Riders costs 120 Air and 80 Fire.
-- The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
+- The Stormcaller's lodge costs 240 Air and 180 Fire, and can't be unlocked for now, except in testing mode. **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
@@ -124,7 +124,7 @@ A match opens up in chapters, so that nobody has to read everything in the first
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
 - After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
-- The Stormcaller still needs its seed, and no certain time.
+- The Stormcaller isn't part of this, because it can't be unlocked for now.
 
 ### Swapping
 
@@ -163,7 +163,7 @@ A match opens up in chapters, so that nobody has to read everything in the first
 - Whirlwind doesn't move champions. Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
 - Each trick has its own effect. Last Blaze and Living Wall show exactly how far they reach.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
-- Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
+- Selling returns half of everything paid, also of what levels cost.
 - Both players see the level of every unit, but not of the enemy's buildings.
 
 ### Other buildings
@@ -212,38 +212,38 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - You start with one gatherer and can have five at most.
 - You also start with 60 of each element. **(proposed)** You choose where the first gatherer starts, during the countdown or later.
 - Each gatherer brings in 2 per second. **(proposed)**
-- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
-- They wait beside the lodge, bringing in nothing, until you send them. Their first walk takes no time.
+- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)**
+- They wait beside the tree, bringing in nothing, until you send them. Their first walk takes no time.
 - Moving a gatherer is free, but it walks for 2 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 2 seconds again.
-- **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
-- With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
+- **Gatherers learn.** Each one gains 1 experience for each second of work, and none while walking, up to 100 in all. That is its **ring**, with a part for each element it worked on. It keeps the ring when it moves.
+- With 50 experience a gatherer collects everything 10% faster, and with 100 it collects 20% faster.
 
-### Evolving
+### The Spirit Tree
 
 Numbers in this section are first guesses. **(proposed)**
 
-- A gatherer with 100 experience in an element is **ready**. It can go to the **Spirit Tree** in the middle of your village and evolve, or keep working and learn a second element first.
-- You choose one of two upgrades: one for the economy and one for the army.
+- With a full ring, a gatherer carries a **seed** of the element with the largest part. If two are equal, it is the one gathered last. It keeps working, and the seed stays the same until it is planted.
+- If all buds of that element are open, the next largest part counts. If no part has a bud left, work on another element replaces the old parts.
+- **You plant a seed at the Spirit Tree** in the middle of your village, and choose which bud of its element opens. The gatherer walks there for 2 seconds, which can't be cancelled, and then back to work. Its ring starts again from nothing.
+- The bud works at once and for the rest of the match, also for units already on the road.
+- Afterwards, the tree grows for 45 seconds before it takes the next seed, however many gatherers you have.
+- The tree has a bough for each element, and each bough has a bud for the army and one for the village.
 
-| Experience | Economy upgrade                                 | Army upgrade                                  |
-| ---------- | ----------------------------------------------- | --------------------------------------------- |
-| 100 Fire   | This gatherer collects Fire twice as fast       | Your units do 10% more damage                 |
-| 100 Water  | Your other gatherers gain experience 50% faster | Your units heal 1% of their health per second |
-| 100 Earth  | Buildings cost 15% less                         | Your units have 10% more health               |
-| 100 Air    | Your gatherers walk between places at once      | Your units march 15% faster                   |
-| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once, at either site | Unlocks the Stormcaller |
+| Element | Army                                                                                                         | Village                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Fire    | **Frenzy:** your units do 7% more damage for each other unit of yours nearby, up to 40%                      | **Spoils:** each enemy who falls brings you 8 Fire               |
+| Water   | **Calm Blood:** your units heal 5% of their full health each second while they don't fight                   | **Flowing Wisdom:** your gatherers learn 50% faster              |
+| Earth   | **Thick Hides:** your units have 20% more health                                                             | **Long Arms:** your defences reach 50% further                   |
+| Air     | **Tailwind:** your units run twice as fast until their first fight                                           | **Eagle's Eye:** you see all buildings of the enemy              |
 
-- The gatherer walks to the lodge for 2 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
-- Then the upgrade takes effect for the rest of the match, also for units already on the road. The gatherer walks back to its site. While it evolves, you can already choose another site for afterwards.
-- Each gatherer evolves once, and you can take each upgrade once.
-- A gatherer with both Fire and Air is offered only the two mixed upgrades, until both are taken.
-- With any other two elements learned, a gatherer is offered the upgrades of the site where it works. If it works at a third site, it is offered those of the element it learned last.
-- "Your units" doesn't include the champion. Bonuses multiply each other.
-- When a gatherer finishes evolving, your castle flares in the elements it had learned, and a pennant with those elements stays between the towers. Both players see this on both castles. It doesn't say which upgrade was chosen, and nothing else about your gatherers can be seen.
+- "Your units" doesn't include champions, beasts or copies. Spoils pay for everyone who falls, also those.
+- The enemy sees how far each bough of your tree has grown, but not which buds are open. What a bud does on the road, both players see.
+
+[SPIRIT-TREE.md](experiments/SPIRIT-TREE.md) explains why, and plans the great buds.
 
 ### Fortifying
 
-- Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
+- Any gatherer can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
 - The building works 50% faster. **(proposed)** What it is working on keeps its progress.
 - A Watchfire, Healing Pool or Sleeping Giant has 50% more effect instead. A Sky Sling can't be helped.
 - Each building has room for one. They gather and learn nothing there.
@@ -251,6 +251,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
+- It can't be unlocked for now, except in testing mode. It comes back with the next step of the Spirit Tree.
 - It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 450 health and does 150 damage to each. **(proposed)**
 - It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
@@ -317,15 +318,18 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
-- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns the element there, and is closed at 100 experience.
-- A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
-- The Spirit Tree stands between the gathering sites, because gatherers go there to evolve. It sleeps, with violet leaves. While someone evolves, its eyes burn in the elements of the upgrade, some of its leaves wake in the same colours, and a bar at its foot fills. Tapping it shows all upgrades and which ones you have.
-- The enemy's tree stands beside their castle. It only sleeps, so it tells you nothing.
+- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
+- A seed floats above a gatherer with a full ring. It shines while the tree can take it.
+- The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.
+- **Tapping the tree shows all buds,** what they do and which are open. Those that a waiting seed could open are gold: tap one, and then the glowing bud. Or tap a gatherer with a seed first, and then the tree.
+- While you choose, the land goes dark, and only the one or two buds of that seed glow, with their names.
+- **While the tree grows, it is dark, and light rises through it from the roots.** The seconds that are left stand in its crown. It says so when it is ready for the next seed.
+- The enemy's tree stands beside their castle, and shows how far each of their boughs has grown.
 - Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
-- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar for each element, and what learning more brings. Their two upgrades appear above the sites if they are ready. The names are only for show.
+- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar with the parts of their ring, and which seed comes next and when. The names are only for show.
 - **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
-- After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
+- After selecting a gatherer, you can also tap one of your buildings to send them there. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
 - You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
@@ -345,7 +349,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Information
 
-You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or lodges.
+You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
 
 You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake how large the egg of their Beast Nest is and how far the cloud of their Thunderhead has grown, but not their other village buildings.
 
@@ -354,8 +358,8 @@ You also see their defences, which stand small at the edge of the road, and how 
 ## Player actions
 
 - Call gatherers, or move them between sites
-- Send a gatherer who is ready to evolve
-- Send an evolved gatherer to help in a building
+- Plant a seed, and choose which bud it opens
+- Send a gatherer to help in a building
 - Build, swap or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension
@@ -377,8 +381,6 @@ You also see their defences, which stand small at the edge of the road, and how 
 ## Not in 1.0
 
 Multiple lanes, factions and extra time formats.
-
-A skill tree is now an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). Whether it will be in 1.0 depends on how it plays.
 
 ## Platform and visuals
 
