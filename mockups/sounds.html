@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancient War: all sounds</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1100px;
+        padding: 24px 20px 60px;
+        background: #14161c;
+        color: #e8e3d8;
+        font:
+          18px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+      }
+      h2 {
+        margin: 30px 0 10px;
+        color: #f0c04a;
+      }
+      p {
+        margin: 6px 0;
+        color: #b8bfcc;
+      }
+      .sounds {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 10px;
+      }
+      button {
+        padding: 12px 14px;
+        border: 2px solid #4a546b;
+        border-radius: 12px;
+        background: #272d3a;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      button:active,
+      button[aria-pressed='true'] {
+        border-color: #f0c04a;
+        background: #51431f;
+      }
+      small {
+        display: flex;
+        justify-content: space-between;
+        color: #b8bfcc;
+        font-size: 14px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 44px;
+        margin-top: 6px;
+      }
+      #problem {
+        padding: 14px;
+        border-radius: 12px;
+        background: #6e2a22;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>All sounds</h1>
+    <p>
+      These are the sounds of the game itself. Tap one to hear it as loud as in a match. Louder ones
+      are more important. The last row plays the drums of a fight that grows.
+    </p>
+    <p id="problem">
+      This page needs the dev server: run <b>npm run dev</b>, then open
+      <b>http://localhost:5173/ancient-war/mockups/sounds.html</b>.
+    </p>
+    <main></main>
+    <script type="module">
+      import { loudnessOf, peakOf, RATE } from '../src/render/sound/clip.ts';
+      import { beatLength, beatsAt } from '../src/render/sound/drumPlan.ts';
+      import { GROUPS, makeSound, SOUND_NAMES, SOUNDS } from '../src/render/sound/sounds.ts';
+
+      document.querySelector('#problem').remove();
+      const main = document.querySelector('main');
+      let context = null;
+      const buffers = new Map();
+      const start = () => (context ??= new AudioContext());
+
+      function bufferOf(name) {
+        let buffer = buffers.get(name);
+        if (buffer === undefined) {
+          const data = makeSound(name);
+          buffer = new AudioBuffer({ length: data.length, sampleRate: RATE });
+          buffer.getChannelData(0).set(data);
+          buffers.set(name, buffer);
+        }
+        return buffer;
+      }
+
+      function play(name, { loud = 1, at = 0, loop = false } = {}) {
+        const source = new AudioBufferSourceNode(start(), { buffer: bufferOf(name), loop });
+        source.connect(new GainNode(context, { gain: loud })).connect(context.destination);
+        source.start(at);
+        return source;
+      }
+
+      function draw(canvas, data) {
+        canvas.width = 640;
+        canvas.height = 88;
+        const g = canvas.getContext('2d');
+        g.fillStyle = '#4fb4f0';
+        const step = data.length / canvas.width;
+        for (let x = 0; x < canvas.width; x++) {
+          const high = peakOf(data.slice(Math.floor(x * step), Math.floor((x + 1) * step) + 1));
+          // Quiet ones would be a flat line otherwise.
+          const tall = Math.max(1, Math.sqrt(high) * canvas.height);
+          g.fillRect(x, (canvas.height - tall) / 2, 1, tall);
+        }
+      }
+
+      function section(title) {
+        const heading = document.createElement('h2');
+        heading.textContent = title;
+        const grid = document.createElement('div');
+        grid.className = 'sounds';
+        main.append(heading, grid);
+        return grid;
+      }
+
+      function addButton(grid, title, left, right, onTap) {
+        const button = document.createElement('button');
+        const small = document.createElement('small');
+        const [a, b] = [document.createElement('span'), document.createElement('span')];
+        a.textContent = left;
+        b.textContent = right;
+        small.append(a, b);
+        button.append(title, small);
+        button.addEventListener('click', () => onTap(button));
+        grid.append(button);
+        return button;
+      }
+
+      for (const [group, title] of Object.entries(GROUPS)) {
+        const grid = section(title);
+        for (const name of SOUND_NAMES.filter((one) => SOUNDS[one].group === group)) {
+          const { about, size, loops } = SOUNDS[name];
+          const data = makeSound(name);
+          const measured = `${size}, ${loudnessOf(data).toFixed(0)} dB, peak ${peakOf(data).toFixed(2)}`;
+          let running = null;
+          const button = addButton(grid, about, name, measured, () => {
+            if (!loops) {
+              play(name);
+              return;
+            }
+            running?.stop();
+            running = running === null ? play(name, { loop: true }) : null;
+            button.setAttribute('aria-pressed', String(running !== null));
+          });
+          const canvas = document.createElement('canvas');
+          button.append(canvas);
+          draw(canvas, data);
+          // So that the page shows up at once.
+          await new Promise((next) => setTimeout(next));
+        }
+      }
+
+      const names = ['', 'A small fight', 'A larger fight', 'A huge fight', 'Near a castle'];
+      const grid = section('Drums together');
+      for (const tension of [1, 2, 3, 4]) {
+        addButton(grid, names[tension], `step ${tension} of 4`, 'two rounds', () => {
+          const { currentTime: now } = start();
+          for (let beat = 0; beat < 16; beat++) {
+            for (const { sound, loud } of beatsAt(beat, tension)) {
+              play(sound, { loud, at: now + 0.05 + beat * beatLength(tension) });
+            }
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

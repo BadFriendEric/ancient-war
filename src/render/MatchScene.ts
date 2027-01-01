@@ -53,6 +53,7 @@ import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
 import { changeSettings } from './settings';
+import { MatchSounds } from './sound/MatchSounds';
 import { addResult } from './start/result';
 import type { StartChoice } from './start/StartScene';
 import { addTerrain } from './Terrain';
@@ -118,6 +119,7 @@ export class MatchScene extends Scene {
   private countdown!: Countdown;
   private news!: ChapterNews;
   private hints!: HintView;
+  private sounds!: MatchSounds;
   private pauseButton!: PauseButton;
 
   constructor() {
@@ -207,6 +209,7 @@ export class MatchScene extends Scene {
     this.countdown = new Countdown(this);
     this.news = new ChapterNews(this);
     this.hints = new HintView(this, this.manner.hints);
+    this.sounds = new MatchSounds(this);
     addCalmSwitch(this);
     const togglePause = () => {
       this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
@@ -233,6 +236,7 @@ export class MatchScene extends Scene {
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
     const last = this.showLastBlow(delta, view);
+    this.sounds.update(this.selected, paused);
     // Only the picture stands still for a moment. The match goes on.
     if (this.moments.isFrozen(delta) && view.choice === null && view.result === null) return;
 
@@ -344,6 +348,7 @@ export class MatchScene extends Scene {
     this.powers.recordTick(this.view(), this.runner.rules);
     this.moments.recordTick(this.view(), this.runner.rules);
     this.buds.recordTick(this.view(), this.runner.rules);
+    this.sounds.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 
@@ -524,6 +529,7 @@ export class MatchScene extends Scene {
   }
 
   private showResult(result: NonNullable<PlayerView['result']>): void {
+    this.sounds.result(result.winner === null ? null : result.winner === YOU);
     addResult(
       this,
       result,

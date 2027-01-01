@@ -11,6 +11,7 @@ import { changeSettings, settings } from '../settings';
 import { COLORS, textStyle } from '../style';
 import { addTerrain } from '../Terrain';
 import { prepareUnitArt } from '../unitArt';
+import { sounds } from '../sound/SoundEngine';
 import { Button, switchLook } from './button';
 import { addTitle } from './title';
 
@@ -133,6 +134,7 @@ export class StartScene extends Scene {
 
   override update(_time: number, delta: number): void {
     bakeWaiting(BAKING_MS);
+    sounds.update(false, 0);
     const { runner } = this;
     runner.advance(delta, this.afterTick);
     // An Ascension would cover everything, so the battle goes on at once.

@@ -4,6 +4,7 @@ import { createClashArt } from './effects/clash/clashArt';
 import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
 import { createLandArt } from './landArt';
+import { sounds } from './sound/SoundEngine';
 import { createPowerSymbols } from './powerSymbol';
 import { createTreeArt } from './spiritTree';
 import { createBudLights } from './treeBuds';
@@ -18,6 +19,7 @@ export class PreloadScene extends Scene {
   }
 
   create(): void {
+    sounds.start();
     createUnitArt(this);
     createGathererArt(this);
     createLandArt(this);

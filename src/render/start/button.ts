@@ -1,4 +1,5 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
+import { sounds } from '../sound/SoundEngine';
 import { COLORS, textStyle } from '../style';
 
 export interface ButtonPlace {
@@ -43,7 +44,10 @@ export class Button {
       .setOrigin(0.5)
       .setLineSpacing(2);
     const zone = scene.add.zone(0, 0, width, height).setInteractive({ useHandCursor: true });
-    zone.on(Input.Events.GAMEOBJECT_POINTER_DOWN, onTap);
+    zone.on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      onTap();
+      sounds.tap();
+    });
     this.container = scene.add.container(x, y, [this.#back, this.#label, zone]);
   }
 

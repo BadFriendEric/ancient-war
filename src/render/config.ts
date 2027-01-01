@@ -23,6 +23,8 @@ export function createGameConfig(
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
     },
+    // The game makes its own sounds, in `sound/SoundEngine.ts`.
+    audio: { noAudio: true },
     scene: [new PreloadScene(first), new StartScene(), match],
   };
 }
