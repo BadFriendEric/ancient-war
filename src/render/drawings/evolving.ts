@@ -119,7 +119,7 @@ export function drawEvolvedGatherer(g: CanvasRenderingContext2D, learned: Learne
   drawStrap(g, learned.length === 2 ? air.main : undefined);
 }
 
-// ---------- The great lodge ----------
+// ---------- The great lodge. The Spirit Tree replaced it, and only mockups still show it ----------
 
 /** What is inside the great lodge. `power` runs from 0 to 1, just before it comes out. */
 export interface Brewing {

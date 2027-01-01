@@ -107,7 +107,7 @@ export class PlacePopup {
     const choosing = options.some(({ building }) => building !== null);
     const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : 132;
     const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
-    const perRow = place === 'lodge' ? PER_ROW_IN_LODGE : PER_ROW;
+    const perRow = place === 'tree' ? PER_ROW_IN_LODGE : PER_ROW;
     const columns = Math.min(perRow, usual.length);
     const rows = Math.ceil(usual.length / perRow);
     const heading = choosing

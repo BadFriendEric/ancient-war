@@ -76,6 +76,12 @@ export function fileSheet(folders: readonly Folder[], look: Look = 1): FileSheet
   return found === null ? null : sheetOf(found.id, found.art);
 }
 
+/** Something in this style, whichever one was chosen. */
+export function sheetIn({ artOf }: DrawnStyle, folder: Folder): FileSheet | null {
+  const art = artOf(folder, 1);
+  return art === null ? null : drawnSheet(`${folder}/1`, art);
+}
+
 function drawnSheet(
   id: string,
   { extent, scale, sharpness, stride, movements }: DrawnArt,

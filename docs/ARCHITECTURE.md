@@ -61,7 +61,7 @@ Each gatherer is an individual in `economy.gatherers`, with an `id` that never c
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `learned` lists the elements a gatherer has full experience in, in the order it learned them. A later change to the rules never takes that away.
 
-**Evolving:** `data/upgrades.ts` lists the upgrades, with the element and kind of each and one percentage. While a gatherer walks to the great lodge and stays there, `evolving` holds its timers, and `at` is where it will go afterwards. When it finishes, the upgrade joins `upgrades` of its player. The rules ask `bonus(player, upgrade, rules)`, which is 0 without the upgrade, so nothing else needs to know who has what. `offeredUpgrades`, `isTaken` and `isReady` decide what a gatherer can choose. A new upgrade needs an entry in the list, a number, a name in `upgradeInfo.ts`, and one place that uses its bonus.
+**Evolving:** `data/upgrades.ts` lists the upgrades, with the element and kind of each and one percentage. While a gatherer walks to the Spirit Tree and stays there, `evolving` holds its timers, and `at` is where it will go afterwards. When it finishes, the upgrade joins `upgrades` of its player. The rules ask `bonus(player, upgrade, rules)`, which is 0 without the upgrade, so nothing else needs to know who has what. `offeredUpgrades`, `isTaken` and `isReady` decide what a gatherer can choose. A new upgrade needs an entry in the list, a number, a name in `upgradeInfo.ts`, and one place that uses its bonus.
 
 **Fortifying:** `fortifying` names the building slot, and `at` stays the site to return to. `setHelp` in `buildings.ts` is the only place that changes a building's pace. It scales the time left and rounds up, so coming and going can't save time.
 
@@ -122,7 +122,7 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
-**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `greatLodge.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. Beast Cloaks 2 in `drawings/fine`, which everyone sees, goes through the same `fileSheet`, and the older drawings are version 1. See [ART-SETS.md](art/ART-SETS.md).
+**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `villageSheet.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. Beast Cloaks 2 in `drawings/fine`, which everyone sees, goes through the same `fileSheet`, and the older drawings are version 1. See [ART-SETS.md](art/ART-SETS.md).
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
 
@@ -153,7 +153,9 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `InfoCorner.ts`, `gathererInfo.ts`      | The panel at the lower right, and what it says about a gatherer                                          |
 | `LearningRing.ts`                       | How much a gatherer has learned where it works                                                           |
 | `Baskets.ts`, `offering.ts`             | What you have saved for the next gatherer                                                                |
-| `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge                                              |
+| `gathererMarks.ts`, `spiritTree.ts`     | Seeds, signs and the selected gatherer, and both Spirit Trees                                            |
+| `VillageLife.ts`, `villagePlan.ts`      | Creatures and flags, and where everything stands that is only there to look at                           |
+| `villageSheet.ts`                       | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
 | `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building                                                    |
 | `evolutions.ts`                         | Which combinations of elements have upgrades                                                             |
 | `gathererTaps.ts`                       | Which gatherer a tap is meant for                                                                        |
