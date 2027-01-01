@@ -1,6 +1,5 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import {
-  type BudId,
   buildingStats,
   canApply,
   championStats,
@@ -48,8 +47,8 @@ import {
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { SpiritTree } from './spiritTree';
+import { plantings } from './treeMenuPlan';
 import { TreeBuds } from './treeBuds';
-import type { Bud } from './treePlan';
 import { VillageLife } from './VillageLife';
 import { VillageSigns } from './VillageSigns';
 import { prepareUnitArt } from './unitArt';
@@ -230,10 +229,8 @@ export class LandView {
     view: PlayerView,
     rules: DeepReadonly<Rules>,
     selected: PlaceId | null,
-    /** The ID of the selected gatherer. */
-    gatherer: number | null,
-    /** The buds you choose between now. */
-    offered: readonly BudId[],
+    /** Who is selected and can be sent somewhere: a gatherer by its ID, or whoever you could call. */
+    sent: number | 'guest' | null,
     /** Play time since the last frame, in milliseconds. */
     elapsed: number,
     /** How far time is between the last tick and the next. */
@@ -257,14 +254,16 @@ export class LandView {
       this.#selection.setPosition(x, y).setSize(width, height).setRounded(12);
     }
 
+    const gatherer = sent === 'guest' ? null : sent;
     for (const element of ELEMENTS) this.#updateSite(element, own);
     this.#gatherers.update(own, rules, gatherer, alpha);
     this.#baskets.update(view, rules);
     this.#signs.update(view, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
     for (const to of ELEMENTS) {
-      const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
-      this.#destinations[to].setVisible(canGo(command));
+      const go = canGo({ type: 'moveGatherer', gatherer: gatherer ?? -1, to });
+      const comes = sent === 'guest' && canApply(view, { type: 'buyGatherer', to }, rules);
+      this.#destinations[to].setVisible(go || comes);
     }
     this.#upgrades.update(elapsed);
     this.#plots.forEach((plot, slot) => {
@@ -275,11 +274,9 @@ export class LandView {
     this.#updateChampion(own, clock, rules);
     const leaders = leadingElements(own.gathered);
     this.#altar.update(leaders.filter((element) => own.gathered[element] > 0));
-    this.#updateTree(view, rules, offered, elapsed);
+    this.#updateTree(view, rules, elapsed);
     const planter = own.gatherers.find(({ id }) => id === gatherer);
-    this.#planting.setVisible(
-      planter !== undefined && offered.length === 0 && plantable(planter, view, rules) !== null,
-    );
+    this.#planting.setVisible(planter !== undefined && plantable(planter, view, rules) !== null);
     this.#life.update();
   }
 
@@ -288,30 +285,23 @@ export class LandView {
     return this.#gatherers.standing;
   }
 
-  /** The offered bud that a tap is meant for. */
-  tappedBud(tap: Point): Bud | null {
-    return this.#buds.tapped(tap);
-  }
-
   /** The ripe fruit that a tap is meant for. */
   tappedFruit(tap: Point): FruitId | null {
     const element = this.#buds.tappedFruit(tap);
     return FRUIT_IDS.find((id) => BUDS[id].element === element) ?? null;
   }
 
-  #updateTree(
-    { own, enemy }: PlayerView,
-    rules: DeepReadonly<Rules>,
-    offered: readonly BudId[],
-    elapsed: number,
-  ): void {
+  #updateTree(view: PlayerView, rules: DeepReadonly<Rules>, elapsed: number): void {
+    const { own, enemy } = view;
     const { grown, ticksUntilReady, fruit } = own.tree;
     const share = 1 - ticksUntilReady / Math.max(1, rules.tree.growTicks);
     this.#buds.update(
       {
         open: grown.flatMap((id) => (id === 'stormcaller' ? [] : [budOnTree(id)])),
         storm: grown.includes('stormcaller'),
-        offered: offered.map(budOnTree),
+        soon: [...plantings(view, rules).keys()].flatMap((id) =>
+          id === 'stormcaller' ? [] : [BUDS[id].element],
+        ),
         growing: ticksUntilReady === 0 ? null : share,
         fruit: fruit.flatMap(({ bud, ripensIn, waitsFor }) => {
           const { element } = BUDS[bud];

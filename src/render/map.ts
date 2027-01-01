@@ -65,8 +65,17 @@ const TREE_AREA = { width: 116, height: 188 };
 
 /** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
 export const GATHERER_PANEL = { x: 396, bottom: 466 };
-/** All buds of the tree at once. Wide, so it stays below the buttons, and above the tree's face. */
-export const TREE_PANEL = { x: 60, y: 156 };
+/**
+ * The picture of everything that can grow. It covers the village and nothing else: the road, your
+ * castle and the powers stay free. What explains a bud is below it, left of the powers.
+ */
+export const TREE_PANEL = {
+  left: 8,
+  right: 1272,
+  top: 376,
+  bottom: 608,
+  text: { left: 8, right: 738, bottom: 716 },
+} as const;
 
 /**
  * Explains a selected gatherer or power. This corner is empty and close to a thumb, so new panels

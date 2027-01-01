@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { gathererTitle, placeOptions, popupTitle, wheel } from '../../src/render/placeOptions';
+import {
+  gathererTitle,
+  offeringOptions,
+  placeOptions,
+  popupTitle,
+  wheel,
+} from '../../src/render/placeOptions';
 import {
   BEATS,
-  BUD_IDS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -323,54 +328,25 @@ describe('placeOptions', () => {
     expect(names()).not.toContain('Reforge');
   });
 
-  it('calls a gatherer at the Spirit Tree, names what is missing most, and stops at five', () => {
+  it('shows what the next gatherer costs, and what is missing most', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 1000), water: 10 };
-    const call = () => placeOptions('tree', view(), DEFAULT_RULES).find(({ banner }) => banner);
-    expect(call()).toMatchObject({
-      possible: false,
-      command: { type: 'buyGatherer' },
-      lines: ['needs Water most'],
-    });
-    const missing = call()?.amounts.filter((amount) => amount.missing);
-    expect(missing).toEqual([{ element: 'water', text: '10/75', missing: true }]);
+    const offer = (comes: boolean) => offeringOptions(view(), DEFAULT_RULES, comes)[0];
+    expect(offer(false)).toMatchObject({ command: null, lines: ['needs Water most'] });
+    expect(offer(false)?.amounts.filter((amount) => amount.missing)).toEqual([
+      { element: 'water', text: '10/75', missing: true },
+    ]);
     own.resources.water = 75;
-    expect(call()?.possible).toBe(true);
+    expect(offer(true)?.amounts.map(({ text }) => text)).toEqual(['75', '75', '75', '75']);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
-    expect(call()).toBeUndefined();
+    expect(offer(true)).toBeUndefined();
     own.champion.powers = [{ kind: 'wildCard', card: 'sixthSoul' }];
     own.freeGatherers = 1;
-    expect(call()).toMatchObject({ possible: true, lines: ['for free'], amounts: [] });
-    // The sites no longer sell any.
+    expect(offer(true)).toMatchObject({ amounts: [] });
+    expect(offer(true)?.lines.join()).toContain('for free');
+    // The tree and the sites no longer call anyone.
+    expect(placeOptions('tree', view(), DEFAULT_RULES)).toEqual([]);
     expect(placeOptions('air', view(), DEFAULT_RULES)).toEqual([]);
-  });
-
-  it('shows all buds of the Spirit Tree, and leads to those that a seed can open', () => {
-    const { own, view } = start();
-    const buds = () =>
-      placeOptions('tree', view(), DEFAULT_RULES).filter(({ banner, aside }) => !banner && !aside);
-    expect(buds()).toHaveLength(BUD_IDS.length);
-    // One column for each element.
-    expect(buds().map(({ element }) => element)).toEqual([0, 1, 2, 3].flatMap(() => [...ELEMENTS]));
-    expect(buds().every(({ opens, open }) => opens === null && !open)).toBe(true);
-    expect(buds().every(({ lines }) => lines.every((line) => line.length <= 24))).toBe(true);
-
-    own.gatherers = [full(3, 'water')];
-    own.tree.grown = ['calmBlood'];
-    expect(buds().flatMap(({ name, open }) => (open ? [name] : []))).toEqual(['Calm Blood ✓']);
-    expect(buds().flatMap(({ name, opens }) => (opens ? [[name, opens]] : []))).toEqual([
-      // Its small bud is open, so the great one can follow.
-      ['Return of the Tide', { kind: 'seed', id: 3 }],
-      ['Flowing Wisdom', { kind: 'seed', id: 3 }],
-    ]);
-    own.tree.grown = ['calmBlood', 'flowingWisdom', 'highTide'];
-    const closed = buds().filter(({ possible }) => !possible);
-    expect(closed).toMatchObject([
-      { name: 'Return of the Tide', lines: ['Closed by', 'High Tide'] },
-    ]);
-    own.tree.ticksUntilReady = 200;
-    expect(buds().every(({ opens }) => opens === null)).toBe(true);
-    expect(popupTitle('tree', view(), DEFAULT_RULES)).toContain('takes a seed in 10 s');
   });
 });
 

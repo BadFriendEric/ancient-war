@@ -1,6 +1,6 @@
 # Calling gatherers and planning the tree
 
-**Agreed with the owner on 1 January 2027, not built yet.** It makes two things clearer that the owner stumbled over in the playtest of infusions. What a bud does, what things cost and how gatherers learn all stay the same. What is marked **(proposed)** is a first guess.
+**Built on 1 January 2027, and not played by the owner yet.** Its rules are in [DESIGN.md](../DESIGN.md#screen). What was decided while building is [at the end](#decided-while-building). It makes two things clearer that the owner stumbled over in the playtest of infusions. What a bud does, what things cost and how gatherers learn all stay the same. What is marked **(proposed)** is a first guess.
 
 ## What the playtest showed
 
@@ -83,3 +83,14 @@ Sizes and places in the village. [Seeing the fight](../ROADMAP.md#seeing-the-fig
 3. Could you say, before planting, what stays and what closes?
 4. Did you look at the tree to plan, before you had a seed?
 5. Could you still follow the fight while it was open?
+
+## Decided while building
+
+- **The picture lies below the road,** over the village and three plots, with the text below it and left of the powers. The road, both castles and the powers stay free.
+- **The boughs are in the order of the sites:** Earth, Water, Fire, Air. So Fire and Air are neighbours, and the storm seed fits between them.
+- **Each tile is 122 by 88 pixels.** Everything fits with names in two lines. What a bud does only shows after a tap, because there is no room for it in the tiles.
+- **Whoever waves has a plus above their head,** like an empty plot. At this size, waving alone is easy to miss.
+- **Tapping the full baskets** means the same as tapping whoever waves.
+- **If you look at the baskets while they fill up,** you still have to tap the gatherer. Otherwise, a tap meant for a site could pay by accident.
+- **With a storm seed,** tapping its gatherer and then the tree already shows its text. Planting it now needs the Plant button too. It used to happen at once.
+- **The picture closes** with a tap on the land, like every other panel. There is no extra button for it.

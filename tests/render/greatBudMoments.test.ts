@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { closesWhat } from '../../src/render/budInfo';
 import { greatMoments, rememberGreat } from '../../src/render/greatBudMoments';
 import { ringParts } from '../../src/render/ringParts';
 import { heightOf } from '../../src/render/treePlan';
@@ -77,15 +76,6 @@ describe('what great buds did', () => {
       { kind: 'ripens', bud: 'highTide' },
     ]);
   });
-});
-
-it('says what a great bud closes, until that is decided', () => {
-  const { state, player } = start([], [], []);
-  const own = () => viewFor(state, 0).own;
-  expect(closesWhat('frenzy', own())).toBeNull();
-  expect(closesWhat('bloodlust', own())).toBe('closes Burning Drums');
-  player.tree.grown = ['spoils', 'burningDrums'];
-  expect(closesWhat('bloodlust', own())).toBeNull();
 });
 
 it('shows a finished bough in all its height, and its work in grey', () => {

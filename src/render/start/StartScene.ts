@@ -146,7 +146,7 @@ export class StartScene extends Scene {
     }
     const { rules, alpha } = runner;
     this.road.draw(view, rules, alpha, delta);
-    this.land.update(view, rules, null, null, [], delta, alpha);
+    this.land.update(view, rules, null, null, delta, alpha);
     this.castles.update(view, rules, delta, 0);
   }
 

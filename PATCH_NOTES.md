@@ -2,6 +2,15 @@
 
 What changed for players, newest first. Version 1.0 will be the public beta, and the [roadmap](docs/ROADMAP.md) shows the way there. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
 
+## Next
+
+- **The next gatherer waves at you.** When your four baskets are full, they come and wave beside them. Tap them, and then the place where they should work. That pays, and they start there at once. A tap anywhere else cancels, and nothing is paid. Nobody stands around waiting any more.
+- **Tap the baskets** before they are full to see how much you have of each element, and which you lack most. Calling is gone from the menu of the Spirit Tree.
+- **The Spirit Tree has a new picture.** It shows everything that can grow, with each great bud above the small one it needs. Lines fill with colour as buds open, so you can see that the small one stays open. "Or" stands between the two great ones of a bough, because you only get one.
+- **New names:** a small one is a bud, and a great one is now a blossom.
+- **Planting is clearer.** What you can plant now glows. Tap any bud or blossom to read what it does, what stays and what closes, and then tap Plant. The dark second screen is gone.
+- The tree no longer covers the road, so you can follow the fight while you plan.
+
 ## 0.8: Every building has a second element (1 January 2027)
 
 **New: infuse every building**

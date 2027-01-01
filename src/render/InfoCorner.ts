@@ -18,11 +18,6 @@ export interface Info {
   lines: string[];
 }
 
-/** One or two things to choose between, with two lines of at most 24 letters each. */
-export interface Choices {
-  choices: { element: ElementType; name: string; lines: readonly string[] }[];
-}
-
 const PADDING = 16;
 const MUTED = '#b8bfcc';
 
@@ -36,7 +31,7 @@ export class InfoCorner {
     this.#scene = scene;
   }
 
-  update(info: Info | Choices | null): void {
+  update(info: Info | null): void {
     const shown = JSON.stringify(info);
     if (shown === this.#shown) return;
     this.#shown = shown;
@@ -44,7 +39,7 @@ export class InfoCorner {
     this.#container = info === null ? null : this.#create(info);
   }
 
-  #create(info: Info | Choices): GameObjects.Container {
+  #create(info: Info): GameObjects.Container {
     const { x, y, width, height } = INFO_CORNER;
     // Interactive, so that taps on it don't reach the land.
     const back = this.#scene.add
@@ -53,24 +48,12 @@ export class InfoCorner {
       .setRounded(12)
       .setStrokeStyle(3, COLORS.highlight)
       .setInteractive();
-    const parts = 'choices' in info ? this.#choices(info) : this.#info(info);
+    const parts = this.#info(info);
     return this.#scene.add.container(x, y, [back, ...parts]).setDepth(0.8);
   }
 
   #text(left: number, top: number, content: string, color?: string, size = 24) {
     return this.#scene.add.text(left, top, content, textStyle(size, color)).setOrigin(0, 0.5);
-  }
-
-  #choices({ choices }: Choices): GameObjects.GameObject[] {
-    const first = choices.length === 1 ? 52 : 24;
-    return choices.flatMap(({ element, name, lines }, i) => {
-      const top = first + i * 86;
-      return [
-        addIcon(this.#scene, element).setPosition(PADDING + 14, top),
-        this.#text(PADDING + 38, top, name, COLORS.highlightText, 26),
-        ...lines.map((line, row) => this.#text(PADDING + 38, top + 28 + row * 26, line)),
-      ];
-    });
   }
 
   #info({ title, gains, note, ring, lines }: Info): GameObjects.GameObject[] {
