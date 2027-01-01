@@ -1,6 +1,6 @@
 # Combat feel
 
-Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Part 1 is built,** and the owner likes it. Of part 2, the falls of the Ember Dancer and the Stone Bearer, the burst and the cheer are built and wait for a verdict. The rest is not built yet.
+Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Parts 1 and 2 are built.** The owner likes part 1, the first two falls, the burst and the cheer. The other falls wait for a verdict. Part 3 is not built yet.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -75,7 +75,7 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 
 - An ordinary fall takes about **half a second.** Champions and beasts may take a second and a half.
 - **The last blow pops:** the number that defeats an enemy gets a short burst, the same for every unit.
-- **Several kills at once,** close to each other, share one larger burst, so that a good Stampede feels huge.
+- **Several kills at once,** close to each other, share one larger burst, so that a good Stampede feels huge. The burst was made about a quarter smaller after the owner found the rays around the numbers too big.
 - **Your own losses are quieter:** the same fall, but without the burst. You should notice them, and not celebrate them.
 - Ember Dancers with Last Blaze keep their explosion instead.
 - **New units** need a way to fall before they count as finished. This also goes for those in [NEW-UNITS.md](NEW-UNITS.md).
@@ -126,6 +126,6 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 - **Don't show anything twice.** The Watchfire, Sleeping Giant and Thunderhead already show numbers through `hutWork.ts`. Use one system for all of them, and keep what they count. **Done:** each enemy they hit has a number, and the card still shows the total.
 - `RisingText.ts` is the start, but it stacks texts into a column. Numbers here need their own movement, and should reuse their text objects.
 - Slow motion and stops freeze only the picture, as `PayoffView.ts` does. The simulation keeps its pace.
-- Deaths are in `BattleEffects.ts` today: a dark shape is thrown back and its element bursts out. Movements that come from picture files, such as in `moonlit-ink`, have none for falling, so build falls out of effects and the last picture of the unit.
+- Movements that come from picture files, such as in `moonlit-ink`, have none for falling, so falls are built out of effects and the last picture of the unit. **Done:** only the champions and beasts of the usual style have drawn pictures of their own. In other styles they tilt over.
 - Testing mode has a switch for the numbers. A setting for players can come with a real settings screen.
 - Measure the speed with a full road, as `VISUALS.md` describes.

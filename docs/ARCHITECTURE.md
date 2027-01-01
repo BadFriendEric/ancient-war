@@ -166,7 +166,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `BuildMenu.ts`, `buildTabs.ts`              | The menu for an empty plot, and what its tabs offer                                                      |
 | `HutView.ts`, `hutArt.ts`, `hutInfo.ts`     | Huts: their reach and effects, stand-in pictures, and texts                                              |
 | `hutWork.ts`, `RisingText.ts`               | What a building has done so far, and short texts that rise on the land                                   |
-| `effects/Falls.ts`, `effects/cheer.ts`      | How each unit falls, and who cheers after a won fight                                                    |
+| `effects/Falls.ts`, `effects/cheer.ts`      | How each unit falls, with one file for each way in `effects/falls`, and who cheers after a won fight     |
 | `healthTrail.ts`                            | Health bars that drop at once and drain in a second step                                                 |
 | `effects/numberPlan.ts`, `DamageNumbers.ts` | The numbers of the damage you deal: how they add up, land and make room for each other                   |
 | `screenShake.ts`                            | How strong all shaking of the screen is                                                                  |
