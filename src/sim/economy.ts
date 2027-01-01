@@ -2,6 +2,7 @@ import type { Command, PlayerId } from './commands';
 import type { Rules } from './data/rules';
 import {
   buildingStats,
+  type BuildingType,
   canBeFortified,
   fortifierOf,
   isFortified,
@@ -10,7 +11,10 @@ import {
   isSandbox,
   isUnlocked,
   levelCost,
+  opensAt,
+  swapCost,
   reforge,
+  canBeReforged,
 } from './buildings';
 import {
   add,
@@ -62,11 +66,22 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
   if (view.countdown > 0 && command.type !== 'moveGatherer') return false;
 
   const { resources, gatherers, buildings, orders, placing } = own;
+  const isOpen = (type: BuildingType) =>
+    isUnlocked(type, own, rules) && view.clock >= opensAt(type, rules);
   switch (command.type) {
     case 'build': {
       const { cost } = buildingStats(command.building, rules);
       const free = buildings[command.slot] === null;
-      return free && isUnlocked(command.building, own, rules) && canAfford(resources, cost);
+      return free && isOpen(command.building) && canAfford(resources, cost);
+    }
+    case 'swap': {
+      const building = buildings[command.slot] ?? null;
+      return (
+        building !== null &&
+        building.type !== command.building &&
+        isOpen(command.building) &&
+        canAfford(resources, swapCost(building, command.building, rules))
+      );
     }
     case 'levelUp': {
       const building = buildings[command.slot] ?? null;
@@ -130,7 +145,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
         hasWildCard(own.champion, 'reforge') &&
         own.reforged < rules.wildCards.reforges &&
         // Never a rare one, in either direction.
-        [building.type, command.to].every((type) => rules.units[type].needs === null) &&
+        [building.type, command.to].every((type) => canBeReforged(type, rules)) &&
         building.type !== command.to
       );
     }
@@ -154,6 +169,30 @@ function sendWalking(
   moveToEnd(player.gatherers, gatherer);
 }
 
+/** Without a level, an infusion or any progress. */
+function createBuilding(type: BuildingType, paid: Elements, ticksUntilDone: number): Building {
+  return isHutType(type)
+    ? {
+        type,
+        paid,
+        ticksUntilDone,
+        stage: 0,
+        unleashed: false,
+        awakeTicks: 0,
+        struck: [],
+        done: 0,
+      }
+    : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
+}
+
+/** Whoever helps on this slot, or is on the way there, goes back to work. */
+function sendHelperBack(player: PlayerState, slot: number, rules: ReadonlyRules): void {
+  const helper = fortifierOf(player, slot);
+  if (helper?.at) sendWalking(player, helper, helper.at, rules);
+  // Whoever never worked anywhere waits at the tree again.
+  else if (helper) leaveBuilding(player, helper, rules);
+}
+
 /** Carries out a command, or does nothing if it is not possible. */
 export function applyCommand(
   state: SimState,
@@ -170,23 +209,28 @@ export function applyCommand(
       const { cost, interval } = buildingStats(command.building, rules);
       subtract(resources, cost);
       const { building: type } = command;
-      const paid = { ...cost };
       const hut: DeepReadonly<HutStats> | null = isHutType(type) ? rules.huts[type] : null;
       const isReady =
         hut?.startsReady === true || (isSandbox(rules) && hut?.sandboxTicks === undefined);
-      const ticksUntilDone = isReady ? 0 : interval;
-      buildings[command.slot] = isHutType(type)
-        ? {
-            type,
-            paid,
-            ticksUntilDone,
-            stage: 0,
-            unleashed: false,
-            awakeTicks: 0,
-            struck: [],
-            done: 0,
-          }
-        : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
+      const share = isHutType(type) ? 100 : rules.firstUnitPercent;
+      const ticksUntilDone = isReady ? 0 : Math.ceil((interval * share) / 100);
+      buildings[command.slot] = createBuilding(type, { ...cost }, ticksUntilDone);
+      break;
+    }
+    case 'swap': {
+      const { slot, building: type } = command;
+      const old = buildings[slot];
+      if (!old) return;
+      subtract(resources, swapCost(old, type, rules));
+      // Always its whole time, even for what usually starts sooner. Otherwise swapping back and
+      // forth would be faster than waiting.
+      const { cost, interval } = buildingStats(type, rules, isFortified(player, slot));
+      const next = createBuilding(type, { ...cost }, interval);
+      if (!canBeFortified(next, rules)) {
+        buildings[slot] = null;
+        sendHelperBack(player, slot, rules);
+      }
+      buildings[slot] = next;
       break;
     }
     case 'levelUp': {
@@ -211,10 +255,7 @@ export function applyCommand(
       if (!building) return;
       add(resources, refund(building, rules));
       buildings[command.slot] = null;
-      const helper = fortifierOf(player, command.slot);
-      if (helper?.at) sendWalking(player, helper, helper.at, rules);
-      // Whoever never worked anywhere waits at the tree again.
-      else if (helper) leaveBuilding(player, helper, rules);
+      sendHelperBack(player, command.slot, rules);
       break;
     }
     case 'buyGatherer':

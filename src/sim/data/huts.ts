@@ -28,6 +28,8 @@ export interface HutStats {
   element: ElementType;
   /** In its own element. */
   price: number;
+  /** Opens together with this Ascension, counted from 1. 0 is open from the start. */
+  chapter: number;
   /** Ticks between one time it acts and the next, or `null` if it always works. */
   interval: number | null;
   /** How far it reaches along the road, both ways, or `null` for a village hut. */
@@ -164,6 +166,7 @@ export const HUTS: HutRules = {
     kind: 'defence',
     element: 'fire',
     price: 100,
+    chapter: 0,
     interval: null,
     reach: 12_000,
     fortify: 'power',
@@ -175,6 +178,7 @@ export const HUTS: HutRules = {
     kind: 'defence',
     element: 'water',
     price: 100,
+    chapter: 0,
     interval: null,
     reach: 12_000,
     fortify: 'power',
@@ -185,7 +189,8 @@ export const HUTS: HutRules = {
     kind: 'village',
     element: 'earth',
     price: 100,
-    interval: 600,
+    chapter: 0,
+    interval: 1_200,
     reach: null,
     neighbours: true,
     fortify: 'pace',
@@ -196,6 +201,7 @@ export const HUTS: HutRules = {
     kind: 'village',
     element: 'air',
     price: 100,
+    chapter: 2,
     interval: 2_400,
     reach: null,
     fortify: 'pace',
@@ -210,6 +216,7 @@ export const HUTS: HutRules = {
     kind: 'village',
     element: 'fire',
     price: 100,
+    chapter: 0,
     interval: 4_800,
     reach: null,
     fortify: 'pace',
@@ -229,13 +236,14 @@ export const HUTS: HutRules = {
     kind: 'defence',
     element: 'earth',
     price: 100,
+    chapter: 2,
     // From one waking to the next: 9 seconds awake, then a minute of sleep.
     interval: 1_380,
     startsReady: true,
     reach: 12_000,
     fortify: 'power',
     seen: true,
-    wakesFor: 4,
+    wakesFor: 3,
     firstBlowTicks: 30,
     blowInterval: 60,
     blows: 3,
@@ -247,7 +255,8 @@ export const HUTS: HutRules = {
     kind: 'defence',
     element: 'water',
     price: 100,
-    interval: 600,
+    chapter: 2,
+    interval: 1_200,
     reach: 12_000,
     fortify: 'pace',
     seen: true,
@@ -257,6 +266,7 @@ export const HUTS: HutRules = {
     kind: 'village',
     element: 'air',
     price: 100,
+    chapter: 2,
     interval: null,
     reach: null,
     fortify: null,

@@ -12,9 +12,16 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   // Coils up slowly.
   antiArmor: 44,
   stormcaller: 18,
+  ashHound: 18,
+  // Its drop grows slowly.
+  spiritHealer: 36,
+  hawkRider: 20,
+  ramBearer: 40,
   champion: 18,
   beast: 18,
 };
+/** A blade leaves the hand this many ticks before its damage lands, so that both arrive together. */
+export const FLIGHT_TICKS = 3;
 /** How long a unit slides after it was driven back. The rules move it at once. */
 const SHOVE_TICKS = 10;
 
@@ -69,7 +76,8 @@ export function attackTicks(type: CombatantType, attackInterval: number): number
 
 /**
  * Which movement to show, and how far through it. The rules deal the damage the moment a unit
- * attacks, so the blow is timed to land then, and the unit draws back before it.
+ * attacks, so the blow is timed to land then, and the unit draws back before it. Whoever throws
+ * does so a little earlier.
  */
 export function movementOf(
   motion: Motion,
@@ -87,9 +95,10 @@ export function movementOf(
   }
   if (ticksSinceAttack === null) return null;
   const length = attackTicks(type, attackInterval);
-  const after = STRIKE + (ticksSinceAttack + alpha) / length;
+  const lead = type === 'ranged' ? Math.min(FLIGHT_TICKS, length / 4) : 0;
+  const after = STRIKE + (ticksSinceAttack + alpha + lead) / length;
   if (after < 1) return { action: 'attack', phase: after };
-  const before = STRIKE - Math.max(0, ticksUntilAttack - alpha) / length;
+  const before = STRIKE - (Math.max(0, ticksUntilAttack - alpha) - lead) / length;
   // Once its next attack is overdue, it has nobody left to fight.
   if (before > 0 && ticksSinceAttack < attackInterval) return { action: 'attack', phase: before };
   return null;

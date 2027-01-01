@@ -6,7 +6,7 @@ import {
   playMatch,
   unitsFor,
 } from '../../balance/scenarios';
-import { createRng, DEFAULT_RULES, LANE_LENGTH, step, UNIT_TYPES } from '../../src/sim';
+import { createRng, DEFAULT_RULES, LANE_LENGTH, roleOf, step, UNIT_TYPES } from '../../src/sim';
 import { counterPercent, rollDamage } from '../../src/sim/combat';
 import { createSim, beatenBy, duel, makeUnit, withUnits } from './helpers';
 
@@ -16,9 +16,13 @@ const middle = LANE_LENGTH / 2;
 const NO_POWERS = { growth: 0, powers: [] };
 
 describe('the wheel', () => {
-  it.each(UNIT_TYPES)('%s beats the unit of the element it beats, alone and in groups', (type) => {
+  // Healers and breakers don't fight, so such a duel would never end.
+  const fighters = UNIT_TYPES.filter((type) => roleOf(type) === 'fighter');
+  it.each(fighters)('%s beats the unit of the element it beats, alone and in groups', (type) => {
     const other = beatenBy(type);
-    for (const seed of seeds) expect(duel(type, other, seed)).toBe(0);
+    // One of a pack is not meant to win alone.
+    const alone = DEFAULT_RULES.units[type].pack === 1 ? seeds : [];
+    for (const seed of alone) expect(duel(type, other, seed)).toBe(0);
     // As many as the same amount of elements brings in 150 seconds.
     const count = (unit: typeof type) => unitsFor(unit, 3_000);
     for (const seed of seeds.slice(0, 20)) {

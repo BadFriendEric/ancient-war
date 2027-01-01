@@ -137,7 +137,7 @@ describe('checkStat', () => {
     ['units.melee.health', '100'],
     ['units.melee.health', null],
     ['units.melee.health', 0],
-    ['units.melee.health', 1_005],
+    ['units.melee.health', 3_005],
     ['units.melee.health', 101],
   ])('refuses %s = %s', (path, value) => {
     expect(checkStat(path, value)).not.toBeNull();
@@ -237,7 +237,7 @@ describe('changing a value during a match', () => {
       [makeUnit('melee', { health }), makeUnit('melee', { id: 1, health: 1 })],
       [makeUnit('melee'), makeUnit('champion', { id: 1, health: 300 })],
     );
-    tune(state, { 'units.melee.health': health * 2, 'champion.stats.health': 1_200 });
+    tune(state, { 'units.melee.health': health * 2, 'champion.stats.health': 2_400 });
     expect(state.players[0].units.map(({ health }) => health)).toEqual([health * 2, 2]);
     expect(state.players[1].units.map(({ health }) => health)).toEqual([health * 2, 600]);
     tune(state, { 'units.melee.health': 5 });
@@ -245,10 +245,10 @@ describe('changing a value during a match', () => {
   });
 
   it('includes how much the champion has grown when it changes health', () => {
-    const state = withUnits([makeUnit('champion', { health: 600 })], []);
+    const state = withUnits([makeUnit('champion', { health: 1_200 })], []);
     state.players[0].champion.growth = 1;
     tune(state, { 'champion.growthHealthPercent': 200 });
-    expect(state.players[0].units[0]?.health).toBe(900);
+    expect(state.players[0].units[0]?.health).toBe(1_800);
   });
 
   it('uses new attack, range and speed at once', () => {

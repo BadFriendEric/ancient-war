@@ -4,7 +4,7 @@ A strategy game for the browser that never asks for fast clicking. Two tribes fi
 
 **[Play it](https://badfrienderic.github.io/ancient-war/)** against a computer opponent. A match takes about 10 minutes.
 
-It is in development at version 0.5. Version 1.0 will be the public beta.
+It is in development at version 0.6. Version 1.0 will be the public beta.
 
 ## Documents
 

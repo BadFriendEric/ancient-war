@@ -1,5 +1,5 @@
 // Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
-import { ELEMENTS, type ElementType, type Gift, type UnitType } from '../../../sim';
+import { ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType, type UnitType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -19,7 +19,8 @@ import * as hut from './newBuildings';
 import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
-import { drawFineUnit } from './units';
+import { drawFineCheer, drawFineUnit } from './units';
+import { STAND_INS } from '../standIns';
 import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
@@ -27,7 +28,7 @@ const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0
 /** Texture pixels per game pixel. Units have the most pictures, so they are a little less sharp. */
 const SHARP = { unit: 1.3, place: 1.5, creature: 2, bough: 1.25, bud: 2, basket: 2 };
 /** Pictures in one round of each movement. */
-const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
+const COUNT = { idle: 24, walk: 20, attack: 24, cheer: 8, fall: 10, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
 const LOOP_SECONDS = 2;
 
 type G = CanvasRenderingContext2D;
@@ -36,6 +37,8 @@ interface Made { scale: number; movements: Movement[]; stride?: number; sharpnes
 const move = (name: string, count: number, paint: Movement['paint']): Movement => ({ name, count, paint });
 /** Something that never stops, for two seconds. */
 const loop = (name: string, paint: (g: G, time: number) => void): Movement => move(name, COUNT.loop, (g, phase) => { paint(g, phase * LOOP_SECONDS); });
+/** Adds how a champion or a beast falls. It happens once. */
+const withFall = (made: Made, paint: (g: G, phase: number) => void): Made => ({ ...made, movements: [...made.movements, move('fall', COUNT.fall, (g, phase) => { paint(g, phase * (COUNT.fall / (COUNT.fall - 1))); })] });
 /** Something that happens once. Everything else goes on for two seconds while it does. */
 const once = (name: string, paint: (g: G, time: number, phase: number) => void, count = COUNT.act): Movement => move(name, count, (g, phase) => { paint(g, phase * LOOP_SECONDS, phase); });
 
@@ -43,11 +46,23 @@ const acting = (paint: (g: G, action: Action, phase: number) => void, scale: num
   scale, stride: stride * scale, sharpness: SHARP.unit,
   movements: (['idle', 'walk', 'attack'] as const).map((action) => move(action, COUNT[action], (g, phase) => { paint(g, action, phase); })),
 });
-const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
-const champion = (tribe: Tribe) => (): Made => acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion'));
-const beast = (tribe: Tribe) => (): Made => ({ ...acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE), sharpness: 1.15 });
+const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => {
+  const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
+  return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, gift); })] };
+};
+const champion = (tribe: Tribe) => (): Made => withFall(
+  acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion')),
+  (g, phase) => { drawFineChampion(g, 'fall', phase, tribe); },
+);
+const beast = (tribe: Tribe) => (): Made => ({
+  ...withFall(
+    acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE),
+    (g, phase) => { hut.drawBeast(g, 'fall', phase, tribe); },
+  ),
+  sharpness: 1.15,
+});
 const place = (scale: number, paint: (g: G, time: number) => void) => (): Made => ({ scale, movements: [loop('idle', paint)] });
-const lodge = (type: UnitType) => (look: Look): Made => place(SCALES.lodge, (g, time) => { drawFineLodge(g, type, look, time); })();
+const lodge = (type: Exclude<UnitType, SpecialType>) => (look: Look): Made => place(SCALES.lodge, (g, time) => { drawFineLodge(g, type, look, time); })();
 const site = (element: ElementType) => place(SCALES.site, (g, time) => { drawFineSite(g, element, time); });
 const gatherer = (element: ElementType) => (): Made => ({
   scale: SCALES.gatherer, stride: strideOf('gatherer') * SCALES.gatherer,
@@ -57,6 +72,10 @@ const gatherer = (element: ElementType) => (): Made => ({
     move('work', COUNT.work, (g, phase) => { drawFineGatherer(g, element, 'attack', phase); }),
   ],
 });
+/** Special units and their lodges, until they have their own art. */
+const standIn = (type: SpecialType) => (): Made => acting((g, action, phase) => { STAND_INS[type].paint(g, action, phase, phase * LOOP_SECONDS, () => { drawFineUnit(g, 'ranged', 1, 'idle', phase, null); }); }, SCALES.unit, strideOfUnit(type, 1));
+const standInLodge = (type: SpecialType) => place(SCALES.lodge, (g, time) => { const { lodge: under, sign } = STAND_INS[type]; drawFineLodge(g, under, 1, time); sign(g, time); });
+const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
 /** The enemy's tree uses the same pictures, only smaller. `spiritTree.ts` adds the light when yours wakes up. */
@@ -96,6 +115,7 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   'stone-bearer': unit('armored'),
   'tide-spear': unit('antiArmor'),
   stormcaller: () => acting((g, action, phase) => { drawFineStormcaller(g, action === 'attack' ? phase : null, phase * LOOP_SECONDS); }, SCALES.unit, strideOf('ranged')),
+  ...Object.fromEntries(SPECIAL_TYPES.flatMap((type) => [[SPECIAL_FOLDERS[type], standIn(type)], [`${SPECIAL_FOLDERS[type]}-lodge`, standInLodge(type)]])),
   champion: champion(0),
   'champion-enemy': champion(1),
   'ember-dancer-lodge': lodge('melee'),

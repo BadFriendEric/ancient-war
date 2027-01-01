@@ -12,6 +12,7 @@ import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
 import { ENEMY_TREE, TREE } from './map';
+import { outlinedTextStyle } from './style';
 import { createTreePictures, TREE_SCALE as SCALE, TreePicture } from './treePicture';
 import { type Grown, SLEEPING } from './treePlan';
 
@@ -25,6 +26,8 @@ const TREMBLES_FROM = 0.85;
 const DEPTH = TREE.y / 100_000;
 /** Between its jaws, from its foot. */
 const MOUTH = -34;
+/** While the tree grows, it says how long in the middle of its crown. */
+const TIMER = { x: TREE.x, y: TREE.y - 176, depth: 0.011, fadeMs: 700, readyMs: 2200 };
 const LEAVES = { count: 3, seconds: 8, wide: 200, from: -150, to: 10 };
 
 const around = (r: number) => ({ left: r, up: r, right: r, down: r });
@@ -74,6 +77,12 @@ export class SpiritTree {
   /** The element of the light that climbed up in the last frame. */
   #climbing: ElementType | null = null;
   #roar: { element: ElementType; at: number } | null = null;
+  readonly #timer: GameObjects.Text;
+  /** How clearly it shows that the tree grows, from 0 to 1. */
+  #rests = 0;
+  #grew = false;
+  /** When it became ready for the next seed. */
+  #readyAt = -Infinity;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -97,6 +106,10 @@ export class SpiritTree {
     });
     this.#crown = each((element) => light(CROWN[element], QUARTERS[element]));
     this.#eyes = TREE_EYES.map((place) => each((element) => light(EYES[element], place)));
+    this.#timer = scene.add
+      .text(TIMER.x, TIMER.y, '', outlinedTextStyle(26, '#eadcff'))
+      .setOrigin(0.5)
+      .setDepth(TIMER.depth);
     this.#leaves = Array.from({ length: LEAVES.count }, () =>
       scene.add.existing(addPiece(scene, LIGHTS, LEAF)).setDepth(DEPTH + 0.000_002),
     );
@@ -107,11 +120,13 @@ export class SpiritTree {
 
   /**
    * `grown` is how far the boughs of both trees have grown, yours first. `waking` is the light of a
-   * seed on its way up to a bud, and how far it has come.
+   * seed on its way up to a bud, and how far it has come. `growing` says how much your tree has
+   * grown since the last seed, from 0 to 1, and how many seconds are left.
    */
   update(
     grown: readonly [Grown, Grown] = [SLEEPING, SLEEPING],
     waking: { element: ElementType; share: number } | null = null,
+    growing: { share: number; seconds: number } | null = null,
   ): void {
     const { now } = this.#scene.time;
     this.#pieces.update(this.#scene.game.loop.delta);
@@ -141,12 +156,42 @@ export class SpiritTree {
     const face = drawn ? { movement, phase: roaring !== null ? roared : idle } : null;
     const trembles = !calm && (roaring !== null || share >= TREMBLES_FROM);
     const shift = trembles ? Math.sin(now / 27) * 1.2 : 0;
-    this.#picture.update(grown[0], now / 1000, calm, face, shift);
+    this.#showGrowing(growing, climbing !== null || roaring !== null, now, calm);
+    const filling = { share: growing?.share ?? 1, strength: this.#rests };
+    this.#picture.update(grown[0], now / 1000, calm, face, shift, this.#rests > 0 ? filling : null);
     this.#enemy.update(grown[1], now / 1000, calm);
 
     const power = roaring !== null ? 1 - roared : climbing === null ? 0 : 0.35 + 0.65 * share;
     this.#shine(drawn ? null : element, power, now / 1000, calm);
     this.#dropLeaves(now / 1000, calm);
+  }
+
+  /** The tree first shows its new bud, and then goes dark until the light has risen again. */
+  #showGrowing(
+    growing: { seconds: number } | null,
+    busy: boolean,
+    now: number,
+    calm: boolean,
+  ): void {
+    const change = this.#scene.game.loop.delta / TIMER.fadeMs;
+    const rests = growing !== null && !busy;
+    this.#rests = Math.min(1, Math.max(0, this.#rests + (rests ? change : -change)));
+    if (this.#grew && growing === null) this.#readyAt = now;
+    this.#grew = growing !== null;
+    const since = (now - this.#readyAt) / TIMER.readyMs;
+    if (growing !== null) {
+      this.#timer
+        .setText(`Next seed\n${Math.ceil(growing.seconds)} s`)
+        .setScale(1)
+        .setAlpha(this.#rests);
+    } else {
+      // It jumps once, like a basket that is full.
+      const hop = calm ? 0 : Math.sin(Math.min(1, since * 5) * Math.PI) * 0.3;
+      this.#timer
+        .setText('Ready for\na seed!')
+        .setScale(1 + hop)
+        .setAlpha(Math.min(1, Math.max(0, (1 - since) * 3)));
+    }
   }
 
   /** The eyes burn in the element, and leaves wake in its quarter of the crown. */

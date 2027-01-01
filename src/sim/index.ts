@@ -1,12 +1,5 @@
 export { inBreath } from './beasts';
-export {
-  championStats,
-  closestFirst,
-  combatStats,
-  marchSpeed,
-  targetsOf,
-  unitStats,
-} from './combat';
+export { championStats, combatStats, marchSpeed, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
@@ -31,6 +24,7 @@ export {
   buildingStats,
   canBeFortified,
   fortifierOf,
+  canBeReforged,
   infusionsFor,
   isFortified,
   isHutType,
@@ -38,12 +32,18 @@ export {
   isSandbox,
   isUnlocked,
   levelCost,
+  opensAt,
+  swapCost,
   topLevel,
 } from './buildings';
 export { beastSize, CLOUD, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
 export { foesNear, friendsNear, hutReach, isHeld } from './huts';
 export { stormFront } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
+export { EARLIER_NUMBERS } from './data/earlier';
+export { type Line, LINES } from './data/lines';
+export { frontOf, isSwooping, staysInFront } from './swoop';
+export { mostWounded } from './mend';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   BEATS,
@@ -57,7 +57,17 @@ export {
 } from './data/elements';
 export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
-export { type CombatantType, isGiant, UNIT_TYPES, type UnitType } from './data/units';
+export {
+  BASIC_TYPES,
+  type CombatantType,
+  isGiant,
+  isSpecial,
+  roleOf,
+  SPECIAL_TYPES,
+  type SpecialType,
+  UNIT_TYPES,
+  type UnitType,
+} from './data/units';
 export { type Bud, BUD_IDS, type BudId, BUDS, type Growth } from './data/tree';
 export { canApply, gathererCost, refund } from './economy';
 export {

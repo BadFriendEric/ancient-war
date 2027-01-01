@@ -110,7 +110,7 @@ export function drawNeighbourLink(g: G, element: ElementType | null): void {
 }
 
 /** About 52 tall. Each has an outline of its own. */
-export function drawTabIcon(g: G, tab: 'units' | 'defence' | 'village'): void {
+export function drawTabIcon(g: G, tab: 'units' | 'special' | 'defence' | 'village'): void {
   const pen = new Pen(g);
   const shape = (path: Path2D, color: Color) => { cut(g, path, color, 5); };
   if (tab === 'units') {
@@ -132,6 +132,14 @@ export function drawTabIcon(g: G, tab: 'units' | 'defence' | 'village'): void {
       fill(g, disc(side * 8.3, 1.8, 2.3, 2), '#ffb02c');
       fill(g, disc(side * 2.6, 17, 1.3, 2.2), EDGE);
     });
+    return;
+  }
+  if (tab === 'special') {
+    // A claw mark of four elements.
+    for (const [i, color] of (['#ff8a3a', '#62d4ff', '#b4e84e', '#d6fff5'] as const).entries()) {
+      const x = -20 + i * 13;
+      shape(tube([[x + 9, -22 + Math.abs(i - 1.5) * 4], [x + 2, 2], [x - 7, 24 - Math.abs(i - 1.5) * 3]], [2, 9, 1]), color);
+    }
     return;
   }
   if (tab === 'defence') {

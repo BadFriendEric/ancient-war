@@ -10,9 +10,11 @@ import {
   type ElementType,
   isFortified,
   isLodge,
+  isSpecial,
   leadingElements,
   type PlayerView,
   type Rules,
+  TICK_RATE,
   walkersTo,
   workersAt,
 } from '../sim';
@@ -26,6 +28,7 @@ import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { addIcon, addLandArt, type LandPicture, lodgeLook, prepareLodge } from './landArt';
 import { budOnTree, plantable } from './budInfo';
+import { followHealth, type HealthTrail, startTrail } from './healthTrail';
 import { type Built, hasLevelledUp } from './lodgeChanges';
 import {
   areaOf,
@@ -87,8 +90,13 @@ export class LandView {
   readonly #scene: Scene;
   readonly #castles: {
     fill: GameObjects.Rectangle;
+    /** What was just lost, behind the fill. */
+    pale: GameObjects.Rectangle;
+    trail: HealthTrail | null;
     health: GameObjects.Text;
   }[];
+  /** The pictures of both castles, yours first. */
+  readonly castles: readonly GameObjects.Sprite[];
   readonly #selection: GameObjects.Rectangle;
   /** Around the sites to which a selected gatherer can go. */
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
@@ -114,12 +122,15 @@ export class LandView {
       .setRounded(12)
       .setStrokeStyle(3, COLORS.highlight);
 
+    this.castles = CASTLES.map(({ x, y }, player) =>
+      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, y + 50),
+    );
     this.#castles = CASTLES.map(({ x, y }, player) => {
       const color = PLAYER_COLORS[player] ?? COLORS.neutral;
-      const doorstep = { x, y: y + 50 };
-      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, doorstep.y);
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
+        pale: scene.add.rectangle(x - 50, y + 64, 100, 12, COLORS.lost).setOrigin(0, 0.5),
+        trail: null,
         fill: scene.add.rectangle(x - 50, y + 64, 100, 12, color).setOrigin(0, 0.5),
         // In front of the horns of the champion's lodge.
         health: scene.add
@@ -226,8 +237,13 @@ export class LandView {
   ): void {
     const { clock, own, enemy } = view;
     [own, enemy].forEach(({ baseHealth }, player) => {
-      this.#castles[player]?.fill.setScale(baseHealth / rules.baseHealth, 1);
-      this.#castles[player]?.health.setText(String(baseHealth));
+      const castle = this.#castles[player];
+      if (castle === undefined) return;
+      const share = baseHealth / rules.baseHealth;
+      castle.trail = castle.trail ? followHealth(castle.trail, share, elapsed) : startTrail(share);
+      castle.fill.setScale(castle.trail.shown, 1);
+      castle.pale.setScale(castle.trail.pale, 1);
+      castle.health.setText(String(baseHealth));
     });
 
     this.#selection.setVisible(selected !== null);
@@ -290,7 +306,8 @@ export class LandView {
       },
       elapsed,
     );
-    this.#tree.update([this.#buds.grown, enemy.boughs], this.#buds.waking);
+    const growing = ticksUntilReady === 0 ? null : { share, seconds: ticksUntilReady / TICK_RATE };
+    this.#tree.update([this.#buds.grown, enemy.boughs], this.#buds.waking, growing);
   }
 
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {
@@ -353,7 +370,8 @@ export class LandView {
       prepareLodge(scene, type, level);
       // Small, so it can be ready before anyone pays for it.
       prepareLodge(scene, type, level + 1);
-      if (before && hasLevelledUp(before, building) && type !== 'stormcaller') {
+      const hasLevels = type !== 'stormcaller' && !isSpecial(type);
+      if (before && hasLevelledUp(before, building) && hasLevels) {
         const { x, y } = placePosition(slot);
         const upgrade = { type, from: before.level, to: level };
         this.#upgrades.start(slot, { x, y: y + DOORSTEP }, upgrade);

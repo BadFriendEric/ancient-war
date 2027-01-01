@@ -4,78 +4,63 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
-**New: buildings worth the wait**
+## 0.6: A living village (1 January 2027)
 
-- **The Beast Nest hatches real giants.** From 2 minutes on, the nest glows: tap it to hatch a Beast, or let the egg grow into a Great Beast (3 minutes) or an Ancient One (4 minutes). They have 2, 3 or 4 times your champion's health.
-- **Every bite hits all enemies nearby,** and an Ancient One also breathes fire.
-- **Hatching shakes the valley,** and the roar throws all enemy units back.
-- You see how large the enemy's egg is, so you can prepare.
-- **The Sleeping Giant wakes for something worth it:** four enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
-- **The Sky Sling throws the units of all your lodges** to the front, wherever it stands. They land like a blow and strike every enemy nearby. But nobody walks the road behind them.
-- **The Thunderhead replaces the Wind Market.** A storm cloud grows over your village for everyone to see. Release it after 90 seconds, or wait until it breaks loose by itself: it crosses the whole valley, and lightning strikes every enemy on the road once.
+**New: the Spirit Tree**
 
-**New: a village around the Spirit Tree**
+- **A great tree stands in the middle of your village.** It replaces the great lodge and its upgrades. You call new gatherers there.
+- **Plant seeds to make it grow.** After 100 seconds of work, a gatherer carries a seed. Plant it at the tree and choose one of two buds of its element: one helps your army, the other your village. There are eight in all.
+- **The tree needs 45 seconds** before it takes the next seed.
+- **Any gatherer can now help in a building.** You no longer have to train them first.
+- **The enemy's tree warns you.** It shows which elements they are growing.
 
-- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. Gatherers evolve there, and you call new ones there. While someone evolves, its eyes burn in their elements and some of its leaves wake.
-- **The gathering sites stand around the tree:** Earth and Air beside it, Water and Fire in front.
-- **New places for buildings:** five above the road and three below. You still have eight, two of them across the river. Where you put defences and War Drums matters more, because the places differ more.
-- **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
-- The enemy has a tree too, beside their castle.
+**New: armies with a front and a back**
 
-**New: units wear their gift**
+- **Units keep to three lines:** Stone Bearers and Ember Dancers in front, Tide Spears in the middle, Wind Slingers at the back.
+- **Fewer, tougher units and longer fights.** Units also turn around when an enemy gets behind them.
+- **Four special units:**
+  - **Ash Hounds** (100 Fire) are fast and come three at a time.
+  - **Spirit Healers** (120 Water, 80 Earth) never fight. They heal your most wounded unit nearby.
+  - **Ram Bearers** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
+  - **Hawk Riders** (120 Air, 80 Fire) fly over the front line and attack the units behind it.
 
-- **You can see what a lodge was infused with on its units:** flames on the weapon for Kindle, a band of water around the hips for Wellspring, plates of stone for Stone Skin, and a second pair of blades made of wind for Twin Blades. The tiny second symbol above units is gone.
+**New: buildings that don't send out units**
 
-**New: cards and powers that explain themselves**
+- **Four guard the road.** The Watchfire burns enemies, and the Healing Pool heals your units. The Mirror Pool copies the strongest enemy, and the Sleeping Giant stands up to crush whoever comes near.
+- **Four help from the village.** War Drums make the lodges beside them send extra units, and the Sky Sling throws your units to the front. The Thunderhead gathers a storm that strikes every enemy on the road. The Beast Nest hatches a giant beast, and the longer you wait, the larger it gets.
+- **Each costs 100 of its element.** Where you build matters, because most of them only reach part of the road or the plots beside them.
+- **Swap a building for another** on the same plot. What you paid counts towards the new one. Tap a building, then "Swap or sell".
+- **Some units and buildings open after 3 minutes,** with the second Ascension, so that there is less to learn at the start.
 
-- **10 seconds to choose a card** instead of 7.
-- **Cards are quicker to read:** a few words on what each does, and a line about you, such as "You have 3 Fire lodges". Hold a card to read the details. A card is now chosen when you let go.
-- **Your powers stay on screen** at the lower right, each with its name and symbol. Tap one to read what it does, or hold a Command.
-- **Symbols light up when their power works,** such as when Twin Birth sends out a second unit. Its name appears above the lodge now and then.
+**New: hits you can feel**
 
-**New: buildings that show their work**
+- **Numbers show the damage you deal,** and wounded units have a health bar.
+- **Every unit falls in its own way,** and the winners cheer.
+- **Castles crack, smoke and burn** as they lose health, and fall in slow motion.
 
-- **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
-- **Tap any of the new buildings to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
+**New: easier to read**
 
-**New: your gatherers at a glance**
-
-- **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
-- **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
-- **Four baskets at the Spirit Tree** fill with fire, water, crystals and clouds, and show how close you are to calling the next gatherer. When all are full, someone waits beside them.
-- The Spirit Tree says how much you have saved, such as 48/75, and which element you need most.
-
-**New: buildings that do something else**
-
-- **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.
-- **Defences** guard the road beside them: the Watchfire burns enemies, the Healing Pool heals your units, the Mirror Pool copies the strongest enemy, and the Sleeping Giant wakes up when they come near.
-- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Thunderhead strikes every enemy on the road, the Beast Nest hatches giant beasts, and the Sky Sling throws your units to the front.
-- **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
-- **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
-- **You see the enemy's defences,** the egg in their Beast Nest as it cracks, and the cloud of their Thunderhead.
-- Evolved gatherers can help in most of the new buildings too.
-- **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
-- Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.
-- The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.
-
-**New: pause**
-
-- **A pause button** below the front line bar stops the match, also during an Ascension. Tap anywhere to continue. On a keyboard, P and Escape do the same.
+- **Tap a gatherer** to see what they bring in and what they have learned.
+- **Four baskets at the tree** show how close you are to calling the next gatherer.
+- **Cards say less.** Hold one to read the details. You have 10 seconds to choose instead of 7.
+- **Your powers stay on screen** at the lower right. Tap one to read what it does.
+- **Units wear the gift of their lodge,** such as flames on their weapons.
+- **Tap one of the new buildings** to see what it has done so far.
+- **A pause button** below the front line bar. On a keyboard, press P or Escape.
 
 **Changed**
 
-- **The screen shakes half as much,** also when the champions clash.
-- **The whole game is drawn with more care and detail:** units at every level, lodges, champions, gatherers, castles and the land. It is still the same style, and many movements are smoother.
-- Gatherers walk faster: 2 seconds instead of 5, wherever they go.
-- The element symbols of a lodge moved to the top of its roof, so they no longer cover the totem of the gatherer who helps there.
-- Units that had just appeared stood too low, sometimes below the road. Now their feet are where they belong, also in the building menu and on the front line bar.
+- Champions and Commands are twice as strong, to match the tougher units.
+- Gatherers walk to a new place in 2 seconds instead of 5.
+- The whole game is drawn in more detail, and the screen shakes half as much.
+- The opponent follows one element for a whole match.
+- The Stormcaller is gone for now. It will come back with the next step of the tree.
 
-**Behind the scenes**
+**Known issues**
 
-- Testing mode has a sandbox, where everything is free and works at once, and the opponent can sleep or favour one of the new buildings.
-- Testing mode can switch between art styles: today's, its first version, and others made of picture files.
-- The first complete one of those is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
-- The first version of today's style is at `?dev&art=beast-cloaks-1`.
+- Whoever gets one more gatherer than the enemy usually wins.
+- Air is the strongest element at the moment, and Earth the weakest to open with.
+- The four special units still have simple pictures.
 
 ## 0.5: Ascension (31 December 2026)
 

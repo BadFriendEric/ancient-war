@@ -1,8 +1,8 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.5. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.6. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
-The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
+The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -44,7 +44,7 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 - One lane, fully automated. Units move along a single line, and only their distance along it matters.
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
-- Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
+- Units attack the closest enemy in range, in front of them or behind them, and turn to face it. They march when nothing is in range. They attack the base only when no enemy unit is in range.
 - Each element beats one other, and does double damage to its units. See [the wheel](#the-wheel).
 - Luck: each hit's damage varies by up to 10% either way.
 - For now, only units and bases can be damaged or destroyed. Other buildings cannot.
@@ -57,17 +57,42 @@ Timed events that both players share give a match its shape. They are a tool we 
 - Every unit has one element, which never changes. Champions and bases have none.
 - There is no extra protection the other way round, only double damage for the one who beats the other. **(proposed)**
 
+### Lines
+
+An army has a **front**, a **middle** and a **back**. The front takes the hits, the middle strikes past it, and the back does steady damage from far behind.
+
+- While marching, the middle stays 8% of the road behind the front, and the back 16%. They follow the foremost front unit that is at most 20% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
+- In a fight, their reach keeps them apart. Nobody walks back.
+- Champions and beasts belong to the front.
+- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
+- **Ram Bearers belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
+- Where a rule asks for the foremost unit of an army, Ram Bearers and whoever has flown over the enemy don't count.
+
 ### Units
 
 Each unit has its own character. These are the numbers at level 1. **(proposed)**
 
-| Unit         | Element | Lodge sends one every | Health | Damage | Attacks every | Reach | Crosses the road in | Character                        |
-| ------------ | ------- | --------------------- | ------ | ------ | ------------- | ----- | ------------------- | -------------------------------- |
-| Ember Dancer | Fire    | 11 s                  | 60     | 10     | 1 s           | 3%    | 19 s                | Fast, frequent and weak          |
-| Wind Slinger | Air     | 32 s                  | 55     | 11     | 1.1 s         | 16%   | 29 s                | Fragile, but hits from far away  |
-| Stone Bearer | Earth   | 24 s                  | 240    | 12     | 1.5 s         | 3%    | 50 s                | Slow and very hard to kill       |
-| Tide Spear   | Water   | 24 s                  | 100    | 38     | 3 s           | 5%    | 33 s                | One heavy hit, then a long pause |
-| Stormcaller  | Air     | 32 s                  | 200    | 80     | 2 s           | 10%   | 31 s                | Hits three enemies at once       |
+| Unit         | Element | Line   | Lodge sends one every | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ember Dancer | Fire | Front | 22 s | 150 | 26 | 1 s | 3% | 13 s | Charges in before the rest |
+| Stone Bearer | Earth | Front | 48 s | 900 | 20 | 1.5 s | 3% | 60 s | Slow and very hard to kill |
+| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 11% | 35 s | One heavy hit, then a long pause |
+| Wind Slinger | Air | Back | 60 s | 120 | 26 | 1.1 s | 22% | 32 s | Fragile, but hits from far away |
+| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 16% | 32 s | Hits three enemies at once |
+| Hawk Riders | Air | None | 48 s | 240 | 135 | 2.2 s | 3% | 21 s | Fly over the front and attack those behind it |
+
+- The first unit of a new lodge comes after a third of this time.
+
+**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level. Ash Hounds are open from the start, and the others [from 3:00 on](#what-opens-when).
+
+| Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
+| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
+| Ram Bearers | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
+
+- **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
+- War Drums send a whole pack of Ash Hounds.
 
 ## Economy
 
@@ -81,15 +106,38 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, the same for all four. **(proposed)** So where your gatherers work decides which army you can afford.
-- The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
+- The lodge of Hawk Riders costs 120 Air and 80 Fire.
+- The Stormcaller's lodge costs 240 Air and 180 Fire, and can't be unlocked for now, except in testing mode. **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
 
+### What opens when
+
+A match opens up in chapters, so that nobody has to read everything in the first second. The Ascensions, which stop the match anyway, mark them.
+
+| Time | Opens |
+| --- | --- |
+| Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
+| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Ram Bearers, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
+
+- You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
+- After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
+- The Stormcaller isn't part of this, because it can't be unlocked for now.
+
+### Swapping
+
+- You can replace a building with another on the same plot, in one step.
+- **Everything you paid counts towards the new price,** levels included, so building something cheap early is never a mistake. It first pays for the same elements, and the rest counts for the others.
+- Nothing is given back if the old one was worth more.
+- **The new building starts from nothing:** at level 1, without an infusion, and with its whole time ahead, even if it usually starts sooner. So swapping back and forth gains nothing. A Beast Nest loses its egg and a Thunderhead its cloud.
+- Whoever helps in the building stays, unless nobody can help in the new one.
+- The wild card Reforge is different: a reforged lodge keeps its level, infusion and progress.
+
 ### Levels
 
-- Every lodge except the Stormcaller's has three levels.
+- Every lodge except those of Stormcallers and special units has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
 - **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
 
@@ -109,13 +157,13 @@ There are four elements. They pay for everything, and they decide which units be
 | Stone Bearer | **Living Wall:** your other units nearby take 25% less damage                      |
 | Tide Spear   | **Riptide:** hits the three closest enemies                                        |
 
-- "Nearby" is 5% of the road in both directions.
+- "Nearby" is 9% of the road in both directions.
 - Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
 - Last Blaze ignores the wheel, hurts champions but not bases, and can set off other explosions.
 - Whirlwind doesn't move champions. Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
 - Each trick has its own effect. Last Blaze and Living Wall show exactly how far they reach.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
-- Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
+- Selling returns half of everything paid, also of what levels cost.
 - Both players see the level of every unit, but not of the enemy's buildings.
 
 ### Other buildings
@@ -131,9 +179,9 @@ Eight buildings don't send out units of their own. The owner played them and kee
 | ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Watchfire**      | Fire    | Defence | Burns the closest enemy nearby for 5% of its full health each second, or 10% if it is Air                                                     |
 | **Healing Pool**   | Water   | Defence | Heals your units nearby by 5% of their full health each second                                                                                |
-| **Mirror Pool**    | Water   | Defence | Every 30 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
-| **Sleeping Giant** | Earth | Defence | Wakes for four enemies nearby, or when you wake it. Three great blows hit every enemy nearby. Then it sleeps for a minute |
-| **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
+| **Mirror Pool**    | Water   | Defence | Every 60 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
+| **Sleeping Giant** | Earth | Defence | Wakes for three enemies nearby, or when you wake it. Three great blows hit every enemy nearby. Then it sleeps for a minute |
+| **War Drums**      | Earth   | Village | Every 60 seconds, each neighbouring lodge sends out an extra unit                                                                             |
 | **Thunderhead** | Air | Village | A storm cloud grows for 2 minutes, then crosses the valley and strikes every enemy on the road once. From 90 seconds on, you can release it |
 | **Beast Nest**     | Fire    | Village | An egg grows for 4 minutes and hatches into a giant beast. From 2 minutes on, you can hatch it earlier, but smaller                           |
 | **Sky Sling** | Air | Village | Units of all your lodges fly to your foremost unit instead of walking, and strike everyone where they land |
@@ -151,7 +199,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - **When it hatches, its roar** throws every enemy unit on the road back by 5%, but no champions or beasts.
 - **A beast** walks like a champion and bites from 8% of the road away. Each bite hits everyone within that distance. It has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
 - **An Ancient One breathes fire** every 6 seconds: all enemies in the next 10% of the road lose 30% of their full health. Champions and beasts take a fifth.
-- **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least four enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
+- **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least three enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
 - **A Sky Sling** also throws the extra units of War Drums, but no champion or beast. Whoever lands strikes every enemy within 8% of the road once, for three times their own damage. The wheel counts. With nobody on the road, units start at the castle. A second Sky Sling changes nothing.
 - **A Thunderhead** is ready after 90 seconds, and two taps release its storm. Left alone, it breaks loose after 2 minutes. It crosses the valley from your castle to the enemy's in 4 seconds, and its lightning strikes every enemy once for 40% of their full health. Champions and beasts take a fifth. A new cloud starts growing at once. It can't be released while no enemy is on the road. Selling it loses the cloud.
@@ -164,38 +212,38 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - You start with one gatherer and can have five at most.
 - You also start with 60 of each element. **(proposed)** You choose where the first gatherer starts, during the countdown or later.
 - Each gatherer brings in 2 per second. **(proposed)**
-- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
-- They wait beside the lodge, bringing in nothing, until you send them. Their first walk takes no time.
+- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)**
+- They wait beside the tree, bringing in nothing, until you send them. Their first walk takes no time.
 - Moving a gatherer is free, but it walks for 2 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 2 seconds again.
-- **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
-- With 50 experience a gatherer collects that element 10% faster, and with 100 it collects 20% faster. Experience stops at 100.
+- **Gatherers learn.** Each one gains 1 experience for each second of work, and none while walking, up to 100 in all. That is its **ring**, with a part for each element it worked on. It keeps the ring when it moves.
+- With 50 experience a gatherer collects everything 10% faster, and with 100 it collects 20% faster.
 
-### Evolving
+### The Spirit Tree
 
 Numbers in this section are first guesses. **(proposed)**
 
-- A gatherer with 100 experience in an element is **ready**. It can go to the **Spirit Tree** in the middle of your village and evolve, or keep working and learn a second element first.
-- You choose one of two upgrades: one for the economy and one for the army.
+- With a full ring, a gatherer carries a **seed** of the element with the largest part. If two are equal, it is the one gathered last. It keeps working, and the seed stays the same until it is planted.
+- If all buds of that element are open, the next largest part counts. If no part has a bud left, work on another element replaces the old parts.
+- **You plant a seed at the Spirit Tree** in the middle of your village, and choose which bud of its element opens. The gatherer walks there for 2 seconds, which can't be cancelled, and then back to work. Its ring starts again from nothing.
+- The bud works at once and for the rest of the match, also for units already on the road.
+- Afterwards, the tree grows for 45 seconds before it takes the next seed, however many gatherers you have.
+- The tree has a bough for each element, and each bough has a bud for the army and one for the village.
 
-| Experience | Economy upgrade                                 | Army upgrade                                  |
-| ---------- | ----------------------------------------------- | --------------------------------------------- |
-| 100 Fire   | This gatherer collects Fire twice as fast       | Your units do 10% more damage                 |
-| 100 Water  | Your other gatherers gain experience 50% faster | Your units heal 1% of their health per second |
-| 100 Earth  | Buildings cost 15% less                         | Your units have 10% more health               |
-| 100 Air    | Your gatherers walk between places at once      | Your units march 15% faster                   |
-| 100 Fire and 100 Air | This gatherer collects Fire and Air both at once, at either site | Unlocks the Stormcaller |
+| Element | Army                                                                                                         | Village                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Fire    | **Frenzy:** your units do 7% more damage for each other unit of yours nearby, up to 40%                      | **Spoils:** each enemy who falls brings you 8 Fire               |
+| Water   | **Calm Blood:** your units heal 5% of their full health each second while they don't fight                   | **Flowing Wisdom:** your gatherers learn 50% faster              |
+| Earth   | **Thick Hides:** your units have 20% more health                                                             | **Long Arms:** your defences reach 50% further                   |
+| Air     | **Tailwind:** your units run twice as fast until their first fight                                           | **Eagle's Eye:** you see all buildings of the enemy              |
 
-- The gatherer walks to the lodge for 2 seconds and evolves for 20. It gathers nothing meanwhile, and this can't be cancelled. The lodge is busy from the moment you choose.
-- Then the upgrade takes effect for the rest of the match, also for units already on the road. The gatherer walks back to its site. While it evolves, you can already choose another site for afterwards.
-- Each gatherer evolves once, and you can take each upgrade once.
-- A gatherer with both Fire and Air is offered only the two mixed upgrades, until both are taken.
-- With any other two elements learned, a gatherer is offered the upgrades of the site where it works. If it works at a third site, it is offered those of the element it learned last.
-- "Your units" doesn't include the champion. Bonuses multiply each other.
-- When a gatherer finishes evolving, your castle flares in the elements it had learned, and a pennant with those elements stays between the towers. Both players see this on both castles. It doesn't say which upgrade was chosen, and nothing else about your gatherers can be seen.
+- "Your units" doesn't include champions, beasts or copies. Spoils pay for everyone who falls, also those.
+- The enemy sees how far each bough of your tree has grown, but not which buds are open. What a bud does on the road, both players see.
+
+[SPIRIT-TREE.md](experiments/SPIRIT-TREE.md) explains why, and plans the great buds.
 
 ### Fortifying
 
-- Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
+- Any gatherer can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
 - The building works 50% faster. **(proposed)** What it is working on keeps its progress.
 - A Watchfire, Healing Pool or Sleeping Giant has 50% more effect instead. A Sky Sling can't be helped.
 - Each building has room for one. They gather and learn nothing there.
@@ -203,7 +251,8 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 200 health and does 80 damage to each. **(proposed)**
+- It can't be unlocked for now, except in testing mode. It comes back with the next step of the Spirit Tree.
+- It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 450 health and does 150 damage to each. **(proposed)**
 - It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
 ## Champion
@@ -216,7 +265,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 - Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 10 to choose one of three powers, and 1.5 in which both choices are shown.
 - You can change your choice until time runs out. If you don't choose, chance does.
-- Nobody wins the clash. Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
+- Nobody wins the clash. Both champions grow by the same amount at the second and third: 1,200 more health and 40 more damage, as much as they arrive with. **(proposed)**
 - There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
 - Devotions and Commands build on **your element**, so specialising is rewarded. Nobody can have a luckier draw than their opponent.
 
@@ -263,29 +312,33 @@ A lasting gift to all your units of that element: on the road, still to come, an
 | 3:00 | **Sixth Soul:** you can have six gatherers, and the next one is free                                          |
 | 6:00 | **Reforge:** turn up to three of your lodges into another type, whenever you like, from the lodge's own panel |
 
-- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Stormcallers can't be reforged, and nothing can become one.
+- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Only lodges that cost 100 of one element can be reforged, and only into each other.
 
 ## Screen
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
-- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns the element there, and is closed at 100 experience.
-- A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
-- The Spirit Tree stands between the gathering sites, because gatherers go there to evolve. It sleeps, with violet leaves. While someone evolves, its eyes burn in the elements of the upgrade, some of its leaves wake in the same colours, and a bar at its foot fills. Tapping it shows all upgrades and which ones you have.
-- The enemy's tree stands beside their castle. It only sleeps, so it tells you nothing.
+- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
+- A seed floats above a gatherer with a full ring. It shines while the tree can take it.
+- The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.
+- **Tapping the tree shows all buds,** what they do and which are open. Those that a waiting seed could open are gold: tap one, and then the glowing bud. Or tap a gatherer with a seed first, and then the tree.
+- While you choose, the land goes dark, and only the one or two buds of that seed glow, with their names.
+- **While the tree grows, it is dark, and light rises through it from the roots.** The seconds that are left stand in its crown. It says so when it is ready for the next seed.
+- The enemy's tree stands beside their castle, and shows how far each of their boughs has grown.
 - Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
-- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar for each element, and what learning more brings. Their two upgrades appear above the sites if they are ready. The names are only for show.
+- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar with the parts of their ring, and which seed comes next and when. The names are only for show.
 - **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
-- After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
+- After selecting a gatherer, you can also tap one of your buildings to send them there. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
 - You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
-- Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
+- Tapping a building and then "Swap or sell" opens the same menu, with what is left to pay on each card. Beside the cards stands what you paid, and the button to sell.
+- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
-- What these buildings do rises as a short text where it happens: damage and healing once a second as one number, and words for extra units and copies.
+- What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
@@ -296,7 +349,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Information
 
-You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or lodges.
+You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
 
 You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake how large the egg of their Beast Nest is and how far the cloud of their Thunderhead has grown, but not their other village buildings.
 
@@ -305,9 +358,9 @@ You also see their defences, which stand small at the edge of the road, and how 
 ## Player actions
 
 - Call gatherers, or move them between sites
-- Send a gatherer who is ready to evolve
-- Send an evolved gatherer to help in a building
-- Build or sell buildings, on a plot of your choice
+- Plant a seed, and choose which bud it opens
+- Send a gatherer to help in a building
+- Build, swap or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension
 - Use a Command and place its spots (cooldown)
@@ -320,7 +373,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - One map, one lane, two bases
 - One format of 10 minutes
 - Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
-- Four elements, with a unit for each, and the Stormcaller
+- Four elements, with a unit for each, the Stormcaller, and four special units
 - One champion per player, who grows at three Ascensions
 - Buildings that send out units, and a few that do something else
 - One way to scout
@@ -328,8 +381,6 @@ You also see their defences, which stand small at the edge of the road, and how 
 ## Not in 1.0
 
 Multiple lanes, factions and extra time formats.
-
-A skill tree is now an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). Whether it will be in 1.0 depends on how it plays.
 
 ## Platform and visuals
 

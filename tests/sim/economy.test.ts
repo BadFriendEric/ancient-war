@@ -18,6 +18,7 @@ import {
   viewFor,
   walkersTo,
   workersAt,
+  opensAt,
 } from '../../src/sim';
 
 const { startingAmount, startingGatherers, lodgePrice } = DEFAULT_RULES;
@@ -167,11 +168,11 @@ describe('the countdown', () => {
 });
 
 describe('buildings', () => {
-  it('cost the same in their own element, except for the Stormcaller', () => {
+  it('cost the same in their own element, except for rare ones', () => {
     for (const type of UNIT_TYPES) {
       const { element, specialCost } = DEFAULT_RULES.units[type];
       const { cost } = buildingStats(type, DEFAULT_RULES);
-      if (type === 'stormcaller') expect(cost).toEqual(specialCost);
+      if (specialCost !== null) expect(cost).toEqual(specialCost);
       else expect(cost).toEqual({ ...eachElement(() => 0), [element]: lodgePrice });
     }
   });
@@ -179,6 +180,7 @@ describe('buildings', () => {
   it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
     const { cost } = buildingStats(building, DEFAULT_RULES);
     const state = rich(cost);
+    state.clock = opensAt(building, DEFAULT_RULES);
     state.players[0].tree.grown = ['stormcaller'];
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));

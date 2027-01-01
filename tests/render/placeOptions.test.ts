@@ -30,7 +30,7 @@ describe('placeOptions', () => {
     expect(placeOptions(4, start().view(), DEFAULT_RULES)).toEqual([]);
   });
 
-  it('offers to sell a building for half of what was paid', () => {
+  it('offers to swap or sell a building, which the menu for building shows', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
     own.buildings[2] = {
@@ -41,11 +41,11 @@ describe('placeOptions', () => {
       ticksUntilDone: 10,
       sent: 0,
     };
-    const [about, infuse, , sell] = placeOptions(2, view(), DEFAULT_RULES);
+    const [about, infuse, , swap] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(infuse?.name).toBe('Infuse');
-    expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
-    expect(sell?.amounts).toEqual(ELEMENTS.map((element) => ({ element, text: '+30' })));
+    expect(swap?.opens).toEqual({ kind: 'place', place: 2, menu: 'swap' });
+    expect(placeOptions(2, view(), DEFAULT_RULES, 'swap')).toEqual([]);
   });
 
   it('names the level of a lodge and offers the next one, until the last', () => {
@@ -147,7 +147,9 @@ describe('placeOptions', () => {
       placeOptions(2, view(), DEFAULT_RULES)
         .map(({ name, lines }) => [name, ...lines].join(' '))
         .join(' / ');
-    expect(shown()).toMatch(/Heals your units nearby.*Healed 1,240 health so far.*effect.*Sell/);
+    expect(shown()).toMatch(
+      /Heals your units nearby.*Healed 1,240 health so far.*effect.*Swap or sell/,
+    );
     own.buildings[4] = {
       type: 'watchfire',
       paid,
@@ -169,11 +171,7 @@ describe('placeOptions', () => {
       struck: [],
       done: 1,
     };
-    expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Sell/);
-    expect(placeOptions(2, view(), DEFAULT_RULES).at(-1)?.command).toEqual({
-      type: 'sell',
-      slot: 2,
-    });
+    expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Swap or sell/);
   });
 
   it('offers to fortify a building, and then selects whoever helps there', () => {
@@ -221,7 +219,7 @@ describe('placeOptions', () => {
     ]);
     expect(options()[0]?.experience).toContainEqual({ element: 'fire', share: 0.5 });
     expect(options()[0]?.amounts).toContainEqual({ element: 'air', text: '10' });
-    expect(options()[1]?.lines).toEqual(['1200 health', '40 damage']);
+    expect(options()[1]?.lines).toEqual(['2400 health', '80 damage']);
     expect(options().every(({ command }) => command === null)).toBe(true);
   });
 
@@ -243,7 +241,11 @@ describe('placeOptions', () => {
     expect(card?.opens).toEqual({ kind: 'place', place: 2, menu: 'reforge' });
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'reforge');
     expect(cards.map(({ command }) => command)).toEqual(
-      ['ranged', 'armored', 'antiArmor'].map((to) => ({ type: 'reforge', slot: 2, to })),
+      ['ranged', 'armored', 'antiArmor', 'ashHound'].map((to) => ({
+        type: 'reforge',
+        slot: 2,
+        to,
+      })),
     );
     expect(cards.every(({ possible, closes }) => possible && closes)).toBe(true);
     own.reforged = DEFAULT_RULES.wildCards.reforges;

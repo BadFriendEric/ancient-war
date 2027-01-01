@@ -3,6 +3,7 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  frontOf,
   incomePerSecond,
   LANE_LENGTH,
   type PlayerView,
@@ -87,7 +88,7 @@ export class StatusBar {
     this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
 
     for (const [player, { units }] of ([own, enemy] as const).entries()) {
-      const front = Math.max(0, ...units.map(({ progress }) => progress));
+      const front = frontOf(units);
       this.#territories[player]?.setScale(front / LANE_LENGTH, 1);
       const champion = units.find(({ type }) => type === 'champion');
       const share = (champion?.progress ?? 0) / LANE_LENGTH;

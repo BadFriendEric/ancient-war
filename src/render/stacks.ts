@@ -2,7 +2,7 @@ import type { CombatantType, ElementType } from '../sim';
 
 const ROWS = 3;
 /** More units than this are drawn as this many, with a number. */
-export const MOST_SHOWN = 9;
+export const MOST_SHOWN = 15;
 
 interface Placed {
   type: CombatantType;

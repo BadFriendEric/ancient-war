@@ -7,6 +7,7 @@ import { isGiant } from './data/units';
 import { giantBlows, HUT_BEHAVIOUR, type HutTurn } from './hutRules';
 import { CLOUD, cloudStage, eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
+import { frontOf } from './swoop';
 import { hasBud, type Owner } from './tree';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
@@ -18,7 +19,7 @@ type ReadonlyRules = DeepReadonly<Rules>;
  */
 export function isHeld(slot: number, own: readonly DeepReadonly<Unit>[]): boolean {
   const at = PLOT_PLACES[slot] ?? 0;
-  return 2 * at <= LANE_LENGTH || own.some(({ progress }) => progress > at);
+  return 2 * at <= LANE_LENGTH || frontOf(own) > at;
 }
 
 /** What everyone can see of a hut now. */

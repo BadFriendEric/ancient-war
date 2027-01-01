@@ -5,7 +5,7 @@ import type { ElementType } from '../../sim';
 import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
 import { drawStormCloud } from './evolving';
 import { TRICK_PICTURES } from './tricks';
-import { BONE, crest, FOUR, type Glow, GOLD, HOLLOW, PALETTES, ROCK, skull, WOOD } from './drawFigure';
+import { BONE, crest, FOUR, type Glow, GOLD, HOLLOW, PALETTES, ROCK, skull, TRIBES, WOOD } from './drawFigure';
 
 export type Paint = (g: CanvasRenderingContext2D) => void;
 export interface Picture {
@@ -87,6 +87,87 @@ function ring(element: ElementType): Paint {
       pen.fill(tube(points, widths(6)), glow[0], lit);
     }
   };
+}
+
+/** Spokes that fly apart, for the last blow against anyone. */
+function pop(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  const spokes = 11;
+  const spoke = (i: number, near: number, far: number, wide: number) => {
+    const a = ((i + ((i * 5) % 3) * 0.12) / spokes) * Math.PI * 2;
+    const at = (r: number, turn = 0): Point => [Math.cos(a + turn) * r, Math.sin(a + turn) * r];
+    return poly([at(near), at(far * 0.72, wide), at(far), at(far * 0.72, -wide)]);
+  };
+  for (let i = 0; i < spokes; i++) {
+    const far = 82 + ((i * 7) % 4) * 8;
+    pen.fill(spoke(i, 26, far + 6, 0.1), '#7a3410', lit);
+    pen.fill(spoke(i, 31, far, 0.075), '#ffc23d', lit);
+    pen.fill(spoke(i, 40, far - 12, 0.04), '#fff3c4', lit);
+  }
+}
+
+/** A flake of ash that still glows along its edge. */
+function ash(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  pen.fill(poly([[-8, 1], [-4, -6], [3, -5], [8, 0], [3, 6], [-3, 4]]), '#ff8a2e', lit);
+  pen.fill(poly([[-5, 1], [-2, -4], [3, -3], [5, 0], [2, 3], [-2, 2]]), '#40262a', lit);
+}
+
+/** The spear of a Tide Spear. Its tip is 53 below 0,0. Once it is stuck, the ground hides the tip. */
+const spear = (stuck: boolean): Paint => (g) => {
+  const pen = new Pen(g);
+  const { glow } = PALETTES.water;
+  pen.fill(tube([[0, -54], [0, 24]], [5, 6.5]), WOOD, lit);
+  for (const y of [-40, -34, -28]) pen.fill(tube([[-4, y], [4, y + 2]], [3, 3]), PALETTES.air.main, lit);
+  pen.fill(disc(0, -55, 4), BONE, lit);
+  const blade = (k: number): Path2D => stuck ? poly([[-11 * k, 16], [0, 8], [11 * k, 16], [8 * k, 42], [-7 * k, 42]]) : poly([[-11 * k, 16], [0, 8], [11 * k, 16], [6 * k, 40], [0, 53 * (0.9 + k * 0.1)], [-6 * k, 40]]);
+  pen.fill(blade(1.15), '#175fc4', lit);
+  pen.fill(blade(0.8), glow[1], lit);
+  pen.fill(tube([[-2, 16], [-1, 38]], [3, 1]), '#ffffff', lit);
+  pen.fill(tube([[0, 12], [-9, 2], [-7, -12]], [5, 6, 1]), glow[2], lit);
+  if (!stuck) return;
+  // A little earth that was thrown up around it.
+  pen.fill(blob([[-17, 47], [-9, 38], [0, 42], [9, 37], [17, 47], [0, 51]]), '#8a6242', lit);
+};
+
+function feather(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  const { deep, glow, main } = PALETTES.air;
+  pen.fill(blob([[-15, 3], [-7, -6], [7, -7], [16, -1], [8, 4], [-6, 5]]), mix(main, deep, 0.45), lit);
+  pen.fill(blob([[-11, 2], [-5, -4], [6, -5], [12, -1], [5, 2]]), glow[0], lit);
+  pen.fill(tube([[-19, 5], [-4, 0], [11, -2]], [1.5, 2, 1]), deep, lit);
+}
+
+/** Water on the ground, seen from the side. */
+function puddle(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  const { glow } = PALETTES.water;
+  pen.fill(blob([[-46, 1], [-30, -9], [-4, -8], [14, -12], [40, -6], [47, 3], [26, 10], [2, 8], [-22, 12]], 8), '#175fc4', lit);
+  pen.fill(blob([[-38, 1], [-24, -6], [0, -5], [16, -8], [38, -3], [36, 4], [10, 5], [-20, 8]], 8), glow[2], lit);
+  pen.fill(tube([[-22, -1], [-8, -3], [4, -2]], [1, 3.5, 1]), glow[0], lit);
+  pen.fill(tube([[14, 1], [24, -1], [32, 1]], [1, 3, 1]), glow[1], lit);
+}
+
+/** The spirit of a champion, on its way home. */
+const soul = (tribe: 0 | 1): Paint => (g) => {
+  const [hot, warm, deep] = TRIBES[tribe];
+  const light = g.createRadialGradient(0, 0, 6, 0, 0, 30);
+  light.addColorStop(0, `${warm}cc`);
+  light.addColorStop(1, `${warm}00`);
+  g.fillStyle = light;
+  g.fill(disc(0, 0, 30));
+  const pen = new Pen(g);
+  pen.fill(disc(0, 0, 15), deep, lit);
+  pen.fill(disc(0, 0, 11.5), warm, lit);
+  pen.fill(disc(-2, -2, 6.5), hot, lit);
+};
+
+/** A broken stone, without the moss of the element Earth. */
+function rubble(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  pen.fill(poly([[-10, 4], [-7, -7], [4, -9], [12, -1], [6, 8], [-5, 8]]), '#8d7a6c', lit);
+  pen.fill(poly([[-7, -7], [4, -9], [12, -1], [1, -2]]), '#c9b49c', lit);
+  pen.fill(poly([[-10, 4], [1, -2], [6, 8], [-5, 8]]), '#5d4c48', lit);
 }
 
 /** One of three blades that spin around 0,0. */
@@ -180,6 +261,14 @@ function rock(i: number): Paint {
 const cloud = (color: string): Paint => (g) => {
   g.fillStyle = color;
   for (const [x, y, r] of [[-11, 5, 13], [4, 7, 14], [-3, -7, 13], [12, -2, 10]] as const) g.fill(disc(x, y, r));
+};
+
+/** Lighter than the road, with a dark side, so that it stands out from it. */
+const stepDust: Paint = (g) => {
+  g.translate(0, 3);
+  cloud('#a5835a')(g);
+  g.translate(-1, -4);
+  cloud('#f4e7c8')(g);
 };
 
 const chip = (color: string, points: readonly Point[]): Paint => (g) => {
@@ -295,7 +384,17 @@ export const PICTURES: readonly Picture[] = [
     ...(element === 'earth' ? [] : Array.from({ length: BLOOM_FRAMES }, (_, i): Picture => ({ name: `${element}-bloom${i}`, width: 120, height: 220, paint: bloom(element, i / (BLOOM_FRAMES - 1)) }))),
   ]),
   ...Array.from({ length: ROCKS }, (_, i): Picture => ({ name: `rock${i}`, width: 64, height: 200, paint: rock(i) })),
+  { name: 'pop', width: 230, height: 230, paint: pop },
+  { name: 'spear', width: 46, height: 120, paint: spear(false) },
+  { name: 'spear-stuck', width: 46, height: 120, paint: spear(true) },
+  { name: 'feather', width: 42, height: 20, paint: feather },
+  { name: 'puddle', width: 104, height: 32, paint: puddle },
+  { name: 'soul0', width: 62, height: 62, paint: soul(0) },
+  { name: 'soul1', width: 62, height: 62, paint: soul(1) },
+  { name: 'rubble', width: 30, height: 26, paint: rubble },
+  { name: 'ash', width: 20, height: 16, paint: ash },
   { name: 'dust', width: 56, height: 56, paint: cloud('#c9b48c') },
+  { name: 'step-dust', width: 60, height: 62, paint: stepDust },
   { name: 'smoke', width: 56, height: 56, paint: cloud('#4a3d52') },
   { name: 'wood', width: 34, height: 18, paint: chip(WOOD, [[-14, -4], [13, -6], [15, 3], [-12, 6]]) },
   { name: 'bone', width: 34, height: 22, paint: chip(BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },

@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASIC_TYPES,
   BEATS,
   DEFAULT_RULES,
   ELEMENTS,
   type ElementType,
   LANE_LENGTH,
   losesTo,
+  SPECIAL_TYPES,
 } from '../../src/sim';
 
 const stats = Object.values(DEFAULT_RULES.units);
 
 describe('unit data', () => {
   it('uses positive whole numbers', () => {
-    const values = stats.flatMap((unit): unknown[] => Object.values(unit));
+    // A chapter of 0 is open from the start.
+    const values = stats.flatMap((unit): unknown[] =>
+      Object.values({ ...unit, chapter: unit.chapter + 1 }),
+    );
     for (const value of values.filter((value) => typeof value === 'number')) {
       expect(Number.isInteger(value) && value > 0).toBe(true);
     }
@@ -25,9 +30,12 @@ describe('unit data', () => {
     expect(Math.max(...stats.map((unit) => unit.range))).toBeLessThan(LANE_LENGTH);
   });
 
-  it('has one unit of each element from the start', () => {
-    const start = stats.filter(({ needs }) => needs === null);
-    expect(start.map(({ element }) => element).sort()).toEqual([...ELEMENTS].sort());
+  it('has one basic and one special unit of each element, without the tree', () => {
+    for (const types of [BASIC_TYPES, SPECIAL_TYPES]) {
+      const units = types.map((type) => DEFAULT_RULES.units[type]);
+      expect(units.map(({ element }) => element).sort()).toEqual([...ELEMENTS].sort());
+      expect(units.every(({ needs }) => needs === null)).toBe(true);
+    }
   });
 
   it('makes the elements one circle, in which each beats one and loses to one', () => {

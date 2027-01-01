@@ -5,7 +5,6 @@ import {
   BEATS,
   buildingStats,
   canBeFortified,
-  canAfford,
   canApply,
   type Command,
   createRng,
@@ -32,13 +31,17 @@ import {
   mostGatherers,
   nextInt,
   openBuds,
+  opensAt,
   type PlayerView,
   POWER_KINDS,
   type PowerKind,
   type Rules,
   spotDamage,
   spotTargets,
+  swapCost,
   TICK_RATE,
+  SPECIAL_TYPES,
+  type SpecialType,
   UNIT_TYPES,
   unitStats,
   type UnitType,
@@ -98,6 +101,8 @@ export interface Preferences {
   favourite?: HutType | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
+  /** The special unit to add to its army, or `null` for none. Otherwise random. Not with `units`. */
+  special?: SpecialType | null | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -169,7 +174,7 @@ const REPEAT_PENALTY = 1;
  */
 const WAIT_PENALTY = 0.2;
 
-/** Only sell a building with a matchup below this. Selling costs half the building. */
+/** Only replace a building with a matchup below this, because the new one starts from nothing. */
 const WORST_KEPT_MATCHUP = -3;
 
 /** A Command waits until its first spot would do this much, as a multiple of the champion's attack. */
@@ -183,6 +188,11 @@ const WORTHWHILE_REFORGE = 2;
 const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
+
+/** By how many lodges of a special unit it has: after how many buildings it adds another. */
+const SPECIALS_AFTER = [2, 5];
+/** Any number, so that this roll is unlike the others. */
+const SPECIAL_SEED = 0x510e527f;
 
 /** From this building on, some are huts instead of lodges: one of this many. */
 const HUTS_AFTER = 3;
@@ -199,8 +209,6 @@ const SPECIALIST_AFTER = 3;
 const MOST_NEEDED_AT_WORK = 3;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
 const PATIENCE_SEED = 0x1f83d9ab;
-/** It wakes a giant for this many enemies, and doesn't wait for more. */
-const WORTH_WAKING = 3;
 /** It releases a storm for this many on the whole road. */
 const WORTH_A_STORM = 5;
 /** Once an enemy has come this far, it no longer waits for a larger egg. */
@@ -215,7 +223,7 @@ const LODGES_FIRST = 4;
 const LEVEL_BONUS = 2;
 
 const DECISION_TICKS = TICK_RATE;
-const TICKS_BETWEEN_SALES = 10 * TICK_RATE;
+const TICKS_BETWEEN_SWAPS = 10 * TICK_RATE;
 const TICKS_BETWEEN_MOVES = 5 * TICK_RATE;
 /** Only move a gatherer if it makes the next purchase possible this much sooner. */
 const WORTHWHILE_SECONDS = 1;
@@ -270,10 +278,14 @@ export function createOpponent(
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
+  // Half of them have none.
+  const some = SPECIAL_TYPES[nextInt(createRng(seed ^ SPECIAL_SEED), 2 * SPECIAL_TYPES.length)];
+  const favoured = preferences.special === undefined ? (some ?? null) : preferences.special;
+  const special = preferences.units === undefined ? favoured : null;
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
-  let lastSale = -TICKS_BETWEEN_SALES;
+  let lastSwap = -TICKS_BETWEEN_SWAPS;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
   const sightings = new Map<number, Sighting>();
@@ -328,11 +340,11 @@ export function createOpponent(
     const reforged = nextReforge(view, enemies, rules);
     if (reforged !== null) return reforged;
 
-    if (response !== null && view.clock - lastSale >= TICKS_BETWEEN_SALES) {
-      const sale = sellWeakest(view, response, enemies, rules);
-      if (sale !== null) {
-        lastSale = view.clock;
-        return sale;
+    if (response !== null && view.clock - lastSwap >= TICKS_BETWEEN_SWAPS) {
+      const swap = swapWeakest(view, response, enemies, rules);
+      if (swap !== null) {
+        lastSwap = view.clock;
+        return swap;
       }
     }
 
@@ -345,14 +357,17 @@ export function createOpponent(
 
     const storms = own.buildings.filter((building) => building?.type === STORM).length;
     if (isUnlocked(STORM, own, rules) && storms < STORM_BUILDINGS) {
-      const { cost } = buildingStats(STORM, rules);
       const slot = own.buildings.indexOf(null);
-      if (canAfford(own.resources, cost)) {
-        return slot === -1
-          ? { type: 'sell', slot: weakest(view, enemies, rules).slot }
-          : { type: 'build', building: STORM, slot };
+      const next =
+        slot === -1
+          ? replaceWeakest(view, STORM, enemies, rules)
+          : ({
+              command: { type: 'build', building: STORM, slot },
+              cost: buildingStats(STORM, rules).cost,
+            } as const);
+      if (next !== null) {
+        return ifPossible(view, next.command, rules) ?? saveFor(view, next.cost, rules);
       }
-      return saveFor(view, cost, rules);
     }
 
     const help = fortifies ? nextHelper(view, trainee, rules) : null;
@@ -363,6 +378,14 @@ export function createOpponent(
       0,
     );
     const noSlots = built === own.buildings.length;
+    const specials = own.buildings.filter((building) => building?.type === special).length;
+    const isOpen = special !== null && view.clock >= opensAt(special, rules);
+    if (isOpen && noSlots && specials === 0) {
+      const next = replaceWeakest(view, special, enemies, rules);
+      if (next !== null) {
+        return ifPossible(view, next.command, rules) ?? saveFor(view, next.cost, rules);
+      }
+    }
     if (levels < built - lodgesFirst || (noSlots && lodgesFirst !== Infinity)) {
       const next = nextLevel(view, plan.adapts ? enemies : null, infusionFor, rules);
       if (next !== null) {
@@ -384,7 +407,7 @@ export function createOpponent(
       );
     }
     const hut = hutPlan[built] ?? null;
-    if (hut !== null) {
+    if (hut !== null && view.clock >= opensAt(hut, rules)) {
       const command = { type: 'build', building: hut, slot: hutSlot(own, hut, rules) } as const;
       return (
         ifPossible(view, command, rules) ?? saveFor(view, buildingStats(hut, rules).cost, rules)
@@ -392,7 +415,9 @@ export function createOpponent(
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
     // The first lodge follows the opening, whatever the enemy sends.
-    const building = built === 0 ? nextUnit : (response ?? nextUnit);
+    const addsSpecial = isOpen && built >= (SPECIALS_AFTER[specials] ?? Infinity);
+    const usual = built === 0 ? nextUnit : (response ?? nextUnit);
+    const building = addsSpecial ? special : usual;
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
       saveFor(view, buildingStats(building, rules).cost, rules)
@@ -408,7 +433,7 @@ export function createOpponent(
   };
 }
 
-const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'sell'];
+const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'swap'];
 
 /** A building that is ready, if now is a good moment. */
 function nextUnleash(
@@ -426,7 +451,8 @@ function nextUnleash(
         ? beastSize(building.stage) >= patience
         : building.type === 'thunderhead'
           ? view.enemy.units.length >= WORTH_A_STORM
-          : foesNear(reach, slot, view.own.units, view.enemy.units).length >= WORTH_WAKING;
+          : foesNear(reach, slot, view.own.units, view.enemy.units).length >=
+            rules.huts.sleepingGiant.wakesFor - 1;
     if (isThreatened || isGood) return command;
   }
   return null;
@@ -718,8 +744,8 @@ function recentEnemies(
   const counts = eachElement(() => 0);
   for (const sighting of sightings.values()) {
     if (clock - sighting.seenAt <= MEMORY_TICKS) {
-      const { element, spawnInterval } = rules.units[sighting.type];
-      counts[element] += spawnInterval / MEMORY_TICKS;
+      const { element, spawnInterval, pack } = rules.units[sighting.type];
+      counts[element] += spawnInterval / pack / MEMORY_TICKS;
     }
   }
   return counts;
@@ -749,29 +775,46 @@ function bestResponse(
   return units.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
 }
 
-/** Once every slot is full, sells the worst building if its replacement is affordable. */
-function sellWeakest(
+/** Once every slot is full, replaces the worst building if that is bad enough and affordable. */
+function swapWeakest(
   view: PlayerView,
   replacement: UnitType,
   enemies: Elements,
   rules: DeepReadonly<Rules>,
 ): Command | null {
-  const { buildings, resources } = view.own;
-  if (buildings.includes(null)) return null;
-  const { slot, score: worst } = weakest(view, enemies, rules);
-  const affordable = canAfford(resources, buildingStats(replacement, rules).cost);
-  if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
-  return { type: 'sell', slot };
+  if (view.own.buildings.includes(null)) return null;
+  if (weakest(view, enemies, rules).score >= WORST_KEPT_MATCHUP) return null;
+  const next = replaceWeakest(view, replacement, enemies, rules);
+  return next && ifPossible(view, next.command, rules);
 }
 
-/** The building with the worst matchup. Never a rare one, which took a whole plan to unlock. */
+/** How to put this in the place of the worst building, or `null` if it wants to keep all. */
+function replaceWeakest(
+  view: PlayerView,
+  building: UnitType,
+  enemies: Elements,
+  rules: DeepReadonly<Rules>,
+): { command: Command; cost: Elements } | null {
+  const { slot, score } = weakest(view, enemies, rules);
+  const old = view.own.buildings[slot] ?? null;
+  if (old === null || score === Infinity) return null;
+  return { command: { type: 'swap', slot, building }, cost: swapCost(old, building, rules) };
+}
+
+/**
+ * The building with the worst matchup. Never one that it has for another reason: a rare one, or one
+ * with special units.
+ */
 function weakest(
   { own }: PlayerView,
   enemies: Elements,
   rules: DeepReadonly<Rules>,
 ): { slot: number; score: number } {
   const scores = own.buildings.map((building) =>
-    building === null || !isLodge(building) || rules.units[building.type].needs !== null
+    building === null ||
+    !isLodge(building) ||
+    rules.units[building.type].needs !== null ||
+    SPECIAL_TYPES.some((type) => type === building.type)
       ? Infinity
       : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );

@@ -48,6 +48,8 @@ const ATTACK_INTERVAL = {
   step: 1,
   unit: 'ticks',
 } as const;
+/** For the gaps between lines. Any of them are safe: whoever waits too long only stands still. */
+const DISTANCE = { min: 0, max: 40_000, step: 500 };
 const COST = { min: 0, max: 600, step: 5 };
 /** How far a defence reaches, and how much it does each second. */
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
@@ -60,6 +62,8 @@ const HUT_INTERVAL = {
   step: 20,
   unit: 'ticks',
 } as const;
+/** With which Ascension something opens. There are three. */
+const CHAPTER = { label: 'Opens with Ascension (0: at once)', min: 0, max: 3, step: 1 };
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** At least 10, so that a beast always has some health. */
 const BEAST = { min: 10, max: 1_000, step: 10 };
@@ -72,6 +76,10 @@ const UNIT_NAMES = {
   armored: 'Stone Bearer',
   antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
+  ashHound: 'Ash Hounds',
+  spiritHealer: 'Spirit Healer',
+  hawkRider: 'Hawk Riders',
+  ramBearer: 'Ram Bearers',
 };
 
 /**
@@ -81,16 +89,29 @@ const UNIT_NAMES = {
 export const TUNABLES: readonly Tunable[] = [
   ...UNIT_TYPES.flatMap((type) =>
     group(UNIT_NAMES[type], `units.${type}.`, {
-      health: { label: 'Health', min: 5, max: 1_000, step: 5 },
-      attack: { label: 'Damage', min: 1, max: 100, step: 1 },
+      health: { label: 'Health', min: 5, max: 3_000, step: 5 },
+      attack: { label: type === 'spiritHealer' ? 'Healing' : 'Damage', min: 1, max: 300, step: 1 },
       attackInterval: ATTACK_INTERVAL,
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
       targets: TARGETS,
       spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
+      pack: { label: 'Units at once', min: 1, max: 6, step: 1 },
+      chapter: CHAPTER,
     }),
   ),
-  ...group(UNIT_NAMES.stormcaller, 'units.stormcaller.', perElement('specialCost', 'Cost', COST)),
+  ...(['stormcaller', 'spiritHealer', 'hawkRider', 'ramBearer'] as const).flatMap((type) =>
+    group(UNIT_NAMES[type], `units.${type}.`, perElement('specialCost', 'Cost', COST)),
+  ),
+  ...group(UNIT_NAMES.hawkRider, 'units.hawkRider.', {
+    'swoop.reach': { label: 'Takes off this far from their back line', ...DISTANCE },
+    'swoop.ticks': { label: 'Time in the air', min: 1, max: 100, step: 1, unit: 'ticks' },
+  }),
+  ...group('Lines', 'lines.', {
+    follow: { label: 'Wait for a front line this far ahead', ...DISTANCE },
+    middle: { label: 'The middle stays behind it by', ...DISTANCE },
+    back: { label: 'The back stays behind it by', ...DISTANCE },
+  }),
   ...group('Levels', 'levels.', {
     strengthPercent: { label: 'Strength of each level (%)', min: 100, max: 300, step: 5 },
     'costPercents.0': { label: 'Level 2: % of the price', ...PERCENT },
@@ -115,27 +136,32 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Lodges', '', {
     lodgePrice: { label: 'Price of level 1', ...COST },
+    firstUnitPercent: { label: 'First unit after % of its time', min: 0, max: 100, step: 1 },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
     fortifyPercent: { label: 'With a helper, faster by (%)', ...PERCENT },
   }),
   ...group('Watchfire', 'huts.watchfire.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     reach: REACH,
     percent: { label: 'Damage each second (% of health)', ...SHARE },
     giantPercent: GIANT,
   }),
   ...group('Healing Pool', 'huts.healingPool.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     reach: REACH,
     percent: { label: 'Healing each second (% of health)', ...SHARE },
   }),
   ...group('War Drums', 'huts.warDrums.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     interval: HUT_INTERVAL,
     units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
   }),
   ...group('Thunderhead', 'huts.thunderhead.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     interval: { ...HUT_INTERVAL, label: 'A storm breaks loose by itself after' },
     sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
     readyPercent: { label: 'Can be released: from % grown', min: 10, max: 100, step: 5 },
@@ -145,6 +171,7 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     interval: { ...HUT_INTERVAL, label: 'An egg hatches by itself after' },
     sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
     // These two must not overlap.
@@ -165,6 +192,7 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Sleeping Giant', 'huts.sleepingGiant.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     interval: { ...HUT_INTERVAL, label: 'From one waking to the next' },
     reach: REACH,
     wakesFor: { label: 'Wakes for this many enemies', min: 1, max: 20, step: 1 },
@@ -177,12 +205,14 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Mirror Pool', 'huts.mirrorPool.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     interval: HUT_INTERVAL,
     reach: REACH,
     gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
   }),
   ...group('Sky Sling', 'huts.skySling.', {
     price: { label: 'Price', ...COST },
+    chapter: CHAPTER,
     flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
     landReach: { ...REACH, label: 'Landing: reach, both ways' },
     landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },

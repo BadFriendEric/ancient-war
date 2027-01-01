@@ -76,6 +76,12 @@ export interface Unit {
   copy: boolean;
   /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
   landsIn: number | null;
+  /**
+   * Its flight over the enemy's front line: whom it goes for, where that ends as progress, and how
+   * long it takes. `null` until it takes off. It stays there with 0 ticks left, because nobody
+   * flies twice.
+   */
+  swoop: { target: number; to: number; ticksLeft: number } | null;
   /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
   beast: { size: number; ticksUntilBreath: number } | null;
 }
