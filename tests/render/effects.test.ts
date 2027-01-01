@@ -77,7 +77,7 @@ describe('battle moments', () => {
     const before = battle([['armored', MIDDLE]], [['antiArmor', MIDDLE]]);
     const after = battle([['armored', MIDDLE]], []);
     expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
-      { kind: 'death', player: 1, id: 0, type: 'antiArmor', level: 1, infusion: null },
+      { kind: 'death', player: 1, id: 0, type: 'antiArmor', level: 1, infusion: null, copy: false },
     ]);
   });
 

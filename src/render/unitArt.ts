@@ -122,7 +122,7 @@ interface Sheet {
   size: number;
   /** How far one round of the walk goes on the road, in game pixels. */
   stride: number;
-  pictureOf: (action: Action | 'cheer', phase: number) => string;
+  pictureOf: (action: Action | 'cheer' | 'fall', phase: number) => string;
   /** Whether it has pictures of its own for a movement. Without it, only the usual three. */
   has?: (movement: string) => boolean;
   /** What its pictures are multiplied by. */
@@ -304,6 +304,17 @@ export function showUnit(
   const name = isCheering ? pictureOf('attack', DRAWN_BACK[type]) : pictureOf(action, phase);
   picture.setFrame(name, false, false);
   return { size, tint: copy && !isReady ? COPY_TINT : tint, worn: sheet.worn === true };
+}
+
+/**
+ * Shows how far a unit has fallen, from 0 up to 1. Returns `false` and changes nothing if nobody
+ * has drawn that.
+ */
+export function showFall(picture: GameObjects.Image, type: CombatantType, phase: number): boolean {
+  const sheet = sheetOf(type, 1, picture.flipX ? 1 : 0);
+  if (sheet.has?.('fall') !== true || picture.texture.key !== sheet.key) return false;
+  picture.setFrame(sheet.pictureOf('fall', phase), false, false);
+  return true;
 }
 
 /** How many game pixels one repeat of the walk covers. */

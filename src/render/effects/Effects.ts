@@ -39,6 +39,11 @@ export interface Strike {
   flight: number;
 }
 
+/** Where someone fell, and whether they are as large as a champion. */
+export interface Killed extends Point {
+  big: boolean;
+}
+
 /**
  * Every battle effect. Each element has its own way to burst, and each unit its own way to strike.
  * The unit's recipe decides which elements it uses, so a new unit gets fitting effects for free.
@@ -155,43 +160,12 @@ export class Effects {
     return this.#pop({ x: feet.x, y: feet.y - CHEST }, mix[0]?.element ?? 'fire', 0.62, most);
   }
 
-  /** The fallen burst into the elements they were made of. */
-  death(feet: Point, mix: Mix, big: boolean): void {
-    const size = big ? 1.7 : 1;
-    const chest = { x: feet.x, y: feet.y - CHEST * size };
-    const shapes = divide(mix, big ? 4 : 2);
-    shapes.forEach((element, i) => {
-      const x = feet.x + (i - (shapes.length - 1) / 2) * 24 * size;
-      this.bloom(element, { x, y: feet.y }, 1.25 * size, i * 50);
-    });
-    this.burst(chest, mix, big ? 46 : 20, 1.25 * size);
-    this.cloud(feet, 'smoke', big ? 7 : 3);
-    mix.slice(0, big ? 4 : 2).forEach(({ element }, i) => {
-      this.ring(feet, element, (1.15 - i * 0.2) * size, 0.36, i * 90);
-    });
-    // Some of it rises, as if set free.
-    for (const element of divide(mix, big ? 12 : 5)) {
-      this.pieces.add({
-        picture: `${element}-shard`,
-        x: feet.x + random(-22, 22) * size,
-        y: feet.y - random(10, 70) * size,
-        vx: random(-10, 10),
-        vy: random(-95, -45),
-        life: random(700, 1200),
-        delay: random(60, 260),
-        from: 1.3,
-        to: 0.4,
-        aims: true,
-      });
-    }
-  }
-
   /**
    * The last blow pops, the same way for every unit. Several at once close to each other share one
    * larger burst, in the middle of them all.
    */
-  kills(fallen: readonly Point[]): void {
-    const groups: Point[][] = [];
+  kills(fallen: readonly Killed[]): void {
+    const groups: Killed[][] = [];
     for (const point of [...fallen].sort((a, b) => a.x - b.x)) {
       const last = groups.at(-1);
       const near = last?.at(-1);
@@ -201,16 +175,17 @@ export class Effects {
     for (const group of groups) this.#kill(group);
   }
 
-  #kill(fallen: readonly Point[]): void {
+  #kill(fallen: readonly Killed[]): void {
     const [first] = fallen;
     if (first === undefined) return;
     const calm = isCalm();
     const count = fallen.length;
-    const mean = (of: (point: Point) => number) =>
+    const mean = (of: (point: Killed) => number) =>
       fallen.reduce((sum, point) => sum + of(point), 0) / count;
     const x = mean((point) => point.x);
-    const y = mean((point) => point.y) - CHEST;
-    const size = Math.min(2.1, 0.6 + 0.42 * Math.sqrt(count - 1));
+    const y = mean((point) => point.y - CHEST * (point.big ? 1.6 : 1));
+    const big = fallen.some((one) => one.big);
+    const size = Math.min(1.6, 0.46 + 0.32 * Math.sqrt(count - 1)) * (big ? 1.7 : 1);
     const waves = calm || count === 1 ? 1 : 2;
     for (let i = 0; i < waves; i++) {
       this.pieces.add({
@@ -229,7 +204,12 @@ export class Effects {
     }
     if (calm) return;
     this.#pop({ x, y }, 'fire', size * 0.9);
-    if (count >= 3) this.cloud({ x, y: y + CHEST }, 'dust', Math.min(10, count * 2));
+    if (count >= 3) this.cloud({ x, y: mean((point) => point.y) }, 'dust', Math.min(10, count * 2));
+  }
+
+  /** A bolt of lightning. */
+  bolt(from: Point, to: Point): void {
+    this.#bolts.add(from, to, 0, isCalm());
   }
 
   /** A blow against a stronghold. Its attackers' elements, and pieces of its walls. */

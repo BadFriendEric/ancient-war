@@ -37,6 +37,8 @@ export type Moment =
       type: CombatantType;
       level: number;
       infusion: ElementType | null;
+      /** From a Mirror Pool. */
+      copy: boolean;
     }
   | Use;
 
@@ -114,8 +116,8 @@ export function battleMoments(
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
-    for (const { id, type, level, infusion } of known.values()) {
-      deaths.push({ kind: 'death', player, id, type, level, infusion });
+    for (const { id, type, level, infusion, copy } of known.values()) {
+      deaths.push({ kind: 'death', player, id, type, level, infusion, copy });
     }
   }
   return [...spotsLanded(before, after, rules), ...attacks, ...hits, ...deaths];

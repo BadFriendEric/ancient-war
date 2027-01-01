@@ -174,7 +174,7 @@ class Battle extends Scene {
       const hit = this.near(unit, this.enemiesOf(unit.player));
       this.tricks.lastBlaze(feet, unit.player ? -1 : 1, hit);
       for (const one of hit) { one.bump = 1; if (this.crowd) one.health -= 1; }
-    } else this.effects.death(feet, mixOf(unit.type, DEFAULT_RULES), false);
+    } else this.effects.kills([{ ...feet, big: false }]);
     this.units = this.units.filter((u) => u !== unit);
     this.arrange();
     if (this.crowd) this.spawn(unit.player, ...this.pick());

@@ -1,4 +1,4 @@
-import { type GameObjects, type Scene, TintModes } from 'phaser';
+import type { Scene } from 'phaser';
 import {
   type CombatantType,
   type DeepReadonly,
@@ -12,7 +12,7 @@ import {
   isGiant,
 } from '../../sim';
 import { CASTLES, type Point } from '../map';
-import { addUnitArt, UNIT_SCALE } from '../unitArt';
+import { addUnitArt, showFall, showUnit, UNIT_SCALE } from '../unitArt';
 import { FLIGHT_TICKS } from '../unitMotion';
 import { RISE, UNBROKEN } from './abilityShows';
 import { type Blow, BLOW_SIZES, type BlowSize, blowsOf } from './blows';
@@ -20,7 +20,8 @@ import { isCalm } from './calm';
 import { DamageNumbers } from './DamageNumbers';
 import { Cheers } from './cheer';
 import { Effects } from './Effects';
-import { type Body, Falls } from './Falls';
+import { Falls } from './Falls';
+import type { Body } from './falls/body';
 import type { FlashLimiter } from './FlashLimiter';
 import { Landings } from './Landings';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
@@ -67,9 +68,8 @@ const LEAPS: Record<OrderName, { height: number; ms: number } | null> = {
   stampede: { height: 24, ms: 450 },
   skysWrath: { height: 14, ms: 450 },
 };
-/** The colour of a body that falls. */
+/** The colour of a champion that lies on the ground. */
 const SHADE = 0x2a1f33;
-const FALL = { ms: 420, distance: 34 };
 /** How far a champion falls over before it gets back up, in degrees, and how quickly. */
 const DOWN = { angle: 80, ms: 200 };
 
@@ -81,13 +81,6 @@ export interface Reaction {
   tilt: number;
   /** One colour for the whole unit, or `null`. */
   tint: number | null;
-}
-
-interface Fallen {
-  picture: GameObjects.Image;
-  feet: Point;
-  away: number;
-  age: number;
 }
 
 /** Turns what happens on the road into effects. Only looks at the battle, never changes it. */
@@ -113,7 +106,6 @@ export class BattleEffects {
   #blows: Blow[] = [];
   #throws: (Moment | TrickMoment)[] = [];
   #isHuge = false;
-  #fallen: Fallen[] = [];
   #now = 0;
 
   constructor(scene: Scene, flashes: FlashLimiter) {
@@ -192,7 +184,6 @@ export class BattleEffects {
     this.#now += elapsed;
     this.#effects.update(elapsed);
     this.#tricks.update(elapsed);
-    this.#fall(elapsed);
     this.#falls.update(elapsed);
     this.cheers.update(elapsed);
     for (const [key, { at }] of this.#hits) {
@@ -216,7 +207,7 @@ export class BattleEffects {
     this.#effects.kills(
       moments.flatMap((one) =>
         (one.kind === 'death' || one.kind === 'lastBlaze') && one.player === 1
-          ? (spots[1].get(one.id) ?? [])
+          ? fallenAt(spots[1].get(one.id), one.kind === 'death' && isGiant(one.type))
           : [],
       ),
     );
@@ -244,10 +235,7 @@ export class BattleEffects {
         }
         if (atCastle) this.#effects.siege(to);
       } else if (moment.kind === 'death') {
-        const fell = this.#falls.add(type, () => this.#bodyOf(moment, spot));
-        if (fell) continue;
-        this.#effects.death(spot, mix, isGiant(type));
-        this.#addFallen(moment, spot);
+        this.#falls.add(type, moment.copy, this.#bodyOf(moment, spot, castles[player]));
       }
     }
   }
@@ -400,48 +388,25 @@ export class BattleEffects {
 
   /** Someone who fell, just as they were drawn last. */
   #bodyOf(
-    { player, type, level, infusion }: Extract<Moment, { kind: 'death' }>,
+    { player, type, level, infusion, copy }: Extract<Moment, { kind: 'death' }>,
     { x, y, frame, size }: Spot,
+    home: Point,
   ): Body {
     const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion);
+    if (copy) picture.setTint(showUnit(picture, { type, level, infusion, copy }, 'idle', 0).tint);
     if (picture.texture.has(frame)) picture.setFrame(frame, false, false);
     picture
       .setPosition(x, y)
       .setScale(size)
       .setDepth(y / 10_000);
-    return { picture, feet: { x, y }, away: -facing(player), level };
-  }
-
-  /** The body is thrown back as a dark shape while its elements burst out. */
-  #addFallen(
-    { player, type, level, infusion }: Extract<Moment, { kind: 'death' }>,
-    { x, y }: Point,
-  ): void {
-    const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion)
-      .setDepth(y / 10_000)
-      .setTint(SHADE)
-      .setTintMode(TintModes.FILL);
-    this.#fallen.push({ picture, feet: { x, y }, away: player === 0 ? -1 : 1, age: 0 });
-  }
-
-  #fall(elapsed: number): void {
-    this.#fallen = this.#fallen.filter((fallen) => {
-      fallen.age += elapsed;
-      const { picture, feet, away, age } = fallen;
-      const share = age / FALL.ms;
-      if (share >= 1) {
-        picture.destroy();
-        return false;
-      }
-      const eased = 1 - (1 - share) * (1 - share);
-      picture
-        .setPosition(feet.x + away * FALL.distance * eased, feet.y - Math.sin(share * Math.PI) * 14)
-        .setAngle(away * 75 * eased)
-        .setAlpha(0.8 * (1 - share));
-      return true;
-    });
+    const falling = (phase: number) => showFall(picture, type, phase);
+    const away = -facing(player);
+    return { picture, player, feet: { x, y }, away, level, home, falling };
   }
 }
+
+const fallenAt = (spot: Spot | undefined, big: boolean) =>
+  spot === undefined ? [] : [{ x: spot.x, y: spot.y, big }];
 
 /** Where an attack lands on units. Shots stop at the slabs of those with Stone Skin. */
 function landingOn(spots: Spots, moments: readonly (Moment | TrickMoment)[]) {
