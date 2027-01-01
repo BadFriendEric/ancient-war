@@ -11,8 +11,8 @@ const SECOND_AT: Point = { x: 14, y: 9 };
 const NUMBER_AT = 36;
 
 /**
- * The type of a unit or lodge: the symbol of its element, with a smaller one for its infusion. A
- * stand-in until each infusion has its own look.
+ * The type of a unit or lodge: the symbol of its element, with a smaller one for its infusion.
+ * Units that wear the gift of their infusion don't need that one.
  */
 export class ElementMark {
   readonly #main: Badge;

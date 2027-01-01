@@ -49,21 +49,21 @@ art/sets/<name of the set>/
       idle/0001.webp ...
 ```
 
-| Folders                                                                                               | Levels | Movements                                             |
-| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------- |
-| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                              |
-| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                              |
-| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                |
-| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                |
-| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                |
-| `spirit-tree`: the trunk, the roots and the middle of the crown                                       | 1      | `idle`: one picture                                   |
-| `spirit-face`                                                                                         | 1      | `idle`, `awake`, `roar`                               |
-| `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                               | 1      | `idle` (asleep), `one`, `two`, `three`, `four`        |
-| `spirit-face-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                  | 1      | `idle`                                                |
-| `leaf-ear`                                                                                            | 1      | `idle`, `hop`                                         |
-| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`       |
-| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full |
+| Folders                                                                                               | Levels | Movements                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
+| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                                                                  |
+| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                                                    |
+| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                                                    |
+| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                                                    |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                                                    |
+| `spirit-tree`: the trunk, the roots and the middle of the crown                                       | 1      | `idle`: one picture                                                                       |
+| `spirit-face`                                                                                         | 1      | `idle`, `awake`, `roar`                                                                   |
+| `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                               | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
+| `spirit-face-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                  | 1      | `idle`                                                                                    |
+| `leaf-ear`                                                                                            | 1      | `idle`, `hop`                                                                             |
+| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`                                           |
+| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full. `full`: what moves once it is full |
 
 What grows on the Spirit Tree. Ordinary matches don't show it yet, but [mockups/tree.html](../../mockups/tree.html) does:
 
@@ -92,6 +92,8 @@ Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. 
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar` in `spirit-face`, light wakes the tree.
+- **Units of a set don't wear their gifts,** because the game can't know where their hands are. A small sign beside their element shows the gift instead.
+- Without baskets of its own, a set borrows those of Beast Cloaks 2. Without `full`, a full one shows the last picture of `idle`.
 - **The Spirit Tree is made of layers:** the trunk, four boughs and the face, each with its feet where the whole tree stands. Both players have the same trunk and boughs, and the enemy's are smaller. `height` is the one for your tree.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
 - **Pictures** are named with numbers. They may start at any number and have leading zeros, as Blender names them.
@@ -170,7 +172,9 @@ Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function t
 - **After changing a drawing,** open `/ancient-war/mockups/fine/measure.html` on the dev server and copy its numbers into `extents.ts`. Otherwise parts of the drawing can be cut off.
 - **[mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html)** shows versions 1 and 2 side by side.
 
-With all units at all levels on the road, its textures take about 460 MB. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
+**Units wear gifts** from level 2 on (`drawings/fine/gifts.ts`). Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows them all.
+
+With all units at all levels on the road, its textures take about 460 MB. All units at levels 2 and 3 with one gift each are about 115 MB of that, so the same units with different gifts on both sides need that much again. Textures stay until the page is closed. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
 
 ## The new buildings
 

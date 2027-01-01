@@ -409,6 +409,11 @@ The owner likes the steps from a seed to a fruit in the fourth round, before hav
 - **While the tree grows,** a violet ring around its roots fills, like the one around a gatherer.
 - **Fruit** grows and gains its colour while it ripens. Once ripe, a ring around it empties until it is used by itself.
 
+**In the game now:** the baskets, and gifts that units wear. [mockups/gifts.html](../../mockups/gifts.html) shows both. Moonlit Ink also has a new land, made for the village around the tree.
+
+- **True Nature** gives units the gift of their own element too. They don't wear that one yet: the ring of its Devotion on the ground shows it.
+- **If a plot, a path or anything in `villagePlan.ts` moves,** render the land of Moonlit Ink again. [art/README.md](../../art/README.md) has the two commands, which take less than a minute.
+
 ### For the gameplay session: the Spirit Tree
 
 The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. Ordinary matches show the tree asleep.
@@ -436,7 +441,6 @@ From the owner, on 30 December 2026:
 
 Open:
 
-- **Moonlit Ink needs a new land.** Its painted one was made for the old places, so it uses the drawn one. Its great lodge is gone too. Both are still in Git, before `feature/village-layout`.
 - The view does not show how much time and how many spots the enemy has left. The owner decides.
 
 What to keep when you change things:

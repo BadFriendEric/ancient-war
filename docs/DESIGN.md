@@ -91,7 +91,7 @@ There are four elements. They pay for everything, and they decide which units be
 
 - Every lodge except the Stormcaller's has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
-- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit. Their own element doesn't change. **(proposed)**
+- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
 
 | Infused with | Gift                                                             |
 | ------------ | ---------------------------------------------------------------- |

@@ -44,7 +44,7 @@ The owner and a friend each played full matches after the new buildings were add
 
 ### Calling a new gatherer
 
-**Built,** with simple stand-in pictures in `Baskets.ts`.
+**Built,** in `Baskets.ts`.
 
 - **Four baskets beside the great lodge,** one for each element, fill up as you save. Together they are the offering.
 - When all four are full, they glow, and a gatherer waits at the door.
@@ -63,7 +63,7 @@ Only for the Watchfire, Healing Pool, War Drums and Mirror Pool. The Wind Market
 
 - **Before you pay,** the panel shows the unit before and after, side by side.
 - **Each gift has a name and one short sentence,** on the choice and in the lodge's panel.
-- **Units wear their gift,** such as burning weapons for Kindle or plates of stone for Stone Skin, instead of a tiny symbol. The session for art draws this. Until then, the mark with the second element stays as it is.
+- **Units wear their gift,** such as burning weapons for Kindle or plates of stone for Stone Skin, instead of a tiny symbol. **Built** in Beast Cloaks 2. In other styles, the mark with the second element stays.
 
 ## What stays as it is
 

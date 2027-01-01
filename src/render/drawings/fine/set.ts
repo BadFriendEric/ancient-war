@@ -1,5 +1,5 @@
 // Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
-import { ELEMENTS, type ElementType, type UnitType } from '../../../sim';
+import { ELEMENTS, type ElementType, type Gift, type UnitType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -9,6 +9,7 @@ import { type LevelledUnit, strideOfUnit } from '../levelUnits';
 import type { Action } from '../poses';
 import { clamp, lerp } from '../draw';
 import { type Bud, BUDS, budFolder } from '../../treePlan';
+import { drawFineBasket } from './baskets';
 import { drawBud, drawFruit, type FruitElement } from './buds';
 import { EXTENTS } from './extents';
 import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figures';
@@ -24,9 +25,9 @@ import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
 const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0.33, tree: 0.4, castle: 0.4, site: 0.52, giant: 0.37, beast: 0.5 };
 /** Texture pixels per game pixel. Units have the most pictures, so they are a little less sharp. */
-const SHARP = { unit: 1.3, place: 1.5, creature: 2, bough: 1.25, bud: 2 };
+const SHARP = { unit: 1.3, place: 1.5, creature: 2, bough: 1.25, bud: 2, basket: 2 };
 /** Pictures in one round of each movement. */
-const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14 };
+const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
 const LOOP_SECONDS = 2;
 
 type G = CanvasRenderingContext2D;
@@ -42,7 +43,7 @@ const acting = (paint: (g: G, action: Action, phase: number) => void, scale: num
   scale, stride: stride * scale, sharpness: SHARP.unit,
   movements: (['idle', 'walk', 'attack'] as const).map((action) => move(action, COUNT[action], (g, phase) => { paint(g, action, phase); })),
 });
-const unit = (type: LevelledUnit) => (look: Look): Made => acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase); }, SCALES.unit, strideOfUnit(type, look));
+const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
 const champion = (tribe: Tribe) => (): Made => acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion'));
 const beast = (tribe: Tribe) => (): Made => ({ ...acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE), sharpness: 1.15 });
 const place = (scale: number, paint: (g: G, time: number) => void) => (): Made => ({ scale, movements: [loop('idle', paint)] });
@@ -67,6 +68,8 @@ const bough = (element: ElementType) => (): Made => ({
 const HEIGHTS = ['idle', 'one', 'two', 'three', 'four'];
 const bud = (one: Bud) => (): Made => ({ scale: 1, sharpness: SHARP.bud, movements: [move('idle', 1, (g) => { drawBud(g, one, 0, true); }), move('opening', COUNT.opening, (g, phase) => { drawBud(g, one, (phase * COUNT.opening) / (COUNT.opening - 1), false); })] });
 const fruit = (element: FruitElement) => (): Made => ({ scale: 1, sharpness: SHARP.bud, movements: [move('idle', 20, (g, phase) => { drawFruit(g, element, phase, 0); }), loop('ripe', (g, time) => { drawFruit(g, element, 1, time); })] });
+/** From empty to full. Once it is full, what is in it moves. */
+const basket = (element: ElementType) => (): Made => ({ scale: 0.6, sharpness: SHARP.basket, movements: [move('idle', COUNT.basket, (g, phase) => { drawFineBasket(g, element, (phase * COUNT.basket) / (COUNT.basket - 1), 0); }), move('full', 16, (g, phase) => { drawFineBasket(g, element, 1, phase * LOOP_SECONDS); })] });
 const creature = (...movements: Movement[]) => (): Made => ({ scale: 1, sharpness: SHARP.creature, movements });
 
 // Buildings that both players see come once for each of them.
@@ -87,7 +90,7 @@ const sleepingGiant = (tribe: Tribe) => (): Made => ({
 });
 
 /** How to make each folder. Without an entry for a level, `EXTENTS` has the one below. */
-const MAKERS: Partial<Record<Folder, (look: Look) => Made>> = {
+const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> = {
   'ember-dancer': unit('melee'),
   'wind-slinger': unit('ranged'),
   'stone-bearer': unit('armored'),
@@ -123,6 +126,7 @@ const MAKERS: Partial<Record<Folder, (look: Look) => Made>> = {
   'fire-fruit': fruit('fire'),
   'water-fruit': fruit('water'),
   'earth-fruit': fruit('earth'),
+  ...Object.fromEntries(ELEMENTS.map((element) => [`${element}-basket`, basket(element)])),
   'village-flags': creature(move('idle', 16, (g, phase) => { drawFlags(g, phase * LOOP_SECONDS); })),
   'leaf-ear': creature(move('idle', 24, (g, phase) => { drawLeafEar(g, 0, phase > 0.95); }), move('hop', 10, (g, phase) => { drawLeafEar(g, Math.sin(phase * Math.PI) * 7, false); })),
   'moss-goat': creature(move('idle', 48, drawMossGoat)),
@@ -148,10 +152,13 @@ const MAKERS: Partial<Record<Folder, (look: Look) => Made>> = {
   'sky-sling': () => building(loop('idle', (g, time) => { hut.drawSkySling(g, time, null); }), once('throw', hut.drawSkySling)),
 };
 
-/** Null if there is none. Measured pictures never get cut off, because `extents.ts` knows how far they reach. */
-export function fineArt(folder: Folder, look: Look): DrawnArt | null {
-  const made = MAKERS[folder]?.(look);
-  const [left, up, right, down] = EXTENTS[`${folder}/${look}`] ?? EXTENTS[`${folder}/1`] ?? [400, 500, 400, 120];
+/**
+ * Null if there is none. Measured pictures never get cut off, because `extents.ts` knows how far they reach. Only units
+ * wear gifts.
+ */
+export function fineArt(folder: Folder, look: Look, gift: Gift | null = null): DrawnArt | null {
+  const made = MAKERS[folder]?.(look, gift);
+  const [left, up, right, down] = (gift === null ? undefined : EXTENTS[`${folder}/${look}/${gift}`]) ?? EXTENTS[`${folder}/${look}`] ?? EXTENTS[`${folder}/1`] ?? [400, 500, 400, 120];
   if (made === undefined) return null;
   return { stride: 1, sharpness: SHARP.place, ...made, extent: { left, up, right, down } };
 }
