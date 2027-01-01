@@ -1,40 +1,40 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.5, about halfway there. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.6. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
 ## The idea
 
-Two tribes fight over one valley, drawing power from fire, water, earth and air. You choose which elements to gather and how to combine them. Your few gatherers learn from their work and evolve, and what they become shapes your strategy. Common paths raise a dependable army. Strange ones, planned early, unlock rare powers that can turn the battle.
+Two tribes fight over one valley, drawing power from fire, water, earth and air. You choose which elements to gather and how to combine them. Your few gatherers learn from their work and bring seeds to a living tree, and what grows there shapes your strategy. Common paths raise a dependable army. Strange ones, planned early, unlock rare powers that can turn the battle.
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, shared moments where the match stops for a choice, and hidden enemy plans.
 
 ## Where we are
 
-| Part                | In 0.5                                                    | Still open                                                        |
-| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Fights**          | Four elements that beat each other, five units, tricks    | Balance                                                           |
-| **Lodges**          | Three levels, an infusion with a second element           | A choice at each level. Every building does the same: send units  |
-| **Gatherers**       | Called with an offering, learn, evolve, fortify           | Only one mixed evolution. One gatherer more almost always wins    |
-| **Ascensions**      | The first clash, Devotions, Commands and three wild cards | Stronger Commands, more wild cards, bigger second and third clash |
-| **The enemy**       | One scripted opponent with three plans                    | Difficulty levels. Playing against people                         |
-| **Information**     | Pennants show what the enemy's gatherers learned          | Scouting                                                          |
-| **Art and effects** | Beast Cloaks, effects for everything, a calm version      | The style may change. Menus and buttons are plain                 |
-| **Around a match**  | Nothing                                                   | A start screen, a way to learn the game, sound                    |
+| Part                | In 0.6                                                                                     | Still open                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Fights**          | Four elements that beat each other, eight units in three lines, tricks                     | Balance                                                           |
+| **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | A choice at each level                                            |
+| **Gatherers**       | Called with an offering, learn, plant seeds, fortify                                       | One gatherer more almost always wins                              |
+| **Ascensions**      | The first clash, Devotions, Commands and three wild cards                                  | Stronger Commands, more wild cards, bigger second and third clash |
+| **The enemy**       | One scripted opponent with three plans                                                     | Difficulty levels. Playing against people                         |
+| **Information**     | The enemy's tree shows how far its boughs have grown                                       | Scouting, beyond Eagle's Eye                                      |
+| **Art and effects** | Beast Cloaks, effects for everything, a calm version                                       | The style may change. Menus and buttons are plain                 |
+| **Around a match**  | Nothing                                                                                    | A start screen, a way to learn the game, sound                    |
 
 ## Steps to 1.0 **(proposed)**
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                      | What it needs                                                                                                                                                                                 |
-| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                        |
-| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Before and after it, the [second round of buildings](experiments/BUILDINGS.md#second-round)       |
-| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays |
-| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                          |
-| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                   |
-| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                |
+| Version  | Theme                      | What it needs                                                                                                                                                                                            |
+| -------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                   |
+| **0.7**  | Playstyles                 | **Built and kept:** step 1 of the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Next are its great buds and the [second round of buildings](experiments/BUILDINGS.md#second-round) |
+| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays            |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                     |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                              |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                           |
 
 **1.0 is ready when (proposed):**
 
@@ -59,14 +59,16 @@ Until the fifth is done, avoid more art for the land, because its layout may cha
 
 ## Known problems
 
-From the balance report of 0.5, with 200 matches for each pair of plans. Scripted opponents play them, so people may do better or worse with each.
+From the balance report of 0.6, mostly with 200 matches for each pair of plans. Scripted opponents play them, so people may do better or worse with each.
 
-- **One more gatherer than the enemy wins 96%** of even matches.
-- **Training a gatherer for the Stormcaller wins 75 to 80%** against every other plan.
-- **Water is the weakest element for powers.** Its Command and all three Devotions win only 33 to 38% of their matches.
-- **Cards are uneven.** Always choosing Commands beats always choosing Devotions in 64% of matches. Sixth Soul wins 68%, and Early Wisdom 33%.
-- **Quick attacks win too often.** The strategy that rushes beats every other one.
-- Every plot is full after about 5:30. After that, only levels are left to buy.
+- **One more gatherer than the enemy wins 92%** of even matches.
+- **Air is ahead.** Opening with it wins 65 to 70% against the other elements, and its bough of the tree beats each of the others.
+- **Earth is the weakest opening.** It wins 32 to 37%.
+- **Building only Fire lodges loses 89%** against a mix of lodges.
+- **Some Devotions are uneven.** Twin Birth and Unbowed win about 65% with Earth, and Unbowed only 37% with Air.
+- **Commands win slightly too rarely:** 47.5% of matches in which the players chose differently.
+- **Quick attacks are now too weak.** The strategy that rushes loses to every other one.
+- Every plot is full after about 5 minutes. After that, only levels and swaps are left to buy.
 
 Balance waits until the rules have settled. These are here so that nobody has to find them again.
 

@@ -23,7 +23,7 @@ const LIGHTS = 'bud-lights';
 /** Scales of a bud: open in the crown, glowing because you can choose it, and while it opens. */
 const SIZE = { blossom: 0.44, offered: 1.25, opening: 1.3, fruit: 0.86 };
 /** In front of the tree, above the units while you choose, and in front of everyone in the village. */
-const DEPTH = { blossom: 0.006_02, offer: 0.5, show: 0.0095 };
+const DEPTH = { blossom: 0.006_02, offer: 0.5, show: 0.0095, ring: 0.0094 };
 /** Half of a comfortable tap target. */
 const REACH = 44;
 const TAU = Math.PI * 2;
@@ -105,7 +105,7 @@ export class TreeBuds {
 
   constructor(scene: Scene) {
     this.#scene = scene;
-    this.#ring = scene.add.graphics().setDepth(DEPTH.blossom);
+    this.#ring = scene.add.graphics().setDepth(DEPTH.ring);
     this.#rings = scene.add.graphics().setDepth(DEPTH.show);
   }
 
