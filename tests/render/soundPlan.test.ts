@@ -58,7 +58,10 @@ describe('which sound plays when', () => {
     you.resources = { fire: 900, water: 900, earth: 900, air: 900 };
     after(() => undefined);
     expect(order({ type: 'build', building: 'melee', slot: 0 })).toEqual(['built']);
-    expect(order({ type: 'levelUp', slot: 0, infusion: 'water' })).toEqual(['levelled']);
+    expect(order({ type: 'levelUp', slot: 0, infusion: 'water' })).toEqual(['infusedWater']);
+    expect(order({ type: 'levelUp', slot: 0, infusion: null })).toEqual(['levelled']);
+    expect(order({ type: 'build', building: 'watchfire', slot: 1 })).toEqual(['built']);
+    expect(order({ type: 'infuse', slot: 1, element: 'air' })).toEqual(['infusedAir']);
     expect(order({ type: 'sell', slot: 0 })).toEqual(['sold']);
   });
 
@@ -77,6 +80,30 @@ describe('which sound plays when', () => {
     expect(meet('melee', 'melee', false)).toEqual([{ sound: 'fireTick', theirs: true, at: 0.5 }]);
     // Fire beats Air.
     expect(names(meet('melee', 'ranged', true))).toEqual(['fireCounter']);
+  });
+
+  it('hears a full blaze, a Gust, and stone that closes and breaks off', () => {
+    const yours = makeUnit('melee', { id: 1, infusion: 'earth', level: 2 });
+    const plain = makeUnit('melee', { id: 3 });
+    const theirs = makeUnit('ranged', { id: 2 });
+    const { after } = listen(withUnits([yours, plain], [theirs]));
+    const burn = (count: number) => () => {
+      theirs.embers = { count, heat: 100, ticksLeft: 80 };
+    };
+    expect(after(burn(4))).toEqual([]);
+    expect(after(burn(5))).toMatchObject([{ sound: 'blaze', theirs: false }]);
+    expect(after(burn(5))).toEqual([]);
+    expect(after(() => (theirs.gust = 80))).toMatchObject([{ sound: 'gustStarts', theirs: true }]);
+    expect(after(() => (theirs.gust = 79))).toEqual([]);
+    const stand = (ticks: number) => () => {
+      yours.stood = ticks;
+      plain.stood = ticks;
+    };
+    expect(after(stand(119))).toEqual([]);
+    expect(names(after(stand(120)))).toEqual(['stoneCloses']);
+    expect(names(after(stand(0)))).toEqual(['stoneBreaks']);
+    after(stand(20));
+    expect(after(stand(0))).toEqual([]);
   });
 
   it('hears great buds, fruit and the storm seed', () => {

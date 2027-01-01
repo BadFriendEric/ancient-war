@@ -28,6 +28,7 @@ import { PLOTS } from '../map';
 import { mendsIn, type Patients, patientsIn } from '../mends';
 import { offering } from '../offering';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from '../payoffs';
+import { giftCues } from './giftCues';
 import type { SoundName } from './sounds';
 
 /** A sound to play now. Its size in `sounds.ts` says how loud it is compared with others. */
@@ -78,13 +79,20 @@ const COUNTERS = {
   air: 'airCounter',
 } as const satisfies Record<ElementType, SoundName>;
 
+const INFUSED = {
+  fire: 'infusedFire',
+  water: 'infusedWater',
+  earth: 'infusedEarth',
+  air: 'infusedAir',
+} as const satisfies Record<ElementType, SoundName>;
+
 /** Where your village is heard. */
 const VILLAGE = 0.3;
 
 /** What has to be remembered of your village to notice what the next tick changes. */
 interface Village {
   gatherers: ReadonlyMap<number, { place: string; planting: boolean; seed: boolean }>;
-  buildings: readonly ({ type: string; level: number } | null)[];
+  buildings: readonly ({ type: string; level: number; infusion: ElementType | null } | null)[];
   /** The elements whose basket is full. */
   baskets: readonly ElementType[];
   allFull: boolean;
@@ -116,7 +124,8 @@ function rememberVillage(view: PlayerView, rules: DeepReadonly<Rules>): Village 
       }),
     ),
     buildings: own.buildings.map(
-      (one) => one && { type: one.type, level: isLodge(one) ? one.level : 1 },
+      (one) =>
+        one && { type: one.type, level: isLodge(one) ? one.level : 1, infusion: one.infusion },
     ),
     baskets: saved?.baskets.filter(({ share }) => share >= 1).map(({ element }) => element) ?? [],
     allFull: saved?.full === true,
@@ -205,6 +214,7 @@ export class SoundPlan {
       ...hitCues(before.sides, now.sides, moments, large.length > 0, rules),
       ...fallCues(before.sides, moments),
       ...healed,
+      ...giftCues(before.sides, now.sides, rules),
       ...this.#cheerCues(before.sides, now.sides, moments),
     ];
   }
@@ -339,7 +349,9 @@ function villageCues(before: Village, now: Village): Cue[] {
     if (building === null) {
       if (was !== null) add('sold', at);
     } else if (was?.type !== building.type) add('built', at);
-    else if (building.level > was.level) add('levelled', at);
+    else if (building.infusion !== null && was.infusion === null) {
+      add(INFUSED[building.infusion], at);
+    } else if (building.level > was.level) add('levelled', at);
   });
   if (now.allFull && !before.allFull) add('basketsFull');
   else if (now.baskets.some((element) => !before.baskets.includes(element))) add('basketFull');
