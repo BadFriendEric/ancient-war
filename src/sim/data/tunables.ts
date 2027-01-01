@@ -74,7 +74,10 @@ const UNIT_NAMES = {
   armored: 'Stone Bearer',
   antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
+  ashHound: 'Ash Hounds',
+  spiritHealer: 'Spirit Healer',
   hawkRider: 'Hawk Riders',
+  ramBearer: 'Ram Bearers',
 };
 
 /**
@@ -85,15 +88,18 @@ export const TUNABLES: readonly Tunable[] = [
   ...UNIT_TYPES.flatMap((type) =>
     group(UNIT_NAMES[type], `units.${type}.`, {
       health: { label: 'Health', min: 5, max: 3_000, step: 5 },
-      attack: { label: 'Damage', min: 1, max: 300, step: 1 },
+      attack: { label: type === 'spiritHealer' ? 'Healing' : 'Damage', min: 1, max: 300, step: 1 },
       attackInterval: ATTACK_INTERVAL,
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
       targets: TARGETS,
       spawnInterval: { label: 'Time per unit', min: 20, max: 1_200, step: 5, unit: 'ticks' },
+      pack: { label: 'Units at once', min: 1, max: 6, step: 1 },
     }),
   ),
-  ...group(UNIT_NAMES.stormcaller, 'units.stormcaller.', perElement('specialCost', 'Cost', COST)),
+  ...(['stormcaller', 'spiritHealer', 'ramBearer'] as const).flatMap((type) =>
+    group(UNIT_NAMES[type], `units.${type}.`, perElement('specialCost', 'Cost', COST)),
+  ),
   ...group(UNIT_NAMES.hawkRider, 'units.hawkRider.', {
     'swoop.reach': { label: 'Takes off this far from their back line', ...DISTANCE },
     'swoop.ticks': { label: 'Time in the air', min: 1, max: 100, step: 1, unit: 'ticks' },

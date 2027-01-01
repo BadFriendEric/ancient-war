@@ -42,6 +42,7 @@ import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
 import { ReadyMarks } from './ReadyMarks';
+import { MendView } from './MendView';
 import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
@@ -92,6 +93,7 @@ export class MatchScene extends Scene {
   private status!: StatusBar;
   private powers!: PowerRow;
   private rising!: RisingText;
+  private mends!: MendView;
   private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
@@ -156,6 +158,7 @@ export class MatchScene extends Scene {
       this.send({ type: 'placeSpot', at });
     });
     this.huts = new HutView(this, this.rising);
+    this.mends = new MendView(this, this.rising);
     this.ready = new ReadyMarks(this);
     this.moments = new PayoffView(this, flashes);
     this.buds = new BudView(this, this.rising);
@@ -232,6 +235,7 @@ export class MatchScene extends Scene {
     this.menu.update(empty, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.ready.update(view, rules);
+    this.mends.update(this.road.spots, elapsed);
     this.moments.update(rules, elapsed);
     this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
     this.popup.update(view, rules, this.selected, units);
@@ -295,6 +299,7 @@ export class MatchScene extends Scene {
 
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
+    this.mends.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
     this.powers.recordTick(this.view(), this.runner.rules);
     this.moments.recordTick(this.view(), this.runner.rules);

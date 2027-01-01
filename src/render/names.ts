@@ -7,7 +7,10 @@ export const BUILDING_NAMES: Record<UnitType, string> = {
   armored: 'Stone Bearer',
   antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
+  ashHound: 'Ash Hounds',
+  spiritHealer: 'Spirit Healer',
   hawkRider: 'Hawk Riders',
+  ramBearer: 'Ram Bearers',
 };
 
 export const ELEMENT_NAMES: Record<ElementType, string> = {

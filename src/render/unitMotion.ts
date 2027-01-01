@@ -12,7 +12,11 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   // Coils up slowly.
   antiArmor: 44,
   stormcaller: 18,
+  ashHound: 18,
+  // Its drop grows slowly.
+  spiritHealer: 36,
   hawkRider: 20,
+  ramBearer: 40,
   champion: 18,
   beast: 18,
 };

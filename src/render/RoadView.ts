@@ -270,7 +270,7 @@ export class RoadView {
       const drawn: Point[] = [];
       const element = isGiant(type) ? null : this.#rules.units[type].element;
       const devotions = element === null ? 0 : devotionsTo(element, strength);
-      const heavy = type === 'armored';
+      const heavy = type === 'armored' || type === 'ramBearer';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
       prepareUnitArt(this.#scene, type, level, {
         player,
@@ -412,7 +412,12 @@ export class RoadView {
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType, size: number): void {
-    const usual = type === 'beast' ? WIDE * WIDE : isGiant(type) || type === 'armored' ? WIDE : 1;
+    const usual =
+      type === 'beast'
+        ? WIDE * WIDE
+        : isGiant(type) || type === 'armored' || type === 'ramBearer'
+          ? WIDE
+          : 1;
     const wide = usual * size;
     const [width, height] = [RING.width * wide, RING.height * wide];
     const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);

@@ -186,13 +186,13 @@ export const FREE_BUILDINGS: Rules = {
 
 /** How many units the same amount of elements brings in the same time, for a usual lodge of 100. */
 export function unitsFor(type: UnitType, ticks: number): number {
-  const { specialCost, spawnInterval } = DEFAULT_RULES.units[type];
+  const { specialCost, spawnInterval, pack } = DEFAULT_RULES.units[type];
   const price =
     specialCost === null
       ? DEFAULT_RULES.lodgePrice
       : ELEMENTS.reduce((sum, element) => sum + specialCost[element], 0);
   const share = DEFAULT_RULES.lodgePrice / price;
-  return Math.max(1, Math.round((share * ticks) / spawnInterval));
+  return Math.max(1, Math.round((share * ticks * pack) / spawnInterval));
 }
 
 /** Two groups walk into each other, all at once. Returns who is left, or `null` if nobody is. */

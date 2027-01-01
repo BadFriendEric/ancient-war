@@ -18,6 +18,7 @@ import {
   POWER_KINDS,
   powerId,
   TICK_RATE,
+  BASIC_TYPES,
   UNIT_TYPES,
   WILD_CARDS,
 } from '../src/sim';
@@ -31,6 +32,9 @@ import {
   playOpponents,
   unitsFor,
 } from './scenarios';
+
+/** Healers can't win a fight, and breakers avoid it. Comparing every special unit would take long. */
+const COMMON = [...BASIC_TYPES, 'stormcaller'] as const;
 
 const percent = (part: number, whole: number): string =>
   whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
@@ -120,8 +124,8 @@ function calling(matches: number): string[] {
 /** Every unit against those it beats: one against one, and as many as the same amount pays for. */
 function wheelFights(matches: number): string[] {
   const TICKS = 3_000;
-  const rows = UNIT_TYPES.flatMap((type) =>
-    UNIT_TYPES.filter(
+  const rows = COMMON.flatMap((type) =>
+    COMMON.filter(
       (other) => BEATS[DEFAULT_RULES.units[type].element] === DEFAULT_RULES.units[other].element,
     ).map((other) => {
       const rate = (a: number, b: number) => {
@@ -158,8 +162,8 @@ function wheelFights(matches: number): string[] {
 function counters(matches: number): string[] {
   return [
     `COUNTERS: win rate of the row unit, buildings free (${matches} matches per pair)`,
-    ...table(UNIT_TYPES, (row, column) => {
-      const [a, b] = [UNIT_TYPES[row], UNIT_TYPES[column]];
+    ...table(COMMON, (row, column) => {
+      const [a, b] = [COMMON[row], COMMON[column]];
       if (a === undefined || b === undefined || a === b) return '-';
       let wins = 0;
       for (let seed = 0; seed < matches; seed++) {
@@ -359,7 +363,7 @@ function openings(matches: number): string[] {
 
 /** Whether one element can do without the others. */
 function singleElements(matches: number, played: readonly Played[]): string[] {
-  const units = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
+  const units = BASIC_TYPES;
   const options = ['mixed', ...ELEMENTS] as const;
   const unitsOf = (option: string) =>
     option === 'mixed'

@@ -39,6 +39,8 @@ import {
   spotDamage,
   spotTargets,
   TICK_RATE,
+  SPECIAL_TYPES,
+  type SpecialType,
   UNIT_TYPES,
   unitStats,
   type UnitType,
@@ -98,8 +100,8 @@ export interface Preferences {
   favourite?: HutType | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
-  /** Whether to build lodges of Hawk Riders. Otherwise random. Not with `units`. */
-  hawks?: boolean | undefined;
+  /** The special unit to add to its army, or `null` for none. Otherwise random. Not with `units`. */
+  special?: SpecialType | null | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -186,12 +188,10 @@ const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
 
-/** Flies over the front line. */
-const HAWKS = 'hawkRider';
-/** By how many of these it has: after how many buildings it adds another. */
-const HAWKS_AFTER = [2, 5];
+/** By how many lodges of a special unit it has: after how many buildings it adds another. */
+const SPECIALS_AFTER = [2, 5];
 /** Any number, so that this roll is unlike the others. */
-const HAWK_SEED = 0x510e527f;
+const SPECIAL_SEED = 0x510e527f;
 
 /** From this building on, some are huts instead of lodges: one of this many. */
 const HUTS_AFTER = 3;
@@ -277,9 +277,10 @@ export function createOpponent(
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
-  const sendsHawks =
-    preferences.units === undefined &&
-    (preferences.hawks ?? nextInt(createRng(seed ^ HAWK_SEED), 2) === 0);
+  // Half of them have none.
+  const some = SPECIAL_TYPES[nextInt(createRng(seed ^ SPECIAL_SEED), 2 * SPECIAL_TYPES.length)];
+  const favoured = preferences.special === undefined ? (some ?? null) : preferences.special;
+  const special = preferences.units === undefined ? favoured : null;
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
@@ -402,10 +403,10 @@ export function createOpponent(
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
     // The first lodge follows the opening, whatever the enemy sends.
-    const hawks = own.buildings.filter((building) => building?.type === HAWKS).length;
-    const addsHawks = sendsHawks && built >= (HAWKS_AFTER[hawks] ?? Infinity);
+    const specials = own.buildings.filter((building) => building?.type === special).length;
+    const addsSpecial = special !== null && built >= (SPECIALS_AFTER[specials] ?? Infinity);
     const usual = built === 0 ? nextUnit : (response ?? nextUnit);
-    const building = addsHawks ? HAWKS : usual;
+    const building = addsSpecial ? special : usual;
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
       saveFor(view, buildingStats(building, rules).cost, rules)
@@ -732,8 +733,8 @@ function recentEnemies(
   const counts = eachElement(() => 0);
   for (const sighting of sightings.values()) {
     if (clock - sighting.seenAt <= MEMORY_TICKS) {
-      const { element, spawnInterval } = rules.units[sighting.type];
-      counts[element] += spawnInterval / MEMORY_TICKS;
+      const { element, spawnInterval, pack } = rules.units[sighting.type];
+      counts[element] += spawnInterval / pack / MEMORY_TICKS;
     }
   }
   return counts;
@@ -780,7 +781,7 @@ function sellWeakest(
 
 /**
  * The building with the worst matchup. Never one that it has for another reason: a rare one, or one
- * whose units fly.
+ * with special units.
  */
 function weakest(
   { own }: PlayerView,
@@ -791,7 +792,7 @@ function weakest(
     building === null ||
     !isLodge(building) ||
     rules.units[building.type].needs !== null ||
-    rules.units[building.type].swoop !== null
+    SPECIAL_TYPES.some((type) => type === building.type)
       ? Infinity
       : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );

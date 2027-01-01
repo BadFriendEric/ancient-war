@@ -167,11 +167,11 @@ describe('the countdown', () => {
 });
 
 describe('buildings', () => {
-  it('cost the same in their own element, except for the Stormcaller', () => {
+  it('cost the same in their own element, except for rare ones', () => {
     for (const type of UNIT_TYPES) {
       const { element, specialCost } = DEFAULT_RULES.units[type];
       const { cost } = buildingStats(type, DEFAULT_RULES);
-      if (type === 'stormcaller') expect(cost).toEqual(specialCost);
+      if (specialCost !== null) expect(cost).toEqual(specialCost);
       else expect(cost).toEqual({ ...eachElement(() => 0), [element]: lodgePrice });
     }
   });

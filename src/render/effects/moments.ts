@@ -3,6 +3,7 @@ import {
   combatStats,
   type DeepReadonly,
   ORDERS,
+  roleOf,
   spotTargets,
   targetsOf,
 } from '../../sim';
@@ -90,7 +91,7 @@ export function battleMoments(
       if (old === undefined) continue;
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
-      if (ticksUntilAttack <= old.ticksUntilAttack) continue;
+      if (ticksUntilAttack <= old.ticksUntilAttack || roleOf(type) === 'healer') continue;
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }

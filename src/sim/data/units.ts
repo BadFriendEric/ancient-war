@@ -2,17 +2,20 @@ import { type Elements, type ElementType, recipe } from './elements';
 import type { GreatTrick } from './tricks';
 import type { Growth } from './tree';
 
-export const UNIT_TYPES = [
-  'melee',
-  'ranged',
-  'armored',
-  'antiArmor',
-  'stormcaller',
-  'hawkRider',
-] as const;
+/** One for each element. */
+export const BASIC_TYPES = ['melee', 'ranged', 'armored', 'antiArmor'] as const;
+/** Each does something that no other unit does. Their lodges have one level. */
+export const SPECIAL_TYPES = ['ashHound', 'spiritHealer', 'hawkRider', 'ramBearer'] as const;
+export const UNIT_TYPES = [...BASIC_TYPES, 'stormcaller', ...SPECIAL_TYPES] as const;
+
+export type SpecialType = (typeof SPECIAL_TYPES)[number];
 
 /** The units that buildings produce. */
 export type UnitType = (typeof UNIT_TYPES)[number];
+
+export function isSpecial(type: CombatantType): type is SpecialType {
+  return SPECIAL_TYPES.some((special) => special === type);
+}
 
 /** They belong to no element, and much that works on units doesn't work on them. */
 export type Giant = 'champion' | 'beast';
@@ -37,6 +40,12 @@ export interface CombatStats {
   targets: number;
 }
 
+/**
+ * What a unit does on the road. A healer never attacks: its attack is how much it heals. A breaker
+ * walks past everyone and only attacks the castle.
+ */
+export type Role = 'fighter' | 'healer' | 'breaker';
+
 /** How a unit flies over the enemy's front line, once in its life. */
 export interface Swoop {
   /** It takes off when someone of the middle or back line is at most this far ahead. */
@@ -56,6 +65,9 @@ export interface UnitStats extends CombatStats {
   needs: Growth | null;
   /** What it learns at level 3. Without one, its lodge has no levels. */
   greatTrick: GreatTrick | null;
+  role: Role;
+  /** How many come out of the lodge together. */
+  pack: number;
   /** `null` for everyone who stays on the ground. */
   swoop: Swoop | null;
 }
@@ -73,6 +85,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'lastBlaze',
+    role: 'fighter',
+    pack: 1,
     swoop: null,
   },
   ranged: {
@@ -87,6 +101,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'whirlwind',
+    role: 'fighter',
+    pack: 1,
     swoop: null,
   },
   armored: {
@@ -101,6 +117,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'livingWall',
+    role: 'fighter',
+    pack: 1,
     swoop: null,
   },
   antiArmor: {
@@ -115,6 +133,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'riptide',
+    role: 'fighter',
+    pack: 1,
     swoop: null,
   },
   stormcaller: {
@@ -129,6 +149,8 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: recipe({ air: 240, fire: 180 }),
     needs: 'stormcaller',
     greatTrick: null,
+    role: 'fighter',
+    pack: 1,
     swoop: null,
   },
   hawkRider: {
@@ -143,6 +165,61 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: null,
+    role: 'fighter',
+    pack: 1,
     swoop: { reach: 32_000, ticks: 24 },
   },
+  ashHound: {
+    health: 90,
+    attack: 16,
+    attackInterval: 20,
+    range: 3_000,
+    speed: 460,
+    targets: 1,
+    spawnInterval: 600,
+    element: 'fire',
+    specialCost: null,
+    needs: null,
+    greatTrick: null,
+    role: 'fighter',
+    pack: 3,
+    swoop: null,
+  },
+  spiritHealer: {
+    health: 160,
+    attack: 50,
+    attackInterval: 40,
+    range: 22_000,
+    speed: 160,
+    targets: 1,
+    spawnInterval: 1_200,
+    element: 'water',
+    specialCost: recipe({ water: 120, earth: 80 }),
+    needs: null,
+    greatTrick: null,
+    role: 'healer',
+    pack: 1,
+    swoop: null,
+  },
+  ramBearer: {
+    health: 1_800,
+    attack: 300,
+    attackInterval: 60,
+    range: 3_000,
+    speed: 130,
+    targets: 1,
+    spawnInterval: 1_200,
+    element: 'earth',
+    specialCost: recipe({ earth: 120, fire: 80 }),
+    needs: null,
+    greatTrick: null,
+    role: 'breaker',
+    pack: 1,
+    swoop: null,
+  },
 };
+
+/** Champions and beasts fight. */
+export function roleOf(type: CombatantType): Role {
+  return isGiant(type) ? 'fighter' : UNITS[type].role;
+}

@@ -2,7 +2,7 @@ import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { LINES } from './data/lines';
-import { type CombatantType, type CombatStats, isGiant, type UnitType } from './data/units';
+import { type CombatantType, type CombatStats, isGiant, roleOf, type UnitType } from './data/units';
 import { BUDS } from './data/tree';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
@@ -142,7 +142,7 @@ export function burnUnits({ players }: Pick<SimState, 'players'>, rules: Readonl
 
 /**
  * Moves every unit that has nobody within reach, in front of it or behind it. Some also fly over the
- * enemy's front line.
+ * enemy's front line, or walk past everyone.
  */
 export function march(players: readonly [PlayerState, PlayerState], rules: ReadonlyRules): void {
   const [a, b] = players;
@@ -152,12 +152,15 @@ export function march(players: readonly [PlayerState, PlayerState], rules: Reado
   marchUnits(b, placesA, rules);
 }
 
-/** Whom an attack hits, closest first, in front of the unit or behind it. Empty if nobody is in range. */
+/**
+ * Whom an attack hits, closest first, in front of the unit or behind it. Empty if nobody is in range, and
+ * for those who never attack units. */
 export function targetsOf<U extends DeepReadonly<Unit>>(
-  { progress }: DeepReadonly<Pick<Unit, 'progress'>>,
+  { type, progress }: DeepReadonly<Pick<Unit, 'type' | 'progress'>>,
   { range, targets }: Pick<CombatStats, 'range' | 'targets'>,
   enemies: readonly U[],
 ): U[] {
+  if (roleOf(type) !== 'fighter') return [];
   const away = (enemy: U) => Math.abs(LANE_LENGTH - progress - enemy.progress);
   return enemies
     .filter((enemy) => away(enemy) <= range)
@@ -172,6 +175,8 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
   const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
 
   for (const unit of attacker.units) {
+    // `mendFriends` has their turn.
+    if (roleOf(unit.type) === 'healer') continue;
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
 
@@ -354,7 +359,8 @@ function marchUnits(player: PlayerState, enemies: readonly Place[], rules: Reado
     const { progress } = unit;
     const isBusy =
       LANE_LENGTH - progress <= range ||
-      enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range);
+      (roleOf(unit.type) !== 'breaker' &&
+        enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range));
     if (isBusy) continue;
     const next = progress + marchSpeed(unit, player, rules);
     // Nobody walks back to their line.

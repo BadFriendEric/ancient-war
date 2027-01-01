@@ -84,9 +84,10 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
         return lodge !== null && isLodge(lodge) ? [{ lodge, arrival: entrance(owner) }] : [];
       });
       for (const { lodge, arrival } of lodges) {
-        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, arrival);
+        const count = rules.huts.warDrums.units * rules.units[lodge.type].pack;
+        for (let i = 0; i < count; i++) send(lodge, arrival);
+        hut.done += count;
       }
-      hut.done += lodges.length * rules.huts.warDrums.units;
       // Without a lodge beside them, they wait.
       return lodges.length > 0;
     },

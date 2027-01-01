@@ -1,6 +1,7 @@
 import { PLAYSTYLES } from '../ai/opponents';
 import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
+import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import {
@@ -8,6 +9,7 @@ import {
   DEFAULT_RULES,
   EARLIER_NUMBERS,
   HUT_TYPES,
+  SPECIAL_TYPES,
   type Tunable,
   TUNABLES,
   TICK_RATE,
@@ -185,16 +187,17 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
   select.append(
     new Option('plays as usual', ''),
     new Option('sleeps', 'asleep'),
-    new Option('sends Hawk Riders', 'hawks'),
-    new Option('never sends Hawk Riders', 'no hawks'),
+    new Option('sends only basic units', 'basic'),
+    ...SPECIAL_TYPES.map((type) => new Option(`sends ${BUILDING_NAMES[type]}`, type)),
     ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
     ...PLAYSTYLES.map((style) => new Option(`follows ${style}`, style)),
   );
   select.addEventListener('change', () => {
     const favourite = HUT_TYPES.find((type) => type === select.value);
     const playstyle = PLAYSTYLES.find((style) => style === select.value);
-    const hawks = { hawks: true, 'no hawks': false }[select.value];
-    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle, hawks });
+    const chosen = SPECIAL_TYPES.find((type) => type === select.value);
+    const special = select.value === 'basic' ? null : chosen;
+    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle, special });
   });
   const label = document.createElement('label');
   label.append('Opponent ', select);

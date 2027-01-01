@@ -1,6 +1,6 @@
 // The lodges in version 2, at each level. The element takes over here too. The doorstep is at 0,0, and everything
 // repeats every two seconds.
-import type { UnitType } from '../../../sim';
+import type { SpecialType, UnitType } from '../../../sim';
 import type { Tribe } from '../drawFigure';
 import { type Look, pick } from '../levels';
 import { type LevelledUnit, SHELL } from '../levelUnits';
@@ -292,7 +292,7 @@ export function tree(brush: Brush, at: Point, s: number, dark = 0): void {
 
 const LODGES: Record<LevelledUnit, Lodge> = { melee, ranged, antiArmor, armored };
 
-export function drawFineLodge(g: CanvasRenderingContext2D, type: Exclude<UnitType, 'hawkRider'>, level: Look, time: number): void {
+export function drawFineLodge(g: CanvasRenderingContext2D, type: Exclude<UnitType, SpecialType>, level: Look, time: number): void {
   const brush = new Brush(g);
   const sway: Sway = (k) => Math.sin(time * Math.PI + k) * 4;
   if (type !== 'stormcaller') { LODGES[type](brush, level, time, sway); return; }

@@ -11,6 +11,7 @@ import {
   isUnlocked,
   levelCost,
   reforge,
+  canBeReforged,
 } from './buildings';
 import {
   add,
@@ -130,7 +131,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
         hasWildCard(own.champion, 'reforge') &&
         own.reforged < rules.wildCards.reforges &&
         // Never a rare one, in either direction.
-        [building.type, command.to].every((type) => rules.units[type].needs === null) &&
+        [building.type, command.to].every((type) => canBeReforged(type, rules)) &&
         building.type !== command.to
       );
     }

@@ -1,7 +1,7 @@
 import { LANE_LENGTH } from './constants';
 import { LINES } from './data/lines';
 import type { Rules } from './data/rules';
-import { isGiant } from './data/units';
+import { isGiant, roleOf } from './data/units';
 import type { DeepReadonly, Unit } from './state';
 
 /** Where a unit was before anyone moved. */
@@ -12,12 +12,15 @@ type Flier = DeepReadonly<Pick<Unit, 'swoop'>>;
 /** Whether a unit is in the air right now. It doesn't attack then, but it can be hit. */
 export const isSwooping = ({ swoop }: Flier): boolean => swoop !== null && swoop.ticksLeft > 0;
 
-/** Whether a unit has never flown over the enemy, so that it can only be in front of them. */
-export const onTheGround = ({ swoop }: Flier): boolean => swoop === null;
+/** Whether a unit can only be in front of the enemy. Not if it flew over them, or walks past them. */
+export const staysInFront = ({ type, swoop }: Flier & Pick<Unit, 'type'>): boolean =>
+  swoop === null && roleOf(type) !== 'breaker';
 
-/** How far an army has come, without those who flew over the enemy. 0 if nobody is left. */
-export function frontOf(units: readonly (Flier & Readonly<Pick<Unit, 'progress'>>)[]): number {
-  return Math.max(0, ...units.filter(onTheGround).map(({ progress }) => progress));
+/** How far an army has come, without those who get past the enemy. 0 if nobody is left. */
+export function frontOf(
+  units: readonly (Flier & Readonly<Pick<Unit, 'type' | 'progress'>>)[],
+): number {
+  return Math.max(0, ...units.filter(staysInFront).map(({ progress }) => progress));
 }
 
 /**

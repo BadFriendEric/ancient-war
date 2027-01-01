@@ -24,6 +24,7 @@ export {
   buildingStats,
   canBeFortified,
   fortifierOf,
+  canBeReforged,
   infusionsFor,
   isFortified,
   isHutType,
@@ -40,6 +41,7 @@ export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
 export { EARLIER_NUMBERS } from './data/earlier';
 export { type Line, LINES } from './data/lines';
 export { frontOf, isSwooping } from './swoop';
+export { mostWounded } from './mend';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   BEATS,
@@ -53,7 +55,17 @@ export {
 } from './data/elements';
 export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
-export { type CombatantType, isGiant, UNIT_TYPES, type UnitType } from './data/units';
+export {
+  BASIC_TYPES,
+  type CombatantType,
+  isGiant,
+  isSpecial,
+  roleOf,
+  SPECIAL_TYPES,
+  type SpecialType,
+  UNIT_TYPES,
+  type UnitType,
+} from './data/units';
 export { type Bud, BUD_IDS, type BudId, BUDS, type Growth } from './data/tree';
 export { canApply, gathererCost, refund } from './economy';
 export {

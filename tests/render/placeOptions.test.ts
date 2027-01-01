@@ -243,7 +243,7 @@ describe('placeOptions', () => {
     expect(card?.opens).toEqual({ kind: 'place', place: 2, menu: 'reforge' });
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'reforge');
     expect(cards.map(({ command }) => command)).toEqual(
-      ['ranged', 'armored', 'antiArmor', 'hawkRider'].map((to) => ({
+      ['ranged', 'armored', 'antiArmor', 'ashHound', 'hawkRider'].map((to) => ({
         type: 'reforge',
         slot: 2,
         to,

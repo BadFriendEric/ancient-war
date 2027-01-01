@@ -153,16 +153,19 @@ it('gives every unit a line', () => {
     'front',
     'middle',
     'middle',
+    'front',
+    'back',
+    'none',
     'none',
   ]);
 });
 
-/** Nobody flew when the matches were recorded. */
-const NO_HAWKS = { hawks: false };
+/** There were only basic units when the matches were recorded. */
+const BASIC = { special: null };
 
 /** One number for everything that happened on the road and to both castles in a match. */
 function fingerprint(seed: number, rules: DeepReadonly<Rules>): number {
-  const players = createPlayers(['adapter', 'rusher'], seed, [NO_HAWKS, NO_HAWKS]);
+  const players = createPlayers(['adapter', 'rusher'], seed, [BASIC, BASIC]);
   const state = createWithCountdown(seed, rules);
   let hash = 0;
   const watch: typeof players = [
