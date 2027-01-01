@@ -13,6 +13,7 @@ import {
   leadingElements,
   type PlayerView,
   type Rules,
+  TICK_RATE,
   walkersTo,
   workersAt,
 } from '../sim';
@@ -290,7 +291,8 @@ export class LandView {
       },
       elapsed,
     );
-    this.#tree.update([this.#buds.grown, enemy.boughs], this.#buds.waking);
+    const growing = ticksUntilReady === 0 ? null : { share, seconds: ticksUntilReady / TICK_RATE };
+    this.#tree.update([this.#buds.grown, enemy.boughs], this.#buds.waking, growing);
   }
 
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {

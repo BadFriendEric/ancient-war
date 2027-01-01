@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. The branch is `feature/spirit-tree`. **Step 1 is built and waits for the owner to play it:** the tree, the single ring, seeds and the eight small buds. Evolving is gone. See [What step 1 does](#what-step-1-does).
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. Steps 2 and 3 are still to come.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -256,3 +256,14 @@ Choices made while building it, all easy to change:
 - The opponent starts with the element of its playstyle, and grows that bough first. Testing mode can choose which one you meet.
 - Whoever helps in a building doesn't learn there.
 - All pictures of what buds do are simple stand-ins. The buds, the planting and the tree are real art.
+
+## After the first playtest
+
+From the owner, on 31 December 2026:
+
+- **Managing everything from the tree works well.** Tapping it, seeing a gold bud and sending the gatherer from there is the way to go for such choices.
+- **The rings were hidden** behind sites and buildings. Done: they are in front of everything in the village.
+- **The time until the next seed was unclear.** Done: the tree goes dark, light rises through it like the baskets fill, and its crown shows the seconds.
+- **A seed can feel wrong.** A gatherer had worked on Fire for a long time, moved to Air and had an Air seed almost at once. Both Fire buds were open, so one second of Air was the largest part that still had a bud.
+
+**For the last one (proposed):** a seed always takes a full ring of work that counts. Once all buds of an element are open, its parts on every ring turn grey, and work on that element adds nothing more. Other work replaces the grey first, and the seed only appears when no grey is left. The faster gathering stays. This is not built yet.

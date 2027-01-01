@@ -6,7 +6,7 @@ Items marked **(proposed)** are suggestions that haven't been agreed. Accept, ch
 
 ## The idea
 
-Two tribes fight over one valley, drawing power from fire, water, earth and air. You choose which elements to gather and how to combine them. Your few gatherers learn from their work and evolve, and what they become shapes your strategy. Common paths raise a dependable army. Strange ones, planned early, unlock rare powers that can turn the battle.
+Two tribes fight over one valley, drawing power from fire, water, earth and air. You choose which elements to gather and how to combine them. Your few gatherers learn from their work and bring seeds to a living tree, and what grows there shapes your strategy. Common paths raise a dependable army. Strange ones, planned early, unlock rare powers that can turn the battle.
 
 **What stays:** one road, units that march and fight alone, few and unhurried decisions, a champion for each player, shared moments where the match stops for a choice, and hidden enemy plans.
 
@@ -16,10 +16,10 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 | ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
 | **Fights**          | Four elements that beat each other, five units, tricks    | Balance                                                           |
 | **Lodges**          | Three levels, an infusion with a second element           | A choice at each level. Every building does the same: send units  |
-| **Gatherers**       | Called with an offering, learn, evolve, fortify           | Only one mixed evolution. One gatherer more almost always wins    |
+| **Gatherers**       | Called with an offering, learn, plant seeds, fortify      | One gatherer more almost always wins                              |
 | **Ascensions**      | The first clash, Devotions, Commands and three wild cards | Stronger Commands, more wild cards, bigger second and third clash |
 | **The enemy**       | One scripted opponent with three plans                    | Difficulty levels. Playing against people                         |
-| **Information**     | Pennants show what the enemy's gatherers learned          | Scouting                                                          |
+| **Information**     | The enemy's tree shows how far its boughs have grown      | Scouting, beyond Eagle's Eye                                      |
 | **Art and effects** | Beast Cloaks, effects for everything, a calm version      | The style may change. Menus and buttons are plain                 |
 | **Around a match**  | Nothing                                                   | A start screen, a way to learn the game, sound                    |
 
@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                      | What it needs                                                                                                                                                                                 |
-| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                        |
-| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Before and after it, the [second round of buildings](experiments/BUILDINGS.md#second-round)       |
-| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays |
-| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                          |
-| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                   |
-| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                |
+| Version  | Theme                      | What it needs                                                                                                                                                                                            |
+| -------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                   |
+| **0.7**  | Playstyles                 | **Built and kept:** step 1 of the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Next are its great buds and the [second round of buildings](experiments/BUILDINGS.md#second-round) |
+| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays            |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                     |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                              |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                           |
 
 **1.0 is ready when (proposed):**
 

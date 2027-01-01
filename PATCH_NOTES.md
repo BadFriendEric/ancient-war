@@ -4,6 +4,18 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: the Spirit Tree grows with you**
+
+- **The Spirit Tree replaces evolving.** Gatherers learn from any work, and after 100 seconds a seed floats above them. Plant it at the tree, and choose which bud opens. The same gatherer can bring more seeds later.
+- **Eight buds, two for each element,** and each changes something you can see: units that burn hotter in a crowd, wind that drives them to the front, defences that grow long arms, or an eagle that shows you all the enemy's buildings.
+- **Tap the tree to see all buds.** Gold ones can be opened now.
+- **The tree needs 45 seconds between two seeds.** It goes dark, light rises through it, and it shows the seconds.
+- **One ring for each gatherer,** with a part in the colour of each element. Moving never loses anything.
+- **Any gatherer can help in a building now.**
+- **The enemy's tree warns you:** it shows how far each of their boughs has grown. This replaces the pennants.
+- The Stormcaller can't be unlocked for now. It comes back with the next step of the tree.
+- The opponent now follows one element for a whole match.
+
 **New: buildings worth the wait**
 
 - **The Beast Nest hatches real giants.** From 2 minutes on, the nest glows: tap it to hatch a Beast, or let the egg grow into a Great Beast (3 minutes) or an Ancient One (4 minutes). They have 2, 3 or 4 times your champion's health.
@@ -16,11 +28,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **New: a village around the Spirit Tree**
 
-- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. Gatherers evolve there, and you call new ones there. While someone evolves, its eyes burn in their elements and some of its leaves wake.
+- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. You plant seeds there, and call new gatherers there.
 - **The gathering sites stand around the tree:** Earth and Air beside it, Water and Fire in front.
 - **New places for buildings:** five above the road and three below. You still have eight, two of them across the river. Where you put defences and War Drums matters more, because the places differ more.
 - **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
-- The enemy has a tree too, beside their castle.
 
 **New: units wear their gift**
 
@@ -53,7 +64,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
 - **You see the enemy's defences,** the egg in their Beast Nest as it cracks, and the cloud of their Thunderhead.
-- Evolved gatherers can help in most of the new buildings too.
+- Gatherers can help in most of the new buildings too.
 - **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
 - Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.
 - The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.
