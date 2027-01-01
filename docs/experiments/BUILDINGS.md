@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox and all eight buildings are built** (steps 1 to 3 below). Next, the owner plays them and fills in the verdicts.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Still to come are their art in the game, the plots and balance.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
