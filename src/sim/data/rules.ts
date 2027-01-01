@@ -12,6 +12,7 @@ import { CHAMPION, type ChampionRules } from './champion';
 import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { TREE, type TreeRules } from './tree';
+import { LINE_RULES, type LineRules } from './lines';
 import { LEVELS, type LevelRules } from './levels';
 import { TRICKS, type TrickRules } from './tricks';
 import { UNITS, type UnitStats, type UnitType } from './units';
@@ -28,9 +29,12 @@ export interface Rules {
   gatherers: GathererRules;
   tree: TreeRules;
   levels: LevelRules;
+  lines: LineRules;
   tricks: TrickRules;
   /** Price of a lodge, in its own element. One number, so that no element is a cheaper start. */
   lodgePrice: number;
+  /** A new lodge sends out its first unit after this share of its usual time, in percent. */
+  firstUnitPercent: number;
   /** Damage against a unit of an element that the attacker's beats, as a percentage of normal damage. */
   counterPercent: number;
   /** Luck: each hit does its damage plus or minus up to this percentage. */
@@ -77,8 +81,10 @@ export const DEFAULT_RULES: Rules = {
   gatherers: GATHERERS,
   tree: TREE,
   levels: LEVELS,
+  lines: LINE_RULES,
   tricks: TRICKS,
   lodgePrice: 100,
+  firstUnitPercent: 33,
   counterPercent: 200,
   damageVariancePercent: 10,
   baseHealth: 28_000,

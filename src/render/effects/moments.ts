@@ -1,5 +1,4 @@
 import {
-  closestFirst,
   type CombatantType,
   combatStats,
   type DeepReadonly,
@@ -7,6 +6,7 @@ import {
   isLodge,
   LANE_LENGTH,
   ORDERS,
+  roleOf,
   spotTargets,
   targetsOf,
 } from '../../sim';
@@ -104,7 +104,7 @@ export function battleMoments(
   for (const player of [0, 1] as const) {
     const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
     const { strength } = before[player];
-    const enemies = closestFirst(before[player === 0 ? 1 : 0].units);
+    const enemies = before[player === 0 ? 1 : 0].units;
 
     for (const { id, type, health, ticksUntilAttack } of after[player].units) {
       const old = known.get(id);
@@ -112,7 +112,7 @@ export function battleMoments(
       if (old === undefined) continue;
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
-      if (ticksUntilAttack <= old.ticksUntilAttack) continue;
+      if (ticksUntilAttack <= old.ticksUntilAttack || roleOf(type) === 'healer') continue;
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
@@ -131,7 +131,7 @@ export function attackBy(
   rules: DeepReadonly<Rules>,
 ): Moment | null {
   const stats = combatStats(unit, now[player].strength, rules);
-  const targets = targetsOf(unit, stats, closestFirst(now[player === 0 ? 1 : 0].units));
+  const targets = targetsOf(unit, stats, now[player === 0 ? 1 : 0].units);
   if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) return null;
   const { id, type } = unit;
   return { kind: 'attack', player, id, type, targets: targets.map((one) => one.id) };

@@ -80,7 +80,7 @@ describe('applyToSources', () => {
     const equal = cost([30, 30, 30, 30]);
     expect(equal).toContain('specialCost: eachElement(() => 30)');
     expect(equal).toContain(
-      "import { type Elements, type ElementType, eachElement } from './elements';",
+      "import { type Elements, type ElementType, recipe, eachElement } from './elements';",
     );
   });
 

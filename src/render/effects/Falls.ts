@@ -22,6 +22,10 @@ const WAYS: Record<CombatantType, Way> = {
   antiArmor: splash,
   ranged: blowAway,
   stormcaller: collapse,
+  ashHound: burnOut,
+  spiritHealer: splash,
+  hawkRider: blowAway,
+  ramBearer: crumble,
   champion: flyHome,
   beast: crash,
 };

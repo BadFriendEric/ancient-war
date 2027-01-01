@@ -5,6 +5,7 @@ import type { ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import type { DeepReadonly, Placing, PlayerState, SimState, Spot, Unit } from './state';
+import { frontOf } from './swoop';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 type Champion = DeepReadonly<PlayerState['champion']>;
@@ -81,10 +82,8 @@ function ownSpots(
   rules: ReadonlyRules,
 ): number[] {
   if (placing === null) return [];
-  const front = (of: readonly DeepReadonly<Unit>[]) =>
-    of.reduce((best, { progress }) => Math.max(best, progress), 0);
   const healing = isHealing(placing.element);
-  const start = healing ? front(units) : LANE_LENGTH - front(enemies);
+  const start = healing ? frontOf(units) : LANE_LENGTH - frontOf(enemies);
   const step = 2 * rules.orders.reach * (healing ? -1 : 1);
   return Array.from({ length: placing.spotsLeft }, (_, i) =>
     Math.min(LANE_LENGTH, Math.max(0, start + i * step)),

@@ -1,11 +1,14 @@
-import { LANE_LENGTH, type PlayerId } from '../../sim';
+import { LANE_LENGTH, type PlayerId, staysInFront } from '../../sim';
 import type { Moment, Snapshot } from './moments';
 
 /** Only a real fight is worth it: this many enemies, and no more than this long ago, in ticks. */
 const FIGHT = { enemies: 3, ticks: 300 };
 /** At most one cheer per side in this time, in ticks. */
 const EVERY = 200;
-/** No enemy may be this close to the front, in lane units. One who comes closer ends it at once. */
+/**
+ * No enemy may be this close to anyone, in lane units. One who comes closer ends it at once. Those who
+ * got past the enemy don't count, because they are still busy there.
+ */
 const CLEAR = 20_000;
 /** Who stands this close to the last one who fell joins in. */
 const GROUP = 26_000;
@@ -43,9 +46,10 @@ export class Cheers {
     for (const player of [0, 1] as const) {
       const other = player === 0 ? 1 : 0;
       const { units } = after[player];
-      const front = Math.max(0, ...units.map(({ progress }) => progress));
-      const foe = Math.max(0, ...after[other].units.map(({ progress }) => progress));
-      const isClear = after[other].units.length === 0 || LANE_LENGTH - foe - front > CLEAR;
+      const army = units.filter(staysInFront);
+      const isClear = after[other].units.every((foe) =>
+        army.every(({ progress }) => Math.abs(LANE_LENGTH - foe.progress - progress) > CLEAR),
+      );
       const attacks = new Map(units.map((unit) => [unit.id, unit.attacks]));
       for (const [key, one] of this.#cheering) {
         if (one.player !== player) continue;

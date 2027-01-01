@@ -10,6 +10,7 @@ import {
   type ElementType,
   isFortified,
   isLodge,
+  isSpecial,
   leadingElements,
   type PlayerView,
   type Rules,
@@ -367,7 +368,8 @@ export class LandView {
       prepareLodge(scene, type, level);
       // Small, so it can be ready before anyone pays for it.
       prepareLodge(scene, type, level + 1);
-      if (before && hasLevelledUp(before, building) && type !== 'stormcaller') {
+      const hasLevels = type !== 'stormcaller' && !isSpecial(type);
+      if (before && hasLevelledUp(before, building) && hasLevels) {
         const { x, y } = placePosition(slot);
         const upgrade = { type, from: before.level, to: level };
         this.#upgrades.start(slot, { x, y: y + DOORSTEP }, upgrade);

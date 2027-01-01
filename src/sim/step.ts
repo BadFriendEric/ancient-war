@@ -8,6 +8,7 @@ import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
 import { runHuts } from './huts';
 import { landUnits } from './landings';
+import { mendFriends } from './mend';
 import { healAtSprings, resolveOrders } from './orders';
 import { isDevoted } from './powers';
 import { entrance, spawnUnit } from './spawn';
@@ -69,6 +70,7 @@ export function step(
   resolveOrders(state, rules);
   breatheFire(state, rules);
   burnUnits(state, rules);
+  for (const player of state.players) mendFriends(player, rules);
   fight(state, rules);
   march(state.players, rules);
   state.players.forEach(coolDownOrders);
@@ -83,7 +85,10 @@ function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
       const sendOut = () => {
-        spawnUnit(player, building, rules, entrance(player));
+        // Before anyone comes out, so that a pack stays together.
+        const arrival = entrance(player);
+        const { pack } = rules.units[building.type];
+        for (let i = 0; i < pack; i++) spawnUnit(player, building, rules, arrival);
       };
       sendOut();
       if (isDevoted(player.champion, 'twinBirth', rules.units[building.type].element)) {

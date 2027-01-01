@@ -1,12 +1,12 @@
 import type { PlayerId } from '../sim';
 
-const MOVE_MS = { climb: 600, fall: 850 } as const;
+const MOVE_MS = { climb: 600, fall: 850, land: 1 } as const;
 const SPLASH_MS = 450;
 /** Where a throw begins, in pixels from where it lands, and how high it goes above that line. */
 const THROW = { back: 330, up: 90, arc: 90, tilt: 70 };
 
-/** Out of a Mirror Pool, or from the sky. */
-export type ArrivalKind = 'climb' | 'fall';
+/** Out of a Mirror Pool, from the sky, or already there after a flight over the enemy. */
+export type ArrivalKind = 'climb' | 'fall' | 'land';
 
 export interface Arrival {
   kind: ArrivalKind;
@@ -39,9 +39,10 @@ export function arrivalPose(
   player: PlayerId,
 ): { x: number; y: number; tilt: number; alpha: number; splash: number } {
   const t = Math.min(1, age / MOVE_MS[kind]);
-  const splash = Math.min(1, Math.max(0, age - (kind === 'climb' ? 0 : MOVE_MS.fall)) / SPLASH_MS);
+  const splash = Math.min(1, Math.max(0, age - (kind === 'fall' ? MOVE_MS.fall : 0)) / SPLASH_MS);
   const left = 1 - t;
   if (kind === 'climb') return { x: 0, y: 40 * left * left, tilt: 0, alpha: t, splash };
+  if (kind === 'land') return { x: 0, y: 0, tilt: 0, alpha: 1, splash };
   const backwards = player === 0 ? -1 : 1;
   return {
     x: backwards * THROW.back * left,

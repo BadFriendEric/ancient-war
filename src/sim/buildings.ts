@@ -96,6 +96,12 @@ export function buildingStats(
   return { cost, interval };
 }
 
+/** Only lodges that cost the usual price can turn into each other. */
+export function canBeReforged(type: UnitType, rules: DeepReadonly<Rules>): boolean {
+  const { needs, specialCost } = rules.units[type];
+  return needs === null && specialCost === null;
+}
+
 /**
  * Turns a lodge into another type. It keeps its level and its progress. If it was infused with its
  * new element, the two swap places.

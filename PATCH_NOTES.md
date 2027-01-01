@@ -4,6 +4,19 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: armies with a front and a back**
+
+- **Armies have three lines:** Stone Bearers and Ember Dancers in front, Tide Spears in the middle, Wind Slingers at the back. They keep their distance while they march.
+- **Fewer, tougher units and longer fights.** Lodges send out about half as many units, with about three times the health and twice the damage. The first one from a new lodge comes early.
+- **Four special units,** in a tab of their own when you build:
+  - **Ash Hounds** (100 Fire) come three at a time and arrive first.
+  - **The Spirit Healer** (120 Water, 80 Earth) never fights. Every 2 seconds it heals your most wounded unit nearby.
+  - **Ram Bearers** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
+  - **Hawk Riders** (100 Air) fly over the enemy's front line and attack the units behind it. They beat Wind Slingers, but struggle against Tide Spears and walls of Stone Bearers.
+- **Units turn around** to fight an enemy behind them.
+- **Champions, beasts and Commands are twice as strong,** to match.
+- War Drums and Mirror Pools act every 60 seconds instead of 30, and a Sleeping Giant wakes for three enemies instead of four.
+
 **New: hits you can feel**
 
 - **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
@@ -21,7 +34,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Every bite hits all enemies nearby,** and an Ancient One also breathes fire.
 - **Hatching shakes the valley,** and the roar throws all enemy units back.
 - You see how large the enemy's egg is, so you can prepare.
-- **The Sleeping Giant wakes for something worth it:** four enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
+- **The Sleeping Giant wakes for something worth it:** three enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
 - **The Sky Sling throws the units of all your lodges** to the front, wherever it stands. They land like a blow and strike every enemy nearby. But nobody walks the road behind them.
 - **The Thunderhead replaces the Wind Market.** A storm cloud grows over your village for everyone to see. Release it after 90 seconds, or wait until it breaks loose by itself: it crosses the whole valley, and lightning strikes every enemy on the road once.
 

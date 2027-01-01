@@ -19,6 +19,7 @@ const FRESH = {
   burning: null,
   copy: false,
   landsIn: null,
+  swoop: null,
   beast: null,
 };
 

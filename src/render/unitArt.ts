@@ -1,5 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type CombatantType, type ElementType, GIFTS, type PlayerId, UNIT_TYPES } from '../sim';
+import {
+  type CombatantType,
+  type ElementType,
+  GIFTS,
+  isSpecial,
+  type PlayerId,
+  UNIT_TYPES,
+} from '../sim';
 import type { Folder } from './artSets';
 import {
   bakeLater,
@@ -13,6 +20,7 @@ import {
 } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
+import { STAND_INS } from './drawings/standIns';
 import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
@@ -49,6 +57,10 @@ const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
   armored: { count: 18, seconds: 2 },
   antiArmor: { count: 22, seconds: 2 },
   stormcaller: { count: 14, seconds: 1 },
+  ashHound: { count: 14, seconds: 1 },
+  spiritHealer: { count: 18, seconds: 1 },
+  hawkRider: { count: 14, seconds: 1 },
+  ramBearer: { count: 18, seconds: 1 },
   champion: { count: 14, seconds: 1 },
 };
 
@@ -63,10 +75,14 @@ const DRAWN_BACK: Record<CombatantType, number> = {
   armored: 0.36,
   antiArmor: 0.1,
   stormcaller: 0.3,
+  ashHound: 0.3,
+  spiritHealer: 0.3,
+  hawkRider: 0.3,
+  ramBearer: 0.3,
   champion: 0.42,
 };
 
-/** Champions and Stormcallers look the same at every level. */
+/** These look the same at every level. */
 const SAME: Record<'champion' | 'stormcaller', Extent> = {
   champion: { left: 166, up: 370, right: 220, down: 8 },
   stormcaller: { left: 246, up: 428, right: 360, down: 50 },
@@ -99,7 +115,7 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
 };
 
 function isLevelled(type: Drawn): type is LevelledUnit {
-  return type !== 'champion' && type !== 'stormcaller';
+  return type !== 'champion' && type !== 'stormcaller' && !isSpecial(type);
 }
 
 /** Where an art set has the pictures of each unit. */
@@ -109,6 +125,10 @@ const FILES: Record<Drawn, Folder> = {
   armored: 'stone-bearer',
   antiArmor: 'tide-spear',
   stormcaller: 'stormcaller',
+  ashHound: 'ash-hound',
+  spiritHealer: 'spirit-healer',
+  hawkRider: 'hawk-rider',
+  ramBearer: 'ram-bearer',
   champion: 'champion',
 };
 
@@ -185,7 +205,7 @@ function copyOf(sheet: Sheet): Sheet {
 
 function drawnSheet(type: Drawn, look: Look, player: PlayerId): Sheet {
   const variant = isLevelled(type) ? `-${look}` : type === 'champion' ? `-${player}` : '';
-  const extent = isLevelled(type) ? EXTENTS[type][look] : SAME[type];
+  const extent = extentOf(type, look);
   const scale = FIGURE_SCALE * SHARPNESS;
   return {
     key: `unit-${type}${variant}`,
@@ -201,6 +221,13 @@ function drawnSheet(type: Drawn, look: Look, player: PlayerId): Sheet {
   };
 }
 
+function extentOf(type: Drawn, look: Look): Extent {
+  if (isLevelled(type)) return EXTENTS[type][look];
+  if (!isSpecial(type)) return SAME[type];
+  const [left, up, right, down] = STAND_INS[type].reach;
+  return { left, up, right, down };
+}
+
 function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   return ACTIONS.map((action) => {
     const { count, seconds } =
@@ -211,6 +238,10 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
       paint: (g, phase) => {
         if (type === 'stormcaller') {
           drawStormcaller(g, action === 'attack' ? phase : null, phase * CLOUD_SECONDS);
+        } else if (isSpecial(type)) {
+          STAND_INS[type].paint(g, action, phase, phase * IDLE_SECONDS, () => {
+            drawUnit(g, 'ranged', 1, 'idle', phase, phase * IDLE_SECONDS);
+          });
         } else if (type === 'champion') {
           drawFigure(g, type, poseOf(type, action, phase, phase * seconds), undefined, player);
         } else drawUnit(g, type, look, action, phase, phase * seconds);

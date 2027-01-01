@@ -40,6 +40,7 @@ function look(sides: Sides) {
       burning: null,
       copy: false,
       landsIn: null,
+      swoop: null,
       beast: null,
       ...unit,
       id: Number(id),

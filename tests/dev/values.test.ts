@@ -14,7 +14,7 @@ describe('changedValues', () => {
 
 describe('parseSaved', () => {
   it('reads back what was exported', () => {
-    const values = { 'units.melee.health': 150, 'ascensions.times.2': 8_000 };
+    const values = { 'units.melee.health': 175, 'ascensions.times.2': 8_000 };
     expect(parseSaved(exportJson(values))).toEqual(values);
   });
 

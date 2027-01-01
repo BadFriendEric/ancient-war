@@ -22,6 +22,7 @@ const unit = {
   burning: null,
   copy: false,
   landsIn: null,
+  swoop: null,
   beast: null,
 } as const;
 const STRIDE = 1000;

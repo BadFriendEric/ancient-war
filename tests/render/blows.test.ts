@@ -35,6 +35,7 @@ function battle(own: Placed[], enemy: Placed[], change: { clock?: number; base?:
       copy: false,
       landsIn: null,
       beast: null,
+      swoop: null,
       ...unit,
     }));
   });
@@ -102,6 +103,17 @@ describe('blows', () => {
       battle([{ type: 'melee', health: 90 }], []),
     );
     expect(hurt).toMatchObject([{ player: 0, damage: 10, size: 'normal' }]);
+  });
+
+  it('throws whoever is hit from behind the other way', () => {
+    const at = (progress: number, ticksUntilAttack: number, health: number) =>
+      battle(
+        [{ type: 'hawkRider', progress, ticksUntilAttack }],
+        [{ type: 'ranged', health, ticksUntilAttack: 9 }],
+      );
+    const from = (progress: number) => blows(at(progress, 0, 200), at(progress, 40, 100));
+    expect(from(MIDDLE - 2_000)).toMatchObject([{ damage: 100, away: 1 }]);
+    expect(from(MIDDLE + 2_000)).toMatchObject([{ damage: 100, away: -1 }]);
   });
 
   it('ignores healing', () => {

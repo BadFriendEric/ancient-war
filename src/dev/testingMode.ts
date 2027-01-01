@@ -1,12 +1,15 @@
 import { PLAYSTYLES } from '../ai/opponents';
 import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
+import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
+  EARLIER_NUMBERS,
   HUT_TYPES,
+  SPECIAL_TYPES,
   type Tunable,
   TUNABLES,
   TICK_RATE,
@@ -53,6 +56,12 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     showChanges();
   };
   const rows = TUNABLES.map((tunable) => createRow(tunable, setValue));
+  const setNumbers = (numbers: Readonly<Tuning>) => {
+    for (const { tunable } of rows) {
+      const value = numbers[tunable.path];
+      if (value !== undefined) setValue(tunable, value);
+    }
+  };
   const showChanges = () => {
     const count = Object.keys(values).length;
     for (const row of rows) row.show(values[row.tunable.path] ?? defaultOf(row.tunable.path));
@@ -62,12 +71,21 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     const isOn = values[SANDBOX] === 1;
     sandbox.textContent = isOn ? 'Sandbox is on' : 'Sandbox';
     sandbox.setAttribute('aria-pressed', String(isOn));
+    earlier.textContent = isEarlier() ? 'Earlier numbers are on' : 'Earlier numbers';
+    earlier.setAttribute('aria-pressed', String(isEarlier()));
   };
 
   // Everything is free and works at once, to try buildings quickly.
   const sandbox = createButton('Sandbox', () => {
     const tunable = TUNABLES.find(({ path }) => path === SANDBOX);
     if (tunable) setValue(tunable, values[SANDBOX] === 1 ? 0 : 1);
+  });
+  // For comparing. Everything else that was changed stays.
+  const paths = Object.keys(EARLIER_NUMBERS);
+  const isEarlier = () => paths.every((path) => values[path] === EARLIER_NUMBERS[path]);
+  const earlier = createButton('', () => {
+    const usual = Object.fromEntries(paths.map((path) => [path, defaultOf(path)]));
+    setNumbers(isEarlier() ? usual : EARLIER_NUMBERS);
   });
   const pause = createButton('Pause', () => {
     match.paused = !match.paused;
@@ -155,6 +173,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
       }),
     ),
     createLine(sandbox, createOpponentChoice(match)),
+    createLine(earlier),
     createLine(numbers),
     createLine(resetAll, copy, download),
     copied,
@@ -174,13 +193,17 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
   select.append(
     new Option('plays as usual', ''),
     new Option('sleeps', 'asleep'),
+    new Option('sends only basic units', 'basic'),
+    ...SPECIAL_TYPES.map((type) => new Option(`sends ${BUILDING_NAMES[type]}`, type)),
     ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
     ...PLAYSTYLES.map((style) => new Option(`follows ${style}`, style)),
   );
   select.addEventListener('change', () => {
     const favourite = HUT_TYPES.find((type) => type === select.value);
     const playstyle = PLAYSTYLES.find((style) => style === select.value);
-    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle });
+    const chosen = SPECIAL_TYPES.find((type) => type === select.value);
+    const special = select.value === 'basic' ? null : chosen;
+    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle, special });
   });
   const label = document.createElement('label');
   label.append('Opponent ', select);

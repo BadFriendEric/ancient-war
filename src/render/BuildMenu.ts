@@ -32,7 +32,7 @@ const FAINT = '#b8bfcc';
 /** Stays the same until you choose another one, also in the next match. */
 let tab: BuildTab = 'units';
 
-/** Everything you can build on an empty plot, in three tabs. */
+/** Everything you can build on an empty plot, in tabs. */
 export class BuildMenu {
   readonly #scene: Scene;
   readonly #build: (command: Command) => void;
@@ -57,7 +57,7 @@ export class BuildMenu {
 
   /** What the open tab means for this plot. */
   preview(slot: number, longArms: boolean, rules: DeepReadonly<Rules>): Preview | null {
-    if (tab === 'units') return null;
+    if (tab === 'units' || tab === 'special') return null;
     const reaches = HUT_TYPES.map((type) => hutReach(type, longArms, rules) ?? 0);
     return { slot, kind: tab, reach: Math.max(...reaches), element: null };
   }
@@ -73,7 +73,7 @@ export class BuildMenu {
       .setRounded(12)
       .setStrokeStyle(3, COLORS.highlight)
       .setInteractive();
-    const tabWidth = (inner - 2 * GAP) / BUILD_TABS.length;
+    const tabWidth = (inner - (BUILD_TABS.length - 1) * GAP) / BUILD_TABS.length;
     const tabs = BUILD_TABS.map((one, i) =>
       this.#createTab(one, tabWidth).setPosition(PADDING + i * (tabWidth + GAP), PADDING),
     );
@@ -141,7 +141,9 @@ export class BuildMenu {
       );
     } else {
       parts.push(
-        this.#hutPicture(about.hut, width - 44, 58),
+        about.kind === 'hut'
+          ? this.#hutPicture(about.hut, width - 44, 58)
+          : addUnitArt(scene, about.unit, 1, 0, 0.6).setPosition(width - 38, 42),
         ...about.lines.map((line, i) => text(102 + i * 27, line, FAINT)),
       );
     }

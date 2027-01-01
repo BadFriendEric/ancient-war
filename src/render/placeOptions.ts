@@ -14,6 +14,7 @@ import {
   fortifierOf,
   hasWildCard,
   GIFTS,
+  canBeReforged,
   infusionsFor,
   isFortified,
   isLodge,
@@ -468,7 +469,7 @@ function canReforge(type: UnitType, view: PlayerView, rules: DeepReadonly<Rules>
   return (
     hasWildCard(champion, 'reforge') &&
     reforged < rules.wildCards.reforges &&
-    rules.units[type].needs === null
+    canBeReforged(type, rules)
   );
 }
 
@@ -485,7 +486,7 @@ function reforgeOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  return UNIT_TYPES.filter((to) => to !== type && rules.units[to].needs === null).map((to) => {
+  return UNIT_TYPES.filter((to) => to !== type && canBeReforged(to, rules)).map((to) => {
     const { element } = rules.units[to];
     return option(
       view,

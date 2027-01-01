@@ -18,6 +18,7 @@ const unit = (id: number, progress: number, attacks = 0): Unit => ({
   copy: false,
   landsIn: null,
   beast: null,
+  swoop: null,
 });
 
 /** Plays ticks, each with these units on both sides, and returns who of yours cheers afterwards. */
@@ -70,6 +71,15 @@ describe('the cheer', () => {
         { at: 2, own, enemy: foes(1) },
       ]).who,
     ).toEqual([]);
+  });
+
+  it('comes even if Ram Bearers have already walked past the enemy', () => {
+    const ram: Unit = { ...unit(5, 90_000), type: 'ramBearer' };
+    const won = play([
+      { at: 1, own: [...own, ram], enemy: foes(3) },
+      { at: 2, own: [...own, ram], enemy: [unit(9, 20_000)] },
+    ]);
+    expect(won.who).toEqual([0, 1]);
   });
 
   it('stops at once when an enemy comes close, and for whoever attacks', () => {

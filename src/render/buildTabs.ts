@@ -9,10 +9,12 @@ import {
   type ElementType,
   HUT_TYPES,
   type HutType,
+  isSpecial,
   isUnlocked,
   losesTo,
   type PlayerView,
   type Rules,
+  type SpecialType,
   UNIT_TYPES,
   type UnitType,
 } from '../sim';
@@ -20,12 +22,13 @@ import { HUT_INFO } from './hutInfo';
 import { BUILDING_NAMES } from './names';
 import type { Amount } from './placeOptions';
 
-export const BUILD_TABS = ['units', 'defence', 'village'] as const;
+export const BUILD_TABS = ['units', 'special', 'defence', 'village'] as const;
 
 export type BuildTab = (typeof BUILD_TABS)[number];
 
 export const TAB_NAMES: Record<BuildTab, string> = {
   units: 'Units',
+  special: 'Special',
   defence: 'Defence',
   village: 'Village',
 };
@@ -38,10 +41,19 @@ export interface BuildCard {
   price: Amount[];
   about:
     | { kind: 'lodge'; unit: UnitType; beats: ElementType; weakTo: ElementType }
+    | { kind: 'special'; unit: SpecialType; lines: readonly string[] }
     | { kind: 'hut'; hut: HutType; lines: readonly string[] };
   command: Command;
   possible: boolean;
 }
+
+/** What each special unit does, which matters more than its element. */
+const SPECIAL_LINES: Record<SpecialType, readonly string[]> = {
+  ashHound: ['Three at once,', 'fast and fierce'],
+  spiritHealer: ['Heals the most', 'wounded friend'],
+  hawkRider: ['Fly over the front', 'to those behind'],
+  ramBearer: ['Walk past all, to', 'break the castle'],
+};
 
 /** What a tab offers for this plot. */
 export function buildCards(
@@ -60,17 +72,25 @@ export function buildCards(
     const price = used.map((element) => ({ element, text: String(cost[element]) }));
     return { ...details, type, price, command, possible: canApply(view, command, rules) };
   };
-  if (tab === 'units') {
-    return UNIT_TYPES.filter((type) => isUnlocked(type, view.own, rules)).map((unit) => {
-      const { element } = rules.units[unit];
-      const about = {
-        kind: 'lodge',
-        unit,
-        beats: BEATS[element],
-        weakTo: losesTo(element),
-      } as const;
-      return card(unit, { name: BUILDING_NAMES[unit], element, about });
-    });
+  if (tab === 'units' || tab === 'special') {
+    const types = UNIT_TYPES.filter((type) => isSpecial(type) === (tab === 'special'));
+    return types
+      .filter((type) => isUnlocked(type, view.own, rules))
+      .map((unit) => {
+        const { element } = rules.units[unit];
+        const name = BUILDING_NAMES[unit];
+        if (isSpecial(unit)) {
+          const about = { kind: 'special', unit, lines: SPECIAL_LINES[unit] } as const;
+          return card(unit, { name, element, about });
+        }
+        const about = {
+          kind: 'lodge',
+          unit,
+          beats: BEATS[element],
+          weakTo: losesTo(element),
+        } as const;
+        return card(unit, { name, element, about });
+      });
   }
   return HUT_TYPES.filter((type) => rules.huts[type].kind === tab).map((hut) => {
     const { name, lines: usual } = HUT_INFO[hut];

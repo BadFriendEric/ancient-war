@@ -49,21 +49,21 @@ art/sets/<name of the set>/
       idle/0001.webp ...
 ```
 
-| Folders                                                                                               | Levels | Movements                                                                                 |
-| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
-| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                                                                  |
-| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                                                    |
-| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                                                    |
-| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                                                    |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                                                    |
-| `spirit-tree`: the trunk, the roots and the middle of the crown                                       | 1      | `idle`: one picture                                                                       |
-| `spirit-face`                                                                                         | 1      | `idle`, `awake`, `roar`                                                                   |
-| `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                               | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
-| `spirit-face-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                  | 1      | `idle`                                                                                    |
-| `leaf-ear`                                                                                            | 1      | `idle`, `hop`                                                                             |
-| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`                                           |
-| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full. `full`: what moves once it is full |
+| Folders                                                                                                                                                   | Levels | Movements                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                                                                              | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
+| `stormcaller`, `ash-hound`, `spirit-healer`, `hawk-rider`, `ram-bearer`, `champion`, `champion-enemy`                                                     | 1      | `idle`, `walk`, `attack`                                                                  |
+| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                                                                      | 1 to 3 | `idle`                                                                                    |
+| `stormcaller-lodge`, `ash-hound-lodge`, `spirit-healer-lodge`, `hawk-rider-lodge`, `ram-bearer-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot` | 1      | `idle`                                                                                    |
+| `fire-site`, `water-site`, `earth-site`, `air-site`                                                                                                       | 1      | `idle`                                                                                    |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer`                                                     | 1      | `idle`, `walk`, `work`                                                                    |
+| `spirit-tree`: the trunk, the roots and the middle of the crown                                                                                           | 1      | `idle`: one picture                                                                       |
+| `spirit-face`                                                                                                                                             | 1      | `idle`, `awake`, `roar`                                                                   |
+| `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                                                                                   | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
+| `spirit-face-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                                                                      | 1      | `idle`                                                                                    |
+| `leaf-ear`                                                                                                                                                | 1      | `idle`, `hop`                                                                             |
+| `altar`                                                                                                                                                   | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`                                           |
+| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                                                                               | 1      | `idle`: the first picture is empty, the last one full. `full`: what moves once it is full |
 
 What grows on the Spirit Tree. Ordinary matches don't show it yet, but [mockups/tree.html](../../mockups/tree.html) does:
 

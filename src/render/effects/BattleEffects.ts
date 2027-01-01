@@ -37,9 +37,11 @@ export interface Spot extends Point {
   wide: boolean;
   /** Champions and beasts. */
   giant: boolean;
-  /** Its picture now, and how large it is drawn. */
+  /** Its picture now, and how large it is drawn. Negative while it is turned around. */
   frame: string;
   size: number;
+  /** How far above the road it flies, in game pixels. */
+  high: number;
 }
 
 /** By unit id, for each player. */
@@ -201,9 +203,9 @@ export class BattleEffects {
   #flinch(type: 'beast' | 'champion', at: Point, spots: Spots): void {
     const { reach, tilt, back } = FLINCH[type];
     for (const player of [0, 1] as const) {
-      for (const [id, { x, y, giant, shown }] of spots[player]) {
+      for (const [id, { x, y, giant, shown, high }] of spots[player]) {
         const far = Math.hypot(x - at.x, (y - at.y) * 2);
-        if (giant || !shown || far > reach) continue;
+        if (giant || !shown || high > 0 || far > reach) continue;
         const away = (Math.sign(x - at.x) || -facing(player)) * (1 - (far / reach) * 0.5);
         this.#flinches.set(`${player}-${id}`, {
           at: this.#now,
@@ -229,7 +231,7 @@ export class BattleEffects {
     const foot = Math.floor(walked * feet.length);
     this.#steps.set(key, foot);
     if (before === undefined || before === foot || (isCalm() && type !== 'beast')) return;
-    const x = at.x + facing(player) * (feet[foot] ?? 0);
+    const x = at.x + facing(player) * Math.sign(at.size) * (feet[foot] ?? 0);
     this.#effects.stepDust({ x, y: at.y + 4 }, isCalm() ? 1 : dust);
   }
 
@@ -336,7 +338,8 @@ export class BattleEffects {
       }
       // Only what you deal. In a large group, only those who are drawn have a number.
       if (player === 0 || ('shown' in spot && !spot.shown)) return [];
-      const at = { x: spot.x, y: spot.y - (id === null ? NUMBER_UP.castle : NUMBER_UP.unit) };
+      const up = 'high' in spot ? NUMBER_UP.unit + spot.high : NUMBER_UP.castle;
+      const at = { x: spot.x, y: spot.y - up };
       return [{ key, at, damage, size, tone, fatal, side }];
     });
     this.numbers.add(landed);
@@ -465,16 +468,17 @@ export class BattleEffects {
   /** Someone who fell, just as they were drawn last. */
   #bodyOf(
     { player, type, level, infusion, copy }: Extract<Moment, { kind: 'death' }>,
-    { x, y, frame, size }: Spot,
+    { x, y: ground, frame, size, high }: Spot,
     home: Point,
   ): Body {
+    const y = ground - high;
     const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion);
     if (copy) picture.setTint(showUnit(picture, { type, level, infusion, copy }, 'idle', 0).tint);
     if (picture.texture.has(frame)) picture.setFrame(frame, false, false);
     picture
       .setPosition(x, y)
-      .setScale(size)
-      .setDepth(y / 10_000);
+      .setScale(size, Math.abs(size))
+      .setDepth(ground / 10_000);
     const falling = (phase: number) => showFall(picture, type, phase);
     const away = -facing(player);
     return { picture, player, feet: { x, y }, away, level, home, falling };

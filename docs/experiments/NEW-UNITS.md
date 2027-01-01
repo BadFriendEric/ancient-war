@@ -44,6 +44,21 @@ No building summons once and then stands empty.
 | **Hawk Riders**   | 120 Air, 80 Fire    | 3:00    | Breaks the rules | Fly over the front, land among the back line and fight on there. Strong, but they fall fast   |
 | **Ram Bearers**   | 120 Earth, 80 Fire  | 3:00    | Breaks the rules | Push through without fighting, straight to the castle, and only hurt that. Slow and tough     |
 
+**All four are built** with stand-in pictures. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. For now, all lodges are open from the start, and Hawk Riders cost 100 Air.
+
+| Unit          | One every | Health | Damage      | Attacks every | Reach | Crosses the road in |
+| ------------- | --------- | ------ | ----------- | ------------- | ----- | ------------------- |
+| Ash Hounds    | 30 s, 3   | 90     | 16          | 1 s           | 3%    | 11 s                |
+| Spirit Healer | 60 s      | 160    | 50, healing | 2 s           | 22%   | 32 s                |
+| Ram Bearers   | 60 s      | 1,800  | 300         | 3 s           | 3%    | 39 s                |
+
+- **Ash Hounds are hard to stop because there are three.** Nobody misses them. Slow, strong blows waste most of their damage on one hound. War Drums send a whole pack.
+- **A Spirit Healer heals in one gulp every 2 seconds,** so that you see who gets it: the friend with the smallest share of its health left. It stays in the back line, also heals while walking, and never heals itself, champions or beasts. It doesn't hurt the castle either.
+- **Ram Bearers stop for nobody,** and everyone can attack them. They don't count as the front of their army, just like Hawk Riders who have flown.
+- **Reforge** works only between lodges that cost one element.
+- **The building menu has a fourth tab, "Special",** because nine units don't fit into one.
+- Scripted opponents add one or two lodges of a random special unit in about half of all matches. In testing mode, you can choose which one.
+
 An idea for a fifth: the **Totem Guardian** (Earth and Water). It walks to the bridge, plants its totem there and **holds that place** for as long as it lives. Friends near it take less damage.
 
 **What they answer:**

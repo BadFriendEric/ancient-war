@@ -23,7 +23,11 @@ export function cutUp(
   const { frame, scaleX, scaleY } = picture;
   const [wide, tall] = [Math.abs(scaleX), Math.abs(scaleY)];
   // Where the whole picture starts on screen.
-  const left = picture.x - picture.displayOriginX * wide;
+  const turned = scaleX < 0;
+  const before = turned ? frame.realWidth - picture.displayOriginX : picture.displayOriginX;
+  const left = picture.x - before * wide;
+  // Whoever is flipped and has turned around looks the usual way again.
+  const mirrored = picture.flipX !== turned;
   const top = picture.y - picture.displayOriginY * tall;
   const edge = (i: number, of: number, seed: number) =>
     i === 0 || i === of ? i / of : (i + (((seed * 37) % 10) / 10 - 0.45) * 0.6) / of;
@@ -34,9 +38,9 @@ export function cutUp(
       const x1 = box.left + edge(column + 1, columns, (column + 1) * 3 + row) * box.width;
       const y0 = feet.y + 8 - box.height * (1 - edge(row, rows, row * 7));
       const y1 = feet.y + 8 - box.height * (1 - edge(row + 1, rows, (row + 1) * 7));
-      // A flipped picture shows the other end of its frame here.
+      // A mirrored picture shows the other end of its frame here.
       const crop = {
-        x: picture.flipX ? frame.realWidth - (x1 - left) / wide : (x0 - left) / wide,
+        x: mirrored ? frame.realWidth - (x1 - left) / wide : (x0 - left) / wide,
         y: (y0 - top) / tall,
         width: (x1 - x0) / wide,
         height: (y1 - y0) / tall,
@@ -49,7 +53,7 @@ export function cutUp(
           (crop.x + crop.width / 2) / frame.realWidth,
           (crop.y + crop.height / 2) / frame.realHeight,
         )
-        .setScale(picture.flipX ? -wide : wide, tall)
+        .setScale(mirrored ? -wide : wide, tall)
         .setTint(picture.tintTopLeft)
         .setDepth(picture.depth + row * 0.000001);
       const across = (middle.x - feet.x) / (box.width / 2);
