@@ -17,16 +17,22 @@ The owner and a friend each played full matches after the new buildings were add
 
 ## What changes
 
+### Words before symbols
+
+The owner saw a [symbol for every power and gift](../../mockups/spirit-tree.html) on 31 December 2026. They look nice, but nobody can guess what they mean without having played a lot. "No more double damage" is a rule, and a picture can't explain it.
+
+- **Words explain, and symbols only remind.** Where a player has to understand something, a name or a short sentence stands next to the symbol.
+
 ### Cards
 
 - **10 seconds to choose** instead of 7. The whole pause is then 14.5 seconds.
-- **One large symbol and at most about eight words** on each card. Holding a card shows the details, without choosing it.
+- **The name and at most about eight words** are the main thing on each card. The symbol is smaller and only decorates it. Holding a card shows the details, without choosing it.
 - **One line says what it means for you now,** such as "You have 3 Fire lodges". This shows at once whether a Devotion suits your army.
 
 ### Powers you have
 
-- **A small row with the symbols of your powers** stays on screen for the rest of the match. Tapping one explains it.
-- **A symbol lights up when its power does something,** such as when Twin Birth sends out a second unit.
+- **A small row with your powers,** each with its symbol and its name below, stays on screen for the rest of the match. Tapping one explains it.
+- **When a power does something, its name appears where it happens,** such as "Twin Birth!" above the lodge, and its symbol in the row lights up. So you learn the symbol by playing. If it happens often, show the name only now and then.
 
 ### Gatherers
 
@@ -48,12 +54,14 @@ The owner and a friend each played full matches after the new buildings were add
 ### Lodges
 
 - **Before you pay,** the panel shows the unit before and after, side by side.
-- **Each gift has one symbol,** used on the choice, the lodge and the unit, and one short sentence.
+- **Each gift has a name and one short sentence,** on the choice and in the lodge's panel.
+- **Units wear their gift,** such as burning weapons for Kindle or plates of stone for Stone Skin, instead of a tiny symbol. The session for art draws this. Until then, the mark with the second element stays as it is.
 
 ## What stays as it is
 
 - **Evolving.** The Spirit Tree replaces it, so don't polish it now.
 - **Rules and numbers,** apart from the time to choose.
+- **How gatherers learn.** One ring for all elements comes [with the Spirit Tree](SPIRIT-TREE.md#one-ring-one-seed).
 - **Where the plots are.** That comes with the next round of [buildings](BUILDINGS.md#second-round).
 
 ## Notes for building it

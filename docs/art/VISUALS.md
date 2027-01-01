@@ -366,15 +366,14 @@ Chosen by the owner on 31 December 2026:
 
 - **The baskets:** yes, try them in the game.
 - **The ring of a gatherer:** A, on the ground, with the seed appearing over the head.
-- **The symbols:** they look nice, but nobody could guess what they do without having played a lot. So a symbol must never stand alone where a player has to understand it.
-
-Open: what the ring shows when a gatherer has learned several elements. That depends on the rules for experience.
+- **The symbols:** they look nice, but nobody could guess what they do without having played a lot. So words explain, and symbols only remind: names on cards and below the row of powers, and gifts that units wear.
+- **One ring and one seed for each gatherer.** The ring has a part in the colour of each element. The rules are in [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md#one-ring-one-seed).
 
 What the first round showed:
 
 - **What stands behind a symbol tells its kind:** a golden ring for a Devotion, a stone with three spots for a Command, a torn hide for a wild card, and a plain coin for a gift.
 - **A gift is about 15 pixels wide on a phone.** Only its colour and one bold shape survive, so the mark beside the element is larger here than today's.
-- **The baskets need the place where new gatherers wait** in front of the great lodge (`WAITING` in `GathererView.ts`).
+- **The baskets need the place where new gatherers waited.** The gameplay session has already moved it.
 
 ## Changes to the plan
 

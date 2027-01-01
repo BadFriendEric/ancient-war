@@ -17,6 +17,7 @@ Items marked **(proposed)** are suggestions that haven't been agreed. All number
 - The next experiment is a living tree that gatherers bring seeds to. You choose between a few buds, and never have to read a large chart.
 - **It replaces evolving.** The game already has lodge levels, infusions, helpers in buildings and Ascension cards, so a tree on top would be too much.
 - Upgrades are designed around playstyles.
+- **Each gatherer has one ring of experience and one seed,** instead of separate experience for each element. See [One ring, one seed](#one-ring-one-seed).
 
 Everything below is **(proposed)**.
 
@@ -37,20 +38,34 @@ One for each element, with its own way to win and its own weakness.
 
 ## How it works
 
-1. **A gatherer learns.** With 100 experience in an element, it carries a **seed** of it. It keeps working until you call it.
-2. **You choose a bud.** Select the gatherer and tap the tree. One or two buds of that element glow. Tap one.
+1. **A gatherer learns.** Whatever it gathers fills its ring. With 100 experience the ring is full, and it carries a **seed.** It keeps working until you call it.
+2. **You choose a bud.** Select the gatherer and tap the tree. One or two buds of the seed's element glow. Tap one.
 3. **The gatherer plants the seed.** It walks to the tree for 2 seconds, the bud opens and works at once, and the gatherer goes back to work.
-4. **It starts learning again.** Planting uses up its experience in that element, and with it the faster gathering. So it can bring another seed later.
+4. **It starts learning again.** Planting empties the ring, and with it goes the faster gathering. So it can bring another seed later.
 5. **The tree grows for 45 seconds** before it takes the next seed.
 
 Good to know:
 
 - The 45 seconds are the same however many gatherers you have. This keeps one more gatherer from also meaning far more upgrades.
 - The tree is taken as soon as you choose, so two gatherers can't walk there for nothing. A walk to the tree can't be cancelled.
-- Someone who has learned several elements lets you choose which seed to plant.
 - Upgrades help the whole village, also units already on the road.
 - New gatherers are still called with an offering, now at the tree.
 - **Any gatherer can help in a building.** Until now, only evolved ones could.
+
+### One ring, one seed
+
+Agreed on 31 December 2026. Until now, a gatherer learned each element separately. With five gatherers, that made up to 20 numbers to follow, and the ring seemed to empty whenever someone moved.
+
+- **Each second of work adds 1 experience,** up to 100 in all. Each part of the ring has the colour of the element it came from. Moving never loses anything.
+- **The seed has the element with the largest part.** 60 Fire and 40 Water make a Fire seed. If two are equal, the one gathered last counts.
+- **Gathering gets faster with the whole ring,** whichever element the gatherer works on: 10% from 50 experience, 20% from 100.
+- **A full ring no longer changes.** Its seed stays the same, wherever the gatherer works, until it is planted.
+
+Details **(proposed)**:
+
+- **If the seed has nowhere to go,** because all buds of its element are open, the next largest part counts. If no part has a bud left, the gatherer can change its seed: work on an element that still has buds replaces the old parts, 1 for 1.
+- A full ring keeps the 20% for as long as you don't plant. If waiting turns out to be the better choice, take that bonus away.
+- The enemy sees neither the ring nor the seed.
 
 ### The shape
 
@@ -106,7 +121,9 @@ Good to know:
 
 ### Seeds of two elements
 
-- Someone who has learned both Fire and Air can plant a **storm seed.** It uses up both, and unlocks the **Stormcaller** at once, without another choice.
+- A full ring with at least 40 Fire and 40 Air is a **storm seed.** You see it coming in the colours of the ring. It unlocks the **Stormcaller** at once, without another choice.
+- It costs one ring, like any other seed. Before, it would have cost two. If the Stormcaller then comes too early, let this seed take longer to grow.
+- Once the Stormcaller is unlocked, such a ring is an ordinary seed of its largest part.
 - It grows between the two boughs, and counts as one seed.
 - Later, each pair of neighbouring elements could have its own, starting with Earth and Water.
 - The other upgrade for Fire and Air goes, as do all eight of today's simple ones.
@@ -121,7 +138,7 @@ First answers, so that nobody has to guess. Change them if another one is more f
 - A unit that has risen again doesn't rise twice, and doesn't count as fallen for Return of the Tide.
 - The wall stops units, champions and beasts, but not throws, Commands or units that already stand behind it. It can't be attacked.
 - Lightning does as much damage as the hit that called it, and doesn't count as a hit.
-- If all buds of an element are open, its gatherers can still learn and carry a seed, but have nowhere to plant it. The panel says so.
+- If every bud of the tree is open, a full ring has nowhere to go. The panel says so.
 
 ## Fruit: powers you use yourself
 
@@ -139,11 +156,11 @@ This is also the rule for other active things in future: **the game does it for 
 
 ## Build it in steps
 
-1. **The tree, seeds and the eight small buds.** Evolving goes. Then the owner plays it.
+1. **The tree, the single ring, seeds and the eight small buds.** Evolving goes. Then the owner plays it.
 2. **The great buds, fruit and the storm seed.** Then the owner plays it.
 3. **Real art,** if the tree stays.
 
-The Stormcaller can't be unlocked during step 1, except in testing mode.
+The Stormcaller can't be unlocked during step 1, except in testing mode. Until then, a ring of Fire and Air is a seed of its largest part.
 
 ## Questions while playing
 
@@ -167,13 +184,16 @@ After playing, note a verdict for each bud: keep, change or drop.
 ## Notes for building it
 
 - Today's upgrades are in `src/sim/data/upgrades.ts`, with their rules in `src/sim/upgrades.ts` (`bonus`, `offeredUpgrades`, `lodgeGuest`). The `evolve` command is in `src/sim/economy.ts`.
-- Experience is counted in hundredths. Read it with `experienceIn`.
+- Experience is counted in hundredths. Read it with `experienceIn`. Keep the part of each element in `experience`, and limit their sum to `learnedAt`. `learned` and `evolved` go.
+- One function in `src/sim` should say which seed a gatherer carries, so that the rules, the panel and the picture always agree. For equal parts, it needs to know which element was gathered last.
+- The 40 for a storm seed is a new number. Its limit must stay at or below half of a ring, or nobody can reach it.
+- The round of clarity already draws a ring (`LearningRing.ts`) and a panel (`gathererInfo.ts`, `InfoCorner.ts`), both for one element at a time. Give the ring a part for each element, always in the same order, and the panel one bar with the same parts. Add what comes next in words, such as "Fire seed in 20 seconds".
 - `evolutions.ts`, `greatLodge.ts` and `CastlePennants.ts` in `src/render` change or go.
 - Adding or dropping a bud must be cheap: one entry in `src/sim/data`, and one small piece of rules.
 - Fruit, lightning and the wall can affect the enemy. Resolve them for both players together, as `resolveOrders` does. The mirror test holds.
 - Growing and ripening stop during an Ascension and a pause, so use `state.clock`.
 - Eagle's Eye is the first time a player may see the enemy's buildings. Add them to `PlayerView` only for whoever has it.
-- Put every new number in `src/sim/data` and in testing mode. In the sandbox, every gatherer carries all seeds, the tree needs no time, and fruit is ripe after 5 seconds.
+- Put every new number in `src/sim/data` and in testing mode. In the sandbox, rings fill in 5 seconds, so that the site decides the seed, the tree needs no time, and fruit is ripe after 5 seconds.
 - The scripted opponents should follow one playstyle for a whole match, so that you meet each of them as an enemy.
 - The balance report only has to run. Its numbers are for later.
 - Simple stand-ins are enough: a trunk, four boughs in their colours, and buds with symbols.
