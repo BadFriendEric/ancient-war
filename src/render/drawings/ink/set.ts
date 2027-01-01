@@ -1,5 +1,6 @@
 // Everything of Beast Cloaks 3, "Moonlit ink", by the folders that art sets use. Whatever it doesn't have yet comes from
 // Beast Cloaks 2, so that it can be tried in a real match from the first drawing on.
+import { ELEMENTS, type ElementType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -13,9 +14,12 @@ import { lodge } from './lodges';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
 import { paintInkLand } from './land';
+import { altar, championLodge, plot } from './places';
+import { site } from './sites';
 import { INK_PICTURES } from './sparks';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
+import { bough, treeFace, trunk } from './tree';
 import { paintInkVillage } from './village';
 import { SLINGER_STRIDE, windSlinger } from './windSlinger';
 
@@ -33,10 +37,15 @@ const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[
 });
 
 /** The sizes of version 2, so that everything keeps its place. */
-const SIZE = { lodge: 0.35, castle: 0.4 };
+const SIZE = { lodge: 0.35, castle: 0.4, tree: 0.4, site: 0.52, championLodge: 0.33 };
 /** Something that never stops. Each round takes two seconds. */
 const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
 const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
+
+const boughs = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
+  scale: SIZE.tree, sharpness: 1.25, stride: 1,
+  movements: ['idle', 'one', 'two', 'three', 'four'].map((name, height) => ({ name, count: height === 0 ? 10 : 16, paint: (g, phase) => { bough(g, element, height, phase); } })),
+});
 
 const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>>> = {
   'ember-dancer/1': fighter(emberDancer, DANCER_STRIDE),
@@ -47,6 +56,20 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>
   'stone-bearer-lodge/1': lodges('armored', 1),
   'tide-spear-lodge/1': lodges('antiArmor', 1),
   'wind-slinger-lodge/1': lodges('ranged', 1),
+  'champion-lodge/1': place(SIZE.championLodge, championLodge),
+  'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
+  'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
+  'fire-site/1': place(SIZE.site, (g, phase) => { site(g, 'fire', phase); }),
+  'water-site/1': place(SIZE.site, (g, phase) => { site(g, 'water', phase); }),
+  'earth-site/1': place(SIZE.site, (g, phase) => { site(g, 'earth', phase); }),
+  'air-site/1': place(SIZE.site, (g, phase) => { site(g, 'air', phase); }),
+  'spirit-tree/1': () => ({ scale: SIZE.tree, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: trunk }] }),
+  'spirit-face/1': place(SIZE.tree, (g, phase) => { treeFace(g, 0, phase); }, 16),
+  'spirit-face-enemy/1': place(SIZE.tree, (g, phase) => { treeFace(g, 1, phase); }, 16),
+  'fire-bough/1': boughs('fire'),
+  'water-bough/1': boughs('water'),
+  'earth-bough/1': boughs('earth'),
+  'air-bough/1': boughs('air'),
   'castle/1': place(SIZE.castle, (g, phase) => { stronghold(g, 0, phase); }),
   'castle-enemy/1': place(SIZE.castle, (g, phase) => { stronghold(g, 1, phase); }),
 };

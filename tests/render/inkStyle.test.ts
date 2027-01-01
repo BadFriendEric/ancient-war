@@ -54,7 +54,7 @@ describe('Beast Cloaks 3', () => {
   });
 
   it('borrows from version 2 what it lacks, and everything that wears a gift', () => {
-    expect(INK.artOf('castle', 1)?.extent).toEqual(FINE.artOf('castle', 1)?.extent);
+    expect(INK.artOf('watchfire', 1)?.extent).toEqual(FINE.artOf('watchfire', 1)?.extent);
     expect(INK.artOf('ember-dancer', 2, 'embers')?.extent).toEqual(
       FINE.artOf('ember-dancer', 2, 'embers')?.extent,
     );

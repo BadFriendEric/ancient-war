@@ -77,7 +77,7 @@ function hall(s: G, tribe: Tribe): void {
 
 /** Your stronghold or the enemy's. About 440 wide. */
 export function stronghold(g: G, tribe: Tribe, phase: number): void {
-  const now: Now = nowAt(phase);
+  const now = nowAt(phase);
   const { cloth, lamp } = TRIBE[tribe];
   light.color = '#ffc98a';
   const flicker = 1 + now.wave(1.5) * 0.05 + now.wave(4, 2) * 0.03;

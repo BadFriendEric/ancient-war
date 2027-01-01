@@ -154,6 +154,18 @@ export function brazier(g: G, [x, y]: Point, size: number, now: Now, seed: numbe
   }, size);
 }
 
+const TURF = ['#0c2018', '#24502c', '#4f8c36', '#9ccc50', '#e4f8a0'] as const;
+/** Moss in tufts along a line, from the shade to the light. */
+export function turf(g: G, line: readonly Point[], size: number, seed: number): void {
+  const places = curve(line, 4);
+  TURF.forEach((color, pass) => { for (const [i, [x, y]] of places.entries()) for (let n = 0; n < (pass > 2 ? 2 : 4); n++) {
+    const k = seed * 13 + i * 11 + n * 5 + pass * 41;
+    const [px, py] = [x + (luck(k) - 0.5) * size * 2, y + (luck(k + 1) - 0.6) * size * (1.5 - pass * 0.15) - pass * size * 0.12];
+    const lean = (luck(k + 2) - 0.5) * size;
+    brushed(g, [[px, py - size * 0.35], [px + lean * 0.4, py + size * 0.15], [px + lean, py + size * (0.75 - pass * 0.08)]], css(color, 0.97), size * (0.62 - pass * 0.09), 0.75);
+  } });
+}
+
 /** A sharpened stake. */
 export function stake(g: G, x: number, y: number, high: number, seed: number): void {
   const lean = (luck(seed) - 0.5) * 8;

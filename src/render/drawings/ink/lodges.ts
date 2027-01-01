@@ -3,10 +3,10 @@ import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
 import { dancerHead } from './emberDancer';
 import { ink, light, M, part } from './kit';
-import { bed, bone, bound, brazier, doorway, GOLD, hem, hides, LAMPS, MOONLIT, type Lamp, type Now, nowAt, post, worn } from './home';
+import { bed, bone, bound, brazier, doorway, GOLD, hem, hides, LAMPS, MOONLIT, type Lamp, type Now, nowAt, post, worn, turf } from './home';
 import { at, brushed, type Corner, css, curve, form, type G, halo, inside, luck, nth, oval, type Point, sprite, stroke, TAU } from './paint';
 import { onStage } from './stage';
-import { bearerHead, moss, rock } from './stoneBearer';
+import { bearerHead, rock } from './stoneBearer';
 import { spearHead } from './tideSpear';
 import { blade, feather, slingerHead } from './windSlinger';
 
@@ -127,10 +127,10 @@ const stones: Lodge = (g, now, flicker) => {
       },
     });
     for (const k of SIDES) { bone(s, mirrored(k, [[124, 18], [130, -50], [102, -116], [56, -150], [14, -166]]), [22, 20, 17, 12, 1]); bound(s, [k * 130, -32], 1.5, 12, 4); }
-    moss(s, [[-92, -116], [-74, -132], [-50, -146], [-22, -154], [6, -156], [34, -150], [62, -138], [84, -122]], 13, 3);
+    turf(s, [[-92, -116], [-74, -132], [-50, -146], [-22, -154], [6, -156], [34, -150], [62, -138], [84, -122]], 13, 3);
     for (let i = 0; i < 9; i++) { const [x, y] = [-84 + i * 21, -142 - Math.sin((i / 8) * Math.PI) * 24]; for (let n = 0; n < 5; n++) { s.fillStyle = i % 2 === 0 ? '#dce8ff' : '#ffd88a'; s.fill(oval(x + Math.cos((n / 5) * TAU) * 2.6, y + Math.sin((n / 5) * TAU) * 2, 1.9).path); } }
     rock(s, [[-70, -50], [-62, -86], [0, -100], [62, -86], [70, -50], [40, -66], [0, -72], [-40, -66]], M.STONE, 0.7);
-    for (const k of SIDES) { rock(s, mirrored(k, [[40, 18], [44, -40], [60, -56], [70, -36], [68, 20]]), M.STONE, 0.6); rock(s, mirrored(k, [[84, 22], [88, 0], [108, -6], [124, 6], [122, 24]]), M.STONE, 0.5); moss(s, mirrored(k, [[90, 0], [102, -5]]), 6, 4); }
+    for (const k of SIDES) { rock(s, mirrored(k, [[40, 18], [44, -40], [60, -56], [70, -36], [68, 20]]), M.STONE, 0.6); rock(s, mirrored(k, [[84, 22], [88, 0], [108, -6], [124, 6], [122, 24]]), M.STONE, 0.5); turf(s, mirrored(k, [[90, 0], [102, -5]]), 6, 4); }
   });
   doorway(g, 0, 16, 42, 72, { ...LAMPS.earth, hot: '#e8ff8a' }, flicker);
   worn(g, [-15, -70], 1.05, now, bearerHead);

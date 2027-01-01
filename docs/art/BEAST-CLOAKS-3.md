@@ -13,9 +13,12 @@ The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
 - **Shadows of ink, colours that survive the night.** Each form goes from a rich colour into near black, with the strokes of a dry brush.
 - **Light from two sides.** The moon draws a cool line around the back, and whatever burns lights the front.
 - **Bone stays bright.** In the first try the skulls were grey, and a crowd became one dark clump. The skull is the lightest large shape of every unit.
+- **An island at night.** The owner asked for the mood of the first mockups: deep navy, a huge moon over the sea, black palms with blue edges, and single bright blades of grass. Fire, bone and glowing eyes are the only warm things.
 - **Each element has its own light.** Fire, water, wind and moss light the front of whoever carries them, and the eyes glow in the same way.
 - **No fan of upright feathers around a head,** because that is the dress of real peoples. The crest of the Wind Slinger lies flat and points back, like that of a secretary bird.
-- **The ground is of middle brightness,** so that dark figures and glowing things both stand out. No outlines on it, and nothing glows.
+- **The road is pale sand,** so that dark figures stand out from it. The ground around it is blue and teal. No outlines on it, and nothing glows.
+- **Lodges are lanterns.** A light inside makes the hides glow, and the ribs are dark against it. Moonlight falls on the walls, and doors and fires light what is near them: `Night` in `stage.ts`.
+- **A lodge wears the real headwear of its unit,** painted by the same code. It has no hood: the door is the face.
 - **Huts are low domes over ribs.** The earlier ones looked like tipis, and we don't borrow from real peoples.
 - **Hidden faces.** Only eyes show. The owner didn't like visible faces.
 - **A fantasy, but a somewhat realistic world.** Real animals, real materials, and weight in every step. Nothing alien.
@@ -44,28 +47,33 @@ The owner approved this list and its order on 1 January 2027.
 | Moss Ram                                                    | Repaint  | Strong shape. It needs wool, moss and weight                                                                            |
 | Ash Hound                                                   | Repaint  | The owner's favourite. Keep the shape. Must stay clearly different from the Ember Dancer's hound                        |
 | The beast from the nest                                     | Repaint  | Strong idea, flat body                                                                                                  |
-| Lodges, 1 to 3, and special lodges                          | Repaint  | Hides over ribs still work, but need the new skulls, real hide and things that move                                     |
-| Castles                                                     | Redesign | Flat front like a stage set. The final blow falls here, so it deserves depth                                            |
-| Gathering sites                                             | Repaint  | Good ideas with plain surfaces. The stone ones need more shape                                                          |
+| Lodges, level 1                                             | Done     | Each has its own outline: flames, a boat turned over, two sails, and a hill of stones                                   |
+| Lodges, 2 and 3, and special lodges                         | Repaint  | Must grow out of the new level 1                                                                                        |
+| Champion's lodge, plot, altar                               | Done     | The pelt of the beast, its antlers, and a banner for each element                                                       |
+| Castles                                                     | Done     | A hall behind the skull of something huge. You walk in between its jaws                                                 |
+| Gathering sites                                             | Done     | The same four sleeping giants, with real stone, water and wind                                                          |
 | Gatherers                                                   | Redesign | Simple dolls, and always on screen                                                                                      |
-| Spirit Tree, boughs and faces                               | Repaint  | The owner likes it. The leaves look like paper cutouts                                                                  |
+| Spirit Tree, boughs and faces                               | Done     | Painted leaves, and a long skull like an elk. The tufts are where they were                                             |
 | Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                           |
-| The land: road, river, trees, huts                          | Done     | Evening on your side, night on the enemy's. The road and the river lie lower than the grass                             |
+| The land: road, river, trees, huts                          | Done     | An island at night. It was painted as an evening first, but the owner missed the mood of the mockup                     |
 | Effects of hits: flames, spikes, whirlwinds                 | Done     | Ink behind, the colour of the element on it, and a hot heart                                                            |
 | Effects of powers and gifts: the herd, spirits, blazes      | Redesign | Still flat. They use the champion's skull, so they come after the champions                                             |
-| Small creatures, altar, baskets                             | Repaint  | Small, and last                                                                                                         |
+| Small creatures, baskets                                    | Repaint  | Small, and last. Too bright for the night now                                                                           |
 | Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                         |
 | `wind-market`                                               | Drop     | The game no longer uses it                                                                                              |
 
 ## Order
 
+On 1 January 2027, the owner suggested painting the buildings earlier, so that the night doesn't look out of place.
+
 1. **The four basic units at level 1** (done). They settle the shared bodies, and are on screen the most.
-2. **The land** (done). Units and ground have to be judged together.
-3. **The effects of hits** (done), in the same ink.
-4. **Levels 2 and 3 of the four units,** with their gifts.
-5. **Champions,** then the Stormcaller, the other special units, and the effects of powers and gifts.
-6. **Lodges, castles and sites.**
-7. **The Spirit Tree, gatherers, other buildings and small things.**
+2. **The land and the effects of hits** (done).
+3. **Castles, lodges of level 1, the champion's lodge, sites and the Spirit Tree** (done), in the light of the same night.
+4. **Lodges of level 2 and 3, and special lodges.**
+5. **Gatherers, small creatures and baskets.** They are always on screen and still belong to the day.
+6. **Levels 2 and 3 of the four units,** with their gifts.
+7. **Champions,** then the Stormcaller, the other special units, and the effects of powers and gifts.
+8. **The other buildings.**
 
 Each step ends with a look at a real match.
 
@@ -75,7 +83,9 @@ Each step ends with a look at a real match.
 
 After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture. `poses.html` in the same folder shows chosen moments large, such as `?only=tide-spear/1&at=idle:0,attack:0.5`.
 
-The land is in `land.ts`, `wild.ts` (trees, stones, bones) and `village.ts`. `/ancient-war/mockups/beast3/land.html` shows it alone, and `evening` in `land.ts` is the time of day.
+The land is in `land.ts`, `wild.ts` (trees, stones, bones) and `village.ts`. `/ancient-war/mockups/beast3/land.html` shows it alone, and `moonlight` in `land.ts` is the time of day.
+
+Buildings share `home.ts`: hides, doors, bones, fires and the headwear. `castle.ts`, `lodges.ts`, `places.ts`, `sites.ts` and `tree.ts` use it. `homes.html?only=castle/1,plot/1` and `tree.html?heights=0,1,2,4` in the folder of the mockups show them large.
 
 The pieces of battle effects are in `sparks.ts`. Each replaces the one of the same name in `drawings/sparks.ts`, so how effects move stays the same in every style. `/ancient-war/mockups/beast3/effects.html` shows old and new side by side.
 
