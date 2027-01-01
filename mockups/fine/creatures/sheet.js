@@ -1,10 +1,13 @@
 /* global document, location, URLSearchParams */
 // A contact sheet of every movement, to check the drawings: creatures-sheet.html?who=hawk
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
+import { OTHERS } from './others.js';
 import { RIDERS } from './riders.js';
 
+const ALL = [...RIDERS, ...OTHERS];
+
 const query = new URLSearchParams(location.search);
-const who = RIDERS.find(({ id }) => id === query.get('who')) ?? RIDERS[0];
+const who = ALL.find(({ id }) => id === query.get('who')) ?? ALL[0];
 const big = query.get('big')?.split(' ').map((one) => one.split(','));
 const c = document.getElementById('sheet');
 const [w, h, n] = [210, 196, 6];
@@ -16,7 +19,7 @@ if (big) big.forEach(([move, t], i) => {
   who.draw(new Brush(g), move, Number(t), t * who.seconds[move], i % 2);
   g.restore();
 });
-else ['idle', 'walk', 'fly', 'land', 'attack', 'fall'].forEach((move, row) => {
+else Object.keys(who.seconds).forEach((move, row) => {
   for (let i = 0; i < n; i++) {
     const t = move === 'walk' || move === 'idle' ? i / n : move === 'attack' ? [0.1, 0.32, 0.42, 0.48, 0.62, 0.85][i] : (i + 0.15) / (n - 0.7);
     g.save(); g.beginPath(); g.rect(i * w, row * h, w, h); g.clip();

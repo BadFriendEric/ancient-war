@@ -3,6 +3,7 @@
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
 import { fineArt } from '../../../src/render/drawings/fine/set.ts';
 import { calm } from './parts.js';
+import { OTHERS } from './others.js';
 import { RIDERS } from './riders.js';
 
 /** Game pixels per unit of a drawing, as on the road. */
@@ -26,7 +27,10 @@ const artOf = (id, tribe) => {
   if (!arts.has(folder)) arts.set(folder, fineArt(folder, 1));
   return arts.get(folder);
 };
-export const riderOf = (id) => RIDERS.find((one) => one.id === id);
+const NEW = [...RIDERS, ...OTHERS];
+/** One of the new creatures, or undefined for today's units. */
+export const riderOf = (id) => NEW.find((one) => one.id === id);
+export const ringOf = (id) => TODAY[id]?.ring ?? riderOf(id).ring ?? 1.3;
 export const secondsOf = (id, move) => riderOf(id)?.seconds[move] ?? (move === 'attack' ? SECONDS[id] : move === 'walk' ? 0.9 : 2);
 
 /** Paints someone at 0,0 in game pixels at the size of the road. */
@@ -48,7 +52,7 @@ function roomOf(id, tribe) {
 
 const pictures = new Map();
 function pictureOf(id, move, t, tribe) {
-  const count = COUNT[move];
+  const count = COUNT[move] ?? 20;
   const i = Math.min(count - 1, Math.floor(t * count));
   // Only champions, beasts and riders differ between the players.
   const key = `${id} ${move} ${i} ${tribe} ${calm.on}`;

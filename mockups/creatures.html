@@ -92,12 +92,138 @@
   <main>
     <h1>New creatures</h1>
     <p>
-      Step 1 of 3: <strong>Hawk Riders, in three directions.</strong> Nothing here is in the game.
-      Everyone else on this page is drawn by the game itself, in Beast Cloaks 2.
+      Step 2 of 3: <strong>Ash Hounds, Spirit Healer and Ram Bearers.</strong> Nothing here is in
+      the game. Everyone else on this page is drawn by the game itself, in Beast Cloaks 2.
     </p>
     <nav id="nav" aria-label="For everything on this page"></nav>
 
+    <h2>2. Ash Hounds</h2>
+    <p>
+      Three lean, ash-grey dogs with a long skull and a burning mane. They gallop, and leave every
+      other unit behind. They slide the last bit, leap in, bite, shake, and are away again before
+      anyone can hit back. When one falls, it crumbles to ash, and its skull is the last to go.
+    </p>
+    <div id="stage-hound"></div>
+
+    <h2>2. Spirit Healer</h2>
+    <p>
+      It has no legs and carries no weapon. It drifts above a small spring like a jellyfish: it
+      draws its robe together, shoots ahead and glides. In its hands floats a drop of living water.
+      That drop shows when it heals: it grows, jumps over to the most wounded friend, and is small
+      again. When the healer falls, a water lily opens where it stood.
+    </p>
+    <div id="stage-healer"></div>
+
+    <h2>2. Ram Bearers</h2>
+    <p>
+      Six feet and three pairs of eyes under one roof of hides, behind the skull of a giant ram.
+      They look at nobody. Units are pushed aside and close their line again behind them. At the
+      castle they draw back, hold for a moment, and throw their whole weight behind it.
+    </p>
+    <div id="stage-ram"></div>
+
+    <h3>Next to today's units, a Hawk Rider and a beast</h3>
+    <p>At the size of the road. First yours, then the enemy's, then only their outlines.</p>
+    <div class="scroll"><canvas data-lineup="0" data-order="others"></canvas></div>
+    <div class="scroll"><canvas data-lineup="1" data-order="others"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-order="others" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-lineup="0" data-order="others" data-scale="0.5"></canvas></div>
+    <div class="scroll">
+      <canvas data-lineup="0" data-order="others" data-shape data-scale="0.5"></canvas>
+    </div>
+
+    <h3>All four new units in one battle</h3>
+    <p>
+      Both sides have Ash Hounds in front, then Stone Bearers, a Tide Spear in the middle, and a
+      Wind Slinger and a Spirit Healer at the back. You also have Ram Bearers, who push through to
+      the enemy's castle, and a Hawk Rider.
+    </p>
+    <div class="row" id="second-row"></div>
+    <div class="scroll"><canvas id="second"></canvas></div>
+
+    <h3>Notes</h3>
+    <table>
+      <tr>
+        <th></th>
+        <th>Elements you can see</th>
+        <th>Only it does this</th>
+        <th>Weak</th>
+      </tr>
+      <tr>
+        <td><strong>Ash Hounds</strong></td>
+        <td>Ash-grey instead of red, with Fire in the mane, tail and ribs</td>
+        <td>Gallops, and never stands still in a fight</td>
+        <td>
+          On a phone, a pack of three flows together into one burning shape. Its mane and glowing
+          cracks are a little like the beast's.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Spirit Healer</strong></td>
+        <td>A robe of Water, with moss and leaves of Earth on its shoulders</td>
+        <td>Drifts without legs, and its eyes smile</td>
+        <td>It is the gentlest of all units. That is on purpose, but it must not get too cute.</td>
+      </tr>
+      <tr>
+        <td><strong>Ram Bearers</strong></td>
+        <td>Hides and moss of Earth, with Fire in the cracks and eyes</td>
+        <td>Looks at nobody, and pushes units aside</td>
+        <td>
+          The longest unit after the beast. While it pushes through a front line, others cover part
+          of it.
+        </td>
+      </tr>
+    </table>
+
+    <h3>Can you tell them apart on a phone?</h3>
+    <ul>
+      <li>
+        <strong>By their outlines:</strong> yes. One is low and long-legged, one is a bell with two
+        rolled horns, and one is a long roof on short feet. Nobody else has any of these.
+      </li>
+      <li>
+        <strong>The middle and the back:</strong> yes. The healer's drop and its stream of water are
+        easy to find, even among others.
+      </li>
+      <li>
+        <strong>The front:</strong> only if there is room. Two packs and four Stone Bearers on the
+        bridge are too much as soon as the Ram Bearers push through as well. A pack should count as
+        more than one unit when we decide how many stand on the road.
+      </li>
+    </ul>
+
+    <h3>What these looks ask of the rules (proposed)</h3>
+    <ul>
+      <li>
+        <strong>Ash Hounds</strong> are drawn as three units, each with its own ring and its own
+        fall. One lodge would send out all three together.
+      </li>
+      <li>
+        <strong>Spirit Healer:</strong> the plan says "a little every second". Here it heals in one
+        gulp every 2 seconds, because you can see who gets it.
+      </li>
+      <li>
+        <strong>Ram Bearers:</strong> units only step aside in the picture. In the rules, nobody has
+        to move.
+      </li>
+    </ul>
+
+    <h3>What I'd like to know from you</h3>
+    <ol>
+      <li>Which of the three feel right, and which one needs another round?</li>
+      <li>Is the Spirit Healer too cute next to the others?</li>
+      <li>May the Ram Bearers be this large?</li>
+    </ol>
+    <p>
+      <small
+        >Not shown yet: their lodges, levels 2 and 3, and their cards. Step 3 is the Magma Golem and
+        the Thunderbird, each with its weapon, its armor and its full transformation.</small
+      >
+    </p>
+
     <h2>1. Hawk Riders</h2>
+    <p><strong>You chose A, the Great Hawk.</strong> The other two stay here to compare.</p>
     <p>
       All three are mostly Air, with the glow of Fire at the tips of their wings. All three have a
       short skull with a hooked beak, which nobody else wears. They differ in
@@ -200,7 +326,7 @@
       </li>
     </ul>
 
-    <h3>My recommendation: A</h3>
+    <h3>My recommendation was A</h3>
     <p>
       You asked for units that feel less alike, and A is the clearest step away from a person in a
       cloak. It also changes the most when it takes off: from a slow, careful walk to a huge leap.
@@ -239,17 +365,13 @@
       </li>
     </ul>
 
-    <h3>What I'd like to know from you</h3>
-    <ol>
-      <li>Which direction: A, B, C, or a mix?</li>
-      <li>Is the size right, or should it be smaller or larger next to a Stone Bearer?</li>
-      <li>Do you like the strip of cloth that shows whose it is?</li>
-    </ol>
+    <h3>Decided</h3>
     <p>
-      <small
-        >Not shown yet: their lodge, levels 2 and 3, and how they look on a card. Ash Hounds, Spirit
-        Healer and Ram Bearers come next.</small
-      >
+      A, as shown here. Its size and the strip of cloth stay. The two ideas above, from B and C, are
+      not drawn.
+    </p>
+    <p>
+      <small>Not shown yet: their lodge, levels 2 and 3, and how they look on a card.</small>
     </p>
   </main>
   <script type="module" src="./fine/creatures/main.js"></script>
