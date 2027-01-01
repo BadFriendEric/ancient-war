@@ -23,6 +23,8 @@ import { bakeWaiting } from './bake';
 import { AscensionCinematic } from './effects/AscensionCinematic';
 import { isCalm } from './effects/calm';
 import { addCalmSwitch } from './effects/CalmSwitch';
+import { lastBlowAt } from './effects/castleHarm';
+import { Castles } from './effects/Castles';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
@@ -54,6 +56,10 @@ const YOU = 0;
 const OPPONENT = 1;
 /** Stops a tap meant for a button from skipping the result. */
 const RESULT_DELAY_MS = 1000;
+/** The same for skipping how a castle falls. */
+const SKIP_DELAY_MS = 300;
+/** How much closer the picture comes when a castle falls. */
+const CLOSER = 0.4;
 /** Time in each frame for drawing what is needed soon, during a match and before it. */
 const BAKING_MS = 4;
 const INTRO_BAKING_MS = 30;
@@ -77,10 +83,13 @@ export class MatchScene extends Scene {
   private opponent!: Opponent;
   private phase: 'ready' | 'playing' | 'over' = 'ready';
   private skipIntro = false;
+  /** Real milliseconds since a castle fell, until the result appears. */
+  private lastBlow: number | null = null;
   /** Unlike `paused`, this covers the match, so that no tap reaches it. */
   private pausedByPlayer = false;
 
   private land!: LandView;
+  private castles!: Castles;
   private road!: RoadView;
   private huts!: HutView;
   private ready!: ReadyMarks;
@@ -116,6 +125,7 @@ export class MatchScene extends Scene {
     this.opponent = this.createOpponent();
     this.phase = 'ready';
     this.pausedByPlayer = false;
+    this.lastBlow = null;
     this.selected = null;
     this.lastTap = null;
     this.introduced = new Set();
@@ -139,6 +149,7 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
+    this.castles = new Castles(this, this.land.castles, this.road.effects.parts);
     this.rising = new RisingText(this);
     this.powers = new PowerRow(
       this,
@@ -211,6 +222,7 @@ export class MatchScene extends Scene {
     }
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
+    const last = this.showLastBlow(delta, view);
     // Only the picture stands still for a moment. The match goes on.
     if (this.moments.isFrozen(delta) && view.choice === null && view.result === null) return;
 
@@ -219,7 +231,7 @@ export class MatchScene extends Scene {
     const { rules, alpha } = this.runner;
     const offered = this.offeredBuds(view, rules);
     const stopped = view.result !== null || this.paused;
-    const elapsed = paused ? 0 : delta * this.speed;
+    const elapsed = paused ? 0 : delta * this.speed * last.speed;
     const between = stopped ? 1 : alpha;
     this.road.effects.numbers.visible = this.damageNumbers;
     const units = this.road.draw(view, rules, between, elapsed);
@@ -230,6 +242,7 @@ export class MatchScene extends Scene {
         ? this.selected.id
         : null;
     this.land.update(view, rules, place, gatherer, offered, elapsed, between);
+    this.castles.update(view, rules, elapsed, last.fallen);
     this.budChoice.update(offered);
     const empty = typeof place === 'number' && view.own.buildings[place] === null ? place : null;
     this.menu.update(empty, view, rules);
@@ -461,14 +474,52 @@ export class MatchScene extends Scene {
     });
   }
 
-  private finish({ winner, reason }: NonNullable<PlayerView['result']>): void {
+  /** The match is over. If a castle fell, you see that before the result. */
+  private finish(result: NonNullable<PlayerView['result']>): void {
     this.phase = 'over';
+    if (result.reason !== 'base') {
+      this.showResult(result);
+      return;
+    }
+    this.lastBlow = 0;
+    // A tap that was meant for the match must not skip it.
+    this.time.delayedCall(SKIP_DELAY_MS, () => {
+      this.input.once(Input.Events.POINTER_DOWN, () => {
+        if (this.lastBlow !== null) this.lastBlow = Infinity;
+      });
+    });
+  }
+
+  /** Comes closer to the castle that falls, and back again. Then the result appears. */
+  private showLastBlow(delta: number, { result }: PlayerView): { speed: number; fallen: number } {
+    if (this.lastBlow === null) return { speed: 1, fallen: result?.reason === 'base' ? 1 : 0 };
+    this.lastBlow += delta;
+    const last = lastBlowAt(this.lastBlow, isCalm());
+    const { main: camera } = this.cameras;
+    const { width, height } = this.scale.gameSize;
+    const at = this.castles.ruins;
+    // If both fall, they are too far apart for that.
+    const zoom = at === null ? 1 : 1 + CLOSER * last.close;
+    const within = (value: number, size: number) =>
+      Math.min(size - size / zoom / 2, Math.max(size / zoom / 2, value));
+    camera.setZoom(zoom);
+    camera.centerOn(within(at?.x ?? width / 2, width), within(at?.y ?? height / 2, height));
+    if (last.isOver && result !== null) {
+      this.lastBlow = null;
+      this.showResult(result);
+    }
+    return last;
+  }
+
+  private showResult({ winner, reason }: NonNullable<PlayerView['result']>): void {
     const title = winner === null ? 'Draw' : winner === YOU ? 'You win' : 'You lose';
     const detail =
       reason === 'base'
         ? winner === YOU
           ? 'You destroyed the enemy castle.'
-          : 'Your castle was destroyed.'
+          : winner === null
+            ? 'Both castles fell at the same moment.'
+            : 'Your castle was destroyed.'
         : winner === null
           ? 'Time ran out with both castles equally healthy.'
           : `Time ran out, and ${winner === YOU ? 'your' : 'the enemy'} castle was healthier.`;
