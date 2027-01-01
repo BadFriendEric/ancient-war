@@ -1,6 +1,6 @@
 // The other three units, in the same direction as the dancer: the element takes over.
 // Level 2 has caught it, and at level 3 only a dark shell is left with the element around it.
-import type { CombatantType } from '../../sim';
+import type { CombatantType, SpecialType } from '../../sim';
 import { blob, clamp, type Color, disc, type Limb, mix, Pen, type Point, poly, reach, tube } from './draw';
 import { BONE, type Build, BUILDS, type Glow, HIDE, HOLLOW, type Palette, PALETTES, ROCK, skull, strideOf, WOOD } from './drawFigure';
 import { DANCER_SCALE, drawDancer } from './levelDancer';
@@ -506,13 +506,10 @@ const STYLES: Record<Shelled, Style> = { ranged: slinger, antiArmor: spear, armo
 const FLOATS: Record<LevelledUnit, number | null> = { melee: 110, ranged: 80, antiArmor: 80, armored: null };
 
 /** How far one repeat of the walk carries a unit, so that its feet do not slide. */
-export function strideOfUnit(type: Exclude<CombatantType, 'beast'>, level: Look): number {
+export function strideOfUnit(type: Exclude<CombatantType, SpecialType | 'beast'>, level: Look): number {
   if (type === 'champion') return strideOf(type);
-  // A gallop, and a slow step.
-  if (type === 'ashHound') return 260;
-  if (type === 'ramBearer') return 120;
-  // They ride a cloud and a hawk, and the healer floats, so any length would do.
-  if (type === 'stormcaller' || type === 'hawkRider' || type === 'spiritHealer') return strideOf('ranged');
+  // It rides a cloud, so any length would do.
+  if (type === 'stormcaller') return strideOf('ranged');
   const floats = FLOATS[type];
   if (level === 3 && floats !== null) return floats;
   const scale = type === 'melee' ? DANCER_SCALE[level] : BODY[type][level].scale;

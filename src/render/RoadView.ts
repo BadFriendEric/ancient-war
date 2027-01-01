@@ -26,6 +26,7 @@ import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
 import { flightHeight, looksBack } from './overTheFront';
+import { flightOf, specialMove } from './specialMoves';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { followHealth, type HealthTrail, startTrail } from './healthTrail';
 import { depth, formation, type Stack, stackUnits } from './stacks';
@@ -62,6 +63,8 @@ const EASY_TO_COUNT = 6;
 const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
 const WIDE = 1.5;
+/** A Moss Ram is the largest of all but the beasts. */
+const HUGE = 2;
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
 /** A beast is drawn this much larger than its picture, by its size. */
@@ -90,11 +93,13 @@ interface Side {
   /** What each unit did on the last two ticks, for smooth movement. */
   motions: Map<number, Motion>;
   /** Those who just appeared away from their castle. */
-  arrivals: Map<number, Arrival>;
+  arrivals: Map<number, Arrival & { seen: boolean }>;
   /** Those in the air over the enemy's front line. */
   flying: Set<number>;
   /** Those who fight someone behind them. */
   turned: Set<number>;
+  /** The enemies, as of the last tick. */
+  foes: Units;
   /** Where each unit is drawn in its group, so that it can step to a new place. */
   places: Places;
   /** The middle of each group in the last frame. */
@@ -137,13 +142,14 @@ export class RoadView {
     for (const [side, { units }] of this.#withUnits(view)) {
       for (const unit of units) {
         const kind = side.motions.has(unit.id) ? null : arrivalOf(unit);
-        if (kind !== null) side.arrivals.set(unit.id, { kind, age: 0 });
+        if (kind !== null) side.arrivals.set(unit.id, { kind, age: 0, seen: false });
         else if (side.flying.has(unit.id) && !isSwooping(unit)) {
-          side.arrivals.set(unit.id, { kind: 'land', age: 0 });
+          side.arrivals.set(unit.id, { kind: 'land', age: 0, seen: false });
         }
       }
       side.flying = new Set(units.filter(isSwooping).map(({ id }) => id));
       const foes = side.player === 0 ? view.enemy.units : view.own.units;
+      side.foes = foes;
       const { champion } = side.player === 0 ? view.own : view.enemy;
       const back = units.filter((unit) =>
         looksBack(unit, foes, combatStats(unit, champion, rules).range),
@@ -233,6 +239,7 @@ export class RoadView {
       arrivals: new Map(),
       flying: new Set(),
       turned: new Set(),
+      foes: [],
       places: new Map(),
       centres: [],
       spots: new Map(),
@@ -271,7 +278,7 @@ export class RoadView {
         copy: units.some(({ copy }) => copy),
       });
       let wearsGift = false;
-      const standing = assign(units, formation(count), side.places);
+      const standing = assign(units, formation(count, type), side.places);
       for (const { unit, back, across } of standing) {
         const picture = (pictures[used] ??= addUnitArt(
           this.#scene,
@@ -318,6 +325,8 @@ export class RoadView {
           .setVisible(true);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
         this.#drawRing(player, spot, type, beastSize(unit));
+        this.#drawTarget(player, unit, alpha);
+        if (arrival.touches) this.effects.land(spot);
       }
       // The rest of a large group shares the spots of those who are drawn.
       units.slice(drawn.length).forEach(({ id }, i) => {
@@ -362,7 +371,7 @@ export class RoadView {
         for (const foe of foes) {
           if (isGiant(foe.type) || Math.abs(foe.progress - place) > near) continue;
           const { type, level, infusion } = foe;
-          prepareUnitArt(this.#scene, type, level, { copy: true, infusion });
+          prepareUnitArt(this.#scene, type, level, { player, copy: true, infusion });
         }
       }
     }
@@ -371,7 +380,10 @@ export class RoadView {
   /** How a unit that just appeared is drawn, with a ring where it comes out or lands. */
   #arrive({ player, arrivals }: Side, id: number, { x, y }: Point) {
     const arrival = arrivals.get(id);
-    if (arrival === undefined) return { x: 0, y: 0, tilt: 0, alpha: 1 };
+    if (arrival === undefined) return { x: 0, y: 0, tilt: 0, alpha: 1, touches: false };
+    // Only in its first frame.
+    const touches = arrival.kind === 'land' && !arrival.seen;
+    arrival.seen = true;
     const pose = arrivalPose(arrival, player);
     const { splash } = pose;
     if (splash > 0 && splash < 1) {
@@ -381,7 +393,7 @@ export class RoadView {
         .strokeEllipse(x, y, 40 + 150 * splash, 16 + 56 * splash);
     }
     // The calm version only fades in.
-    return isCalm() ? { ...pose, x: 0, y: 0, tilt: 0 } : pose;
+    return { ...pose, ...(isCalm() && { x: 0, y: 0, tilt: 0 }), touches };
   }
 
   /** Shows the right movement, and returns how far the unit sways, in degrees, and its colour. */
@@ -396,16 +408,26 @@ export class RoadView {
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE) * beastSize(unit));
     const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
-    const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
+    const usually = motion && movementOf(motion, alpha, stride, { type, attackInterval });
+    const special = specialMove(unit, {
+      rules: this.#rules,
+      alpha,
+      arrival: usually?.action === 'attack' ? undefined : side.arrivals.get(id),
+      foes: side.foes,
+      walk: usually?.action === 'walk' ? usually.phase : null,
+    });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] =
       cheer !== null
         ? (['cheer', cheer.phase] as const)
-        : ([movement?.action ?? 'idle', movement?.phase ?? breath] as const);
+        : special !== null
+          ? ([special.movement, special.phase] as const)
+          : ([usually?.action ?? 'idle', usually?.phase ?? breath] as const);
     const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
     const size = usual * beastSize(unit);
-    const { stretch, tilt } = swayOf(action === 'cheer' ? 'attack' : action, phase);
+    const isUsual = action === 'idle' || action === 'walk';
+    const { stretch, tilt } = swayOf(isUsual ? action : 'attack', phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
     // The flip already says whose picture it is, so a unit turns around by its scale.
@@ -421,9 +443,11 @@ export class RoadView {
     const usual =
       type === 'beast'
         ? WIDE * WIDE
-        : isGiant(type) || type === 'armored' || type === 'ramBearer'
-          ? WIDE
-          : 1;
+        : type === 'ramBearer'
+          ? HUGE
+          : isGiant(type) || type === 'armored'
+            ? WIDE
+            : 1;
     const wide = usual * size;
     const [width, height] = [RING.width * wide, RING.height * wide];
     const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
@@ -440,6 +464,22 @@ export class RoadView {
       );
     });
     ground.fillPoints(points, true).strokePoints(points, true, true);
+  }
+
+  /** Where a Hawk Rider is about to land: rings that close in on the spot while it comes down. */
+  #drawTarget(player: PlayerId, unit: MovingUnit, alpha: number): void {
+    const flight = flightOf(unit, this.#rules, alpha);
+    if (flight === null || unit.swoop === null) return;
+    const near = Math.max(0, (flight - 0.3) / 0.7);
+    if (near === 0) return;
+    const { x, y } = roadPosition(player, unit.swoop.to);
+    const g = this.#rings.fillStyle(COLORS.shade, 0.4 * near);
+    g.fillEllipse(x, y + FEET, RING.width * 2.6 * near, RING.height * 2.6 * near);
+    for (const more of [0, 0.9]) {
+      const size = 1.2 + (1 + more) * 1.9 * (1 - near);
+      g.lineStyle(4, PLAYER_COLORS[player], Math.min(1, near * 2));
+      g.strokeEllipse(x, y + FEET, RING.width * 2 * size, RING.height * 2 * size);
+    }
   }
 
   /** A bar for everyone who is wounded and drawn. Those who are unhurt have none. */

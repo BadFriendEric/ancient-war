@@ -49,6 +49,11 @@ export const FOLDERS = {
   'spirit-healer': { ...UNIT, levels: ONE_LEVEL },
   'hawk-rider': { ...UNIT, levels: ONE_LEVEL },
   'ram-bearer': { ...UNIT, levels: ONE_LEVEL },
+  /** Without these, the enemy's special units look like yours. */
+  'ash-hound-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'spirit-healer-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'hawk-rider-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'ram-bearer-enemy': { ...UNIT, levels: ONE_LEVEL },
   champion: { ...UNIT, levels: ONE_LEVEL },
   /** Without it, the enemy's champion looks like yours. */
   'champion-enemy': { ...UNIT, levels: ONE_LEVEL },

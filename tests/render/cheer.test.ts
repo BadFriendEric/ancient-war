@@ -73,7 +73,7 @@ describe('the cheer', () => {
     ).toEqual([]);
   });
 
-  it('comes even if Ram Bearers have already walked past the enemy', () => {
+  it('comes even if a Moss Ram has already walked past the enemy', () => {
     const ram: Unit = { ...unit(5, 90_000), type: 'ramBearer' };
     const won = play([
       { at: 1, own: [...own, ram], enemy: foes(3) },
