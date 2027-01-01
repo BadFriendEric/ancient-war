@@ -7,6 +7,8 @@ export const COLORS = {
   road: 0xd8c39a,
   track: 0x3a4256,
   shade: 0x14161c,
+  /** The part of a health bar that was just lost. */
+  lost: 0xfff3d6,
   neutral: 0xb8bfcc,
   /** The Command whose spots you place now. */
   placing: 0x51431f,
