@@ -118,6 +118,8 @@ export interface HutRules {
     landReach: number;
     /** Damage of that, as a percentage of the unit's own. */
     landPercent: number;
+    /** How long they have the gift of an infused sling after that. */
+    lentTicks: number;
   };
 }
 
@@ -274,5 +276,6 @@ export const HUTS: HutRules = {
     flightTicks: 17,
     landReach: 8_000,
     landPercent: 300,
+    lentTicks: 200,
   },
 };

@@ -3,7 +3,7 @@ import type { Rules } from './data/rules';
 import { isGiant, roleOf } from './data/units';
 import type { ChampionStrength, DeepReadonly, PlayerState, Unit } from './state';
 import type { Owner } from './tree';
-import { lastingGifts } from './tricks';
+import { lastingGifts, lend } from './tricks';
 
 type Strong = Owner & DeepReadonly<{ champion: ChampionStrength }>;
 
@@ -45,7 +45,7 @@ export function mendFriends(player: PlayerState, rules: DeepReadonly<Rules>): vo
     target.health = Math.min(full, target.health + attack);
     // Only those that last, or two healers could pass a borrowed one back and forth forever.
     for (const element of lastingGifts(healer, player.champion, rules)) {
-      target.lent[element] = Math.max(target.lent[element], rules.tricks.passedTicks);
+      lend(target, element, rules.tricks.passedTicks);
     }
     healer.ticksUntilAttack = attackInterval;
     healer.attacks += 1;

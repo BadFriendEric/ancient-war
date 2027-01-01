@@ -240,6 +240,7 @@ export const TUNABLES: readonly Tunable[] = [
     flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
     landReach: { ...REACH, label: 'Landing: reach, both ways' },
     landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },
+    lentTicks: { label: 'Infused: gift lasts', min: 0, max: 1_200, step: 20, unit: 'ticks' },
   }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },

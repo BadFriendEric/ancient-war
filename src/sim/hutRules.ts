@@ -6,7 +6,8 @@ import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import { type Arrival, entrance } from './spawn';
 import { frontOf } from './swoop';
-import { LANE_LENGTH } from './constants';
+import { LANE_LENGTH, TICK_RATE } from './constants';
+import { lend } from './tricks';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
 /** What a hut knows when it acts, and how it changes the match. */
@@ -52,6 +53,9 @@ export interface HutBehaviour {
   ) => boolean;
 }
 
+/** One more, so that what lasts until the next second never ends before it, not even on screen. */
+const UNTIL_NEXT_SECOND = TICK_RATE + 1;
+
 /** What each hut does. Everything else about huts is in `huts.ts`. */
 export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   watchfire: {
@@ -73,6 +77,8 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
         const before = unit.health;
         unit.health = Math.min(full, before + Math.max(1, healed));
         hut.done += Math.max(0, unit.health - before);
+        // Until this pool has its next turn.
+        if (hut.infusion !== null) lend(unit, hut.infusion, UNTIL_NEXT_SECOND);
       }
     },
   },
@@ -85,7 +91,10 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       });
       for (const { lodge, arrival } of lodges) {
         const count = rules.huts.warDrums.units * rules.units[lodge.type].pack;
-        for (let i = 0; i < count; i++) send(lodge, arrival);
+        const { type, level, infusion } = lodge;
+        // Its own gift comes on top of that of the lodge.
+        const unit = { type, level, infusion, second: hut.infusion };
+        for (let i = 0; i < count; i++) send(unit, arrival);
         hut.done += count;
       }
       // Without a lodge beside them, they wait.
@@ -120,7 +129,8 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       const size = hut.ticksUntilDone === 0 ? LARGEST_BEAST : beastSize(hut.stage);
       if (size === 0) return false;
       const beast = { size };
-      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null, beast });
+      const level = owner.champion.growth + 1;
+      send({ type: 'beast', level, infusion: null, second: hut.infusion, beast });
       for (const unit of enemy.units) push(unit, rules.huts.beastNest.roarPush);
       hut.done += 1;
       return true;
@@ -134,13 +144,17 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       const [first, ...others] = near.filter(({ type }) => !isGiant(type));
       if (first === undefined) return false;
       // The closest of the strongest.
-      const { type, level, infusion } = others.reduce(
+      const { type, level, infusion, second } = others.reduce(
         (best, unit) => (health(unit) > health(best) ? unit : best),
         first,
       );
       // In front of the enemy's army, not in the middle of it.
       const free = LANE_LENGTH - frontOf(enemy.units) - rules.huts.mirrorPool.gap;
-      send({ type, level, infusion }, { progress: Math.max(0, Math.min(at, free)), copy: true });
+      send(
+        // In place of a second gift that it may have had.
+        { type, level, infusion, second: hut.infusion ?? second },
+        { progress: Math.max(0, Math.min(at, free)), copy: true },
+      );
       hut.done += 1;
       return true;
     },
