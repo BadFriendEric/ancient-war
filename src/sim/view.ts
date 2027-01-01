@@ -1,21 +1,26 @@
 import type { PlayerId } from './commands';
 import { isLodge } from './buildings';
 import type { Offer, Power } from './data/ascensions';
+import { eachElement, type Elements } from './data/elements';
 import { HUTS, type HutType } from './data/huts';
 import type {
   Champion,
   Choice,
   DeepReadonly,
   Economy,
+  Lodge,
   MatchResult,
+  PlayerState,
   SimState,
   Spot,
   Unit,
 } from './state';
+import { BUD_IDS, type BudId, BUDS } from './data/tree';
+import { budsOn, hasBud, isFollower } from './tree';
 
 /**
  * Everything one player is allowed to know. The screen and the AI use this, never the full
- * state, so nobody sees the enemy's elements, gatherers, upgrades or buildings.
+ * state, so nobody sees the enemy's elements, gatherers, buds or buildings.
  */
 export type PlayerView = DeepReadonly<{
   player: PlayerId;
@@ -38,13 +43,17 @@ export type PlayerView = DeepReadonly<{
   enemy: {
     baseHealth: number;
     units: Unit[];
-    /** A hint of what they are pursuing: what each evolved gatherer had learned. */
-    evolutions: Economy['evolutions'];
+    /** A hint of what they are pursuing: how many buds are open on each bough, but not which. */
+    boughs: Elements;
+    /** Those with `seen` in `BUDS`, while they have units on the road that show them. */
+    budsAtWork: BudId[];
     /** No secret, because every Ascension shows what both players chose. */
     champion: Pick<Champion, 'growth' | 'powers'>;
     spots: Spot[];
-    /** Only those with `seen` in `HUTS`. The slot is counted as for their owner. */
+    /** Only those with `seen` in `HUTS`, or all with Eagle's Eye. Slots as their owner counts. */
     huts: SeenHut[];
+    /** Empty without Eagle's Eye. */
+    lodges: SeenLodge[];
   };
 }>;
 
@@ -55,13 +64,32 @@ export interface SeenHut {
   /** Both as in `Hut`. */
   stage: number;
   struck: number[];
+  /** Whether Long Arms makes it reach further. */
+  longArms: boolean;
 }
 
-function seenHuts(buildings: DeepReadonly<Economy['buildings']>): SeenHut[] {
-  return buildings.flatMap((building, slot) => {
+function budsAtWork({ tree, units }: DeepReadonly<PlayerState>): BudId[] {
+  if (!units.some(isFollower)) return [];
+  return BUD_IDS.filter((id) => BUDS[id].seen && hasBud({ tree }, id));
+}
+
+/** What Eagle's Eye shows of a lodge. */
+export type SeenLodge = Pick<Lodge, 'type' | 'level' | 'infusion'> & { slot: number };
+
+function seenHuts(owner: DeepReadonly<Economy>, all: boolean): SeenHut[] {
+  return owner.buildings.flatMap((building, slot) => {
     if (building === null || isLodge(building)) return [];
     const { type, stage, struck } = building;
-    return HUTS[type].seen ? [{ type, slot, stage, struck: [...struck] }] : [];
+    const longArms = HUTS[type].reach !== null && hasBud(owner, 'longArms');
+    return all || HUTS[type].seen ? [{ type, slot, stage, struck: [...struck], longArms }] : [];
+  });
+}
+
+function seenLodges({ buildings }: DeepReadonly<Economy>): SeenLodge[] {
+  return buildings.flatMap((building, slot) => {
+    if (building === null || !isLodge(building)) return [];
+    const { type, level, infusion } = building;
+    return [{ type, level, infusion, slot }];
   });
 }
 
@@ -71,6 +99,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
   const opponent = player === 0 ? 1 : 0;
   const enemy = state.players[opponent];
   const { choice } = state;
+  const seesAll = hasBud(own, 'eaglesEye');
   const pickOf = (one: PlayerId) => {
     const pick = choice?.picks[one] ?? null;
     return choice && pick && choice.offered[one][pick];
@@ -95,8 +124,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       gatherersBought: own.gatherersBought,
       freeGatherers: own.freeGatherers,
       gathered: own.gathered,
-      upgrades: own.upgrades,
-      evolutions: own.evolutions,
+      tree: own.tree,
       buildings: own.buildings,
       reforged: own.reforged,
       orders: own.orders,
@@ -109,13 +137,15 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
     enemy: {
       baseHealth: enemy.baseHealth,
       units: enemy.units,
-      evolutions: enemy.evolutions,
+      boughs: eachElement((element) => budsOn(enemy, element)),
+      budsAtWork: budsAtWork(enemy),
       champion: {
         growth: enemy.champion.growth,
         powers: enemy.champion.powers,
       },
       spots: enemy.spots,
-      huts: seenHuts(enemy.buildings),
+      huts: seenHuts(enemy, seesAll),
+      lodges: seesAll ? seenLodges(enemy) : [],
     },
   };
 }

@@ -166,10 +166,10 @@ describe('Reforge', () => {
   it('turns a lodge into another type, which keeps its level and its progress', () => {
     const state = withCard('reforge');
     const [player] = state.players;
-    const { interval } = buildingStats('melee', player, DEFAULT_RULES);
+    const { interval } = buildingStats('melee', DEFAULT_RULES);
     player.buildings[0] = { ...lodge('melee', 'water'), ticksUntilDone: interval / 2 };
     expect(send(state, reforge('armored'))).toBe(true);
-    const { interval: after } = buildingStats('armored', player, DEFAULT_RULES);
+    const { interval: after } = buildingStats('armored', DEFAULT_RULES);
     expect(player.buildings[0]).toMatchObject({ type: 'armored', level: 2, infusion: 'water' });
     // One less, because the same tick already counts.
     expect(player.buildings[0].ticksUntilDone).toBe(Math.ceil(after / 2) - 1);

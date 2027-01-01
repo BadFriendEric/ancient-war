@@ -1,6 +1,6 @@
 import { type Elements, type ElementType, recipe } from './elements';
 import type { GreatTrick } from './tricks';
-import type { UpgradeId } from './upgrades';
+import type { Growth } from './tree';
 
 export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor', 'stormcaller'] as const;
 
@@ -37,8 +37,8 @@ export interface UnitStats extends CombatStats {
   element: ElementType;
   /** Price of its lodge, or `null` for the usual one in its element. Units are then free. */
   specialCost: Elements | null;
-  /** The upgrade its building needs, or `null`. */
-  needs: UpgradeId | null;
+  /** What must grow on the Spirit Tree before its lodge can be built, or `null`. */
+  needs: Growth | null;
   /** What it learns at level 3. Without one, its lodge has no levels. */
   greatTrick: GreatTrick | null;
 }

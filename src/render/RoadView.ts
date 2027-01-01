@@ -2,7 +2,9 @@ import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'pha
 import {
   type ChampionStrength,
   type CombatantType,
-  combatStats,
+  hasBud,
+  isFollower,
+  unitStats,
   type DeepReadonly,
   isGiant,
   LANE_LENGTH,
@@ -18,6 +20,7 @@ import { Beasts } from './effects/Beasts';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
+import { heatOf, ownersOf, type Side as Owner } from './budMoments';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { assign, type Centre, glide, type Places, shareOf, stepTo } from './steps';
@@ -56,6 +59,8 @@ const RING_DEPTH = 0.0003;
 const BEAST_SIZES = [1.2, 1.45, 1.7];
 /** Where someone lands on the road. */
 const DUST = 0xfff0cc;
+/** How much larger Thick Hides makes a unit. */
+const THICK = { wide: 1.3, tall: 1.12 };
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
 
@@ -63,10 +68,7 @@ const LEAN = 26;
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Pick<
-  Units[number],
-  'id' | 'type' | 'level' | 'infusion' | 'progress' | 'copy' | 'beast'
->;
+type MovingUnit = Units[number];
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface HealthBar {
@@ -104,6 +106,8 @@ export class RoadView {
   readonly #rings: GameObjects.Graphics;
   readonly effects: BattleEffects;
   #rules!: DeepReadonly<Rules>;
+  /** What is known of both players' buds. */
+  #owners!: readonly [Owner, Owner];
 
   constructor(scene: Scene, flashes: FlashLimiter) {
     this.#scene = scene;
@@ -137,7 +141,8 @@ export class RoadView {
    */
   draw(view: PlayerView, rules: DeepReadonly<Rules>, alpha: number, elapsed: number): Point[] {
     this.#rules = rules;
-    const spots = [this.#sides[0].spots, this.#sides[1].spots] as const;
+    this.#owners = ownersOf(view);
+    const { spots } = this;
     this.effects.play(spots, GATES, rules, elapsed);
     // Match time stands still during an Ascension, but the time between ticks does not.
     const time = view.clock - 1 + (view.choice === null ? alpha : 1);
@@ -177,6 +182,11 @@ export class RoadView {
     this.#sacred.finish();
     this.effects.showLasting(view, progress, spots, rules);
     return points;
+  }
+
+  /** Where the feet of each unit were drawn last, yours first. */
+  get spots() {
+    return [this.#sides[0].spots, this.#sides[1].spots] as const;
   }
 
   #withUnits({ own, enemy }: PlayerView) {
@@ -361,8 +371,11 @@ export class RoadView {
     const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
     const size = usual * beastSize(unit);
     const { stretch, tilt } = swayOf(action, phase);
-    picture.setScale(size, size * (isCalm() ? 1 : stretch));
-    return { tilt, tint, worn };
+    const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
+    const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
+    picture.setScale(size * wide, size * tall * (isCalm() ? 1 : stretch));
+    const heat = heatOf(unit, this.#owners[side.player], this.#rules);
+    return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
@@ -407,7 +420,14 @@ export class RoadView {
     // The champion has its own bar.
     const shown = front?.type === 'champion' ? undefined : front;
     const progress = this.#shownAt(side, stacks[0]) ?? 0;
-    this.#drawHealth(side.frontHealth, shown, roadPosition(side.player, progress), BELOW, strength);
+    this.#drawHealth(
+      side.frontHealth,
+      shown,
+      roadPosition(side.player, progress),
+      BELOW,
+      strength,
+      this.#owners[side.player],
+    );
   }
 
   #drawChampion(
@@ -420,7 +440,14 @@ export class RoadView {
     const stack = stacks.find(({ type }) => type === 'champion');
     const progress = Math.max(0, this.#shownAt(side, stack) ?? 0);
     const position = roadPosition(side.player, progress);
-    this.#drawHealth(side.championHealth, champion, position, ABOVE_CHAMPION, strength);
+    this.#drawHealth(
+      side.championHealth,
+      champion,
+      position,
+      ABOVE_CHAMPION,
+      strength,
+      this.#owners[side.player],
+    );
   }
 
   #drawHealth(
@@ -429,14 +456,21 @@ export class RoadView {
     { x, y }: Point,
     offset: number,
     strength: Strength,
+    owner: Owner,
   ): void {
     back.setVisible(unit !== undefined).setPosition(x, y + offset);
     fill.setVisible(unit !== undefined).setPosition(x - fill.width / 2, y + offset);
     if (unit === undefined) return;
-    const { health } = combatStats(unit, strength, this.#rules);
-    // Hidden upgrades can give units more health than anyone may know.
+    const { health } = unitStats(unit, { ...owner, champion: strength }, this.#rules);
     fill.setScale(Math.min(1, unit.health / health), 1);
   }
+}
+
+/** The same colour with less green and blue, as if the unit glowed. */
+function warm(tint: number, heat: number): number {
+  const green = Math.round(((tint >> 8) & 0xff) * (1 - 0.35 * heat));
+  const blue = Math.round((tint & 0xff) * (1 - 0.65 * heat));
+  return (tint & 0xff0000) | (green << 8) | blue;
 }
 
 function beastSize({ beast }: Pick<MovingUnit, 'beast'>): number {

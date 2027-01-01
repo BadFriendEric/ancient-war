@@ -35,11 +35,10 @@ function perElement(key: string, label: string, entry: Omit<Entry, 'label'>) {
 }
 
 // The limits must be safe in every combination, because values are only checked one at a time.
-// The shortest range must stay over twice the top speed, including the marching upgrade, or
-// enemies could pass each other.
+// The shortest range must stay over twice the top speed, or enemies could pass each other. Tailwind
+// is limited by `TOP_SPEED`.
 const RANGE = { min: 2_000, max: 40_000, step: 500 };
 const SPEED = { min: 20, max: 800, step: 10 };
-const MAX_MARCHING = 20;
 const TARGETS = { label: 'Enemies hit at once', min: 1, max: 10, step: 1 };
 /** No unit may attack faster than its animation on screen, which takes 18 ticks. */
 const ATTACK_INTERVAL = {
@@ -117,6 +116,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...group('Lodges', '', {
     lodgePrice: { label: 'Price of level 1', ...COST },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
+    fortifyPercent: { label: 'With a helper, faster by (%)', ...PERCENT },
   }),
   ...group('Watchfire', 'huts.watchfire.', {
     price: { label: 'Price', ...COST },
@@ -210,21 +210,26 @@ export const TUNABLES: readonly Tunable[] = [
     },
     skilledAt: { label: 'Experience to be faster', min: 5, max: 600, step: 5 },
     skilledPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
-    learnedAt: { label: 'Experience to be ready', min: 5, max: 600, step: 5 },
+    learnedAt: { label: 'Experience for a seed', min: 5, max: 600, step: 5 },
     learnedPercent: { label: 'Then faster by (%)', min: 0, max: 100, step: 5 },
+    sandboxRingTicks: {
+      label: 'Time for a seed in the sandbox',
+      min: 20,
+      max: 1_200,
+      step: 20,
+      unit: 'ticks',
+    },
   }),
-  ...group('Evolving', 'evolving.', {
-    lodgeTicks: { label: 'Time in the lodge', min: 0, max: 1_200, step: 20, unit: 'ticks' },
-    'percent.gathering': { label: 'Fire: gathers more (%)', ...PERCENT },
-    'percent.damage': { label: 'Fire: unit damage (%)', ...PERCENT },
-    'percent.learning': { label: 'Water: others learn faster (%)', ...PERCENT },
-    'percent.healing': { label: 'Water: healing a second (%)', min: 0, max: 20, step: 1 },
-    'percent.building': { label: 'Earth: cheaper buildings (%)', min: 0, max: 90, step: 5 },
-    'percent.health': { label: 'Earth: unit health (%)', ...PERCENT },
-    'percent.walking': { label: 'Air: less time to walk (%)', min: 0, max: 100, step: 5 },
-    'percent.marching': { label: 'Air: unit speed (%)', min: 0, max: MAX_MARCHING, step: 5 },
-    'percent.twofold': { label: 'Fire + Air: share of the other (%)', ...PERCENT },
-    fortifyPercent: { label: 'Fortified buildings faster by (%)', ...PERCENT },
+  ...group('Spirit Tree', 'tree.', {
+    growTicks: { label: 'Grows after each seed for', min: 0, max: 2_400, step: 20, unit: 'ticks' },
+    frenzyPercent: { label: 'Frenzy: damage per unit nearby (%)', min: 0, max: 50, step: 1 },
+    frenzyMostPercent: { label: 'Frenzy: at most (%)', ...PERCENT },
+    spoilsAmount: { label: 'Spoils: Fire per fallen enemy', min: 0, max: 50, step: 1 },
+    calmBloodPercent: { label: 'Calm Blood: healing a second (%)', min: 0, max: 100, step: 1 },
+    flowingWisdomPercent: { label: 'Flowing Wisdom: learn faster (%)', ...PERCENT },
+    thickHidesPercent: { label: 'Thick Hides: health (%)', ...PERCENT },
+    longArmsPercent: { label: 'Long Arms: reach (%)', ...PERCENT },
+    tailwindPercent: { label: 'Tailwind: speed (%)', ...PERCENT },
   }),
   ...group('Champion', 'champion.', {
     'stats.health': { label: 'Health', min: 50, max: 3_000, step: 10 },

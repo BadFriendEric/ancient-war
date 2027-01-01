@@ -28,20 +28,14 @@ import {
 import { breatheFire } from '../../src/sim/beasts';
 import { runHuts } from '../../src/sim/huts';
 import { landUnits } from '../../src/sim/landings';
-import { makeUnit, withUnits } from './helpers';
+import { hut, makeUnit, withUnits } from './helpers';
 
-const { huts, evolving, counterPercent } = DEFAULT_RULES;
+const { huts, fortifyPercent, counterPercent } = DEFAULT_RULES;
 
 /** Above the road at 30%. */
 const MIDDLE = 2;
 /** Across the river. */
 const FAR = 4;
-
-export function hut(type: HutType, ticksUntilDone = 0): Building {
-  const paid = eachElement(() => 0);
-  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], done: 0 };
-  return { type, paid, ticksUntilDone, ...rest };
-}
 
 /** An enemy that never moves, at this distance from your castle. */
 function enemyAt(at: number, type: Unit['type'] = 'melee', id = 0): Unit {
@@ -58,11 +52,10 @@ function run(state: SimState, ticks: number): void {
   for (let i = 0; i < ticks; i++) step(state, []);
 }
 
-/** An evolved gatherer who already helps in this slot. */
+/** A gatherer who already helps in this slot. */
 function helper(slot: number) {
   return {
     ...createGatherer(0, 'fire'),
-    evolved: 'gathering' as const,
     fortifying: { slot, walkTicksLeft: 0, arrived: true },
   };
 }
@@ -141,7 +134,7 @@ describe('a Watchfire', () => {
     const more = burnt('armored', ({ players: [player] }) => {
       player.gatherers = [helper(MIDDLE)];
     });
-    expect(more).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+    expect(more).toBeCloseTo((percent * (100 + fortifyPercent)) / 100, 0);
   });
 
   it('only burns the closest one, and nobody out of reach', () => {
@@ -203,7 +196,7 @@ describe('a Healing Pool', () => {
     const helped = healed('armored', at, ({ players: [player] }) => {
       player.gatherers = [helper(MIDDLE)];
     });
-    expect(helped).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+    expect(helped).toBeCloseTo((percent * (100 + fortifyPercent)) / 100, 0);
   });
 
   it('never heals above full health', () => {
@@ -483,7 +476,9 @@ describe('a Beast Nest', () => {
   it('shows everyone only how large the egg is', () => {
     const seen = [10, 30, 45, 60, 80, 97].map((percent) => viewFor(egg(percent), 1).enemy.huts);
     expect(seen).toEqual(
-      [0, 1, 2, 3, 4, 5].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage, struck: [] }]),
+      [0, 1, 2, 3, 4, 5].map((stage) => [
+        { type: 'beastNest', slot: MIDDLE, stage, struck: [], longArms: false },
+      ]),
     );
   });
 
@@ -710,7 +705,7 @@ describe('a Sky Sling', () => {
 
   it('cannot be fortified', () => {
     const state = withHut('skySling', [], []);
-    state.players[0].gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    state.players[0].gatherers = [createGatherer(0, 'fire')];
     const command = { type: 'fortify', gatherer: 0, slot: MIDDLE } as const;
     expect(canApply(viewFor(state, 0), command, DEFAULT_RULES)).toBe(false);
   });

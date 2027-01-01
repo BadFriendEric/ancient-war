@@ -71,7 +71,7 @@ class Page extends Scene {
       growing: model.growing,
       fruit: Object.entries(model.fruit).map(([element, time]) => ({ element, ripe: Math.min(1, time / RIPENS), left: 1 - Math.max(0, time - RIPENS) / LASTS })),
     }, elapsed);
-    this.tree.update(undefined, 0, [this.buds.grown, model.enemy]);
+    this.tree.update([this.buds.grown, model.enemy], this.buds.waking);
     this.life.update();
   }
 }

@@ -31,8 +31,8 @@ Put new documents into `docs`, not into the main folder.
 - No `**` or `Math` functions such as `sin` and `pow`, whose results can differ between browsers. `Math.sqrt`, `floor`, `min`, `max`, `abs` and `imul` are fine. Prefer whole numbers.
 - State is plain JSON data. No classes, functions, Maps or `undefined`.
 - Lint and `src/sim/tsconfig.json` enforce most of this. Do not disable those rules; move the code instead.
-- Use `unitStats` for a unit's stats, not `rules.units`, because of upgrades. Use `combatStats` for what the enemy may know.
-- Use `buildingStats` for a building's cost and timer, which depend on the owner's upgrades.
+- Use `unitStats` for a unit's stats, not `rules.units`, because of buds. Use `combatStats` for a unit without its owner's buds.
+- Use `buildingStats` for a building's cost and timer, which depend on who helps there.
 - Use the helpers in `src/sim/data/elements.ts` for costs and incomes. Do not name single elements outside `src/sim/data`.
 - Use `state.clock` for match time. `state.tick` also counts pauses and is only for commands and replays.
 - A command that affects the enemy must not do so in `applyCommand`. Resolve it for both players together, as `resolveOrders` does.
@@ -53,7 +53,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
-- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `buildTabs.ts`, `hutInfo.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `evolutions.ts`, `gait.ts`, `stacks.ts` and `steps.ts` free of Phaser so they can be tested.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `buildTabs.ts`, `hutInfo.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `gait.ts`, `stacks.ts` and `steps.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 

@@ -11,7 +11,7 @@ import {
 import { CHAMPION, type ChampionRules } from './champion';
 import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
-import { EVOLVING, type EvolvingRules } from './upgrades';
+import { TREE, type TreeRules } from './tree';
 import { LEVELS, type LevelRules } from './levels';
 import { TRICKS, type TrickRules } from './tricks';
 import { UNITS, type UnitStats, type UnitType } from './units';
@@ -26,7 +26,7 @@ export interface Rules {
   orders: OrderRules;
   wildCards: WildCardRules;
   gatherers: GathererRules;
-  evolving: EvolvingRules;
+  tree: TreeRules;
   levels: LevelRules;
   tricks: TrickRules;
   /** Price of a lodge, in its own element. One number, so that no element is a cheaper start. */
@@ -42,7 +42,7 @@ export interface Rules {
   countdownTicks: number;
   /** Of each element. */
   startingAmount: number;
-  /** Like all others, they wait at the great lodge until they are sent to a site. */
+  /** Like all others, they wait at the Spirit Tree until they are sent to a site. */
   startingGatherers: number;
   /**
    * What comes in of each element even if nobody gathers it, as a percentage of what a gatherer
@@ -60,6 +60,8 @@ export interface Rules {
   /** Share of what was paid for a building that is returned when it is sold. */
   refundPercent: number;
   buildingSlots: number;
+  /** How much faster or stronger a building works while a gatherer helps there. */
+  fortifyPercent: number;
   /** 1 in the sandbox of testing mode: for both players, everything is free and works at once. */
   sandbox: number;
 }
@@ -73,7 +75,7 @@ export const DEFAULT_RULES: Rules = {
   orders: ORDER_RULES,
   wildCards: WILD_CARD_RULES,
   gatherers: GATHERERS,
-  evolving: EVOLVING,
+  tree: TREE,
   levels: LEVELS,
   tricks: TRICKS,
   lodgePrice: 100,
@@ -91,5 +93,6 @@ export const DEFAULT_RULES: Rules = {
   gathererPriceIncrease: 15,
   refundPercent: 50,
   buildingSlots: 8,
+  fortifyPercent: 50,
   sandbox: 0,
 };

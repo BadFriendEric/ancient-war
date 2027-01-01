@@ -1,5 +1,6 @@
 import {
   beastSize,
+  BUDS,
   foesNear,
   BEATS,
   buildingStats,
@@ -16,12 +17,13 @@ import {
   fortifierOf,
   type Gatherer,
   gathererCost,
+  hasBud,
   hasWildCard,
+  hutReach,
   infusionsFor,
   isFlowing,
   isGiant,
   isHealing,
-  isTaken,
   isLodge,
   isUnlocked,
   LANE_LENGTH,
@@ -29,7 +31,7 @@ import {
   losesTo,
   mostGatherers,
   nextInt,
-  offeredUpgrades,
+  openBuds,
   type PlayerView,
   POWER_KINDS,
   type PowerKind,
@@ -44,10 +46,9 @@ import {
   type HutType,
   isSandbox,
   PLOT_PLACES,
-  UPGRADES,
+  seedOf,
   waiting,
   WILD_CARDS,
-  walkTicks,
   workersAt,
 } from '../sim';
 
@@ -61,14 +62,18 @@ export type OpponentName = (typeof OPPONENT_NAMES)[number];
  */
 export type Opponent = (view: PlayerView, rules: DeepReadonly<Rules>) => Command | null;
 
-export const EVOLVING_PLANS = ['none', 'army', 'economy', 'storm'] as const;
+/** The bough of the Spirit Tree that an opponent follows all match long, or `none` to never plant. */
+export const PLAYSTYLES = ['none', ...ELEMENTS] as const;
 
-/**
- * Which kind of upgrade a gatherer chooses if both are left, or `none` to never evolve. With
- * `storm`, the first gatherer learns two elements to unlock the Stormcaller, and the others prefer
- * the army.
- */
-export type EvolvingPlan = (typeof EVOLVING_PLANS)[number];
+export type Playstyle = (typeof PLAYSTYLES)[number];
+
+/** The huts that suit each playstyle. */
+const STYLE_HUTS: Readonly<Record<ElementType, readonly HutType[]>> = {
+  fire: ['warDrums', 'beastNest'],
+  earth: ['sleepingGiant', 'watchfire'],
+  water: ['healingPool', 'mirrorPool'],
+  air: ['skySling', 'thunderhead'],
+};
 
 /** Replaces parts of an opponent's normal plan. */
 export interface Preferences {
@@ -76,8 +81,9 @@ export interface Preferences {
   power?: PowerKind | undefined;
   /** Whether to choose where Commands land, instead of leaving it to the game. */
   aims?: boolean | undefined;
-  evolving?: EvolvingPlan | undefined;
-  /** Whether evolved gatherers help in buildings once every slot is full. */
+  /** Otherwise random. */
+  playstyle?: Playstyle | undefined;
+  /** Whether gatherers help in buildings once every slot is full. */
   fortifies?: boolean | undefined;
   /**
    * After this many lodges, buy one level for each further lodge. Once every slot is full, only
@@ -173,7 +179,7 @@ const AIMING_TICKS = 1.5 * TICK_RATE;
 /** Only change the type of a lodge if its matchup gets this much better. */
 const WORTHWHILE_REFORGE = 2;
 
-/** What the storm plan trains its first gatherer for. */
+/** Comes with a seed of two elements. */
 const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
@@ -183,6 +189,14 @@ const HUTS_AFTER = 3;
 const HUT_CHANCE = 4;
 /** Any number, so that these rolls are unlike the others. */
 const HUT_SEED = 0x2b7e1516;
+/** The same for its playstyle. */
+const STYLE_SEED = 0x3c6ef372;
+/** How much better a lodge of its own element seems to it. */
+const STYLE_BONUS = 1;
+/** From this many gatherers on, one only works on the element of its playstyle. */
+const SPECIALIST_AFTER = 3;
+/** So many always gather, and the others may help in buildings. */
+const MOST_NEEDED_AT_WORK = 3;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
 const PATIENCE_SEED = 0x1f83d9ab;
 /** It wakes a giant for this many enemies, and doesn't wait for more. */
@@ -219,8 +233,13 @@ export function createOpponent(
   // The seed varies which building comes first, and so where the first gatherer starts.
   const rng = createRng(seed);
   const randomUnit = nextInt(rng, plan.units.length);
-  const evolvingPlan = preferences.evolving ?? 'army';
-  const { opening } = preferences;
+  const styleRng = createRng(seed ^ STYLE_SEED);
+  const someStyle = ELEMENTS[nextInt(styleRng, ELEMENTS.length)] ?? 'fire';
+  const playstyle = preferences.playstyle ?? someStyle;
+  const style = playstyle === 'none' ? null : playstyle;
+  const prefers = nextInt(styleRng, 3) === 0 ? 'village' : 'army';
+  // Its playstyle shows from the first gatherer and the first lodge on.
+  const opening = preferences.opening ?? style ?? undefined;
   const lodgesFirst = preferences.lodgesFirst ?? LODGES_FIRST;
   const fortifies = preferences.fortifies ?? true;
   const aims = preferences.aims ?? true;
@@ -246,7 +265,8 @@ export function createOpponent(
   /** By how many buildings it has: the hut to build next, or `null` for a lodge. */
   const hutPlan = Array.from({ length: PLOT_PLACES.length }, (_, built) => {
     const roll = nextInt(hutRng, HUT_CHANCE);
-    const hut = HUT_TYPES[nextInt(hutRng, HUT_TYPES.length)] ?? null;
+    const suitable = style === null ? HUT_TYPES : STYLE_HUTS[style];
+    const hut = suitable[nextInt(hutRng, suitable.length)] ?? null;
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
@@ -264,7 +284,7 @@ export function createOpponent(
     rules: DeepReadonly<Rules>,
   ): Command | null => {
     if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
-    const move = moveTowards(view, cost, rules, trainee(view.own, evolvingPlan));
+    const move = moveTowards(view, cost, rules, specialist(view.own, style));
     if (move !== null) lastMove = view.clock;
     return move;
   };
@@ -291,7 +311,7 @@ export function createOpponent(
     }
     if (view.countdown > 0 || preferences.asleep === true) return null;
     const built = own.buildings.filter((building) => building !== null).length;
-    const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
+    const response = plan.adapts ? bestResponse(view, plan.units, enemies, style, rules) : null;
 
     const order = own.placing === null ? nextOrder(view, rules) : null;
     if (order !== null) return order;
@@ -316,14 +336,16 @@ export function createOpponent(
       }
     }
 
-    const evolution = nextEvolution(view, evolvingPlan, rules);
-    if (evolution !== null) return evolution;
-    const lesson = nextLesson(trainee(own, evolvingPlan));
-    if (lesson !== null) return lesson;
+    const planting = style === null ? null : nextPlanting(view, style, prefers, rules);
+    if (planting !== null) return planting;
+    const trainee = specialist(own, style);
+    if (style !== null && trainee !== undefined && trainee.at !== style) {
+      return { type: 'moveGatherer', gatherer: trainee.id, to: style };
+    }
 
     const storms = own.buildings.filter((building) => building?.type === STORM).length;
     if (isUnlocked(STORM, own, rules) && storms < STORM_BUILDINGS) {
-      const { cost } = buildingStats(STORM, own, rules);
+      const { cost } = buildingStats(STORM, rules);
       const slot = own.buildings.indexOf(null);
       if (canAfford(own.resources, cost)) {
         return slot === -1
@@ -333,7 +355,7 @@ export function createOpponent(
       return saveFor(view, cost, rules);
     }
 
-    const help = fortifies ? nextHelper(view, rules) : null;
+    const help = fortifies ? nextHelper(view, trainee, rules) : null;
     if (help !== null) return help;
 
     const levels = own.buildings.reduce(
@@ -365,8 +387,7 @@ export function createOpponent(
     if (hut !== null) {
       const command = { type: 'build', building: hut, slot: hutSlot(own, hut, rules) } as const;
       return (
-        ifPossible(view, command, rules) ??
-        saveFor(view, buildingStats(hut, own, rules).cost, rules)
+        ifPossible(view, command, rules) ?? saveFor(view, buildingStats(hut, rules).cost, rules)
       );
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
@@ -374,7 +395,7 @@ export function createOpponent(
     const building = built === 0 ? nextUnit : (response ?? nextUnit);
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
-      saveFor(view, buildingStats(building, own, rules).cost, rules)
+      saveFor(view, buildingStats(building, rules).cost, rules)
     );
   };
 
@@ -399,13 +420,13 @@ function nextUnleash(
   for (const [slot, building] of view.own.buildings.entries()) {
     const command = { type: 'unleash', slot } as const;
     if (building === null || isLodge(building) || !canApply(view, command, rules)) continue;
+    const reach = hutReach(building.type, hasBud(view.own, 'longArms'), rules);
     const isGood =
       building.type === 'beastNest'
         ? beastSize(building.stage) >= patience
         : building.type === 'thunderhead'
           ? view.enemy.units.length >= WORTH_A_STORM
-          : foesNear(building.type, slot, view.own.units, view.enemy.units, rules).length >=
-            WORTH_WAKING;
+          : foesNear(reach, slot, view.own.units, view.enemy.units).length >= WORTH_WAKING;
     if (isThreatened || isGood) return command;
   }
   return null;
@@ -523,7 +544,7 @@ function nextLevel(
   const possible = own.buildings.flatMap((building, slot) => {
     if (building === null || !isLodge(building)) return [];
     const infusion = building.infusion === null ? infusionFor(building.type, slot, rules) : null;
-    const cost = levelCost(building, infusion, own, rules);
+    const cost = levelCost(building, infusion, rules);
     if (cost === null) return [];
     const fits = enemies === null ? 0 : matchup(building.type, enemies, rules);
     const score = fits - workSeconds(own, cost, rules) * WAIT_PENALTY;
@@ -536,29 +557,27 @@ function nextLevel(
 
 type Own = PlayerView['own'];
 
-/** Whoever learns two elements for the storm plan, until it goes to the great lodge. */
-function trainee(own: Own, plan: EvolvingPlan): DeepReadonly<Gatherer> | undefined {
-  if (plan !== 'storm' || isTaken(own, STORM)) return undefined;
-  return own.gatherers.find(({ id, evolved }) => id === 0 && evolved === null);
+/** Whoever only works on the element of its playstyle, as long as that bough has a bud left. */
+function specialist(own: Own, style: ElementType | null): DeepReadonly<Gatherer> | undefined {
+  if (style === null || own.gatherers.length < SPECIALIST_AFTER) return undefined;
+  if (openBuds(own, style).length === 0) return undefined;
+  return own.gatherers.find(({ id }) => id === 0);
 }
 
-/** Sends it to the first element it still has to learn. */
-function nextLesson(gatherer: DeepReadonly<Gatherer> | undefined): Command | null {
-  if (gatherer === undefined) return null;
-  const { id, at, learned } = gatherer;
-  const to = UPGRADES[STORM].elements.find((element) => !learned.includes(element));
-  return to === undefined || to === at ? null : { type: 'moveGatherer', gatherer: id, to };
-}
-
-/** With every slot full there is little left to buy, so evolved gatherers help in buildings. */
-function nextHelper(view: PlayerView, rules: DeepReadonly<Rules>): Command | null {
+/** With every slot full there is little left to buy, so some gatherers help in buildings. */
+function nextHelper(
+  view: PlayerView,
+  specialist: DeepReadonly<Gatherer> | undefined,
+  rules: DeepReadonly<Rules>,
+): Command | null {
   const { own } = view;
   if (own.buildings.includes(null)) return null;
   const gatherer = own.gatherers.find(
-    ({ evolved, walking, fortifying }) =>
-      evolved !== null && walking === null && fortifying === null,
+    ({ id, walking, planting, fortifying }) =>
+      id !== specialist?.id && walking === null && planting === null && fortifying === null,
   );
-  if (gatherer === undefined) return null;
+  const working = own.gatherers.filter(({ fortifying }) => fortifying === null).length;
+  if (gatherer === undefined || working <= MOST_NEEDED_AT_WORK) return null;
   const free = own.buildings.flatMap((building, slot) =>
     building === null || !canBeFortified(building, rules) || fortifierOf(own, slot) !== undefined
       ? []
@@ -572,26 +591,24 @@ function nextHelper(view: PlayerView, rules: DeepReadonly<Rules>): Command | nul
   return ifPossible(view, { type: 'fortify', gatherer: gatherer.id, slot: best.slot }, rules);
 }
 
-/** Sends the first gatherer who is ready to the great lodge, as soon as it is free. */
-function nextEvolution(
+/** Plants a seed as soon as the tree takes one, best of all one of its own element. */
+function nextPlanting(
   view: PlayerView,
-  plan: EvolvingPlan,
+  style: ElementType,
+  prefers: 'army' | 'village',
   rules: DeepReadonly<Rules>,
 ): Command | null {
-  if (plan === 'none') return null;
-  const learning = trainee(view.own, plan);
-  const favourite = plan === 'storm' ? 'army' : plan;
-  for (const gatherer of view.own.gatherers) {
-    const possible = offeredUpgrades(gatherer, view.own)
-      // It waits for the one upgrade it is trained for.
-      .filter((upgrade) => gatherer.id !== learning?.id || upgrade === STORM)
-      .map((upgrade) => ({ type: 'evolve', gatherer: gatherer.id, upgrade }) as const)
-      .filter((command) => canApply(view, command, rules));
-    const preferred = possible.find(({ upgrade }) => UPGRADES[upgrade].kind === favourite);
-    const command = preferred ?? possible[0];
-    if (command !== undefined) return command;
-  }
-  return null;
+  const { own } = view;
+  const seeds = own.gatherers.flatMap(({ id, ...gatherer }) => {
+    const element = seedOf({ id, ...gatherer }, own, rules);
+    return element === null ? [] : [{ id, element }];
+  });
+  const seed = seeds.find(({ element }) => element === style) ?? seeds[0];
+  if (seed === undefined) return null;
+  const buds = openBuds(own, seed.element);
+  const bud = buds.find((one) => BUDS[one].twig === prefers) ?? buds[0];
+  if (bud === undefined) return null;
+  return ifPossible(view, { type: 'plant', gatherer: seed.id, bud }, rules);
 }
 
 function ifPossible(
@@ -629,7 +646,7 @@ function workSeconds(
   const perSecond = each * Math.max(1, own.gatherers.length) + free;
   return ELEMENTS.reduce((sum, element) => {
     const missing = Math.max(0, cost[element] - own.resources[element]);
-    const walk = missing > 0 && working[element] === 0 ? walkTicks(own, rules) / TICK_RATE : 0;
+    const walk = missing > 0 && working[element] === 0 ? rules.gathererWalkTicks / TICK_RATE : 0;
     return sum + missing / perSecond + walk;
   }, 0);
 }
@@ -656,7 +673,7 @@ function secondsUntil(
     const working = gatherers + rules.freeIncomePercent / 100;
     if (working <= 0) return FOREVER_SECONDS;
     // While the new gatherer walks, it brings in nothing.
-    const missed = arrives ? walkTicks(own, rules) / TICK_RATE : 0;
+    const missed = arrives ? rules.gathererWalkTicks / TICK_RATE : 0;
     return Math.min(FOREVER_SECONDS, (missing + missed) / working);
   });
   return Math.max(...waits) + waits.reduce((sum, wait) => sum + wait, 0) / 100;
@@ -719,13 +736,15 @@ function bestResponse(
   { own }: PlayerView,
   units: readonly UnitType[],
   enemies: Elements,
+  style: ElementType | null,
   rules: DeepReadonly<Rules>,
 ): UnitType | null {
   if (ELEMENTS.every((element) => enemies[element] === 0)) return null;
   const score = (unit: UnitType): number => {
     const built = own.buildings.filter((building) => building?.type === unit).length;
-    const wait = workSeconds(own, buildingStats(unit, own, rules).cost, rules);
-    return matchup(unit, enemies, rules) - built * REPEAT_PENALTY - wait * WAIT_PENALTY;
+    const wait = workSeconds(own, buildingStats(unit, rules).cost, rules);
+    const suits = rules.units[unit].element === style ? STYLE_BONUS : 0;
+    return matchup(unit, enemies, rules) + suits - built * REPEAT_PENALTY - wait * WAIT_PENALTY;
   };
   return units.reduce((best, unit) => (score(unit) > score(best) ? unit : best));
 }
@@ -740,7 +759,7 @@ function sellWeakest(
   const { buildings, resources } = view.own;
   if (buildings.includes(null)) return null;
   const { slot, score: worst } = weakest(view, enemies, rules);
-  const affordable = canAfford(resources, buildingStats(replacement, view.own, rules).cost);
+  const affordable = canAfford(resources, buildingStats(replacement, rules).cost);
   if (!affordable || worst >= WORST_KEPT_MATCHUP) return null;
   return { type: 'sell', slot };
 }

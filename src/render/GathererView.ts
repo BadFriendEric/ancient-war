@@ -1,22 +1,22 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  BUDS,
+  canPlant,
   type DeepReadonly,
+  eachElement,
   ELEMENTS,
   type ElementType,
   type Gatherer,
-  isReady,
-  learningShare,
   type PlayerView,
   type Rules,
-  offeredUpgrades,
+  ringOf,
+  seedOf,
   TICK_RATE,
-  UPGRADES,
   waiting,
-  walkTicks,
   workersAt,
 } from '../sim';
 import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
-import { chestMove, drawFigure, strideOf } from './drawings/drawFigure';
+import { drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
@@ -26,6 +26,8 @@ import { type Spots, updateSpots, wayBend } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
+import { TREE_SCALE } from './treePicture';
+import { seedPlace } from './treePlan';
 import { swayOf } from './unitMotion';
 
 const FRAME: Frame = { width: 108, height: 78, x: 54, y: 68 };
@@ -204,16 +206,12 @@ export class GathererView {
         .setDepth(y / 100_000)
         .setVisible(true);
       standOnFeet(picture, frame);
-      const mark = (this.#marks[used] ??= new GathererMark(this.#scene, GATHERER_SCALE));
-      const [offered] = isReady(gatherer, own) ? offeredUpgrades(gatherer, own) : [];
+      const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
       mark.update({
         feet: { x, y },
-        facingLeft,
         up,
-        // What it wears on its back goes along with everything it does.
-        chest: chestMove(poseOf('gatherer', action, phase, 0)),
-        ready: offered === undefined ? null : UPGRADES[offered].elements,
-        evolved: gatherer.evolved === null ? null : UPGRADES[gatherer.evolved].elements,
+        seed: seedOf(gatherer, own, rules),
+        ready: canPlant(gatherer, own, rules),
         // Not all seeds float in step.
         seconds: seconds + id * 0.37,
       });
@@ -221,7 +219,12 @@ export class GathererView {
       const site = movement === WORK && gatherer.fortifying === null ? element : null;
       (this.#rings[used] ??= new LearningRing(this.#scene)).update(
         { x, y },
-        site && { element: site, share: learningShare(gatherer, site, rules) },
+        // Everywhere, to show that nobody loses what they learned by walking away.
+        site === null && ringOf(gatherer) === 0
+          ? null
+          : eachElement(
+              (one) => gatherer.experience[one] / Math.max(1, rules.gatherers.learnedAt * 100),
+            ),
       );
       this.standing.push({ id, x, y, site });
       used += 1;
@@ -245,20 +248,18 @@ export class GathererView {
       show(gatherer, element, spot, spot.x > SITES[element].x);
     }
     for (const gatherer of gatherers) {
-      const { id, at, walking, evolving, fortifying } = gatherer;
-      if (at === null) continue;
+      const { id, at, walking, planting, fortifying } = gatherer;
+      const cloak = cloakOf(gatherer);
       if (fortifying?.arrived) {
         this.#walks.delete(id);
-        show(gatherer, at, atBuilding(fortifying.slot), true);
+        show(gatherer, cloak, atBuilding(fortifying.slot), true);
         continue;
       }
-      const ticksLeft =
-        walking?.ticksLeft ?? evolving?.walkTicksLeft ?? fortifying?.walkTicksLeft ?? 0;
-      const to = fortifying?.slot ?? (evolving === null ? at : 'tree');
-      if (walking === null && fortifying === null && ticksLeft === 0) {
+      const ticksLeft = walking?.ticksLeft ?? planting?.ticksLeft ?? fortifying?.walkTicksLeft;
+      const seed = planting && BUDS[planting.bud].element;
+      const to = fortifying?.slot ?? (seed === null ? at : 'tree');
+      if (ticksLeft === undefined || to === null) {
         this.#walks.delete(id);
-        // Whoever leaves the tree starts at its door.
-        if (evolving !== null) this.#last.set(id, DOOR);
         continue;
       }
       let walk = this.#walks.get(id);
@@ -268,13 +269,16 @@ export class GathererView {
       }
       const { start } = walk;
       const target =
-        to === 'tree' ? DOOR : typeof to === 'number' ? atBuilding(to) : this.#spotAt(to, id);
+        to === 'tree'
+          ? atRoots(seed ?? 'fire')
+          : typeof to === 'number'
+            ? atBuilding(to)
+            : this.#spotAt(to, id);
       // Drawn between the last two ticks, like the units on the road.
       const left = ticksLeft + 1 - alpha;
-      const ticks = Math.max(1, walkTicks(own, rules));
+      const ticks = Math.max(1, rules.gathererWalkTicks);
       const share = 1 - Math.min(1, left / ticks);
       const distance = Math.hypot(target.x - start.x, target.y - start.y);
-      const cloak = cloakOf(gatherer, at);
       const gait = gaitOf(distance, ticks / TICK_RATE, sheetOf(cloak).stride);
       const between = (from: number, until: number) => from + (until - from) * share;
       const bend = typeof to === 'number' ? 0 : Math.sin(share * Math.PI) * wayBend(start, target);
@@ -303,21 +307,23 @@ export class GathererView {
   }
 }
 
-const isHeadingToSite = ({ walking, evolving, fortifying }: DeepReadonly<Gatherer>): boolean =>
-  walking !== null && evolving === null && fortifying === null;
+const isHeadingToSite = ({ walking }: DeepReadonly<Gatherer>): boolean => walking !== null;
+
+/** Where a seed of this element goes into the ground. */
+function atRoots(element: ElementType): Point {
+  const [x, y] = seedPlace(element);
+  return { x: TREE.x + x * TREE_SCALE, y: TREE.y + y * TREE_SCALE };
+}
 
 function atBuilding(slot: number): Point {
   const { x, y } = PLOTS[slot] ?? DOOR;
   return { x: x + AT_BUILDING.x, y: y + AT_BUILDING.y };
 }
 
-/** The element whose colours someone wears on the way. */
-function cloakOf(
-  { walking, evolving, learned }: DeepReadonly<Gatherer>,
-  at: ElementType,
-): ElementType {
-  // To the tree in the colours of what they learned.
-  if (evolving !== null) return learned.at(-1) ?? at;
-  const from = walking?.from ?? at;
-  return from === 'lodge' || from === 'building' ? at : from;
+/** The element whose colours someone wears away from a site. */
+function cloakOf({ at, walking, planting, lastLearned }: DeepReadonly<Gatherer>): ElementType {
+  if (planting !== null) return BUDS[planting.bud].element;
+  const from = walking?.from;
+  if (from !== undefined && from !== 'tree' && from !== 'building') return from;
+  return at ?? lastLearned ?? 'fire';
 }

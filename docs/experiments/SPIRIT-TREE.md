@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. The branch is `feature/spirit-tree`. **Nothing is built yet.** The [round of clarity](CLARITY.md) comes first.
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. The branch is `feature/spirit-tree`. **Step 1 is built and waits for the owner to play it:** the tree, the single ring, seeds and the eight small buds. Evolving is gone. See [What step 1 does](#what-step-1-does).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -66,6 +66,7 @@ Details **(proposed)**:
 - **If the seed has nowhere to go,** because all buds of its element are open, the next largest part counts. If no part has a bud left, the gatherer can change its seed: work on an element that still has buds replaces the old parts, 1 for 1.
 - A full ring keeps the 20% for as long as you don't plant. If waiting turns out to be the better choice, take that bonus away.
 - The enemy sees neither the ring nor the seed.
+- **The ring shows at the feet of a gatherer everywhere,** also on the way, to show that nothing gets lost.
 
 ### The shape
 
@@ -76,8 +77,9 @@ Details **(proposed)**:
 
 ### What the enemy sees
 
-- Your tree stands beside your castle. They see **which boughs have grown, and how far,** but not which buds you chose.
+- They see **which boughs have grown, and how far,** but not which buds you chose.
 - A tall bough of Fire warns of a Swarm. This replaces the pennants.
+- **What a bud does on the road, both players see,** such as the flames of Frenzy. Agreed on 31 December 2026. Flowing Wisdom and Eagle's Eye stay hidden.
 
 ## The buds
 
@@ -204,3 +206,53 @@ After playing, note a verdict for each bud: keep, change or drop.
 - Four boughs that are easy to tell apart: burning, mossy stone, dripping, and bending in the wind. Each needs to look right at every height, beside any other.
 - Glowing buds, one that opens, ripening fruit, and the moment of using it.
 - The seed a gatherer carries, and the planting.
+
+## Plan for building it
+
+For step 1. The tree waits until the better payoffs in [BUILDINGS.md](BUILDINGS.md#second-round) are done. Everything here is **(proposed)**.
+
+### Rules
+
+- **Buds are data.** `src/sim/data/tree.ts` replaces `upgrades.ts`: an entry for each bud (element, army or village, small or great) and all numbers. `src/sim/tree.ts` has `hasBud`, `openBuds`, `seedOf` and `nextSeed`. To drop a bud, remove its entry, its one small rule and its words for the screen.
+- **State:** each player gets `tree: { grown, ticksUntilReady }` in place of `upgrades` and `evolutions`. A gatherer keeps `experience` for each element, the element it learned last, and the bud it is planting. `learned`, `evolving` and `evolved` go.
+- **The `plant` command** replaces `evolve`. It needs a full ring, a bud of its seed's element and a tree that is ready, and only one gatherer plants at a time. The ring empties when the gatherer arrives.
+- **Any gatherer can help in a building,** also one that was never sent to a site. Selling the building must free it.
+- **Thick Hides** belongs in `unitStats`, and a unit keeps its share of health when the bud opens. **Frenzy** belongs in the attack, because it depends on who is nearby.
+- **Tailwind needs a top speed.** Two units that run towards each other must stay below the shortest range, or they pass each other. A test should check that.
+- **Spoils** count the fallen of both players before anyone is removed, so that the mirror test holds.
+- **The enemy's view** gets only the number of open buds on each bough. With Eagle's Eye, it also gets lodges and all other buildings.
+
+### Screen
+
+- **Choosing a bud:** tap a gatherer with a seed, then the tree. The land goes dark, and only the one or two buds glow, with their names beside them. The corner says what they do. Tap one, or anywhere else to go back.
+- **The tree without a gatherer:** tapping it shows all buds in four columns, one for each element, each with what it does and whether it is open. Those that a waiting seed could open are gold, and lead straight to the choice.
+- **The ring** and the bar in the corner have a part for each element, always in the same order.
+
+### Order
+
+1. The rules with their tests, and a mirror test with all eight buds open.
+2. The opponents, each with one playstyle for a whole match, and the balance report.
+3. The tree, the ring, the panel and the cards, as stand-ins in new files.
+4. One effect on the land for each bud.
+
+## What step 1 does
+
+| Bud                | What you see                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| **Frenzy**         | Your units burn, higher the more of them are together, with a number above the crowd                   |
+| **Spoils**         | A burning ember flies from everyone who falls to your Fire site, and to the enemy's castle for theirs  |
+| **Calm Blood**     | Water turns around the feet of the hurt while they rest, with drops and a number each second           |
+| **Flowing Wisdom** | Streams run from the roots of the tree to everyone who learns                                          |
+| **Thick Hides**    | Your units are broader, and mossy stones circle around them. They splinter when hit                    |
+| **Long Arms**      | Roots with hands grow out of your defences, along the road, as far as they reach now                   |
+| **Tailwind**       | The wind throws your units out of the castle and drags behind them until their first fight             |
+| **Eagle's Eye**    | An eagle flies from your tree to their castle and circles there. All their buildings stand at the road |
+
+Choices made while building it, all easy to change:
+
+- Spoils pay for everyone who falls, also champions, beasts and copies, and whatever killed them.
+- Nobody runs faster than a fixed top speed with Tailwind, or enemies could pass each other.
+- While someone plants or the tree grows, seeds wait. The corner says how long.
+- The opponent starts with the element of its playstyle, and grows that bough first. Testing mode can choose which one you meet.
+- Whoever helps in a building doesn't learn there.
+- All pictures of what buds do are simple stand-ins. The buds, the planting and the tree are real art.

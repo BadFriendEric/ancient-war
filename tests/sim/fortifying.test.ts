@@ -6,29 +6,21 @@ import {
   createGatherer,
   DEFAULT_RULES,
   eachElement,
-  type Gatherer,
   isFortified,
   type SimState,
   step,
-  type UpgradeId,
   viewFor,
 } from '../../src/sim';
 import { createSim, freeIncome, stepWithoutGifts } from './helpers';
 
 const { gathererWalkTicks: walk, units, refundPercent } = DEFAULT_RULES;
-const { cost } = buildingStats('melee', { upgrades: [] }, DEFAULT_RULES);
+const { cost } = buildingStats('melee', DEFAULT_RULES);
 
-const evolved = (id: number, upgrade: UpgradeId): Gatherer => ({
-  ...createGatherer(id, 'fire'),
-  learned: ['fire'],
-  evolved: upgrade,
-});
-
-/** Two evolved gatherers and one who is not, with buildings on the first two slots. */
+/** Three gatherers, with buildings on the first two slots. */
 function village(): SimState {
   const state = createSim(1);
   const [player] = state.players;
-  player.gatherers = [evolved(0, 'damage'), evolved(1, 'gathering'), createGatherer(2, 'fire')];
+  player.gatherers = [0, 1, 2].map((id) => createGatherer(id, 'fire'));
   for (const slot of [0, 1]) {
     player.buildings[slot] = {
       type: 'melee',
@@ -56,8 +48,9 @@ const find = (state: SimState, id: number) =>
   state.players[0].gatherers.find((gatherer) => gatherer.id === id);
 
 describe('fortifying', () => {
-  it('is for evolved gatherers, one in each building', () => {
+  it('is for any gatherer except one who plants, one in each building', () => {
     const state = village();
+    Object.assign(find(state, 2) ?? {}, { planting: { bud: 'frenzy', ticksLeft: 9 } });
     expect(possible(state, fortify(2, 0))).toBe(false);
     expect(possible(state, fortify(0, 5))).toBe(false);
     expect(possible(state, fortify(0, 99))).toBe(false);
@@ -78,7 +71,7 @@ describe('fortifying', () => {
     const ticks = (slot: number) => player.buildings[slot]?.ticksUntilDone ?? 0;
     expect(ticks(0) / ticks(1)).toBeCloseTo(2 / 3, 1);
 
-    const { interval } = buildingStats('melee', player, DEFAULT_RULES, true);
+    const { interval } = buildingStats('melee', DEFAULT_RULES, true);
     const normal = units.melee.spawnInterval;
     expect(interval).toBe(Math.floor((normal * 2) / 3));
     const before = player.nextUnitId;
@@ -90,7 +83,7 @@ describe('fortifying', () => {
   it('gathers and learns nothing meanwhile', () => {
     const state = village();
     const [player] = state.players;
-    player.gatherers = [{ ...evolved(0, 'damage'), at: 'water' }];
+    player.gatherers = [createGatherer(0, 'water')];
     send(state, fortify(0, 0));
     const { resources } = player;
     const before = { ...resources };
@@ -103,8 +96,6 @@ describe('fortifying', () => {
   it('can be ended at any time, without ever saving time by coming and going', () => {
     const state = village();
     const [player] = state.players;
-    // They need no time to walk.
-    player.upgrades.push('walking');
     for (let i = 0; i < 40; i++) {
       send(state, fortify(0, 0));
       send(state, { type: 'moveGatherer', gatherer: 0, to: 'fire' });
@@ -112,7 +103,7 @@ describe('fortifying', () => {
     expect(find(state, 0)).toMatchObject({ at: 'fire', fortifying: null });
     const [first, second] = player.buildings;
     expect(first?.ticksUntilDone).toBeGreaterThanOrEqual((second?.ticksUntilDone ?? 0) - 40);
-    run(state, 2);
+    run(state, walk + 1);
     expect(find(state, 0)?.walking).toBeNull();
   });
 
@@ -143,5 +134,15 @@ describe('fortifying', () => {
     });
     run(state, walk + 1);
     expect(find(state, 0)?.walking).toBeNull();
+  });
+
+  it('lets whoever never worked anywhere wait at the tree again once it is sold', () => {
+    const state = village();
+    state.players[0].gatherers = [createGatherer(0, null)];
+    send(state, fortify(0, 0));
+    run(state, walk + 1);
+    expect(isFortified(state.players[0], 0)).toBe(true);
+    send(state, { type: 'sell', slot: 0 });
+    expect(find(state, 0)).toMatchObject({ at: null, fortifying: null, walking: null });
   });
 });

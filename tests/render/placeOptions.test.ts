@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import {
-  gathererOptions,
-  gathererTitle,
-  placeOptions,
-  popupTitle,
-  wheel,
-} from '../../src/render/placeOptions';
+import { gathererTitle, placeOptions, popupTitle, wheel } from '../../src/render/placeOptions';
 import {
   BEATS,
+  BUD_IDS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
-  type UpgradeId,
+  type ElementType,
+  type Gatherer,
   viewFor,
 } from '../../src/sim';
+
+/** A gatherer whose whole ring has one element. */
+const full = (id: number, element: ElementType): Gatherer => ({
+  ...createGatherer(id, element),
+  experience: { ...eachElement(() => 0), [element]: DEFAULT_RULES.gatherers.learnedAt * 100 },
+});
 
 function start() {
   const state = createSim(1);
@@ -39,7 +41,7 @@ describe('placeOptions', () => {
       ticksUntilDone: 10,
       sent: 0,
     };
-    const [about, infuse, sell] = placeOptions(2, view(), DEFAULT_RULES);
+    const [about, infuse, , sell] = placeOptions(2, view(), DEFAULT_RULES);
     expect(about?.command).toBeNull();
     expect(infuse?.name).toBe('Infuse');
     expect(sell?.command).toEqual({ type: 'sell', slot: 2 });
@@ -130,7 +132,7 @@ describe('placeOptions', () => {
   it('explains a hut, offers a helper what it improves, and sells it', () => {
     const { own, view } = start();
     const paid = { ...eachElement(() => 0), water: 100 };
-    own.gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    own.gatherers = [createGatherer(0, 'fire')];
     own.buildings[2] = {
       type: 'healingPool',
       paid,
@@ -185,18 +187,19 @@ describe('placeOptions', () => {
       ticksUntilDone: 10,
       sent: 0,
     };
-    const evolved = { ...createGatherer(3, 'fire'), evolved: 'damage' } as const;
-    own.gatherers = [createGatherer(0, 'fire'), evolved];
+    // From the site where most work, whoever has the least to lose.
+    const learned = { ...createGatherer(3, 'fire'), experience: eachElement(() => 900) };
+    const [alone, helper] = [createGatherer(0, 'air'), createGatherer(5, 'fire')];
+    own.gatherers = [alone, learned, helper];
     const [, , fortify] = placeOptions(2, view(), DEFAULT_RULES);
     expect(fortify).toMatchObject({
-      command: { type: 'fortify', gatherer: 3, slot: 2 },
+      command: { type: 'fortify', gatherer: 5, slot: 2 },
       possible: true,
     });
-    const fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
-    own.gatherers = [createGatherer(0, 'fire'), { ...evolved, fortifying }];
+    helper.fortifying = { slot: 2, walkTicksLeft: 0, arrived: true };
     expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({
       command: null,
-      opens: { kind: 'gatherer', id: 3 },
+      opens: { kind: 'gatherer', id: 5 },
     });
   });
 
@@ -269,21 +272,24 @@ describe('placeOptions', () => {
     expect(placeOptions('air', view(), DEFAULT_RULES)).toEqual([]);
   });
 
-  it('shows all upgrades in the Spirit Tree, and whoever is evolving there', () => {
+  it('shows all buds of the Spirit Tree, and leads to those that a seed can open', () => {
     const { own, view } = start();
-    const evolving = { upgrade: 'health', walkTicksLeft: 0, ticksLeft: 190 } as const;
-    own.gatherers = [{ ...createGatherer(3, 'earth'), learned: ['earth'], evolving }];
-    own.upgrades = ['damage'];
-    const options = placeOptions('tree', view(), DEFAULT_RULES);
-    expect(options.filter(({ banner }) => !banner)).toHaveLength(10);
-    expect(
-      options
-        .filter(({ opens }) => opens?.kind === 'gatherer' && opens.id === 3)
-        .map(({ amounts }) => amounts),
-    ).toEqual([[{ element: 'earth', text: '10 s' }]]);
-    expect(
-      options.flatMap(({ amounts }) => amounts).filter(({ text }) => text === 'Yours'),
-    ).toEqual([{ element: 'fire', text: 'Yours' }]);
+    const buds = () => placeOptions('tree', view(), DEFAULT_RULES).filter(({ banner }) => !banner);
+    expect(buds()).toHaveLength(BUD_IDS.length);
+    // One column for each element.
+    expect(buds().map(({ element }) => element)).toEqual([...ELEMENTS, ...ELEMENTS]);
+    expect(buds().every(({ opens, open }) => opens === null && !open)).toBe(true);
+    expect(buds().every(({ lines }) => lines.every((line) => line.length <= 24))).toBe(true);
+
+    own.gatherers = [full(3, 'water')];
+    own.tree.grown = ['calmBlood'];
+    expect(buds().flatMap(({ name, open }) => (open ? [name] : []))).toEqual(['Calm Blood (open)']);
+    expect(buds().flatMap(({ name, opens }) => (opens ? [[name, opens]] : []))).toEqual([
+      ['Flowing Wisdom', { kind: 'seed', id: 3 }],
+    ]);
+    own.tree.ticksUntilReady = 200;
+    expect(buds().every(({ opens }) => opens === null)).toBe(true);
+    expect(popupTitle('tree', view(), DEFAULT_RULES)).toContain('takes a seed in 10 s');
   });
 });
 
@@ -297,55 +303,21 @@ describe('the wheel', () => {
 });
 
 describe('a selected gatherer', () => {
-  function select(changes: Partial<ReturnType<typeof createGatherer>>, upgrades: UpgradeId[] = []) {
+  function titleOf(gatherer: Gatherer, countdown = 0, ticksUntilReady = 0) {
     const { own, view } = start();
-    own.resources = eachElement(() => 1000);
-    const gatherer = { ...createGatherer(0, 'fire'), ...changes };
     own.gatherers = [gatherer];
-    own.upgrades = upgrades;
-    return {
-      options: gathererOptions(gatherer, view(), DEFAULT_RULES),
-      title: gathererTitle(gatherer, view()),
-    };
+    own.tree.ticksUntilReady = ticksUntilReady;
+    return gathererTitle(gatherer, { ...view(), countdown }, DEFAULT_RULES);
   }
 
-  it('only has a title while it waits to start somewhere', () => {
-    const { options, title } = select({ at: null });
-    expect(options).toEqual([]);
-    expect(title).toMatch(/^Tap where \w+ starts$/);
-  });
-
-  it('says where it starts during the countdown, while you can still change it', () => {
-    const { view } = start();
-    const counting = { ...view(), countdown: 20 };
-    const gatherer = createGatherer(0, 'fire');
-    expect(gathererOptions(gatherer, counting, DEFAULT_RULES)).toEqual([]);
-    expect(gathererTitle(gatherer, counting)).toMatch(/starts at Fire/);
-  });
-
-  it('is offered both upgrades when it is ready, unless they are taken', () => {
-    const { options, title } = select({ learned: ['fire'] }, ['damage']);
-    const [economy, army] = options;
-    expect(title).toContain('can evolve');
-    expect(economy).toMatchObject({
-      command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
-      possible: true,
-      ready: true,
-      closes: true,
-    });
-    expect(army).toMatchObject({ possible: false, ready: false, lines: ['Taken'] });
-  });
-
-  it('only has a title once it has evolved, so that no building is hidden', () => {
-    const { options, title } = select({ learned: ['water'], evolved: 'healing' });
-    expect(options).toEqual([]);
-    expect(title).toContain('(Healing): tap a site or a building');
-  });
-
-  it('can be told where to go after evolving, but nobody can join it on the way', () => {
-    const evolving = { upgrade: 'health', walkTicksLeft: 9, ticksLeft: 190 } as const;
-    const { options, title } = select({ evolving });
-    expect(options).toEqual([]);
-    expect(title).toContain('afterwards');
+  it('says what to tap', () => {
+    expect(titleOf(createGatherer(0, null))).toMatch(/^Tap where \w+ starts$/);
+    expect(titleOf(createGatherer(0, 'fire'), 20)).toMatch(/starts at Fire/);
+    expect(titleOf(createGatherer(0, 'fire'))).toMatch(/^Tap a site or a building for/);
+    expect(titleOf(full(0, 'earth'))).toMatch(/has an Earth seed/);
+    expect(titleOf(full(0, 'fire'))).toMatch(/has a Fire seed. Tap the tree to plant it/);
+    expect(titleOf(full(0, 'fire'), 0, 100)).toMatch(/The tree is ready in 5 s/);
+    const planting = { bud: 'frenzy', ticksLeft: 9 } as const;
+    expect(titleOf({ ...full(0, 'fire'), planting })).toContain('afterwards');
   });
 });

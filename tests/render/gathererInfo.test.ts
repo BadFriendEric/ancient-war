@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gathererInfo } from '../../src/render/gathererInfo';
 import { offering } from '../../src/render/offering';
 import {
+  BUD_IDS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -24,35 +25,49 @@ describe('everything about a gatherer', () => {
   };
   const experience = { ...eachElement(() => 0), fire: 5_000, water: 1_250 };
 
-  it('says what it brings in and has learned of every element', () => {
+  it('says what it brings in, and shows one ring with a part for each element', () => {
     const info = infoOf({ experience });
     expect(info.gains).toEqual([{ element: 'fire', text: '+2.2' }]);
-    expect(info.bars).toEqual([
-      { element: 'fire', text: '50', share: 0.5 },
-      { element: 'water', text: '12', share: 0.12 },
-      { element: 'earth', text: '0', share: 0 },
-      { element: 'air', text: '0', share: 0 },
+    expect(info.ring).toEqual({
+      parts: { ...eachElement(() => 0), fire: 0.5, water: 0.125 },
+      text: '62/100',
+    });
+  });
+
+  it('says which seed comes next and when, and how fast it works', () => {
+    expect(infoOf({}).lines).toEqual(['Fire seed in 100 seconds', 'Gathers 10% faster at 50']);
+    expect(infoOf({ experience }).lines).toEqual([
+      'Fire seed in 38 seconds',
+      'Gathers 10% faster now',
     ]);
   });
 
-  it('says what learning more brings', () => {
-    expect(infoOf({}).lines.join(' ')).toBe('Learns Fire: 10% faster at 50, and 20% faster at 100');
-    expect(infoOf({ experience }).lines.join(' ')).toBe(
-      'Learns Fire, now 10% faster and 20% faster at 100',
-    );
-    expect(infoOf({ learned: ['fire'] }).lines.join(' ')).toContain('20% faster');
+  it('says what to do with a seed, or what it waits for', () => {
+    const { own, view } = start();
+    const gatherer = { ...createGatherer(0, 'fire'), experience: { ...experience, water: 5_000 } };
+    own.gatherers = [{ ...gatherer, lastLearned: 'water' }];
+    const lines = () => gathererInfo(own.gatherers[0] ?? gatherer, view(), DEFAULT_RULES).lines;
+    expect(lines()).toEqual(['Carries a Water seed', 'Tap the tree to plant it']);
+    own.tree.ticksUntilReady = 630;
+    expect(lines()[1]).toBe('The tree is ready in 32 s');
+    // Without a bud for either part, the ring can still change.
+    own.tree.grown = ['frenzy', 'spoils', 'calmBlood', 'flowingWisdom'];
+    expect(lines()[0]).toBe('All its buds are open:');
+    own.tree.grown = [...BUD_IDS];
+    expect(lines()[0]).toBe('Every bud is open');
   });
 
-  it('brings in nothing on the way, while evolving or while helping', () => {
+  it('brings in nothing on the way, while planting or while helping', () => {
     const away: Partial<Gatherer>[] = [
       { at: null },
       { walking: { from: 'water', ticksLeft: 3 } },
-      { evolving: { upgrade: 'health', walkTicksLeft: 0, ticksLeft: 9 } },
+      { planting: { bud: 'frenzy', ticksLeft: 9 } },
       { fortifying: { slot: 2, walkTicksLeft: 0, arrived: true } },
     ];
     for (const changes of away) {
       const info = infoOf(changes);
       expect(info.gains).toEqual([]);
+      expect(info.lines.length).toBeLessThanOrEqual(3);
       expect(info.lines.every((line) => line.length <= 28)).toBe(true);
     }
   });

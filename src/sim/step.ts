@@ -91,7 +91,7 @@ function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
         if (building.sent % rules.devotions.twinEvery === 0) sendOut();
       }
       const fortified = isFortified(player, slot);
-      building.ticksUntilDone = buildingStats(building.type, player, rules, fortified).interval;
+      building.ticksUntilDone = buildingStats(building.type, rules, fortified).interval;
     }
     building.ticksUntilDone -= 1;
   }

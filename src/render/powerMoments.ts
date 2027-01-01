@@ -1,13 +1,12 @@
 import {
   type DeepReadonly,
-  type ElementType,
-  experienceIn,
   GIFTS,
   isGiant,
   isLodge,
   losesTo,
   type PlayerView,
   type Power,
+  ringOf,
   type Rules,
 } from '../sim';
 
@@ -26,7 +25,7 @@ export interface PowerMemory {
   /** How often each lodge has sent out units. */
   sent: (number | null)[];
   units: Map<number, { health: number; attacks: number }>;
-  /** How many steps of learning all gatherers have taken. */
+  /** How many steps of learning all gatherers have behind them. */
   steps: number;
   gatherers: number;
   reforged: number;
@@ -37,13 +36,11 @@ export function remember({ clock, own }: PlayerView, rules: DeepReadonly<Rules>)
     clock,
     sent: own.buildings.map((one) => (one !== null && isLodge(one) ? one.sent : null)),
     units: new Map(own.units.map(({ id, health, attacks }) => [id, { health, attacks }])),
-    steps: own.gatherers.reduce((sum, { learned, ...gatherer }) => {
-      const skilled = Object.keys(gatherer.experience).filter(
-        (element) =>
-          experienceIn({ learned, ...gatherer }, element as ElementType) >=
-          rules.gatherers.skilledAt,
-      ).length;
-      return sum + skilled + learned.length;
+    steps: own.gatherers.reduce((sum, gatherer) => {
+      const reached = [rules.gatherers.skilledAt, rules.gatherers.learnedAt].filter(
+        (step) => ringOf(gatherer) >= step * 100,
+      );
+      return sum + reached.length;
     }, 0),
     gatherers: own.gatherers.length,
     reforged: own.reforged,

@@ -1,3 +1,4 @@
+import { PLAYSTYLES } from '../ai/opponents';
 import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { formatClock } from '../render/format';
@@ -168,10 +169,12 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
     new Option('plays as usual', ''),
     new Option('sleeps', 'asleep'),
     ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
+    ...PLAYSTYLES.map((style) => new Option(`follows ${style}`, style)),
   );
   select.addEventListener('change', () => {
     const favourite = HUT_TYPES.find((type) => type === select.value);
-    match.setOpponent({ asleep: select.value === 'asleep', favourite });
+    const playstyle = PLAYSTYLES.find((style) => style === select.value);
+    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle });
   });
   const label = document.createElement('label');
   label.append('Opponent ', select);
