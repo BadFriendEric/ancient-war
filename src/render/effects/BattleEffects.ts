@@ -252,7 +252,7 @@ export class BattleEffects {
       // Only what you deal. In a large group, only those who are drawn have a number.
       if (player === 0 || ('shown' in spot && !spot.shown)) return [];
       const at = { x: spot.x, y: spot.y - (id === null ? NUMBER_UP.castle : NUMBER_UP.unit) };
-      return [{ key, at, damage, size, tone, side }];
+      return [{ key, at, damage, size, tone, fatal, side }];
     });
     this.numbers.add(landed);
   }

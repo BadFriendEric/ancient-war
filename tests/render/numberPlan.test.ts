@@ -14,6 +14,7 @@ const blow = (key: string, damage = 10, size: BlowSize = 'normal', x = 600): Lan
   damage,
   size,
   tone: 'plain',
+  fatal: false,
   at: { x, y: 360 },
   side: 1,
 });
@@ -72,7 +73,7 @@ describe('damage numbers', () => {
   it('start at their largest and are gone in the end', () => {
     const [number] = addBlows([], [blow('1-0', 50, 'huge')], middle);
     if (number === undefined) throw new Error('No number');
-    expect(poseOf(number, false)).toMatchObject({ scale: 2, alpha: 1 });
+    expect(poseOf(number, false)).toMatchObject({ scale: 2.8, alpha: 1 });
     expect(ageNumbers([number], 1_300)).toHaveLength(1);
     expect(ageNumbers([number], 1_400)).toHaveLength(0);
   });
