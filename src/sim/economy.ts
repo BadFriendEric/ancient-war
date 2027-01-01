@@ -31,7 +31,8 @@ import { addSpot, hasTargets } from './orders';
 import { hasWildCard } from './powers';
 import { LANE_LENGTH } from './constants';
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState, SimState } from './state';
-import { canPlant, openBuds, seedOf } from './tree';
+import { canUse } from './fruit';
+import { canPlant, echoed, offeredBy, seedOf } from './tree';
 import { type PlayerView, viewFor } from './view';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -123,8 +124,10 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       if (gatherer === undefined || !canPlant(gatherer, own, rules)) return false;
       const seed = seedOf(gatherer, own, rules);
-      return seed !== null && openBuds(own, seed).includes(command.bud);
+      return seed !== null && offeredBy(own, seed).includes(command.bud);
     }
+    case 'useFruit':
+      return canUse(command.bud, own, view.enemy.units, rules);
     case 'giveOrder': {
       const order = orders.find(({ element }) => element === command.element);
       return (
@@ -298,13 +301,20 @@ export function applyCommand(
       moveToEnd(gatherers, gatherer);
       break;
     }
+    case 'useFruit': {
+      const fruit = player.tree.fruit.find(({ bud }) => bud === command.bud);
+      // Takes effect in `runFruit`, for both players together.
+      if (fruit) fruit.picked = true;
+      break;
+    }
     case 'choosePower':
       if (state.choice) state.choice.picks[playerId] = command.kind;
       break;
     case 'giveOrder': {
       const order = player.orders.find(({ element }) => element === command.element);
       if (!order) return;
-      const { spots, placeTicks, cooldownTicks } = rules.orders;
+      const { placeTicks } = rules.orders;
+      const { spots, cooldownTicks } = echoed(player, rules);
       order.ticksUntilReady = placeTicks + cooldownTicks;
       player.placing = {
         element: command.element,

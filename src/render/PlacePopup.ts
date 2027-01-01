@@ -20,6 +20,7 @@ import {
 } from './placeOptions';
 import { popupPosition } from './popupPosition';
 import { ELEMENT_NAMES } from './names';
+import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
@@ -96,7 +97,8 @@ export class PlacePopup {
     }
 
     const banner = options.find((option) => option.banner);
-    const usual = options.filter((option) => !option.banner);
+    const aside = options.find((option) => option.aside);
+    const usual = options.filter((option) => !option.banner && !option.aside);
     const small = options.every((option) => option.small);
     // Words and refunds need more room than a picture.
     const wide = !small && options.every(({ building }) => building === null);
@@ -112,10 +114,12 @@ export class PlacePopup {
         ? null
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
     const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
-    const top = bannerTop + (banner === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
+    const top =
+      bannerTop + (banner === undefined && aside === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
     const row = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const cards = Math.max(row, banner === undefined ? 0 : BANNER_WIDTH);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
+    const beside = aside === undefined ? 0 : cardWidth + GAP;
     heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
@@ -144,7 +148,20 @@ export class PlacePopup {
         ...(heading === null ? [] : [heading]),
         ...(banner === undefined
           ? []
-          : [this.#createCard(banner, cards, SMALL_CARD_HEIGHT).setPosition(PADDING, bannerTop)]),
+          : [
+              this.#createCard(banner, cards - beside, SMALL_CARD_HEIGHT).setPosition(
+                PADDING,
+                bannerTop,
+              ),
+            ]),
+        ...(aside === undefined
+          ? []
+          : [
+              this.#createCard(aside, cardWidth, SMALL_CARD_HEIGHT).setPosition(
+                PADDING + cards - cardWidth,
+                bannerTop,
+              ),
+            ]),
         ...usual.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight).setPosition(
             (width - row) / 2 + (index % perRow) * (cardWidth + GAP),
@@ -174,6 +191,10 @@ export class PlacePopup {
           if (command !== null) this.#send(command);
           if (closes) this.#select(null);
         });
+    } else if (command !== null) {
+      background.setInteractive().on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        scene.events.emit(NOT_POSSIBLE);
+      });
     }
 
     const parts: GameObjects.GameObject[] = [background];

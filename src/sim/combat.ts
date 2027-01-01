@@ -4,11 +4,13 @@ import type { Rules } from './data/rules';
 import { LINES } from './data/lines';
 import { type CombatantType, type CombatStats, isGiant, roleOf, type UnitType } from './data/units';
 import { BUDS } from './data/tree';
+import { isLodge } from './buildings';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
 import { nextInt, type RngState } from './rng';
 import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
 import { isSwooping, type Place, swoop } from './swoop';
+import { holdUp, wallLimit } from './fruit';
 import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -19,6 +21,8 @@ export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>> &
   readonly beast?: { readonly size: number } | null;
   /** Buds don't help copies. */
   readonly copy?: boolean;
+  /** A giant of Walking Mountain. Everyone can see that, so it needs no bud. */
+  readonly mountain?: boolean;
 };
 
 /** More enemies than can ever be on the road. */
@@ -87,6 +91,7 @@ function unitCombatStats(
   if (isDevoted(strength, 'unbowed', element)) {
     health = Math.floor((health * (100 + rules.devotions.unbowedHealthPercent)) / 100);
   }
+  if (unit.mountain === true) health *= rules.tree.mountainHealth;
   const { attackInterval, range, speed } = stats;
   return { health, attack, attackInterval, range, speed, targets };
 }
@@ -121,9 +126,12 @@ export function marchSpeed(
 }
 
 /** Both sides choose targets before any damage lands, so units can kill each other. */
-export function fight({ players: [a, b] }: Pick<SimState, 'players'>, rules: ReadonlyRules): void {
-  const hitsOnB = attack(a, b, rules);
-  const hitsOnA = attack(b, a, rules);
+export function fight(
+  { players: [a, b], clock }: Pick<SimState, 'players' | 'clock'>,
+  rules: ReadonlyRules,
+): void {
+  const hitsOnB = attack(a, b, clock, rules);
+  const hitsOnA = attack(b, a, clock, rules);
   applyHits(b, hitsOnB, rules);
   applyHits(a, hitsOnA, rules);
   removeDead([a, b], rules);
@@ -148,8 +156,8 @@ export function march(players: readonly [PlayerState, PlayerState], rules: Reado
   const [a, b] = players;
   // Both before anyone moves, so that the order of the players never matters.
   const [placesA, placesB] = [placesOf(a), placesOf(b)];
-  marchUnits(a, placesB, rules);
-  marchUnits(b, placesA, rules);
+  marchUnits(a, b, placesB, rules);
+  marchUnits(b, a, placesA, rules);
 }
 
 /**
@@ -171,8 +179,14 @@ export function targetsOf<U extends DeepReadonly<Unit>>(
 const placesOf = ({ units }: PlayerState): Place[] =>
   units.map(({ id, type, progress }) => ({ id, type, progress }));
 
-function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
+function attack(
+  attacker: PlayerState,
+  defender: PlayerState,
+  clock: number,
+  rules: ReadonlyRules,
+): Hits {
   const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
+  const struck: number[] = [];
 
   for (const unit of attacker.units) {
     // `mendFriends` has their turn.
@@ -192,7 +206,11 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
         (unit.attacks + 1) % rules.tricks.whirlwindEvery === 0;
       for (const target of targets) {
         const damage = hit(counterPercent(unit.type, target.type, defender.champion, rules));
-        hits.damage.set(target, (hits.damage.get(target) ?? 0) + damage);
+        addDamage(hits, target, damage);
+        for (const one of thunderOf(unit, attacker, defender, rules)) {
+          addDamage(hits, one, damage);
+          struck.push(one.id);
+        }
         if (hasTrick(unit, attacker.champion, 'kindle', rules)) {
           hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
         }
@@ -205,7 +223,26 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     unit.ticksUntilAttack = stats.attackInterval;
     unit.attacks += 1;
   }
+  if (struck.length > 0) attacker.tree.lightning = { clock, struck };
   return hits;
+}
+
+function addDamage({ damage }: Hits, target: Unit, amount: number): void {
+  damage.set(target, (damage.get(target) ?? 0) + amount);
+}
+
+/** Counts a hit, and returns the enemies that lightning strikes because of it. */
+function thunderOf(
+  unit: Unit,
+  { tree }: PlayerState,
+  { units }: PlayerState,
+  rules: ReadonlyRules,
+): Unit[] {
+  if (!hasBud({ tree }, 'thunder') || !isFollower(unit)) return [];
+  tree.hits += 1;
+  if (tree.hits % rules.tree.thunderEvery !== 0) return [];
+  const away = ({ progress }: Unit) => Math.abs(LANE_LENGTH - unit.progress - progress);
+  return [...units].sort((x, y) => away(x) - away(y)).slice(0, rules.tree.thunderTargets);
 }
 
 export function findChampion<U extends DeepReadonly<Unit>>(units: readonly U[]): U | undefined {
@@ -288,11 +325,15 @@ export function removeDead(
 ): void {
   const [a, b] = players;
   for (;;) {
+    holdUp(a);
+    holdUp(b);
     const [fallenA, fallenB] = [countFallen(a), countFallen(b)];
     const blastsOnB = removeFallen(a, rules);
     const blastsOnA = removeFallen(b, rules);
     takeSpoils(a, fallenB, rules);
     takeSpoils(b, fallenA, rules);
+    hurryLodges(a, fallenB, rules);
+    hurryLodges(b, fallenA, rules);
     if (blastsOnA.length === 0 && blastsOnB.length === 0) return;
     explode(a, blastsOnA, rules);
     explode(b, blastsOnB, rules);
@@ -306,6 +347,16 @@ const countFallen = ({ units }: PlayerState): number =>
 function takeSpoils({ tree, resources }: PlayerState, fallen: number, rules: ReadonlyRules): void {
   if (hasBud({ tree }, 'spoils')) {
     resources[BUDS.spoils.element] += fallen * rules.tree.spoilsAmount;
+  }
+}
+
+/** Bloodlust: every enemy who falls brings the next units closer. */
+function hurryLodges({ tree, buildings }: PlayerState, fallen: number, rules: ReadonlyRules): void {
+  if (fallen === 0 || !hasBud({ tree }, 'bloodlust')) return;
+  for (const building of buildings) {
+    if (building === null || !isLodge(building)) continue;
+    const sooner = building.ticksUntilDone - fallen * rules.tree.bloodlustTicks;
+    building.ticksUntilDone = Math.max(0, sooner);
   }
 }
 
@@ -344,11 +395,43 @@ function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
       const damage = Math.floor((attack * rules.tricks.lastBlazePercent) / 100);
       return { at: unit.progress, damage };
     });
-  player.units = player.units.filter((unit) => unit.health > 0);
+  player.units = player.units.flatMap((unit) => {
+    if (unit.health > 0) return [unit];
+    const risen = riseAgain(unit, player, rules);
+    return risen === null ? [] : [risen];
+  });
   return blasts;
 }
 
-function marchUnits(player: PlayerState, enemies: readonly Place[], rules: ReadonlyRules): void {
+/** Return of the Tide: one of so many who fall stands up again, as someone new. */
+function riseAgain(unit: Unit, player: PlayerState, rules: ReadonlyRules): Unit | null {
+  const { tree } = player;
+  if (!hasBud({ tree }, 'returnOfTheTide') || !isFollower(unit) || unit.risen) return null;
+  tree.fallen += 1;
+  if (tree.fallen % rules.tree.returnEvery !== 0) return null;
+  const { health, attackInterval } = unitStats(unit, player, rules);
+  const id = player.nextUnitId;
+  player.nextUnitId += 1;
+  return {
+    ...unit,
+    id,
+    health: Math.max(1, Math.floor((health * rules.tree.returnPercent) / 100)),
+    ticksUntilAttack: attackInterval,
+    // It has fought before, so no Tailwind carries it, and it doesn't fly a second time.
+    attacks: Math.max(1, unit.attacks),
+    swoop: unit.swoop && { ...unit.swoop, ticksLeft: 0 },
+    burning: null,
+    landsIn: null,
+    risen: true,
+  };
+}
+
+function marchUnits(
+  player: PlayerState,
+  foe: PlayerState,
+  enemies: readonly Place[],
+  rules: ReadonlyRules,
+): void {
   const isFront = ({ type }: Unit) => LINES[type] === 'front';
   // The front goes first, so that the others keep an exact distance.
   const frontLine = player.units.filter(isFront);
@@ -362,7 +445,7 @@ function marchUnits(player: PlayerState, enemies: readonly Place[], rules: Reado
       (roleOf(unit.type) !== 'breaker' &&
         enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range));
     if (isBusy) continue;
-    const next = progress + marchSpeed(unit, player, rules);
+    const next = Math.min(progress + marchSpeed(unit, player, rules), wallLimit(foe, progress));
     // Nobody walks back to their line.
     unit.progress = Math.max(progress, Math.min(next, placeInLine(unit, frontLine, rules)));
   }

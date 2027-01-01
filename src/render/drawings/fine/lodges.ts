@@ -1,12 +1,10 @@
 // The lodges in version 2, at each level. The element takes over here too. The doorstep is at 0,0, and everything
 // repeats every two seconds.
-import type { SpecialType, UnitType } from '../../../sim';
 import type { Tribe } from '../drawFigure';
 import { type Look, pick } from '../levels';
 import { type LevelledUnit, SHELL } from '../levelUnits';
 import { blob, Brush, type Cloth, CLOTHS, type Color, curve, cycle, DARK, disc, type Glow, mix, type Point, poly, TAU, tube, wave, WOOD } from './brush';
-import { bolt } from './figures';
-import { beakedSkull, blades, boulder, broadSkull, cloud, ear, fangedSkull, fin, fireWheel, funnel, greatWave, hornedSkull, monolith, wideHorns } from './parts';
+import { beakedSkull, blades, boulder, broadSkull, ear, fangedSkull, fin, fireWheel, funnel, greatWave, hornedSkull, monolith, wideHorns } from './parts';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
 
@@ -292,22 +290,10 @@ export function tree(brush: Brush, at: Point, s: number, dark = 0): void {
 
 const LODGES: Record<LevelledUnit, Lodge> = { melee, ranged, antiArmor, armored };
 
-export function drawFineLodge(g: CanvasRenderingContext2D, type: Exclude<UnitType, SpecialType>, level: Look, time: number): void {
+export function drawFineLodge(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, time: number): void {
   const brush = new Brush(g);
   const sway: Sway = (k) => Math.sin(time * Math.PI + k) * 4;
-  if (type !== 'stormcaller') { LODGES[type](brush, level, time, sway); return; }
-  // A Wind Slinger's lodge under a thundercloud of its own.
-  brush.ground(166);
-  tent(brush, time, { ...PALE, hides: ['#a9bfd4', '#66809c', '#d3e3ee'], low: ['#566f8c', '#3a4f6c', '#7f9ab4'], patch: '#ffb35c', awning: ['#3f5674', '#26364e'], teeth: ['#ffe08a', '#e4482a'], hem: { ...FIRE, main: '#33435f', dark: '#222c44', light: '#ffb02c' } });
-  fringe(brush, sway);
-  windPole(brush, -98, 86, 21, time, sway, 0);
-  windPole(brush, 102, 80, 21, time, sway, 1);
-  const beat = Math.floor(time * 4);
-  if (beat % 4 < 2) bolt(brush, [-92, -232], [-128, -110], 9, beat);
-  if (beat % 4 > 1) bolt(brush, [96, -232], [126, -112], 9, beat + 3);
-  if (beat % 8 === 1) bolt(brush, [6, -228], [4, -168], 8, beat);
-  worn(brush, [-22, -58], 1.3, () => { plumes(brush, sway, 0.9, 4); beakedSkull(brush, { lit: FIRE.glow[1], marks: FIRE.glow }); });
-  cloud(brush, [0, -270], 2.1, time, 0.5);
+  LODGES[type](brush, level, time, sway);
 }
 
 // ---------- What both players have ----------

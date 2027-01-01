@@ -68,7 +68,18 @@ export {
   UNIT_TYPES,
   type UnitType,
 } from './data/units';
-export { type Bud, BUD_IDS, type BudId, BUDS, type Growth } from './data/tree';
+export {
+  type Bud,
+  BUD_IDS,
+  type BudId,
+  BUDS,
+  FRUIT_IDS,
+  type FruitId,
+  type Growth,
+  type Seed,
+  STORM_ELEMENTS,
+} from './data/tree';
+export { fruitTicks } from './fruit';
 export { canApply, gathererCost, refund } from './economy';
 export {
   createGatherer,
@@ -85,10 +96,12 @@ export { createRng, nextInt, nextUint32, type RngState } from './rng';
 export { SimRunner } from './runner';
 export {
   createSim,
+  createTree,
   type Building,
   type ChampionStrength,
   type DeepReadonly,
   type Economy,
+  type Fruit,
   type Gatherer,
   type Hut,
   type Lodge,
@@ -107,17 +120,25 @@ export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export {
   budsOn,
   canPlant,
+  countedOf,
+  echoed,
+  firstOf,
   frenzyOf,
+  greyOf,
   hasBud,
   isCalmBlooded,
   isCarried,
+  isClosed,
+  isFinished,
   isFollower,
-  isRingFull,
+  isFruit,
   nextSeed,
+  offeredBy,
   openBuds,
   planterOf,
   ringOf,
-  ringShare,
+  rivalOf,
+  seedFor,
   seedOf,
 } from './tree';
 export { type PlayerView, type SeenHut, type SeenLodge, viewFor } from './view';

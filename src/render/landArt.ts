@@ -33,9 +33,9 @@ import { drawLevelLodge } from './drawings/levelLodges';
 import { type Look, lookOf, LOOKS } from './drawings/levels';
 import { drawTabIcon } from './drawings/marks';
 import type { LevelledUnit } from './drawings/levelUnits';
-import { SIGN_REACH, STAND_INS } from './drawings/standIns';
+import { FINE } from './drawings/fine/set';
 import { drawSite } from './drawings/sites';
-import { fileSheet } from './fileArt';
+import { fileSheet, sheetIn } from './fileArt';
 
 type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller' | SpecialType;
 export type LandPicture =
@@ -75,12 +75,8 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
 };
 /** Its thundercloud floats high above it. */
 const STORM: Extent = { left: 186, up: 354, right: 186, down: 36 };
-/** With a sign on its roof. */
-const [left, up, right, down] = SIGN_REACH;
-const SIGNED: Extent = { left, up, right, down };
 const LODGES = new Map<LandPicture, Frame>([
   ['stormcaller', frameAround(STORM, LODGE_SCALE)],
-  ...SPECIAL_TYPES.map((type) => [type, frameAround(SIGNED, LODGE_SCALE)] as const),
   ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).flatMap((type) =>
     LOOKS.map(
       (look) => [`${type}-${look}`, frameAround(EXTENTS[type][look], LODGE_SCALE)] as const,
@@ -148,7 +144,9 @@ function sheetOf(picture: LandPicture): Sheet {
   let sheet = sheets.get(picture);
   if (sheet === undefined) {
     const { file, look = 1, scale, paint, count = LOOP_FRAMES } = sourceOf(picture);
-    const files = fileSheet([file], look);
+    // The lodges of special units only have one style of their own.
+    const isOnlyThere = SPECIAL_TYPES.some((type) => type === picture);
+    const files = fileSheet([file], look) ?? (isOnlyThere ? sheetIn(FINE, file) : null);
     sheet =
       files === null
         ? {
@@ -218,18 +216,24 @@ function sourceOf(picture: LandPicture): Source {
   }
 }
 
-/** Prepares buildings, gathering sites and icons once. They stay for the whole session. */
+/** Draws only the first picture now, and the others during the next frames. */
+function prepare(scene: Scene, picture: LandPicture): void {
+  const { key, frame, scale, movements, count } = sheetOf(picture);
+  bakeStill(scene, key, frame, scale, movements(), RANKS.land);
+  addLoop(scene, key, count);
+}
+
+/**
+ * Prepares buildings, gathering sites and icons once. They stay for the whole session. Lodges that
+ * most matches never see follow once someone builds them.
+ */
 export function createLandArt(scene: Scene): void {
   const pictures: LandPicture[] = [
-    ...UNIT_TYPES.map((type) => lodgePicture(type, 1)),
+    ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).map((type) => lodgePicture(type, 1)),
     ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
     ...ELEMENTS,
   ];
-  for (const picture of pictures) {
-    const { key, frame, scale, movements, count } = sheetOf(picture);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-    addLoop(scene, key, count);
-  }
+  for (const picture of pictures) prepare(scene, picture);
   for (const icon of ELEMENTS) {
     bake(scene, iconKey(icon), ICON, ICON_SHARPNESS, [
       {
@@ -252,11 +256,7 @@ export function createLandArt(scene: Scene): void {
 function lodgePaint(type: UnitType, look: Look): Paint {
   return (g, time) => {
     if (type === 'stormcaller') drawStormLodge(g, time);
-    else if (isSpecial(type)) {
-      const { lodge, sign } = STAND_INS[type];
-      drawLevelLodge(g, lodge, 1, time);
-      sign(g, time);
-    } else drawLevelLodge(g, type, look, time);
+    else if (!isSpecial(type)) drawLevelLodge(g, type, look, time);
   };
 }
 
@@ -283,6 +283,7 @@ export function lodgeLook(scene: Scene, type: UnitType, level: number): LandPict
 
 /** Positioned by the middle of its doorstep. Multiply its scale to change its size. */
 export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Sprite {
+  prepare(scene, picture);
   const { key, frame, count, size } = sheetOf(picture);
   const { width, height, x, y } = frame;
   const sprite = scene.add

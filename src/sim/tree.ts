@@ -1,16 +1,25 @@
 import { ELEMENTS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
-import { BUD_IDS, type BudId, BUDS, type Growth } from './data/tree';
+import {
+  BUD_IDS,
+  type BudId,
+  BUDS,
+  FRUIT_IDS,
+  type FruitId,
+  type Growth,
+  type Seed,
+  STORM_ELEMENTS,
+} from './data/tree';
 import { isGiant } from './data/units';
 import { hasWildCard } from './powers';
-import type { DeepReadonly, Economy, Gatherer, Unit } from './state';
+import type { DeepReadonly, Economy, Gatherer, Tree, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** The part of a player that buds depend on. Both states and views have it. */
-export type Owner = DeepReadonly<Pick<Economy, 'tree'>>;
+export type Owner = DeepReadonly<{ tree: Pick<Tree, 'grown'> }>;
 
-type Village = DeepReadonly<Pick<Economy, 'tree' | 'gatherers'>>;
+type Village = Owner & DeepReadonly<Pick<Economy, 'gatherers' | 'champion'>>;
 
 export function hasBud({ tree }: Owner, id: Growth): boolean {
   return tree.grown.includes(id);
@@ -30,22 +39,65 @@ export function planterOf<G extends DeepReadonly<Gatherer>>({
   return gatherers.find(({ planting }) => planting !== null);
 }
 
+export function isFruit(id: Growth): id is FruitId {
+  return FRUIT_IDS.some((fruit) => fruit === id);
+}
+
+/** Open, or about to be, because a seed is on its way there. */
+function isTaken(village: Village, id: Growth): boolean {
+  return hasBud(village, id) || planterOf(village)?.planting?.bud === id;
+}
+
+/** The other great bud of the same bough, which closes once this one opens. `null` for small ones. */
+export function rivalOf(id: BudId): BudId | null {
+  const { element, size } = BUDS[id];
+  if (size === 'small') return null;
+  const rival = BUD_IDS.find(
+    (other) => other !== id && BUDS[other].element === element && BUDS[other].size === 'great',
+  );
+  return rival ?? null;
+}
+
+/** Whether a bud can never open any more, because its rival did. */
+export function isClosed(village: Village, id: BudId): boolean {
+  const rival = rivalOf(id);
+  return rival !== null && !hasBud(village, id) && isTaken(village, rival);
+}
+
+/** The small bud that must be open first. `null` for small ones. */
+export function firstOf(id: BudId): BudId | null {
+  const { element, twig, size } = BUDS[id];
+  if (size === 'small') return null;
+  const small = BUD_IDS.find((other) => {
+    const bud = BUDS[other];
+    return bud.element === element && bud.twig === twig && bud.size === 'small';
+  });
+  return small ?? null;
+}
+
 /** The buds of an element that a seed could open next. Never more than two. */
 export function openBuds(village: Village, element: ElementType): BudId[] {
-  const taken = planterOf(village)?.planting?.bud;
   return BUD_IDS.filter((id) => {
-    const bud = BUDS[id];
-    if (bud.element !== element || id === taken || hasBud(village, id)) return false;
-    return BUD_IDS.every((other) => {
-      const { twig, size } = BUDS[other];
-      const isBefore =
-        BUDS[other].element === element &&
-        twig === bud.twig &&
-        size === 'small' &&
-        bud.size === 'great';
-      return !isBefore || hasBud(village, other);
-    });
+    if (BUDS[id].element !== element || isTaken(village, id) || isClosed(village, id)) return false;
+    // It would do nothing without a Command.
+    if (id === 'echo' && !village.champion.powers.some(({ kind }) => kind === 'order'))
+      return false;
+    const first = firstOf(id);
+    return first === null || hasBud(village, first);
   });
+}
+
+/** Everything that this seed could open next. */
+export function offeredBy(village: Village, seed: Seed): Growth[] {
+  if (seed !== 'storm') return openBuds(village, seed);
+  return isTaken(village, 'stormcaller') ? [] : ['stormcaller'];
+}
+
+/** Whether a bough has both small buds and a great one. Work on its element then teaches nothing. */
+export function isFinished(village: Village, element: ElementType): boolean {
+  const taken = BUD_IDS.filter((id) => BUDS[id].element === element && isTaken(village, id));
+  const great = taken.filter((id) => BUDS[id].size === 'great').length;
+  return great > 0 && taken.length - great === 2;
 }
 
 /** How many buds are open on each bough. That is all the enemy sees. */
@@ -53,44 +105,60 @@ export function budsOn({ tree }: Owner, element: ElementType): number {
   return tree.grown.filter((id) => id !== 'stormcaller' && BUDS[id].element === element).length;
 }
 
-/** Everything a gatherer has learned, in hundredths, and as a share of a full ring. */
+/** Everything a gatherer has learned, in hundredths. */
 export function ringOf({ experience }: DeepReadonly<Gatherer>): number {
   return ELEMENTS.reduce((sum, element) => sum + experience[element], 0);
 }
 
-export function ringShare(gatherer: DeepReadonly<Gatherer>, rules: ReadonlyRules): number {
-  return Math.min(1, ringOf(gatherer) / (rules.gatherers.learnedAt * 100));
+/** What of a ring still counts for a seed. The rest is grey: what belongs to a finished bough. */
+export function countedOf(gatherer: DeepReadonly<Gatherer>, village: Village): number {
+  return ringOf(gatherer) - greyOf(gatherer, village);
 }
 
-export function isRingFull(gatherer: DeepReadonly<Gatherer>, rules: ReadonlyRules): boolean {
-  return ringOf(gatherer) >= rules.gatherers.learnedAt * 100;
+/** The part of a ring that no longer counts, in hundredths. New work replaces it first. */
+export function greyOf({ experience }: DeepReadonly<Gatherer>, village: Village): number {
+  return ELEMENTS.reduce(
+    (sum, element) => sum + (isFinished(village, element) ? experience[element] : 0),
+    0,
+  );
 }
 
 /**
- * The seed a gatherer carries, or `null`. It has the element of the largest part of a full ring. If
- * the tree has no bud left for that one, the next largest counts. Of equal parts, it is the one
- * gathered last.
+ * The seed a gatherer carries, or `null`. It takes a full ring of work that counts, and has the
+ * element of the largest part. Of equal parts, it is the one gathered last. With enough Fire and Air,
+ * it is a storm seed, until the Stormcaller is unlocked.
  */
 export function seedOf(
   gatherer: DeepReadonly<Gatherer>,
   village: Village,
   rules: ReadonlyRules,
-): ElementType | null {
+): Seed | null {
   const { experience, lastLearned, planting } = gatherer;
   // It keeps the seed until it is planted.
-  if (planting !== null) return BUDS[planting.bud].element;
-  if (!isRingFull(gatherer, rules)) return null;
+  if (planting !== null) return seedFor(planting.bud);
+  const full = rules.gatherers.learnedAt * 100;
+  if (countedOf(gatherer, village) < full) return null;
+  const isStormy = STORM_ELEMENTS.every(
+    (element) =>
+      !isFinished(village, element) && experience[element] * 100 >= full * rules.tree.stormPercent,
+  );
+  if (isStormy && offeredBy(village, 'storm').length > 0) return 'storm';
   return ELEMENTS.reduce<ElementType | null>((best, element) => {
     const part = experience[element];
-    if (part === 0 || openBuds(village, element).length === 0) return best;
+    if (part === 0 || isFinished(village, element)) return best;
     if (best === null || part > experience[best]) return element;
     return part === experience[best] && element === lastLearned ? element : best;
   }, null);
 }
 
+/** The seed that opens this. */
+export function seedFor(id: Growth): Seed {
+  return id === 'stormcaller' ? 'storm' : BUDS[id].element;
+}
+
 /** How much everyone at work learns each time, in hundredths. */
 export function learnedEachTime(
-  owner: DeepReadonly<Pick<Economy, 'tree' | 'champion'>>,
+  owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
   rules: ReadonlyRules,
 ): number {
   const { learnedAt, experienceInterval, sandboxRingTicks } = rules.gatherers;
@@ -101,59 +169,53 @@ export function learnedEachTime(
   return Math.max(quick, 100 + wisdom + early);
 }
 
-/** One step of learning at the site where this gatherer works. */
+/**
+ * One step of learning at the site where this gatherer works. What no longer counts makes room first.
+ * A ring that is full of work that counts never changes, so the seed stays the same.
+ */
 export function learn(
   gatherer: Gatherer,
   at: ElementType,
-  village: DeepReadonly<Pick<Economy, 'tree' | 'gatherers' | 'champion'>>,
+  village: Village,
   rules: ReadonlyRules,
 ): void {
+  if (isFinished(village, at)) return;
   const { experience } = gatherer;
-  const gain = learnedEachTime(village, rules);
-  const room = Math.max(0, rules.gatherers.learnedAt * 100 - ringOf(gatherer));
-  if (room === 0) {
-    // A full ring only changes if its seed has nowhere to go. Then the new replaces the old.
-    if (seedOf(gatherer, village, rules) !== null || openBuds(village, at).length === 0) return;
-    let left = gain;
-    while (left > 0) {
-      const from = largestOther(experience, at);
-      if (from === null) break;
-      const moved = Math.min(left, experience[from]);
-      experience[from] -= moved;
-      experience[at] += moved;
-      left -= moved;
-    }
-  } else experience[at] += Math.min(gain, room);
+  const missing = rules.gatherers.learnedAt * 100 - countedOf(gatherer, village);
+  const gain = Math.min(learnedEachTime(village, rules), missing);
+  if (gain <= 0) return;
+  let left = gain;
+  for (const element of ELEMENTS) {
+    if (!isFinished(village, element)) continue;
+    const moved = Math.min(left, experience[element]);
+    experience[element] -= moved;
+    left -= moved;
+  }
+  experience[at] += gain;
   gatherer.lastLearned = at;
 }
 
-function largestOther(
-  experience: DeepReadonly<Gatherer['experience']>,
-  at: ElementType,
-): ElementType | null {
-  return ELEMENTS.reduce<ElementType | null>((best, element) => {
-    if (element === at || experience[element] === 0) return best;
-    return best === null || experience[element] > experience[best] ? element : best;
-  }, null);
-}
-
-/** The seed a gatherer will carry if it stays where it works, and in how many ticks at most. */
+/**
+ * The seed a gatherer will carry if it stays where it works, and in how many ticks at most. `null` if it
+ * isn't at work or its ring is full. Without a seed if its work teaches nothing any more.
+ */
 export function nextSeed(
   gatherer: DeepReadonly<Gatherer>,
-  village: DeepReadonly<Pick<Economy, 'tree' | 'gatherers' | 'champion'>>,
+  village: Village,
   rules: ReadonlyRules,
-): { element: ElementType | null; ticks: number } | null {
+): { seed: Seed | null; ticks: number } | null {
   const { at, experience } = gatherer;
-  const room = rules.gatherers.learnedAt * 100 - ringOf(gatherer);
-  if (at === null || room <= 0) return null;
+  const missing = rules.gatherers.learnedAt * 100 - countedOf(gatherer, village);
+  if (at === null || missing <= 0) return null;
+  if (isFinished(village, at)) return { seed: null, ticks: 0 };
   const full = {
     ...gatherer,
-    experience: { ...experience, [at]: experience[at] + room },
+    experience: { ...experience, [at]: experience[at] + missing },
     lastLearned: at,
   };
-  const times = Math.ceil(room / learnedEachTime(village, rules));
+  const times = Math.ceil(missing / learnedEachTime(village, rules));
   return {
-    element: seedOf(full, village, rules),
+    seed: seedOf(full, village, rules),
     ticks: times * rules.gatherers.experienceInterval,
   };
 }
@@ -161,14 +223,16 @@ export function nextSeed(
 /** Whether a gatherer carries a seed and the tree takes it now. */
 export function canPlant(
   gatherer: DeepReadonly<Gatherer>,
-  village: Village,
+  village: Village & DeepReadonly<Pick<Economy, 'tree'>>,
   rules: ReadonlyRules,
 ): boolean {
+  const seed = seedOf(gatherer, village, rules);
   return (
     gatherer.planting === null &&
     planterOf(village) === undefined &&
     village.tree.ticksUntilReady === 0 &&
-    seedOf(gatherer, village, rules) !== null
+    seed !== null &&
+    offeredBy(village, seed).length > 0
   );
 }
 
@@ -196,4 +260,18 @@ export function isCalmBlooded(unit: DeepReadonly<Unit>, owner: Owner): boolean {
 /** Whether Tailwind carries a unit now. */
 export function isCarried(unit: DeepReadonly<Unit>, owner: Owner): boolean {
   return hasBud(owner, 'tailwind') && isFollower(unit) && unit.attacks === 0;
+}
+
+/** How many spots a player's Commands have, and how long they rest. Echo changes both. */
+export function echoed(
+  owner: Owner,
+  { orders, tree }: ReadonlyRules,
+): { spots: number; cooldownTicks: number } {
+  const { spots, cooldownTicks } = orders;
+  return hasBud(owner, 'echo')
+    ? {
+        spots: spots + tree.echoSpots,
+        cooldownTicks: Math.min(cooldownTicks, tree.echoCooldownTicks),
+      }
+    : { spots, cooldownTicks };
 }

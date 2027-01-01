@@ -11,6 +11,7 @@ import {
   type DeepReadonly,
   eachElement,
   ELEMENTS,
+  FRUIT_IDS,
   gathererCost,
   type Elements,
   type ElementType,
@@ -46,6 +47,8 @@ export interface Match {
   heldUpBy: [number[], number[]];
   /** Match time at which each bud opened, for each player. */
   plantedAt: [number[], number[]];
+  /** How often each player used a fruit, by hand or not. */
+  fruitUsed: [number, number];
   /** Match time when each player's first lodge reached level 2, and then level 3. */
   levelsAt: [(number | null)[], (number | null)[]];
   /** The most units on the road at once, of both players together. */
@@ -73,6 +76,7 @@ export function playMatch(
     calledAt: [[], []],
     heldUpBy: [[], []],
     plantedAt: [[], []],
+    fruitUsed: [0, 0],
     levelsAt: [
       [null, null],
       [null, null],
@@ -91,7 +95,13 @@ export function playMatch(
     });
     match.commands.push(...commands);
     const onLane = state.players.map(({ champion }) => champion.ticksUntilReturn === null);
+    const before = state.players.map(({ tree }) => ({ ...tree.atWork }));
     step(state, commands, rules);
+    for (const player of [0, 1] as const) {
+      const { atWork } = state.players[player].tree;
+      const begun = FRUIT_IDS.filter((id) => atWork[id] > (before[player]?.[id] ?? 0));
+      match.fruitUsed[player] += begun.length;
+    }
     state.players.forEach(({ champion }, player) => {
       if (onLane[player] && champion.ticksUntilReturn !== null) match.championDeaths += 1;
     });
@@ -217,6 +227,8 @@ export function groupFight(
       attacks: 0,
       burning: null,
       copy: false,
+      mountain: false,
+      risen: false,
       landsIn: null,
       swoop: null,
       beast: null,

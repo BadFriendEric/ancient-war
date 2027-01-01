@@ -3,10 +3,10 @@ import { ELEMENTS, type ElementType, type PlayerId } from '../sim';
 import { bakeLater, bakeStill, RANKS } from './bake';
 import { standOnFeet } from './fileArt';
 import type { Point } from './map';
-import type { Grown } from './treePlan';
+import { type Grown, heightOf } from './treePlan';
 import { villageSheet } from './villageSheet';
 
-/** The movement of a bough after 0 to 4 open buds. */
+/** The movement of a bough for each height. */
 const HEIGHTS = ['idle', 'one', 'two', 'three', 'four'] as const;
 const LOOP_SECONDS = 2;
 /** How long new leaves need to appear. */
@@ -38,9 +38,9 @@ export function createTreePictures(scene: Scene): void {
   }
 }
 
-/** Starts to draw a bough at this height, if that hasn't happened yet. */
-export function prepareBough(scene: Scene, element: ElementType, height: number): void {
-  if (height >= HEIGHTS.length) return;
+/** Starts to draw a bough with this many open buds, if that hasn't happened yet. */
+export function prepareBough(scene: Scene, element: ElementType, buds: number): void {
+  const height = heightOf(buds);
   const { key, frame, scale, movements } = boughSheet(element, height);
   bakeLater(scene, key, frame, scale, movements);
 }
@@ -123,9 +123,9 @@ export class TreePicture {
     const x = this.#foot.x + shift;
     this.#trunk.setX(x);
     for (const [element, bough] of this.#boughs) {
-      const height = Math.min(HEIGHTS.length - 1, Math.max(0, Math.floor(grown[element])));
+      const height = heightOf(grown[element]);
       if (height !== bough.height) {
-        prepareBough(this.#scene, element, height);
+        prepareBough(this.#scene, element, grown[element]);
         // Until its pictures are ready, it stays as it was.
         if (this.#scene.textures.exists(boughSheet(element, height).key)) {
           bough.before = bough.height;

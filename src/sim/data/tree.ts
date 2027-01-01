@@ -14,9 +14,28 @@ export const BUD_IDS = [
   'longArms',
   'tailwind',
   'eaglesEye',
+  'bloodlust',
+  'burningDrums',
+  'returnOfTheTide',
+  'highTide',
+  'walkingMountain',
+  'wallOfAncestors',
+  'thunder',
+  'echo',
 ] as const;
 
 export type BudId = (typeof BUD_IDS)[number];
+
+/** Great buds on which a fruit ripens again and again. Using it does something for a moment. */
+export const FRUIT_IDS = ['burningDrums', 'highTide', 'wallOfAncestors'] as const;
+
+export type FruitId = (typeof FRUIT_IDS)[number];
+
+/** What a full ring becomes: one element, or Fire and Air together. */
+export type Seed = ElementType | 'storm';
+
+/** The two elements of a storm seed. */
+export const STORM_ELEMENTS = ['fire', 'air'] as const satisfies readonly ElementType[];
 
 /** What a tree can have: open buds, and what a seed of two elements unlocks. */
 export type Growth = BudId | 'stormcaller';
@@ -26,7 +45,10 @@ export interface Bud {
   element: ElementType;
   /** Each bough has two twigs. */
   twig: 'army' | 'village';
-  /** The small one of a twig opens before the great one. */
+  /**
+   * The small one of a twig opens before the great one. Each bough opens only one of its two great
+   * ones, and the other closes.
+   */
   size: 'small' | 'great';
   /** Whether everyone on the road can see it work. The enemy then sees it too, once it does. */
   seen: boolean;
@@ -41,6 +63,15 @@ export const BUDS: Readonly<Record<BudId, Bud>> = {
   longArms: { element: 'earth', twig: 'village', size: 'small', seen: false },
   tailwind: { element: 'air', twig: 'army', size: 'small', seen: true },
   eaglesEye: { element: 'air', twig: 'village', size: 'small', seen: false },
+  // What the other great ones do is seen without this: on the units, or while a fruit works.
+  bloodlust: { element: 'fire', twig: 'army', size: 'great', seen: true },
+  burningDrums: { element: 'fire', twig: 'village', size: 'great', seen: false },
+  returnOfTheTide: { element: 'water', twig: 'army', size: 'great', seen: false },
+  highTide: { element: 'water', twig: 'village', size: 'great', seen: false },
+  walkingMountain: { element: 'earth', twig: 'army', size: 'great', seen: false },
+  wallOfAncestors: { element: 'earth', twig: 'village', size: 'great', seen: false },
+  thunder: { element: 'air', twig: 'army', size: 'great', seen: false },
+  echo: { element: 'air', twig: 'village', size: 'great', seen: true },
 };
 
 /** "Your units" never includes champions, beasts or copies. */
@@ -62,6 +93,42 @@ export interface TreeRules {
   longArmsPercent: number;
   /** Your units run faster until their first attack. */
   tailwindPercent: number;
+  /** A full ring with this share of both Fire and Air is a storm seed. At most half. */
+  stormPercent: number;
+  /** Each enemy that falls brings the next units of your lodges this much closer. */
+  bloodlustTicks: number;
+  /** One of so many units from your lodges is a giant, with this many times the health. */
+  mountainEvery: number;
+  mountainHealth: number;
+  /** One of so many that fall rises again with this share of its health. */
+  returnEvery: number;
+  returnPercent: number;
+  /** One of so many hits calls lightning, which strikes up to this many enemies as hard. */
+  thunderEvery: number;
+  thunderTargets: number;
+  /** More spots for each Command, and when it is ready again. */
+  echoSpots: number;
+  echoCooldownTicks: number;
+  /** How long a fruit ripens, and how long a ripe one waits before it is used by itself. */
+  fruitTicks: number;
+  fruitWaitTicks: number;
+  sandboxFruitTicks: number;
+  /** Fruit for a fight waits until an enemy is this close to your army. */
+  fruitNear: number;
+  /** Burning Drums: for how long, and how many times as fast lodges work. */
+  drumsTicks: number;
+  drumsPace: number;
+  /** High Tide: how long none of your units can fall. */
+  highTideTicks: number;
+  /**
+   * Wall of Ancestors: how long it stands, how far in front of your foremost unit, and how far beyond
+   * it lands whoever stood there.
+   */
+  wallTicks: number;
+  wallAhead: number;
+  wallThrow: number;
+  /** How much of the health they have left those who are thrown back lose. */
+  wallHitPercent: number;
 }
 
 export const TREE: TreeRules = {
@@ -74,4 +141,25 @@ export const TREE: TreeRules = {
   thickHidesPercent: 20,
   longArmsPercent: 50,
   tailwindPercent: 100,
+  stormPercent: 40,
+  bloodlustTicks: 40,
+  mountainEvery: 5,
+  mountainHealth: 3,
+  returnEvery: 3,
+  returnPercent: 50,
+  thunderEvery: 10,
+  thunderTargets: 3,
+  echoSpots: 1,
+  echoCooldownTicks: 800,
+  fruitTicks: 1_200,
+  fruitWaitTicks: 600,
+  sandboxFruitTicks: 100,
+  fruitNear: 25_000,
+  drumsTicks: 200,
+  drumsPace: 3,
+  highTideTicks: 160,
+  wallTicks: 160,
+  wallAhead: 3_500,
+  wallThrow: 4_000,
+  wallHitPercent: 60,
 };

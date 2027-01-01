@@ -3,6 +3,7 @@ import { isLodge } from './buildings';
 import type { Rules } from './data/rules';
 import { frontOf, staysInFront } from './swoop';
 import type { DeepReadonly, PlayerState } from './state';
+import { hasBud, isFollower } from './tree';
 
 /**
  * How a lodge's units enter the road. With a Sky Sling, they fly to the player's foremost unit that
@@ -29,7 +30,13 @@ export function spawnUnit(
   rules: DeepReadonly<Rules>,
   { progress = 0, copy = false, thrown = false }: Arrival = {},
 ): void {
-  const { health } = unitStats({ type, level, infusion, beast, copy }, player, rules);
+  const { tree } = player;
+  let mountain = false;
+  if (hasBud(player, 'walkingMountain') && isFollower({ type, copy })) {
+    tree.sent += 1;
+    mountain = tree.sent % rules.tree.mountainEvery === 0;
+  }
+  const { health } = unitStats({ type, level, infusion, beast, copy, mountain }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,
@@ -42,6 +49,8 @@ export function spawnUnit(
     attacks: 0,
     burning: null,
     copy,
+    mountain,
+    risen: false,
     landsIn: thrown ? rules.huts.skySling.flightTicks : null,
     swoop: null,
     beast: beast && { size: beast.size, ticksUntilBreath: 0 },

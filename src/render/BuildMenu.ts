@@ -23,6 +23,7 @@ import { HUT_ART } from './hutArt';
 import { addHutPicture } from './HutPictures';
 import type { Preview } from './HutView';
 import { addIcon, addTabIcon } from './landArt';
+import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, outlinedTextStyle, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
@@ -196,6 +197,10 @@ export class BuildMenu {
     if (possible) {
       back.setInteractive({ useHandCursor: true }).on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
         this.#build(command);
+      });
+    } else {
+      back.setInteractive().on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        scene.events.emit(NOT_POSSIBLE);
       });
     }
     const middle = width / 2;

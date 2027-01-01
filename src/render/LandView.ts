@@ -8,6 +8,9 @@ import {
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
+  FRUIT_IDS,
+  type FruitId,
+  fruitTicks,
   isFortified,
   isLodge,
   isSpecial,
@@ -15,6 +18,7 @@ import {
   type PlayerView,
   type Rules,
   TICK_RATE,
+  BUDS,
   walkersTo,
   workersAt,
 } from '../sim';
@@ -289,20 +293,33 @@ export class LandView {
     return this.#buds.tapped(tap);
   }
 
+  /** The ripe fruit that a tap is meant for. */
+  tappedFruit(tap: Point): FruitId | null {
+    const element = this.#buds.tappedFruit(tap);
+    return FRUIT_IDS.find((id) => BUDS[id].element === element) ?? null;
+  }
+
   #updateTree(
     { own, enemy }: PlayerView,
     rules: DeepReadonly<Rules>,
     offered: readonly BudId[],
     elapsed: number,
   ): void {
-    const { grown, ticksUntilReady } = own.tree;
+    const { grown, ticksUntilReady, fruit } = own.tree;
     const share = 1 - ticksUntilReady / Math.max(1, rules.tree.growTicks);
     this.#buds.update(
       {
         open: grown.flatMap((id) => (id === 'stormcaller' ? [] : [budOnTree(id)])),
+        storm: grown.includes('stormcaller'),
         offered: offered.map(budOnTree),
         growing: ticksUntilReady === 0 ? null : share,
-        fruit: [],
+        fruit: fruit.flatMap(({ bud, ripensIn, waitsFor }) => {
+          const { element } = BUDS[bud];
+          // It only hangs there once the light of its seed has arrived.
+          if (element === 'air' || this.#buds.waking?.element === element) return [];
+          const ripe = 1 - ripensIn / Math.max(1, fruitTicks(rules));
+          return [{ element, ripe, left: waitsFor / Math.max(1, rules.tree.fruitWaitTicks) }];
+        }),
       },
       elapsed,
     );

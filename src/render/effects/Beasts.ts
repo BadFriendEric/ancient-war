@@ -12,7 +12,7 @@ import { PALETTES, TRIBES } from '../drawings/drawFigure';
 import { NIGHT, TAU } from '../drawings/pieces';
 import { addIcon, setIcon } from '../landArt';
 import type { Point } from '../map';
-import { POWER_NAMES } from '../powerInfo';
+import { POWER_NAMES, withEcho } from '../powerInfo';
 import { outlinedTextStyle } from '../style';
 import { isCalm } from './calm';
 import { Brush, colorOf } from './clash/Brush';
@@ -125,7 +125,7 @@ export class Beasts {
     // The land grows dark, so that this feels rare. The calm version keeps its light.
     const dark = calm ? 0 : Math.max(mine.shown, theirs.shown);
     this.#dusk.setVisible(dark > 0).setAlpha(DUSK.alpha * dark);
-    this.#drawCharges(own.placing, rules, mine.shown, clock);
+    this.#drawCharges(own.placing, withEcho(own, rules), mine.shown, clock);
     this.#name
       .setVisible(theirs.shown > 0)
       .setAlpha(theirs.shown)

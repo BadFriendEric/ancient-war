@@ -32,7 +32,7 @@ Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
 2. Bring gatherers who have finished walking to their site, and plant seeds that have reached the tree. Then collect income and experience, once per second.
-3. Run buildings whose timer is up: each sends out a unit. Bring back champions.
+3. Let fruit ripen, and use what was picked or has waited long enough, for both players together. Then run buildings whose timer is up: each sends out a unit. Bring back champions.
 4. Heal units, by buds, tricks and springs. Then resolve the spots of Commands that land on this tick: first all damage, then pushes, then deaths.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
@@ -61,11 +61,13 @@ Each gatherer is an individual in `economy.gatherers`, with an `id` that never c
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `experience` has a part for each element, and all parts together are at most one full ring.
 
-**The Spirit Tree** is an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). `data/tree.ts` lists the buds, with the bough, twig and size of each, and their numbers. `tree.ts` decides everything about them: `seedOf` says which seed a gatherer carries, `nextSeed` which one comes next, `openBuds` what it could open, and `canPlant` whether the tree takes it. Rules ask `hasBud(player, id)` where a bud matters, so nothing else needs to know. While a gatherer walks to the tree, `planting` holds the bud and the time left, and `at` is where it will go afterwards. To add a bud, give it an entry in `BUDS`, its numbers, one place in the rules that asks for it, its words in `budInfo.ts`, and something to see in `BudView.ts`. To drop one, remove the same five things.
+**The Spirit Tree** is an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). `data/tree.ts` lists the buds, with the bough, twig and size of each, and their numbers. `tree.ts` decides everything about them: `seedOf` says which seed a gatherer carries, `nextSeed` which one comes next, `openBuds` what it could open, `isClosed` whether a great bud lost to its rival, `isFinished` whether a bough is done, and `canPlant` whether the tree takes it. `greyOf` is the part of a ring that no longer counts. What grows is a `Growth`: a bud, or the Stormcaller from a storm seed. Rules ask `hasBud(player, id)` where a bud matters, so nothing else needs to know. While a gatherer walks to the tree, `planting` holds the bud and the time left, and `at` is where it will go afterwards. To add a bud, give it an entry in `BUDS`, its numbers, one place in the rules that asks for it, its words in `budInfo.ts`, and something to see in `BudView.ts` or `GreatBudView.ts`. To drop one, remove the same five things.
+
+**Fruit:** `fruit.ts` decides when one ripens and what it does. `tree.fruit` has one entry for each, and `tree.atWork` the ticks for which each still works. `useFruit` only marks it as picked, because fruit also affects the enemy. `runFruit` then looks at both players before anything happens.
 
 **Fortifying:** `fortifying` names the building slot, and `at` stays the site to return to. `setHelp` in `buildings.ts` is the only place that changes a building's pace. It scales the time left and rounds up, so coming and going can't save time.
 
-**What the enemy sees of it:** `enemy.boughs` counts the open buds of each bough. `enemy.budsAtWork` names those that units on the road show anyway, which are marked with `seen` in `BUDS`. Long Arms shows on huts that are seen, and `enemy.lodges` is empty without Eagle's Eye.
+**What the enemy sees of it:** `enemy.boughs` counts the open buds of each bough. `enemy.atWork`, `wallAt` and `lightning` say what their fruit and Thunder do now. `enemy.budsAtWork` names those that units on the road show anyway, which are marked with `seen` in `BUDS`. Long Arms shows on huts that are seen, and `enemy.lodges` is empty without Eagle's Eye.
 
 **Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. From level 2 on, both also have an `infusion`: the second element. `combatStats` and `unitStats` take a unit's type, level and infusion, and `levelCost` gives the price of the next level or `null`. The player chooses the infusion in the `levelUp` command to level 2, from `infusionsFor`. The enemy sees it only on units.
 
@@ -102,7 +104,7 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 `viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known, and with them their element. An enemy's spot is visible from the moment they place it, but not the order itself. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
-An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks one playstyle for the whole match: the element it starts with, the bough it grows first and the huts that suit it. The others exist for the balance report.
+An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks one playstyle for the whole match: the element it starts with, the bough it grows first and the huts that suit it. The others exist for the balance report. `src/ai/gentle.ts` is the gentle opponent for new players: it wraps the adapter, asks it less often, and holds back what it wants to buy.
 
 All opponents choose at random at each Ascension, so the report can compare the cards. A preference makes one always choose the same kind. With a Command, they look at the road for a moment, then place a spot each second where it does most.
 
@@ -122,6 +124,8 @@ Scenes read the state through a read-only type and draw it. The simulation moves
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
+**Special units, their lodges and huts are drawn only when needed,** a little each frame, because their pictures are large and most matches show only a few of them. Until then, they show one single picture, the same as on their cards.
+
 **Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `villageSheet.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. Beast Cloaks 2 in `drawings/fine`, which everyone sees, goes through the same `fileSheet`, and the older drawings are version 1. See [ART-SETS.md](art/ART-SETS.md).
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
@@ -140,6 +144,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `Terrain.ts`, `landArt.ts`                    | The land, and pictures of buildings, sites and icons                                                     |
 | `RoadView.ts`, `stacks.ts`, `steps.ts`        | The battle, with units grouped into crowds                                                               |
 | `unitArt.ts`, `unitMotion.ts`                 | Pictures of the units, and which movement to show                                                        |
+| `specialMoves.ts`, `overTheFront.ts`          | Which movement a special unit shows, and the flight of a Hawk Rider                                      |
 | `artSets.ts`, `fileArt.ts`                    | Art sets and styles, which replace the usual drawings                                                    |
 | `effects/`                                    | Battle effects, their speed and flash limits, and the calm version                                       |
 | `LandView.ts`                                 | Castles, plots, gathering sites and the champion's house                                                 |
@@ -155,9 +160,11 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `Baskets.ts`, `offering.ts`                   | What you have saved for the next gatherer                                                                |
 | `gathererMarks.ts`, `spiritTree.ts`           | Seeds and the selected gatherer, and both Spirit Trees                                                   |
 | `treePicture.ts`, `treePlan.ts`               | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
-| `treeBuds.ts`                                 | Buds on the tree, and planting. Fruit is ready, but only `mockups/tree.html` uses it                     |
+| `treeBuds.ts`                                 | Buds, fruit and the storm blossom on the tree, planting, and a great bud that closes                     |
 | `BudChoice.ts`, `budInfo.ts`                  | The dark land and the names while you choose a bud, and all words about buds                             |
 | `BudView.ts`, `budMoments.ts`                 | What buds do outside the tree, and how the screen notices it                                             |
+| `GreatBudView.ts`, `greatBudMoments.ts`       | The same for great buds and fruit, with stand-ins in `greatBudShapes.ts`                                 |
+| `ringParts.ts`                                | The parts of a learning ring, and which of them are grey                                                 |
 | `budShapes.ts`                                | Stand-ins for that: flames, wind, stones, roots and the eagle                                            |
 | `VillageLife.ts`, `villagePlan.ts`            | Creatures and flags, and where everything stands that is only there to look at                           |
 | `villageSheet.ts`                             | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
@@ -193,11 +200,36 @@ The cards are drawn by `drawings/relics.ts` into one canvas each, again and agai
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 
+**The start screen** is a scene of its own, `start/StartScene.ts`. Behind its buttons, two scripted opponents play a match with their own `SimRunner`, drawn by `LandView` and `RoadView`. It begins after 75 seconds of match time and never stops for an Ascension. `settings.ts` remembers the choices in the browser. `MatchScene` only learns two things from it: whether the opponent is gentle, and whether to show hints.
+
+**Hints** are decided by `hints/hintPlan.ts`. Each one is an entry with its moment, its words, its light, and how often you have done what it asks for, which ends it. Their order in the file is their importance. `hints/HintView.ts` only draws them.
+
 **Pausing** only stops `MatchScene` from running ticks, so the rules and replays know nothing about it. `MatchScene.pauseAllowed` turns it off, which matches between people will need: set it to `false` before the match starts. Testing mode has its own pause, `paused`, which still lets taps through.
+
+## Sound
+
+Every sound is computed by code, in `src/render/sound`. Nothing is downloaded, and Phaser's own sound is off.
+
+| File             | Role                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `clip.ts`        | The instruments: struck skin, wood, bone and stone, noise, drops, horns and throats. Measures loudness too |
+| `sounds.ts`      | The recipe of every sound, its size, and when it plays                                                     |
+| `soundPlan.ts`   | Decides after each tick which sounds play, from the same moments as the effects                            |
+| `mixer.ts`       | Keeps them few: what gives way, and what is too soon after the same sound                                  |
+| `drumPlan.ts`    | How tense a fight is, and what the drums do on each beat                                                   |
+| `SoundEngine.ts` | The only file that talks to the browser. One for the whole game                                            |
+| `MatchSounds.ts` | Connects one match with all of them                                                                        |
+| `worker.ts`      | Computes all sounds beside the game when it starts, so that no frame waits for them                        |
+
+All but the last three run without a browser, so tests measure every sound: it must be as loud as its size says, and never be cut off. `mockups/sounds.html` has a button for each. It needs the dev server.
+
+**To add a sound,** write its recipe into `sounds.ts`. Tests, the worker and the page pick it up. Then say in `soundPlan.ts` when it plays. If a recording should replace a recipe one day, `SoundEngine` is the place to load it.
+
+Browsers only allow sound after a tap. `SoundEngine` tries again on every tap until it works, and drops what should have played before.
 
 ## Testing mode
 
-`main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel.
+`main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel. Testing mode skips the start screen and plays the usual opponent without hints. Add `start` to the address, such as `?dev&start`, to begin there, or use the button in the panel.
 
 The panel builds one row for each entry in `TUNABLES`. It never touches the state: it calls a few public methods of `MatchScene`, which sends `tune` commands, pauses, runs single ticks or changes the speed. Speed changes how many ticks run in a frame, never their length. Changed values are saved in the browser and become the starting rules of the next match.
 

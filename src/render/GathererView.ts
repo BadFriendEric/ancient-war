@@ -1,9 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
-  BUDS,
   canPlant,
   type DeepReadonly,
-  eachElement,
   ELEMENTS,
   type ElementType,
   type Gatherer,
@@ -15,6 +13,7 @@ import {
   waiting,
   workersAt,
 } from '../sim';
+import { colorsOf } from './budInfo';
 import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, poseOf } from './drawings/poses';
@@ -26,6 +25,7 @@ import { type Spots, updateSpots, wayBend } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
+import { ringParts } from './ringParts';
 import { TREE_SCALE } from './treePicture';
 import { seedPlace } from './treePlan';
 import { swayOf } from './unitMotion';
@@ -220,11 +220,7 @@ export class GathererView {
       (this.#rings[used] ??= new LearningRing(this.#scene)).update(
         { x, y },
         // Everywhere, to show that nobody loses what they learned by walking away.
-        site === null && ringOf(gatherer) === 0
-          ? null
-          : eachElement(
-              (one) => gatherer.experience[one] / Math.max(1, rules.gatherers.learnedAt * 100),
-            ),
+        site === null && ringOf(gatherer) === 0 ? null : ringParts(gatherer.experience, own, rules),
       );
       this.standing.push({ id, x, y, site });
       used += 1;
@@ -256,7 +252,7 @@ export class GathererView {
         continue;
       }
       const ticksLeft = walking?.ticksLeft ?? planting?.ticksLeft ?? fortifying?.walkTicksLeft;
-      const seed = planting && BUDS[planting.bud].element;
+      const seed = planting && colorsOf(planting.bud);
       const to = fortifying?.slot ?? (seed === null ? at : 'tree');
       if (ticksLeft === undefined || to === null) {
         this.#walks.delete(id);
@@ -322,7 +318,7 @@ function atBuilding(slot: number): Point {
 
 /** The element whose colours someone wears away from a site. */
 function cloakOf({ at, walking, planting, lastLearned }: DeepReadonly<Gatherer>): ElementType {
-  if (planting !== null) return BUDS[planting.bud].element;
+  if (planting !== null) return colorsOf(planting.bud);
   const from = walking?.from;
   if (from !== undefined && from !== 'tree' && from !== 'building') return from;
   return at ?? lastLearned ?? 'fire';

@@ -1,6 +1,7 @@
 import {
   type ChampionStrength,
   type DeepReadonly,
+  echoed,
   type ElementType,
   type Gift,
   GIFTS,
@@ -17,6 +18,7 @@ import {
   type Rules,
   spotDamage,
   TICK_RATE,
+  type Tree,
 } from '../sim';
 import type { RelicCard } from './drawings/relics';
 import type { Info } from './InfoCorner';
@@ -104,6 +106,14 @@ export function powerShort(power: DeepReadonly<Power>, rules: DeepReadonly<Rules
   }
 }
 
+/** The rules for someone's Commands, which Echo changes. */
+export function withEcho(
+  { tree }: { tree: DeepReadonly<Pick<Tree, 'grown'>> },
+  rules: DeepReadonly<Rules>,
+): DeepReadonly<Rules> {
+  return { ...rules, orders: { ...rules.orders, ...echoed({ tree }, rules) } };
+}
+
 /** What a power means for you at this moment, to see at once whether it suits you. */
 export function powerNow(
   power: DeepReadonly<Power>,
@@ -180,9 +190,10 @@ export function powerDetails(
 /** A power you have, for the corner. */
 export function powerCorner(
   power: DeepReadonly<Power>,
-  { champion, reforged }: PlayerView['own'],
+  own: PlayerView['own'],
   rules: DeepReadonly<Rules>,
 ): Info {
+  const { champion, reforged } = own;
   const element = powerElement(power);
   const left = `${Math.max(0, rules.wildCards.reforges - reforged)} left`;
   const isReforge = power.kind === 'wildCard' && power.card === 'reforge';
@@ -191,7 +202,7 @@ export function powerCorner(
     gains: element === null ? [] : [{ element, text: '' }],
     note: isReforge ? left : '',
     ring: null,
-    lines: wrapText(powerDetails(power, champion, rules), 28),
+    lines: wrapText(powerDetails(power, champion, withEcho(own, rules)), 28),
   };
 }
 

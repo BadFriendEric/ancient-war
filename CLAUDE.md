@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. The game is at version 0.6, and version 1.0 will be the public beta.
+A low-APM strategy game for the browser. The game is at version 0.7, and version 1.0 will be the public beta.
 
 ## Documents
 
@@ -15,7 +15,7 @@ Put new documents into `docs`, not into the main folder.
 
 ## Commands
 
-- `npm run dev`: dev server at `http://localhost:5173/ancient-war/`
+- `npm run dev`: dev server at `http://localhost:5173/ancient-war/`. It skips the start screen: add `?start` to see it
 - `npm test`, `npm run lint`, `npm run format:check`, `npm run build`: what CI runs. All must pass before a change is done.
 - `npm run balance`: play hundreds of automated matches and print a balance report. Add `-- 2000` for more matches. Run it after changing rules or stats.
 - `npm run tune -- file.json`: write values exported from testing mode into `src/sim/data`.
@@ -53,8 +53,9 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
 - Imports from `../sim` only, never from files inside it.
-- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `buildTabs.ts`, `chapters.ts`, `hutInfo.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/blows.ts`, `effects/cheer.ts`, `effects/castleHarm.ts`, `effects/numberPlan.ts`, `healthTrail.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `gait.ts`, `stacks.ts`, `steps.ts`, `mends.ts` and `overTheFront.ts` free of Phaser so they can be tested.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `buildTabs.ts`, `chapters.ts`, `hutInfo.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/blows.ts`, `effects/cheer.ts`, `effects/castleHarm.ts`, `effects/numberPlan.ts`, `healthTrail.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `greatBudMoments.ts`, `ringParts.ts`, `gait.ts`, `stacks.ts`, `steps.ts`, `mends.ts`, `specialMoves.ts`, `settings.ts`, `hints/hintPlan.ts`, `sound/clip.ts`, `sound/sounds.ts`, `sound/soundPlan.ts`, `sound/mixer.ts`, `sound/drumPlan.ts` and `overTheFront.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
+- To give something new a sound, see "Sound" in `docs/ARCHITECTURE.md`.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 
 ## Phaser 4

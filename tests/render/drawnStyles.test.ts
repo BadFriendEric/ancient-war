@@ -12,10 +12,7 @@ import {
   useDrawnStyle,
 } from '../../src/render/fileArt';
 
-/**
- * Gatherers are drawn for each element instead, marks are the same in every style, and the
- * Thunderhead is only a stand-in so far.
- */
+/** Gatherers are drawn for each element instead, and marks are the same in every style. */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
   'reach-mark',
@@ -24,8 +21,6 @@ const NOT_NEEDED: readonly string[] = [
   'reach-end-enemy',
   'neighbour-mark',
   'neighbour-link',
-  'thunderhead',
-  'thunderhead-enemy',
 ];
 const everything = Object.entries(FOLDERS).flatMap(([folder, { levels, movements }]) =>
   NOT_NEEDED.includes(folder)
