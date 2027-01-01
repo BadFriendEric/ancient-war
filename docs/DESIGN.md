@@ -308,7 +308,9 @@ You also see their defences, which stand small at the edge of the road, and how 
 
 ## Not in 1.0
 
-Skill trees, multiple lanes, factions and extra time formats.
+Multiple lanes, factions and extra time formats.
+
+A skill tree is now an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). Whether it will be in 1.0 depends on how it plays.
 
 ## Platform and visuals
 
