@@ -81,7 +81,7 @@ Two levels make a unit almost four times as strong, counting health and damage t
 
 **Ideas for it (proposed):**
 
-- **[Every building can be infused](experiments/INFUSIONS.md),** first the special lodges, then the eight other buildings. It reuses the four gifts, so it needs little new content.
+- **[Every building can be infused](experiments/INFUSIONS.md),** first the special lodges, then the eight other buildings. Whoever a building sends out or helps gets the gift (agreed). Gifts should feed each other, so that the best one depends on your strategy.
 - **A level 3 for special lodges** comes later, with one great trick for each of the four units.
 - **Synergies come from simple, shared words,** such as burning, healing or falling. An upgrade says in one line what it works with, so that players can find combinations by reading, not by looking them up.
 - **No plan should be best against everything.** The balance report can check this, as it does for playstyles now.
