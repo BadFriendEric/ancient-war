@@ -1,6 +1,6 @@
 # Experiment: armies with a front and a back
 
-Fewer units, longer fights, and lines you can see. **It is built,** on the branch `feature/positioning`. The owner likes the lines and the new numbers. Hawk Riders wait for a playtest. It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
+Fewer units, longer fights, and lines you can see. **The owner played it and keeps it,** both the lines and Hawk Riders. [DESIGN.md](../DESIGN.md) has the rules as they are today. It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
