@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Building,
   createEffects,
   DEFAULT_RULES,
   ELEMENTS,
