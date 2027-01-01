@@ -1,6 +1,6 @@
 # Combat feel
 
-Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Part 1 is built** and waits for the owner to play it. Parts 2 and 3 are not built yet.
+Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Part 1 is built,** and the owner likes it. Of part 2, the falls of the Ember Dancer and the Stone Bearer, the burst and the cheer are built and wait for a verdict. The rest is not built yet.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -38,12 +38,13 @@ Numbers stay readable without colour, because their size already tells them apar
 
 It must feel like a blow, and not like a label that fades in.
 
-1. **Impact:** it appears at the moment of the hit, at 150% of its size, and snaps to 100% in a tenth of a second.
+1. **Impact:** it appears at the moment of the hit, at about 180% of its size, and snaps to 100% in a tenth of a second. It shrinks a little too far and springs back, like something heavy. The owner wanted this more dramatic than the first version, so the numbers also became larger, and splinters burst out behind double and huge ones.
 2. **Direction:** it is knocked away from the attacker and a little upwards, as if the blow had thrown it. Each one goes a slightly different way, so that they don't form a column.
 3. **Fall:** it slows down, sinks a little and fades. All of it takes about 0.7 seconds.
 
 - **Double** also tilts on impact, and the enemy jolts back a little further.
-- **Huge** starts at 200%, shakes for a moment and stays twice as long. The picture may stop for a twentieth of a second.
+- **Each further hit** in the same number makes it 8% larger, and a last blow 25%.
+- **Huge** starts at 280%, shakes for a moment and stays twice as long. The picture may stop for a twentieth of a second.
 - **The hit, the white flash, the jolt and the number all happen at the same moment.** This matters more than any single effect.
 - **White flashes** are limited to three a second, so the strongest hits come first. The jolt and the number always come.
 - **Blades of a Wind Slinger** leave 0.15 seconds before the damage, so that they arrive together with it. The first at a new target can't be foreseen, so it flies faster.
@@ -74,7 +75,7 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 
 - An ordinary fall takes about **half a second.** Champions and beasts may take a second and a half.
 - **The last blow pops:** the number that defeats an enemy gets a short burst, the same for every unit.
-- **Several kills at once** share one larger burst, so that a good Stampede feels huge.
+- **Several kills at once,** close to each other, share one larger burst, so that a good Stampede feels huge.
 - **Your own losses are quieter:** the same fall, but without the burst. You should notice them, and not celebrate them.
 - Ember Dancers with Last Blaze keep their explosion instead.
 - **New units** need a way to fall before they count as finished. This also goes for those in [NEW-UNITS.md](NEW-UNITS.md).
@@ -82,6 +83,7 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 ### The cheer
 
 - When the last enemy near a group of your units falls, they **raise their weapons for about a second,** and a champion roars.
+- The four basic units have a movement of their own for it. Other styles show the moment of an attack when the weapon is up.
 - **They never wait for it.** The rules don't know about cheering, so they cheer while walking on, and stop at once when a new enemy comes near.
 - Only after a real fight, with at least three enemies. At most once every 10 seconds, so that it stays special.
 - The enemy's units cheer too, but less.

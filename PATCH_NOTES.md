@@ -7,6 +7,8 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **New: hits you can feel**
 
 - **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
+- **Units fall in their own way.** An Ember Dancer spins one last time and burns up, and a Stone Bearer cracks and crumbles into a heap of stones. Everyone you defeat goes with a burst, and several at once share a larger one.
+- **Your units cheer after a won fight,** while they walk on. So do the enemy's, but less.
 - **Every wounded unit has a health bar,** on both sides. What was just lost stays pale for a moment before it drains away.
 - **Strong blows knock enemies back further,** and the blades of Wind Slingers now arrive exactly when they hurt.
 
