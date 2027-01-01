@@ -20,6 +20,7 @@ import {
   LOOP_SECONDS,
 } from './drawings/buildings';
 import { drawStormLodge } from './drawings/evolving';
+import { drawPerch } from './drawings/hawkRider';
 import { drawIcon } from './drawings/icons';
 import { drawLevelLodge } from './drawings/levelLodges';
 import { type Look, lookOf, LOOKS } from './drawings/levels';
@@ -28,7 +29,7 @@ import type { LevelledUnit } from './drawings/levelUnits';
 import { drawSite } from './drawings/sites';
 import { fileSheet } from './fileArt';
 
-type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller';
+type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller' | 'hawkRider';
 export type LandPicture =
   LodgePicture | ElementType | 'championLodge' | 'castle0' | 'castle1' | 'emptyPlot';
 
@@ -66,8 +67,11 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
 };
 /** Its thundercloud floats high above it. */
 const STORM: Extent = { left: 186, up: 354, right: 186, down: 36 };
+/** A hawk sits on its roof. */
+const PERCH: Extent = { left: 170, up: 330, right: 170, down: 40 };
 const LODGES = new Map<LandPicture, Frame>([
   ['stormcaller', frameAround(STORM, LODGE_SCALE)],
+  ['hawkRider', frameAround(PERCH, LODGE_SCALE)],
   ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).flatMap((type) =>
     LOOKS.map(
       (look) => [`${type}-${look}`, frameAround(EXTENTS[type][look], LODGE_SCALE)] as const,
@@ -113,6 +117,7 @@ const LODGE_FILES: Record<UnitType, Folder> = {
   armored: 'stone-bearer-lodge',
   antiArmor: 'tide-spear-lodge',
   stormcaller: 'stormcaller-lodge',
+  hawkRider: 'hawk-rider-lodge',
 };
 
 interface Sheet {
@@ -235,7 +240,10 @@ export function createLandArt(scene: Scene): void {
 function lodgePaint(type: UnitType, look: Look): Paint {
   return (g, time) => {
     if (type === 'stormcaller') drawStormLodge(g, time);
-    else drawLevelLodge(g, type, look, time);
+    else if (type === 'hawkRider') {
+      drawLevelLodge(g, 'ranged', 1, time);
+      drawPerch(g, time);
+    } else drawLevelLodge(g, type, look, time);
   };
 }
 
@@ -247,9 +255,9 @@ export function prepareLodge(scene: Scene, type: UnitType, level: number): void 
   });
 }
 
-/** A Stormcaller's lodge looks the same at every level. */
+/** Lodges without levels always look the same. */
 function lodgePicture(type: UnitType, look: Look): LodgePicture {
-  return type === 'stormcaller' ? type : `${type}-${look}`;
+  return type === 'stormcaller' || type === 'hawkRider' ? type : `${type}-${look}`;
 }
 
 /** The picture of a lodge at this level, or of a lower level while this one is still being drawn. */

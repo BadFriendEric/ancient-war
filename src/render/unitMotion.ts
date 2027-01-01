@@ -12,6 +12,7 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   // Coils up slowly.
   antiArmor: 44,
   stormcaller: 18,
+  hawkRider: 20,
   champion: 18,
   beast: 18,
 };

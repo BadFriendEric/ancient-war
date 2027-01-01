@@ -4,6 +4,7 @@ import type { Preferences } from '../../src/ai/opponents';
 import {
   createSim,
   DEFAULT_RULES,
+  frontOf,
   HUT_TYPES,
   isHutType,
   LANE_LENGTH,
@@ -71,9 +72,11 @@ describe('opponents and huts', () => {
       let closest = LANE_LENGTH;
       const [first, second] = createPlayers(names, seed, preferences);
       const watched: typeof first = (view, now) => {
-        const front = (units: typeof view.own.units) =>
-          Math.max(0, ...units.map(({ progress }) => progress));
-        closest = Math.min(closest, LANE_LENGTH - front(view.own.units) - front(view.enemy.units));
+        // Hawk Riders fly over the enemy. Everyone else has to stay in front of them.
+        closest = Math.min(
+          closest,
+          LANE_LENGTH - frontOf(view.own.units) - frontOf(view.enemy.units),
+        );
         return first(view, now);
       };
       const { state } = playMatch(createSim(seed, rules), [watched, second], rules);

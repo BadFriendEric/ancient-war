@@ -243,7 +243,11 @@ describe('placeOptions', () => {
     expect(card?.opens).toEqual({ kind: 'place', place: 2, menu: 'reforge' });
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'reforge');
     expect(cards.map(({ command }) => command)).toEqual(
-      ['ranged', 'armored', 'antiArmor'].map((to) => ({ type: 'reforge', slot: 2, to })),
+      ['ranged', 'armored', 'antiArmor', 'hawkRider'].map((to) => ({
+        type: 'reforge',
+        slot: 2,
+        to,
+      })),
     );
     expect(cards.every(({ possible, closes }) => possible && closes)).toBe(true);
     own.reforged = DEFAULT_RULES.wildCards.reforges;

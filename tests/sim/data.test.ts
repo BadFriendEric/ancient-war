@@ -25,8 +25,9 @@ describe('unit data', () => {
     expect(Math.max(...stats.map((unit) => unit.range))).toBeLessThan(LANE_LENGTH);
   });
 
-  it('has one unit of each element from the start', () => {
-    const start = stats.filter(({ needs }) => needs === null);
+  it('has one unit of each element from the start, and one that flies', () => {
+    const start = stats.filter(({ needs, swoop }) => needs === null && swoop === null);
+    expect(stats.filter(({ swoop }) => swoop !== null)).toHaveLength(1);
     expect(start.map(({ element }) => element).sort()).toEqual([...ELEMENTS].sort());
   });
 

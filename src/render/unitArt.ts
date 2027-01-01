@@ -13,6 +13,7 @@ import {
 } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
+import { drawHawkRider } from './drawings/hawkRider';
 import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
@@ -49,13 +50,15 @@ const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
   armored: { count: 18, seconds: 2 },
   antiArmor: { count: 22, seconds: 2 },
   stormcaller: { count: 14, seconds: 1 },
+  hawkRider: { count: 14, seconds: 1 },
   champion: { count: 14, seconds: 1 },
 };
 
-/** Champions and Stormcallers look the same at every level. */
-const SAME: Record<'champion' | 'stormcaller', Extent> = {
+/** These look the same at every level. */
+const SAME: Record<Exclude<Drawn, LevelledUnit>, Extent> = {
   champion: { left: 166, up: 370, right: 220, down: 8 },
   stormcaller: { left: 246, up: 428, right: 360, down: 50 },
+  hawkRider: { left: 190, up: 290, right: 190, down: 30 },
 };
 /**
  * How far each unit reaches in any movement, in the units of its drawing, measured with some room
@@ -85,7 +88,7 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
 };
 
 function isLevelled(type: Drawn): type is LevelledUnit {
-  return type !== 'champion' && type !== 'stormcaller';
+  return type !== 'champion' && type !== 'stormcaller' && type !== 'hawkRider';
 }
 
 /** Where an art set has the pictures of each unit. */
@@ -95,6 +98,7 @@ const FILES: Record<Drawn, Folder> = {
   armored: 'stone-bearer',
   antiArmor: 'tide-spear',
   stormcaller: 'stormcaller',
+  hawkRider: 'hawk-rider',
   champion: 'champion',
 };
 
@@ -195,6 +199,10 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
       paint: (g, phase) => {
         if (type === 'stormcaller') {
           drawStormcaller(g, action === 'attack' ? phase : null, phase * CLOUD_SECONDS);
+        } else if (type === 'hawkRider') {
+          drawHawkRider(g, action === 'attack' ? phase : null, phase, () => {
+            drawUnit(g, 'ranged', 1, 'idle', phase, phase * IDLE_SECONDS);
+          });
         } else if (type === 'champion') {
           drawFigure(g, type, poseOf(type, action, phase, phase * seconds), undefined, player);
         } else drawUnit(g, type, look, action, phase, phase * seconds);

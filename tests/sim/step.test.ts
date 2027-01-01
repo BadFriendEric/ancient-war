@@ -5,6 +5,7 @@ import {
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
+  frontOf,
   LANE_LENGTH,
   type SimState,
   step,
@@ -67,16 +68,17 @@ describe('determinism', () => {
 });
 
 describe('step', () => {
-  it('never lets enemies pass each other, or resources go below zero', () => {
+  it('never lets enemies pass each other unless they fly, or resources go below zero', () => {
     for (let seed = 0; seed < 20; seed++) {
       const state = createSim(seed);
       const [first, second] = createPlayers(NAMES, seed);
       let closest = LANE_LENGTH;
       let poorest = Infinity;
       const observed: typeof first = (view, rules) => {
-        const front = (units: typeof view.own.units) =>
-          Math.max(0, ...units.map((unit) => unit.progress));
-        closest = Math.min(closest, LANE_LENGTH - front(view.own.units) - front(view.enemy.units));
+        closest = Math.min(
+          closest,
+          LANE_LENGTH - frontOf(view.own.units) - frontOf(view.enemy.units),
+        );
         for (const player of [0, 1] as const) {
           const { resources } = viewFor(state, player).own;
           poorest = Math.min(poorest, ...ELEMENTS.map((element) => resources[element]));

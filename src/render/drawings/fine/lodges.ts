@@ -292,7 +292,7 @@ export function tree(brush: Brush, at: Point, s: number, dark = 0): void {
 
 const LODGES: Record<LevelledUnit, Lodge> = { melee, ranged, antiArmor, armored };
 
-export function drawFineLodge(g: CanvasRenderingContext2D, type: UnitType, level: Look, time: number): void {
+export function drawFineLodge(g: CanvasRenderingContext2D, type: Exclude<UnitType, 'hawkRider'>, level: Look, time: number): void {
   const brush = new Brush(g);
   const sway: Sway = (k) => Math.sin(time * Math.PI + k) * 4;
   if (type !== 'stormcaller') { LODGES[type](brush, level, time, sway); return; }

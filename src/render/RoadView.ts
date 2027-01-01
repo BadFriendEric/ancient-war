@@ -2,8 +2,11 @@ import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'pha
 import {
   type ChampionStrength,
   type CombatantType,
+  combatStats,
+  frontOf,
   hasBud,
   isFollower,
+  isSwooping,
   unitStats,
   type DeepReadonly,
   isGiant,
@@ -21,6 +24,7 @@ import type { FlashLimiter } from './effects/FlashLimiter';
 import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
+import { flightHeight, looksBack } from './overTheFront';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { depth, formation, type Stack, stackUnits } from './stacks';
 import { assign, type Centre, glide, type Places, shareOf, stepTo } from './steps';
@@ -87,6 +91,10 @@ interface Side {
   motions: Map<number, Motion>;
   /** Those who just appeared away from their castle. */
   arrivals: Map<number, Arrival>;
+  /** Those in the air over the enemy's front line. */
+  flying: Set<number>;
+  /** Those who fight someone behind them. */
+  turned: Set<number>;
   /** Where each unit is drawn in its group, so that it can step to a new place. */
   places: Places;
   /** The middle of each group in the last frame. */
@@ -128,7 +136,17 @@ export class RoadView {
       for (const unit of units) {
         const kind = side.motions.has(unit.id) ? null : arrivalOf(unit);
         if (kind !== null) side.arrivals.set(unit.id, { kind, age: 0 });
+        else if (side.flying.has(unit.id) && !isSwooping(unit)) {
+          side.arrivals.set(unit.id, { kind: 'land', age: 0 });
+        }
       }
+      side.flying = new Set(units.filter(isSwooping).map(({ id }) => id));
+      const foes = side.player === 0 ? view.enemy.units : view.own.units;
+      const { champion } = side.player === 0 ? view.own : view.enemy;
+      const back = units.filter((unit) =>
+        looksBack(unit, foes, combatStats(unit, champion, rules).range),
+      );
+      side.turned = new Set(back.map(({ id }) => id));
       side.motions = new Map(
         units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
       );
@@ -164,7 +182,14 @@ export class RoadView {
       });
       // Where their feet are drawn: half a row behind their front.
       for (const unit of moving) progress[side.player].set(unit.id, unit.progress - ROW / 2);
-      const stacks = stackUnits(moving, ROW);
+      // Those in the air don't push the others aside.
+      const stacks = [
+        ...stackUnits(
+          moving.filter((unit) => !isSwooping(unit)),
+          ROW,
+        ),
+        ...stackUnits(moving.filter(isSwooping), ROW),
+      ];
       for (const [id, arrival] of side.arrivals) {
         arrival.age += elapsed;
         if (isOver(arrival)) side.arrivals.delete(id);
@@ -172,7 +197,7 @@ export class RoadView {
       const isOwn = side.player === 0;
       const { champion } = isOwn ? view.own : view.enemy;
 
-      const front = Math.max(0, ...moving.map(({ progress }) => progress));
+      const front = frontOf(moving);
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
       this.#drawStacks(side, stacks, champion, alpha, shareOf(elapsed));
       this.#drawFrontHealth(side, units, stacks, champion);
@@ -213,6 +238,8 @@ export class RoadView {
       championHealth: createHealth(60),
       motions: new Map(),
       arrivals: new Map(),
+      flying: new Set(),
+      turned: new Set(),
       places: new Map(),
       centres: [],
       spots: new Map(),
@@ -279,7 +306,10 @@ export class RoadView {
         const arrival = this.#arrive(side, unit.id, spot);
         picture
           .setAlpha(arrival.alpha)
-          .setPosition(x + reaction.x + arrival.x, y + FEET + reaction.y + arrival.y)
+          .setPosition(
+            x + reaction.x + arrival.x,
+            y + FEET + reaction.y + arrival.y - flightHeight(unit, this.#rules, alpha),
+          )
           .setDepth(y / 10_000)
           .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
           .setTint(tint ?? usual)
@@ -373,7 +403,9 @@ export class RoadView {
     const { stretch, tilt } = swayOf(action, phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
-    picture.setScale(size * wide, size * tall * (isCalm() ? 1 : stretch));
+    // The flip already says whose picture it is, so a unit turns around by its scale.
+    const facing = side.turned.has(id) ? -1 : 1;
+    picture.setScale(facing * size * wide, size * tall * (isCalm() ? 1 : stretch));
     const heat = heatOf(unit, this.#owners[side.player], this.#rules);
     return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn };
   }

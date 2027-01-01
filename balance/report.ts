@@ -360,7 +360,7 @@ function openings(matches: number): string[] {
 /** Whether one element can do without the others. */
 function singleElements(matches: number, played: readonly Played[]): string[] {
   const units = UNIT_TYPES.filter((type) => DEFAULT_RULES.units[type].needs === null);
-  const options = ['mixed', ...units.map((type) => DEFAULT_RULES.units[type].element)] as const;
+  const options = ['mixed', ...ELEMENTS] as const;
   const unitsOf = (option: string) =>
     option === 'mixed'
       ? undefined

@@ -185,13 +185,16 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
   select.append(
     new Option('plays as usual', ''),
     new Option('sleeps', 'asleep'),
+    new Option('sends Hawk Riders', 'hawks'),
+    new Option('never sends Hawk Riders', 'no hawks'),
     ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
     ...PLAYSTYLES.map((style) => new Option(`follows ${style}`, style)),
   );
   select.addEventListener('change', () => {
     const favourite = HUT_TYPES.find((type) => type === select.value);
     const playstyle = PLAYSTYLES.find((style) => style === select.value);
-    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle });
+    const hawks = { hawks: true, 'no hawks': false }[select.value];
+    match.setOpponent({ asleep: select.value === 'asleep', favourite, playstyle, hawks });
   });
   const label = document.createElement('label');
   label.append('Opponent ', select);

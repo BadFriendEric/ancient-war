@@ -52,9 +52,9 @@ art/sets/<name of the set>/
 | Folders                                                                                               | Levels | Movements                                                                                 |
 | ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
 | `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
-| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                                                                  |
+| `stormcaller`, `hawk-rider`, `champion`, `champion-enemy`                                             | 1      | `idle`, `walk`, `attack`                                                                  |
 | `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                                                    |
-| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                                                    |
+| `stormcaller-lodge`, `hawk-rider-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`           | 1      | `idle`                                                                                    |
 | `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                                                    |
 | `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                                                    |
 | `spirit-tree`: the trunk, the roots and the middle of the crown                                       | 1      | `idle`: one picture                                                                       |

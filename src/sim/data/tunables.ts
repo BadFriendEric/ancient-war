@@ -74,6 +74,7 @@ const UNIT_NAMES = {
   armored: 'Stone Bearer',
   antiArmor: 'Tide Spear',
   stormcaller: 'Stormcaller',
+  hawkRider: 'Hawk Riders',
 };
 
 /**
@@ -93,6 +94,10 @@ export const TUNABLES: readonly Tunable[] = [
     }),
   ),
   ...group(UNIT_NAMES.stormcaller, 'units.stormcaller.', perElement('specialCost', 'Cost', COST)),
+  ...group(UNIT_NAMES.hawkRider, 'units.hawkRider.', {
+    'swoop.reach': { label: 'Takes off this far from their back line', ...DISTANCE },
+    'swoop.ticks': { label: 'Time in the air', min: 1, max: 100, step: 1, unit: 'ticks' },
+  }),
   ...group('Lines', 'lines.', {
     follow: { label: 'Wait for a front line this far ahead', ...DISTANCE },
     middle: { label: 'The middle stays behind it by', ...DISTANCE },

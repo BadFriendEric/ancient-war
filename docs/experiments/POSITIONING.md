@@ -1,6 +1,6 @@
 # Experiment: armies with a front and a back
 
-Fewer units, longer fights, and lines you can see. **The lines and the new numbers are built,** on the branch `feature/positioning`, and wait for a playtest. Hawk Riders follow. It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
+Fewer units, longer fights, and lines you can see. **It is built,** on the branch `feature/positioning`. The owner likes the lines and the new numbers. Hawk Riders wait for a playtest. It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -66,6 +66,7 @@ Every unit combines **speed, reach, health and damage.** A good unit is clearly 
 | Tide Spear   | 48 s (24) | 260 (100) | 84 (38)  | 3 s           | 11% (5%)  | 35 s (33)           |
 | Wind Slinger | 60 s (32) | 120 (55)  | 26 (11)  | 1.1 s         | 22% (16%) | 32 s (29)           |
 | Stormcaller  | 60 s (32) | 450 (200) | 150 (80) | 2 s           | 16% (10%) | 32 s (31)           |
+| Hawk Riders  | 48 s      | 240       | 135      | 2.2 s         | 3%        | 21 s                |
 
 The numbers from before are in brackets. A Tide Spear does 84 damage instead of the planned 80, so that one blow always defeats an Ember Dancer.
 
@@ -85,7 +86,19 @@ What changed with them:
 
 **Hawk Riders** come with this experiment, because they show at once whether positions matter. They fly over the front line and land among the back line. [NEW-UNITS.md](NEW-UNITS.md#regular-units) describes them.
 
-During the test, their lodge costs 100 Air and is open from the start.
+During the test, their lodge costs 100 Air and is open from the start. It has one level, and a stand-in picture.
+
+- **They take off** once someone of the enemy's middle or back line is at most 32% of the road ahead, also in the middle of a fight. They go for the closest one.
+- **The flight takes 1.2 seconds.** They don't attack in the air, but they can be hit. They follow whom they chose, and land right in front of that unit. If it falls first, they land where it was.
+- **One blow fells a Wind Slinger.** A Tide Spear needs two.
+- **They fly once.** After that, they fight whoever is within reach, and walk on to the castle when nobody is.
+- **If nobody stands behind the front,** they fight on the ground like a front unit.
+- **They belong to no line.** Nobody follows them, and they wait for nobody.
+- **Whoever fights someone behind them turns around.**
+
+Some rules ask for the front of an army: where a Sky Sling throws units, where a Mirror Pool puts a copy, whether a defence across the river is held, and where unplaced spots of a Command land. Whoever has flown over the enemy doesn't count there.
+
+Scripted opponents build one or two of their lodges in about half of all matches. Testing mode can make the opponent always or never do so.
 
 ## How we test it
 
@@ -104,7 +117,9 @@ During the test, their lodge costs 100 Air and is open from the start.
 | Units on the road at 2, 5, 8 min | 7 / 15 / 19 | 5 / 11 / 11 |
 
 - **Battles don't freeze more often** between scripted opponents.
-- **Two equal armies can.** Without any other decisions, walls of Stone Bearers ended by time in 6 of 6 fights, and in 5 of 6 before. A mixed army against the same one did in 2 of 6, and never before.
+- **With Hawk Riders on at least one side,** the median was 462 s, 15% were decided by time, and 5 / 9 / 9 units stood on the road. The fight never stayed in one place for longer than without them.
+- **Two equal armies can.** Without any other decisions, walls of Stone Bearers ended by time in 6 of 6 fights, and in 5 of 6 before. A mixed army against the same one did in 2 of 6, and never before. With two lodges of Hawk Riders on both sides, it did in 6 of 6: both sides keep killing the units that would break the other's front.
+- **Hawk Riders against others,** for the same price: they beat an army of Wind Slingers in 6 of 6 fights, and never beat walls of Stone Bearers or Tide Spears.
 
 ### Questions while playing
 

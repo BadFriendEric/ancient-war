@@ -2,9 +2,10 @@ import type { CombatantType } from './units';
 
 /**
  * Where a unit stands in its army. The front takes the hits, the middle strikes past it, and the
- * back does steady damage from far behind.
+ * back does steady damage from far behind. Whoever flies over the enemy belongs to no line: nobody
+ * follows them, and they wait for nobody.
  */
-export type Line = 'front' | 'middle' | 'back';
+export type Line = 'front' | 'middle' | 'back' | 'none';
 
 export const LINES: Readonly<Record<CombatantType, Line>> = {
   melee: 'front',
@@ -12,6 +13,7 @@ export const LINES: Readonly<Record<CombatantType, Line>> = {
   antiArmor: 'middle',
   stormcaller: 'middle',
   ranged: 'back',
+  hawkRider: 'none',
   champion: 'front',
   beast: 'front',
 };

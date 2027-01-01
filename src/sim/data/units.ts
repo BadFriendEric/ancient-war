@@ -2,7 +2,14 @@ import { type Elements, type ElementType, recipe } from './elements';
 import type { GreatTrick } from './tricks';
 import type { Growth } from './tree';
 
-export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor', 'stormcaller'] as const;
+export const UNIT_TYPES = [
+  'melee',
+  'ranged',
+  'armored',
+  'antiArmor',
+  'stormcaller',
+  'hawkRider',
+] as const;
 
 /** The units that buildings produce. */
 export type UnitType = (typeof UNIT_TYPES)[number];
@@ -30,6 +37,14 @@ export interface CombatStats {
   targets: number;
 }
 
+/** How a unit flies over the enemy's front line, once in its life. */
+export interface Swoop {
+  /** It takes off when someone of the middle or back line is at most this far ahead. */
+  reach: number;
+  /** How long it is in the air. */
+  ticks: number;
+}
+
 export interface UnitStats extends CombatStats {
   /** Time a production building needs per unit. */
   spawnInterval: number;
@@ -41,6 +56,8 @@ export interface UnitStats extends CombatStats {
   needs: Growth | null;
   /** What it learns at level 3. Without one, its lodge has no levels. */
   greatTrick: GreatTrick | null;
+  /** `null` for everyone who stays on the ground. */
+  swoop: Swoop | null;
 }
 
 export const UNITS: Record<UnitType, UnitStats> = {
@@ -56,6 +73,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'lastBlaze',
+    swoop: null,
   },
   ranged: {
     health: 120,
@@ -69,6 +87,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'whirlwind',
+    swoop: null,
   },
   armored: {
     health: 900,
@@ -82,6 +101,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'livingWall',
+    swoop: null,
   },
   antiArmor: {
     health: 260,
@@ -95,6 +115,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: null,
     needs: null,
     greatTrick: 'riptide',
+    swoop: null,
   },
   stormcaller: {
     health: 450,
@@ -108,5 +129,20 @@ export const UNITS: Record<UnitType, UnitStats> = {
     specialCost: recipe({ air: 240, fire: 180 }),
     needs: 'stormcaller',
     greatTrick: null,
+    swoop: null,
+  },
+  hawkRider: {
+    health: 240,
+    attack: 135,
+    attackInterval: 44,
+    range: 3_000,
+    speed: 240,
+    targets: 1,
+    spawnInterval: 960,
+    element: 'air',
+    specialCost: null,
+    needs: null,
+    greatTrick: null,
+    swoop: { reach: 32_000, ticks: 24 },
   },
 };

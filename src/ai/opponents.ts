@@ -98,6 +98,8 @@ export interface Preferences {
   favourite?: HutType | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
+  /** Whether to build lodges of Hawk Riders. Otherwise random. Not with `units`. */
+  hawks?: boolean | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -184,6 +186,13 @@ const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
 
+/** Flies over the front line. */
+const HAWKS = 'hawkRider';
+/** By how many of these it has: after how many buildings it adds another. */
+const HAWKS_AFTER = [2, 5];
+/** Any number, so that this roll is unlike the others. */
+const HAWK_SEED = 0x510e527f;
+
 /** From this building on, some are huts instead of lodges: one of this many. */
 const HUTS_AFTER = 3;
 const HUT_CHANCE = 4;
@@ -268,6 +277,9 @@ export function createOpponent(
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
+  const sendsHawks =
+    preferences.units === undefined &&
+    (preferences.hawks ?? nextInt(createRng(seed ^ HAWK_SEED), 2) === 0);
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
@@ -390,7 +402,10 @@ export function createOpponent(
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
     // The first lodge follows the opening, whatever the enemy sends.
-    const building = built === 0 ? nextUnit : (response ?? nextUnit);
+    const hawks = own.buildings.filter((building) => building?.type === HAWKS).length;
+    const addsHawks = sendsHawks && built >= (HAWKS_AFTER[hawks] ?? Infinity);
+    const usual = built === 0 ? nextUnit : (response ?? nextUnit);
+    const building = addsHawks ? HAWKS : usual;
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
       saveFor(view, buildingStats(building, rules).cost, rules)
@@ -763,14 +778,20 @@ function sellWeakest(
   return { type: 'sell', slot };
 }
 
-/** The building with the worst matchup. Never a rare one, which took a whole plan to unlock. */
+/**
+ * The building with the worst matchup. Never one that it has for another reason: a rare one, or one
+ * whose units fly.
+ */
 function weakest(
   { own }: PlayerView,
   enemies: Elements,
   rules: DeepReadonly<Rules>,
 ): { slot: number; score: number } {
   const scores = own.buildings.map((building) =>
-    building === null || !isLodge(building) || rules.units[building.type].needs !== null
+    building === null ||
+    !isLodge(building) ||
+    rules.units[building.type].needs !== null ||
+    rules.units[building.type].swoop !== null
       ? Infinity
       : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );

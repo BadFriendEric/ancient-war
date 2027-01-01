@@ -508,8 +508,8 @@ const FLOATS: Record<LevelledUnit, number | null> = { melee: 110, ranged: 80, an
 /** How far one repeat of the walk carries a unit, so that its feet do not slide. */
 export function strideOfUnit(type: Exclude<CombatantType, 'beast'>, level: Look): number {
   if (type === 'champion') return strideOf(type);
-  // It rides a cloud, so any length would do.
-  if (type === 'stormcaller') return strideOf('ranged');
+  // They ride a cloud and a hawk, so any length would do.
+  if (type === 'stormcaller' || type === 'hawkRider') return strideOf('ranged');
   const floats = FLOATS[type];
   if (level === 3 && floats !== null) return floats;
   const scale = type === 'melee' ? DANCER_SCALE[level] : BODY[type][level].scale;

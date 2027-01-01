@@ -8,6 +8,7 @@ import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
 import { nextInt, type RngState } from './rng';
 import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
+import { isSwooping, type Place, swoop } from './swoop';
 import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -139,7 +140,10 @@ export function burnUnits({ players }: Pick<SimState, 'players'>, rules: Readonl
   removeDead(players, rules);
 }
 
-/** Moves every unit that has nobody within reach, in front of it or behind it. */
+/**
+ * Moves every unit that has nobody within reach, in front of it or behind it. Some also fly over the
+ * enemy's front line.
+ */
 export function march(players: readonly [PlayerState, PlayerState], rules: ReadonlyRules): void {
   const [a, b] = players;
   // Both before anyone moves, so that the order of the players never matters.
@@ -161,14 +165,15 @@ export function targetsOf<U extends DeepReadonly<Unit>>(
     .slice(0, targets);
 }
 
-const placesOf = ({ units }: PlayerState): number[] => units.map(({ progress }) => progress);
+const placesOf = ({ units }: PlayerState): Place[] =>
+  units.map(({ id, type, progress }) => ({ id, type, progress }));
 
 function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
   const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
 
   for (const unit of attacker.units) {
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
-    if (unit.ticksUntilAttack > 0) continue;
+    if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
 
     const stats = unitStats(unit, attacker, rules);
     const targets = targetsOf(unit, stats, defender.units);
@@ -338,22 +343,18 @@ function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
   return blasts;
 }
 
-function marchUnits(
-  player: PlayerState,
-  /** Progress of each enemy, from their own castle. */
-  enemies: readonly number[],
-  rules: ReadonlyRules,
-): void {
+function marchUnits(player: PlayerState, enemies: readonly Place[], rules: ReadonlyRules): void {
   const isFront = ({ type }: Unit) => LINES[type] === 'front';
   // The front goes first, so that the others keep an exact distance.
   const frontLine = player.units.filter(isFront);
   const others = player.units.filter((unit) => !isFront(unit));
   for (const unit of [...frontLine, ...others]) {
-    const { progress } = unit;
     const { range } = unitStats(unit, player, rules);
+    if (swoop(unit, range, enemies, rules)) continue;
+    const { progress } = unit;
     const isBusy =
       LANE_LENGTH - progress <= range ||
-      enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy) <= range);
+      enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range);
     if (isBusy) continue;
     const next = progress + marchSpeed(unit, player, rules);
     // Nobody walks back to their line.
@@ -368,7 +369,7 @@ function placeInLine(
   { lines }: ReadonlyRules,
 ): number {
   const line = LINES[type];
-  if (line === 'front') return Infinity;
+  if (line === 'front' || line === 'none') return Infinity;
   // Not those far ahead, or someone who charges would drag the others with them.
   const near = frontLine
     .map((one) => one.progress)

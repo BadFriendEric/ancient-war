@@ -45,6 +45,7 @@ export const FOLDERS = {
   'stone-bearer': UNIT,
   'tide-spear': UNIT,
   stormcaller: { ...UNIT, levels: ONE_LEVEL },
+  'hawk-rider': { ...UNIT, levels: ONE_LEVEL },
   champion: { ...UNIT, levels: ONE_LEVEL },
   /** Without it, the enemy's champion looks like yours. */
   'champion-enemy': { ...UNIT, levels: ONE_LEVEL },
@@ -53,6 +54,7 @@ export const FOLDERS = {
   'stone-bearer-lodge': LODGE,
   'tide-spear-lodge': LODGE,
   'stormcaller-lodge': PLACE,
+  'hawk-rider-lodge': PLACE,
   'champion-lodge': PLACE,
   castle: PLACE,
   'castle-enemy': PLACE,

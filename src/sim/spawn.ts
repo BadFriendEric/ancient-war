@@ -1,16 +1,17 @@
 import { type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import type { Rules } from './data/rules';
+import { frontOf, onTheGround } from './swoop';
 import type { DeepReadonly, PlayerState } from './state';
 
 /**
- * How a lodge's units enter the road. With a Sky Sling, they fly to the player's foremost unit, which
- * is never behind an enemy.
+ * How a lodge's units enter the road. With a Sky Sling, they fly to the player's foremost unit that
+ * hasn't flown over the enemy's front line.
  */
 export function entrance({ buildings, units }: DeepReadonly<PlayerState>): Arrival {
   const hasSling = buildings.some((building) => building?.type === 'skySling');
-  if (!hasSling || units.length === 0) return {};
-  return { progress: Math.max(0, ...units.map(({ progress }) => progress)), thrown: true };
+  if (!hasSling || !units.some(onTheGround)) return {};
+  return { progress: frontOf(units), thrown: true };
 }
 
 export interface Arrival {
@@ -42,6 +43,7 @@ export function spawnUnit(
     burning: null,
     copy,
     landsIn: thrown ? rules.huts.skySling.flightTicks : null,
+    swoop: null,
     beast: beast && { size: beast.size, ticksUntilBreath: 0 },
   });
   player.nextUnitId += 1;

@@ -5,6 +5,7 @@ import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import { type Arrival, entrance } from './spawn';
+import { frontOf } from './swoop';
 import { LANE_LENGTH } from './constants';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
@@ -136,9 +137,8 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
         (best, unit) => (health(unit) > health(best) ? unit : best),
         first,
       );
-      // Never behind an enemy, because those who have passed each other can't fight.
-      const front = Math.max(0, ...enemy.units.map(({ progress }) => progress));
-      const free = LANE_LENGTH - front - rules.huts.mirrorPool.gap;
+      // In front of the enemy's army, not in the middle of it.
+      const free = LANE_LENGTH - frontOf(enemy.units) - rules.huts.mirrorPool.gap;
       send({ type, level, infusion }, { progress: Math.max(0, Math.min(at, free)), copy: true });
       hut.done += 1;
       return true;
