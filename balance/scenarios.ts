@@ -5,6 +5,7 @@ import {
   type Preferences,
 } from '../src/ai/opponents';
 import {
+  createEffects,
   createRng,
   createSim,
   DEFAULT_RULES,
@@ -226,6 +227,7 @@ export function groupFight(
       ticksUntilAttack: 0,
       attacks: 0,
       burning: null,
+      ...createEffects(),
       copy: false,
       mountain: false,
       risen: false,

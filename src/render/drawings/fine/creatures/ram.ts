@@ -1,11 +1,12 @@
 // The Moss Ram: one giant ram with moss for a fleece, stones on its back, and fire in them. It fights nobody but walls.
+import type { Gift } from '../../../../sim';
 import { reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { between, blob, BONE, Brush, CLOTHS, type Color, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
 import { boulder, monolith } from '../parts';
 import { lily, spiral } from './flora';
 import { bump, keyed, keys, lerp, luck, shaded, smooth, span, STRIKE } from './motion';
-import { type GiftLook, WEARING } from '../wearing';
+import { WEARING } from '../wearing';
 import { pennant, TRIBE } from './parts';
 
 const { fire: FIRE, earth: EARTH } = CLOTHS;
@@ -78,7 +79,7 @@ function ramSkull(brush: Brush, heat: number, stone = 0): void {
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
+export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   const slow = Math.sin(time * Math.PI);
   let p: Ram = { ...STAND, at: [-14, -104 + slow * 2], head: [150, -126 + slow * 4], turn: 0.1 + slow * 0.05 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createEffects,
   type CombatantType,
   createSim,
   DEFAULT_RULES,
@@ -17,6 +18,7 @@ const FRESH = {
   infusion: null,
   attacks: 0,
   burning: null,
+  ...createEffects(),
   copy: false,
   mountain: false,
   risen: false,

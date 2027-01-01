@@ -1,10 +1,11 @@
 // The Spirit Healer: slender and calm, with its water on a tall crook, and a spring that follows it.
+import type { Gift } from '../../../../sim';
 import { type Limb, reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { between, blob, BONE, Brush, CLOTHS, curve, DARK, disc, OLD_BONE, type Point, TAU, tube, WOOD } from '../brush';
 import { drop, lily, spiral } from './flora';
 import { keyed, keys, lerp, luck, shaded as faded, smooth, span } from './motion';
-import { type GiftLook, WEARING } from '../wearing';
+import { WEARING } from '../wearing';
 import { pennant } from './parts';
 
 const { water: WATER, earth: EARTH } = CLOTHS;
@@ -82,7 +83,7 @@ function head(brush: Brush, sway: (k: number) => number): void {
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
+export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   const slow = Math.sin(time * Math.PI);
   let p: Healing = { ...REST, y: slow * 1.5, turn: 0.05 + slow * 0.015 };

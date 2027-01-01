@@ -6,8 +6,6 @@ import { fineArt } from '../../src/render/drawings/fine/set.ts';
 
 const given = new URLSearchParams(location.search);
 const frozen = given.has('at') ? Number(given.get('at')) : null;
-// Until the rules have the new names.
-const NAMES = { embers: 'kindle', wellspring: 'wellspring', gust: 'twinBlades', rooted: 'stoneSkin' };
 const GIFTS = ['embers', 'wellspring', 'gust', 'rooted'];
 const UNITS = [
   ['ember-dancer', 'Ember Dancer', 0], ['wind-slinger', 'Wind Slinger', 2], ['stone-bearer', 'Stone Bearer', 3], ['tide-spear', 'Tide Spear', 1],
@@ -38,7 +36,7 @@ function picture(key, paint, { left, up, right, down }) {
 }
 function unit(folder, gift, action, phase, stone = 0) {
   const level = UNITS.findIndex(([f]) => f === folder) < 4 ? 2 : 1;
-  const art = fineArt(folder.replace('+', ''), level, gift && NAMES[gift]);
+  const art = fineArt(folder.replace('+', ''), level, gift);
   const one = art.movements.find(({ name }) => name === action) ?? art.movements[0];
   const i = Math.floor(phase * one.count) % one.count;
   return picture(`${folder} ${gift} ${action} ${i} ${stone}`, (g) => {

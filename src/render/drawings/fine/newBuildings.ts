@@ -1,13 +1,13 @@
 // Version 2 of Beast Cloaks for the buildings that don't send out units, from docs/experiments/BUILDINGS.md. About as
 // wide as lodges, with the doorstep at 0,0, but none of them looks like a tent. `phase` runs from 0 up to 1. Whoever
 // plays a movement decides how long it takes, and `idle` always repeats every two seconds.
-import type { ElementType } from '../../../sim';
+import type { ElementType, Gift } from '../../../sim';
 import { clamp, lerp } from '../draw';
 import { FOUR, type Tribe } from '../drawFigure';
 import { blob, BONE, both, Brush, CLOTHS, type Color, curve, cycle, DARK, disc, luck, mix, type Point, poly, TAU, tube, wave, WOOD } from './brush';
 import { banner, tree } from './lodges';
 import { blades, boulder, fin, funnel, motes, STONE } from './parts';
-import { type GiftLook, WEARING } from './wearing';
+import { WEARING } from './wearing';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
 const swaying = (time: number) => (k: number) => Math.sin(time * Math.PI + k) * 4;
@@ -384,11 +384,11 @@ interface Moving { action: 'idle' | 'walk' | 'attack' | 'fall'; phase: number }
 export const BEAST_STRIDE = 148;
 
 /** It walks on four legs, and still wears a piece of its egg. Feet at 0,0, facing right. */
-export function drawBeast(g: CanvasRenderingContext2D, action: Moving['action'], phase: number, tribe: Tribe, gift: GiftLook | null = null): void {
+export function drawBeast(g: CanvasRenderingContext2D, action: Moving['action'], phase: number, tribe: Tribe, gift: Gift | null = null): void {
   beast(new Brush(g), { action, phase }, tribe, gift);
 }
 
-function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe, gift: GiftLook | null = null): void {
+function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe, gift: Gift | null = null): void {
   const time = phase * (action === 'idle' ? 2 : 1);
   const glow = TRIBE_EYES[tribe];
   const sway = (k: number) => Math.sin(time * TAU * (action === 'idle' ? 0.5 : 1) + k) * 4;

@@ -25,6 +25,7 @@ export {
   canBeFortified,
   fortifierOf,
   canBeReforged,
+  infusionCost,
   infusionsFor,
   isFortified,
   isHutType,
@@ -95,12 +96,14 @@ export {
 export { createRng, nextInt, nextUint32, type RngState } from './rng';
 export { SimRunner } from './runner';
 export {
+  createEffects,
   createSim,
   createTree,
   type Building,
   type ChampionStrength,
   type DeepReadonly,
   type Economy,
+  type Embers,
   type Fruit,
   type Gatherer,
   type Hut,
@@ -115,7 +118,7 @@ export {
   type Unit,
 } from './state';
 export { step } from './step';
-export { hasTrick, isWalled } from './tricks';
+export { giftsOf, hasTrick, isWalled, lastingGifts } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export {
   budsOn,

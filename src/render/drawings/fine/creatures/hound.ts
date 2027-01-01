@@ -1,9 +1,10 @@
 // Ash Hounds: burnt down to ash and bone, with a fire along their back that never went out.
+import type { Gift } from '../../../../sim';
 import { reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { blob, BONE, Brush, CLOTHS, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
 import { clamp, keyed, keys, luck, mixPoint, shaded, smooth, span, STRIKE } from './motion';
-import { type GiftLook, WEARING } from '../wearing';
+import { WEARING } from '../wearing';
 import { pennant, rake, TRIBE } from './parts';
 
 const { fire: FIRE } = CLOTHS;
@@ -75,7 +76,7 @@ function dogLeg(brush: Brush, from: Point, foot: Point, hind: boolean, far: bool
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
+export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   let p = DOG;
   if (move === 'idle') { const b = Math.sin(time * Math.PI); p = { ...DOG, head: [78 + b * 2, -110 + Math.sin(time * TAU) * 4], turn: 0.1 + b * 0.08, tail: -0.6 + Math.sin(time * TAU) * 0.35, gape: 2 + Math.sin(time * TAU) * 1.5, chest: [34, -80 - Math.sin(time * TAU) * 1.5] }; }

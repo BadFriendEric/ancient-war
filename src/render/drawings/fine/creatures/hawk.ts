@@ -1,8 +1,9 @@
 // Hawk Riders: a Great Hawk, with a small hunter and a long lance on its back.
+import type { Gift } from '../../../../sim';
 import type { Tribe } from '../../drawFigure';
 import { Brush, LEATHER, type Point, TAU, tube } from '../brush';
 import { type Key, keyed, keys, lerp, smooth, span, STRIKE } from './motion';
-import { type GiftLook, type Places, WEARING } from '../wearing';
+import { type Places, WEARING } from '../wearing';
 import { hawk, type HawkPose, hunter, lance, pennant, rake } from './parts';
 
 /** `fly` is the whole way over the enemy: the game moves the picture up. `land` comes after it. */
@@ -53,7 +54,7 @@ const MOVES = {
 } satisfies Partial<Record<HawkMove, Key<Ridden>[]>>;
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
+export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   let p = STAND;
   if (move === 'idle') p = { ...STAND, at: [-12, -90 + Math.sin(time * Math.PI) * 2], turn: 0.05 + Math.sin(time * Math.PI) * 0.06, shift: [0, Math.sin(time * Math.PI + 1) * 2] };

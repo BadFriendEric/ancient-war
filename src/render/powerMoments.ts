@@ -105,7 +105,7 @@ function glowOf(
   }
   const gift = GIFTS[element];
   const works =
-    gift === 'stoneSkin'
+    gift === 'rooted'
       ? hurt()
       : gift === 'wellspring'
         ? some((was, is) => is.health > was.health)

@@ -479,7 +479,15 @@ describe('a Beast Nest', () => {
     const seen = [10, 30, 45, 60, 80, 97].map((percent) => viewFor(egg(percent), 1).enemy.huts);
     expect(seen).toEqual(
       [0, 1, 2, 3, 4, 5].map((stage) => [
-        { type: 'beastNest', slot: MIDDLE, stage, struck: [], longArms: false },
+        {
+          type: 'beastNest',
+          slot: MIDDLE,
+          stage,
+          infusion: null,
+          struck: [],
+          rained: [],
+          longArms: false,
+        },
       ]),
     );
   });

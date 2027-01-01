@@ -15,6 +15,8 @@ export type Command =
    * `infusion` must be `null` for every other level.
    */
   | { type: 'levelUp'; slot: number; infusion: ElementType | null }
+  /** Infuses a hut for good with a second element. Lodges use `levelUp` for that. */
+  | { type: 'infuse'; slot: number; element: ElementType }
   /** Lets a building that is ready act now, such as an egg that can hatch. */
   | { type: 'unleash'; slot: number }
   /**

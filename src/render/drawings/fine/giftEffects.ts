@@ -2,8 +2,8 @@
 // a colour of its own: fire stands on the ground in front, stone grows up the body, and white wind circles it. All
 // sizes are game pixels: an ordinary unit is about 90 tall, and its feet are at 0,0.
 import type { ElementType } from '../../../sim';
-import { blob, BONE, Brush, CLOTHS, curve, DARK, disc, OLD_BONE, type Point, poly, TAU, tube, WOOD } from './brush';
-import { boulder, monolith, STONE } from './parts';
+import { blob, BONE, Brush, CLOTHS, curve, DARK, disc, OLD_BONE, type Point, TAU, tube, WOOD } from './brush';
+import { boulder, monolith } from './parts';
 
 /** Left, up, right and down from 0,0. */
 type Reach = readonly [number, number, number, number];
@@ -141,8 +141,6 @@ const mud: GiftEffect = {
   },
 };
 
-/** What flies off when the stone breaks. */
-const chip: GiftEffect = { name: 'chip', count: 1, reach: [9, 9, 9, 9], paint(g) { small(g, 0.5, (brush) => { brush.fill(poly([[-14, 4], [-8, -11], [7, -13], [15, 2], [4, 13]]), '#d8d5c6', { to: STONE.dark, axis: [-8, -12, 6, 12], size: 0.4 }); }); } };
 
 const IN_ORDER: readonly ElementType[] = ['fire', 'water', 'earth', 'air'];
 /** All of them fit into one small texture. */
@@ -152,5 +150,5 @@ export const GIFT_EFFECTS: readonly GiftEffect[] = [
   ...STONE_STEPS.map((_, i) => stones(i)),
   ...IN_ORDER.map(wisp),
   ...IN_ORDER.map(totem),
-  mud, chip,
+  mud,
 ];

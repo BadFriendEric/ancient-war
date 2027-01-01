@@ -1,6 +1,7 @@
 // What a gift looks like on whoever wears it, made for any body: two legs, four legs or wings. Each gift has a place of
 // its own, so that it changes the outline there and can be told apart on a phone: flames where it hits, a band of water
 // around the middle, wings of wind on the back, and a stone with roots on the back and stone around the feet.
+import type { Gift } from '../../../sim';
 import { type Brush, blob, CLOTHS, curve, cycle, disc, type Point, poly, TAU, tube } from './brush';
 import { monolith, STONE } from './parts';
 
@@ -20,9 +21,6 @@ export interface Places {
   lean: number;
   feet: readonly Point[];
 }
-
-/** The gifts by what they look like. */
-export type GiftLook = 'embers' | 'wellspring' | 'gust' | 'rooted';
 
 const { fire: FIRE, earth: EARTH } = CLOTHS;
 const ROOT = { main: '#9a6b42', dark: '#54352c' };
@@ -76,7 +74,7 @@ function stoneBack(brush: Brush, { back, lean, size, time }: Places): void {
 }
 
 /** What is painted before the body, and what after it. */
-export const WEARING: Record<GiftLook, { behind?: (brush: Brush, places: Places) => void; front?: (brush: Brush, places: Places) => void }> = {
+export const WEARING: Record<Gift, { behind?: (brush: Brush, places: Places) => void; front?: (brush: Brush, places: Places) => void }> = {
   /** What it hits with burns, and embers fall from it. */
   embers: {
     front(brush, { tips, time, size }) {

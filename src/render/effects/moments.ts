@@ -74,20 +74,26 @@ export function snapshot({ own, enemy, clock }: PlayerView): Both<Snapshot> {
   const longArms = hasBud(own, 'longArms');
   const yours = own.buildings.flatMap((building, slot) => {
     if (building === null || isLodge(building)) return [];
-    const { type, stage, struck } = building;
-    return [{ type, slot, stage, struck, longArms }];
+    const { type, infusion, stage, struck, rained } = building;
+    return [{ type, slot, infusion, stage, struck, rained, longArms }];
   });
   const copy = (
     { units, champion, spots, baseHealth }: PlayerView['own'] | PlayerView['enemy'],
     huts: PlayerView['enemy']['huts'],
   ): Snapshot => ({
-    units: units.map((unit) => ({ ...unit, beast: unit.beast && { ...unit.beast } })),
+    units: units.map((unit) => ({
+      ...unit,
+      beast: unit.beast && { ...unit.beast },
+      lent: { ...unit.lent },
+      embers: unit.embers && { ...unit.embers },
+      slowed: unit.slowed && { ...unit.slowed },
+    })),
     strength: { growth: champion.growth, powers: [...champion.powers] },
     baseHealth,
     clock,
     spots: spots.map((spot) => ({ ...spot })),
     landed: spots.filter(({ landsAt }) => landsAt === clock - 1).map((spot) => ({ ...spot })),
-    huts: huts.map((hut) => ({ ...hut, struck: [...hut.struck] })),
+    huts: huts.map((hut) => ({ ...hut, struck: [...hut.struck], rained: [...hut.rained] })),
   });
   return [copy(own, yours), copy(enemy, enemy.huts)];
 }
