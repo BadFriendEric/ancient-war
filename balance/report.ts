@@ -22,8 +22,16 @@ import {
   TICK_RATE,
   BASIC_TYPES,
   UNIT_TYPES,
+  type UnitType,
   WILD_CARDS,
 } from '../src/sim';
+import {
+  compareInfusions,
+  latePlots,
+  lateRate,
+  type Surrounding,
+  SURROUNDINGS,
+} from './lateMatches';
 import {
   buildOnly,
   createPlayers,
@@ -65,32 +73,36 @@ function table(names: readonly string[], cell: (row: number, column: number) => 
   ];
 }
 
-/** For each unit, adapter against adapter, differing only in what they infuse its lodges with. */
-function infusions(matches: number): string[] {
-  const rows = UNIT_TYPES.flatMap((type) => {
-    const options = infusionsFor(type, DEFAULT_RULES);
-    if (options.length === 0) return [];
-    const wins = new Map<ElementType, number>();
-    comparePreferences(
-      options,
-      (infusion) => ({ infusions: { [type]: infusion } }),
-      matches,
-      (a, b, won) => {
-        wins.set(a, (wins.get(a) ?? 0) + won);
-        wins.set(b, (wins.get(b) ?? 0) + 2 * matches - won);
-      },
-    );
-    const played = 2 * matches * (options.length - 1);
+/** A unit with each of its infusions against the other two, in different surroundings. */
+function infusions(unit: UnitType, matches: number): string[] {
+  const won = new Set<ElementType>();
+  const rows = (Object.keys(SURROUNDINGS) as Surrounding[]).map((surrounding) => {
+    const rates = compareInfusions(unit, surrounding, matches);
+    const most = Math.max(...rates.map(({ rate }) => rate));
+    const best = rates.filter(({ rate }) => rate === most).map(({ infusion }) => infusion);
+    // If all do equally well, none of them is the best choice.
+    if (most > 0.5) best.forEach((infusion) => won.add(infusion));
     const cells = ELEMENTS.map((element) => {
-      const won = wins.get(element);
-      return (won === undefined ? '-' : percent(won, played)).padStart(11);
+      const rate = rates.find(({ infusion }) => infusion === element)?.rate;
+      return (rate === undefined ? '-' : percent(rate, 1)).padStart(11);
     });
-    return [type.padEnd(11) + cells.join('')];
+    return `${surrounding.padEnd(11)}${cells.join('')}   best: ${best.join(', ')}`;
   });
   return [
-    `INFUSIONS: adapter against adapter, win rate of each infusion against the unit's other two (${4 * matches} matches each)`,
+    `INFUSIONS OF ${unit}: three lodges at level 2, win rate of each infusion against the other two (${matches} matches per pair)`,
     ' '.repeat(11) + ELEMENTS.map((element) => element.padStart(11)).join(''),
     ...rows,
+    `Best somewhere: ${won.size} of ${rows.length} (should be at least 2)`,
+  ];
+}
+
+/** Whether special lodges keep up late, and with which infusion. */
+function latePlotRates(matches: number): string[] {
+  return [
+    `LATE PLOTS: six basic lodges at level 3 and the row's two, against eight basic lodges at level 3 (${matches} matches each)`,
+    ...latePlots().map(
+      ({ name, two }) => name.padEnd(24) + percent(lateRate(two, matches), 1).padStart(8),
+    ),
   ];
 }
 
@@ -621,7 +633,13 @@ function earlyLeads(matches: number): string[] {
 /** Independent of each other, so `run.mjs` can work on several at the same time. */
 export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = {
   units: (matches) => [wheelFights(Math.ceil(matches / 5)), counters(Math.ceil(matches / 10))],
-  infusions: (matches) => [infusions(Math.ceil(matches / 10))],
+  ...Object.fromEntries(
+    UNIT_TYPES.filter((type) => infusionsFor(type, DEFAULT_RULES).length > 0).map((type) => [
+      `infusions ${type}`,
+      (matches: number) => [infusions(type, Math.ceil(matches / 10))],
+    ]),
+  ),
+  late: (matches) => [latePlotRates(Math.ceil(matches / 10))],
   calling: (matches) => [calling(Math.ceil(matches / 5))],
   openings: (matches) => [openings(Math.ceil(matches / 5))],
   played: (matches) => {
