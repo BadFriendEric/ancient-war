@@ -192,9 +192,14 @@ export function canBeFortified(
   return !isHutType(type) || rules.huts[type].fortify !== null;
 }
 
-/** The highest level a lodge can reach. */
+/**
+ * The highest level a lodge can reach. Without a great trick, there is only the infusion. Those that
+ * have to be unlocked don't even have that.
+ */
 export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
-  return rules.units[type].greatTrick === null ? 1 : rules.levels.costPercents.length + 1;
+  const { greatTrick, needs } = rules.units[type];
+  if (needs !== null) return 1;
+  return greatTrick === null ? 2 : rules.levels.costPercents.length + 1;
 }
 
 /** A share of the usual price of a lodge, in each of these elements. */
