@@ -287,6 +287,21 @@ describe('buildings that strike', () => {
     expect(friend.health - 1).toBe(Math.floor((makeUnit('armored').health * healPercent) / 100));
   });
 
+  it('strikes remember what they healed, without counting more than was missing', () => {
+    const friend = makeUnit('armored', { progress: AT, health: 1 });
+    const state = withInfused('watchfire', 'water', [friend], []);
+    const healed = () =>
+      state.players[0].buildings.flatMap((one) =>
+        one === null || isLodge(one) ? [] : [one.healed],
+      );
+    second(state);
+    expect(healed()).toEqual([friend.health - 1]);
+    friend.health = makeUnit('armored').health;
+    const before = healed();
+    second(state);
+    expect(healed()).toEqual(before);
+  });
+
   it('a Thunderhead leaves embers, slows, or rains once on everyone it passes', () => {
     const storm = (infusion: ElementType, own: Unit[], enemies: Unit[]) => {
       const state = withInfused('thunderhead', infusion, own, enemies);

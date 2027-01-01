@@ -1,22 +1,15 @@
 import type { GameObjects, Scene } from 'phaser';
-import {
-  type DeepReadonly,
-  type ElementType,
-  LANE_LENGTH,
-  type PlayerId,
-  type PlayerView,
-  type Rules,
-} from '../../sim';
-import { type Point, roadPosition } from '../map';
+import { type DeepReadonly, LANE_LENGTH, type PlayerView, type Rules } from '../../sim';
+import { roadPosition } from '../map';
 import { COLORS } from '../style';
 import { isCalm } from './calm';
-import { GiftPictures } from './giftArt';
 import {
   type InfusionMemory,
   type InfusionMoment,
   infusionMoments,
   rememberInfusions,
 } from './infusionMoments';
+import { type Infused, Totems } from './Totems';
 
 /** Above the units, like everything else that huts do. */
 const DEPTH = 0.251;
@@ -43,27 +36,16 @@ interface Show {
   age: number;
 }
 
-/** A building with a second element, and where its foot is. */
-export interface Infused {
-  foot: Point;
-  player: PlayerId;
-  element: ElementType;
-  size: number;
-}
-/** From the foot of a building to its totem. */
-const TOTEM = { x: 50, y: 4, size: 0.92 };
-
 /** Shows at a glance which buildings are infused, and what that does to their strikes. */
 export class InfusionView {
   readonly #graphics: GameObjects.Graphics;
-  readonly #totems: GiftPictures;
+  readonly #totems: Totems;
   #memory: InfusionMemory | null = null;
   #shows: Show[] = [];
-  #time = 0;
 
   constructor(scene: Scene) {
     this.#graphics = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
-    this.#totems = new GiftPictures(scene);
+    this.#totems = new Totems(scene);
   }
 
   /** Call after every tick. */
@@ -77,18 +59,7 @@ export class InfusionView {
 
   /** `elapsed` is play time since the last frame, in milliseconds. */
   update(infused: readonly Infused[], depth: number, elapsed: number): void {
-    this.#time += (elapsed / 1_000) * (isCalm() ? 0.35 : 1);
-    this.#totems.begin();
-    infused.forEach(({ foot, player, element, size }, i) => {
-      const side = player === 0 ? 1 : -1;
-      const at = { x: foot.x + side * TOTEM.x * size, y: foot.y + TOTEM.y * size };
-      const wide = TOTEM.size * size;
-      this.#totems
-        .add(`totem-${element}`, at, depth, { wide, turn: this.#time + i * 0.3 })
-        .setFlipX(player === 1);
-    });
-    this.#totems.end();
-
+    this.#totems.update(infused, depth, elapsed);
     const g = this.#graphics.clear();
     this.#shows = this.#shows.filter((show) => (show.age += elapsed) < MS[show.moment.kind]);
     for (const { moment, age } of this.#shows) {

@@ -8,7 +8,8 @@ import {
   slideOf,
   swayOf,
 } from '../../src/render/unitMotion';
-import { createEffects, UNIT_TYPES } from '../../src/sim';
+import { createEffects, step, UNIT_TYPES } from '../../src/sim';
+import { makeUnit, withUnits } from '../sim/helpers';
 
 const unit = {
   id: 1,
@@ -124,6 +125,37 @@ describe('unit movement', () => {
     const fast = fight([10, 9]);
     const after = (motion: Motion) => movementOf(motion, 0, STRIDE)?.phase ?? 0;
     expect(after(fast)).toBeGreaterThan(after(usual));
+  });
+
+  it.each(UNIT_TYPES)('strikes with every hit of %s in a real fight with a Gust', (type) => {
+    // Moss Rams only attack the castle.
+    const at = type === 'ramBearer' ? 98_000 : 50_000;
+    const foe = makeUnit('ramBearer', { progress: 100_000 - at - 2_000, health: 1_000_000 });
+    const state = withUnits(
+      [makeUnit(type, { infusion: 'air', progress: at })],
+      type === 'ramBearer' ? [] : [foe],
+    );
+    const wasGust: boolean[] = [];
+    const [fighter] = state.players[0].units;
+    if (fighter === undefined) return;
+    let motion = recordMotion(fighter, undefined);
+    for (let tick = 0; tick < 200; tick++) {
+      const attacks = state.players[0].units[0]?.attacks ?? 0;
+      step(state, []);
+      const [one] = state.players[0].units;
+      if (one === undefined) break;
+      motion = recordMotion(one, motion);
+      if (one.attacks === attacks) continue;
+      wasGust.push(one.gust > 0);
+      const moved = anyMovementOf(motion, 0, STRIDE, type);
+      // Its blades already left the hand.
+      const early = type === 'ranged' ? 0.25 : 0;
+      expect(moved?.action).toBe('attack');
+      expect(moved?.phase).toBeGreaterThanOrEqual(STRIKE);
+      expect(moved?.phase).toBeLessThanOrEqual(STRIKE + early);
+    }
+    // Nobody is hurt, so a healer has nothing to do. Stormcallers can't be infused, but may borrow one.
+    if (type !== 'spiritHealer') expect(wasGust[0]).toBe(true);
   });
 
   it('rests once the fight is over', () => {

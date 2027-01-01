@@ -37,7 +37,7 @@ export interface HutTurn {
   /** Sends a unit of yours onto the road, also once every hut has had its turn. */
   send: (unit: UnitKind, arrival?: Arrival) => void;
   /** Leaves embers on an enemy, after all damage. */
-  enkindle: (unit: Unit, count: number) => void;
+  ignite: (unit: Unit, count: number) => void;
   /** Makes an enemy walk slower, also after that. Never champions and beasts. */
   slow: (unit: Unit, percent: number, ticks: number) => void;
   /** Throws an enemy back along the road, after all damage. Never moves champions and beasts. */
@@ -127,7 +127,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
 
   thunderhead: {
     whileAwake: (turn) => {
-      const { hut, owner, enemy, rules, hurt, enkindle, slow } = turn;
+      const { hut, owner, enemy, rules, hurt, ignite, slow } = turn;
       const cloud = rules.huts.thunderhead;
       const front = stormFront(hut.awakeTicks, rules);
       for (const unit of enemy.units) {
@@ -135,7 +135,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
         if (LANE_LENGTH - unit.progress > front || hut.struck.includes(unit.id)) continue;
         hut.struck.push(unit.id);
         hurt(unit, share(turn, unit, cloud.percent, cloud.giantPercent));
-        if (giftOf(hut) === 'embers') enkindle(unit, cloud.embers);
+        if (giftOf(hut) === 'embers') ignite(unit, cloud.embers);
         if (giftOf(hut) === 'rooted') slow(unit, cloud.slowPercent, cloud.slowTicks);
       }
       if (hut.infusion !== 'water') return;
@@ -197,14 +197,14 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
 
   sleepingGiant: {
     whileAwake: (turn) => {
-      const { hut, near, rules, hurt, push, enkindle } = turn;
+      const { hut, near, rules, hurt, push, ignite } = turn;
       const giant = rules.huts.sleepingGiant;
       if (giantBlows(hut.awakeTicks, rules) === giantBlows(hut.awakeTicks + 1, rules)) return;
       const further = giftOf(hut) === 'gust' ? giant.airPushPercent : 100;
       for (const unit of near) {
         hurt(unit, share(turn, unit, giant.percent, giant.giantPercent));
         push(unit, Math.floor((giant.push * further) / 100));
-        if (giftOf(hut) === 'embers') enkindle(unit, giant.embers);
+        if (giftOf(hut) === 'embers') ignite(unit, giant.embers);
       }
       if (giftOf(hut) === 'wellspring') healAllies(turn, turn.allies, giant);
     },
@@ -237,7 +237,7 @@ export function stormFront(awakeTicks: number, rules: DeepReadonly<Rules>): numb
 
 /** Heals units of the owner by a share of their full health, and giants by a part of that. */
 function healAllies(
-  { owner, power, rules }: HutTurn,
+  { hut, owner, power, rules }: HutTurn,
   allies: readonly Unit[],
   { healPercent, giantPercent }: Readonly<{ healPercent: number; giantPercent: number }>,
 ): void {
@@ -245,7 +245,9 @@ function healAllies(
     const { health: full } = unitStats(unit, owner, rules);
     const part = isGiant(unit.type) ? giantPercent : 100;
     const healed = Math.floor((full * healPercent * power * part) / 1_000_000);
-    unit.health = Math.min(full, unit.health + healed);
+    const before = unit.health;
+    unit.health = Math.min(full, before + healed);
+    hut.healed += Math.max(0, unit.health - before);
   }
 }
 

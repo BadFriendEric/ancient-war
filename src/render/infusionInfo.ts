@@ -15,8 +15,8 @@ export interface InfusionNumbers {
   embers: readonly number[];
   emberSeconds: number;
   healPercent: number;
-  /** How much faster attacks are, such as 2 for twice as fast. */
-  gustTimes: number;
+  /** How much faster attacks are, in percent: 100 for twice as fast. */
+  gustFaster: number;
   gustSeconds: number;
   /** How long nobody must be near before a new fight begins. */
   restSeconds: number;
@@ -59,7 +59,7 @@ type Striker = Exclude<HutType, Receiver>;
 
 const isUnit = (type: BuildingType): type is UnitType => type in UNITS;
 const isReceiver = (type: HutType): type is Receiver => type in RECEIVERS;
-export const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
+const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
 const every = (seconds: number) => (seconds === 1 ? 'for each second' : `for every ${seconds} s`);
 /** For example "2, 5, 9, 14 or 20". */
 const either = (numbers: readonly number[]) =>
@@ -87,7 +87,7 @@ function giftLine(
   who: string,
   one: boolean,
   element: ElementType,
-  { gustTimes }: InfusionNumbers,
+  { gustFaster }: InfusionNumbers,
 ): string {
   const verb = (word: string) => (one ? `${word}s` : word);
   switch (element) {
@@ -98,7 +98,7 @@ function giftLine(
     case 'earth':
       return `${who} ${verb('get')} tougher the longer ${one ? 'it stands' : 'they stand'}`;
     case 'air':
-      return `${who} ${verb('attack')} ${times(gustTimes)} as fast at first`;
+      return `${who} ${verb('attack')} ${gustFaster}% faster at first`;
   }
 }
 
@@ -164,7 +164,7 @@ export function giftDetails(
   numbers: InfusionNumbers,
   isGiant = false,
 ): string {
-  const { emberSeconds, healPercent, giantPercent, gustTimes, gustSeconds, restSeconds } = numbers;
+  const { emberSeconds, healPercent, giantPercent, gustFaster, gustSeconds, restSeconds } = numbers;
   switch (element) {
     case 'fire':
       return (
@@ -182,7 +182,7 @@ export function giftDetails(
       );
     case 'air':
       return (
-        `Attacks ${times(gustTimes)} as fast for the first ${gustSeconds} s of a fight. ` +
+        `Attacks ${gustFaster}% faster for the first ${gustSeconds} s of a fight. ` +
         `A new fight begins after ${restSeconds} s without enemies.`
       );
   }

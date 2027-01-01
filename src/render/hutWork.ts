@@ -42,11 +42,21 @@ export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
   mirrorPool: { verb: 'Copied', noun: plural('unit'), rises: () => 'Copied!' },
 };
 
-/** What a building has done, such as "healed 1,240 health so far", or `null` if it doesn't count. */
-export function workLine(type: HutType, done: number): string | null {
+/**
+ * What a building has done, such as "healed 1,240 health so far", or `null` if that is nothing yet.
+ * `healed` is what strikes healed besides.
+ */
+export function workLine(type: HutType, done: number, healed = 0): string | null {
   const work = HUT_WORK[type];
-  if (work === undefined) return null;
-  return `${work.verb.toLowerCase()} ${formatCount(done)} ${work.noun(done)} so far`;
+  const health = healed > 0 ? [`healed ${formatCount(healed)} health`] : [];
+  const main =
+    work !== undefined && done > 0
+      ? [`${work.verb.toLowerCase()} ${formatCount(done)} ${work.noun(done)}`]
+      : [];
+  const all = [...main, ...health];
+  if (all.length === 0) return null;
+  // Both together would be too long with more words.
+  return all.length === 1 ? `${all[0] ?? ''} so far` : all.join(', ');
 }
 
 /** For example "1,240". */

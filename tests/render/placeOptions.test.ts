@@ -123,6 +123,7 @@ describe('placeOptions', () => {
         infusion: null,
         rained: [],
         done: 0,
+        healed: 0,
       };
       return placeOptions(2, view(), DEFAULT_RULES).slice(0, 2);
     };
@@ -155,6 +156,7 @@ describe('placeOptions', () => {
       infusion: null,
       rained: [],
       done: 1240,
+      healed: 0,
     };
     const shown = () =>
       placeOptions(2, view(), DEFAULT_RULES)
@@ -173,6 +175,7 @@ describe('placeOptions', () => {
       infusion: null,
       rained: [],
       done: 1240,
+      healed: 0,
     };
     expect(placeOptions(4, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
     own.buildings[2] = {
@@ -186,9 +189,23 @@ describe('placeOptions', () => {
       infusion: null,
       rained: [],
       done: 1,
+      healed: 0,
     };
     expect(shown()).toMatch(/in 2 s.*speed.*Swap or sell/);
     expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('War Drums: sent 1 extra unit so far');
+  });
+
+  it('says what strikes healed, if a hut was infused with Water', () => {
+    const { own, view } = start();
+    const struck = { done: 1240, healed: 980, infusion: 'water' } as const;
+    own.buildings[2] = { ...hut('sleepingGiant'), ...struck };
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe(
+      'Sleeping Giant: crushed 1,240 damage, healed 980 health',
+    );
+    own.buildings[2] = { ...hut('watchfire'), ...struck, done: 0 } as (typeof own.buildings)[2];
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Watchfire: healed 980 health so far');
+    own.buildings[2] = hut('watchfire');
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Watchfire');
   });
 
   it('lets you infuse a hut, and then says what that does here', () => {

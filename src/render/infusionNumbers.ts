@@ -8,7 +8,7 @@ export function infusionNumbers({ tricks, huts }: DeepReadonly<Rules>): Infusion
     embers: tricks.emberDamage,
     emberSeconds: tricks.emberTicks / TICK_RATE,
     healPercent: tricks.wellspringPercent,
-    gustTimes: tricks.gustPercent / 100,
+    gustFaster: tricks.gustPercent - 100,
     gustSeconds: tricks.gustTicks / TICK_RATE,
     restSeconds: tricks.gustRestTicks / TICK_RATE,
     rootedPercent: tricks.rootedPercent,

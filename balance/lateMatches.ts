@@ -38,7 +38,15 @@ function build({ type, level = 1, infusion = null }: Placed, slot: number): Buil
   const rest = { infusion, paid: eachElement(() => 0) };
   const hut = HUT_TYPES.find((one) => one === type);
   if (hut !== undefined) {
-    const nothing = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], rained: [], done: 0 };
+    const nothing = {
+      stage: 0,
+      unleashed: false,
+      awakeTicks: 0,
+      struck: [],
+      rained: [],
+      done: 0,
+      healed: 0,
+    };
     return { type: hut, ticksUntilDone: 300 + slot * 60, ...rest, ...nothing };
   }
   const unit = UNIT_TYPES.find((one) => one === type) ?? 'melee';

@@ -53,6 +53,8 @@ export interface Hut {
    * uses it. Always 0 for those that don't count yet.
    */
   done: number;
+  /** Health that its strikes gave back, if they were infused to heal. Also only for its owner to see. */
+  healed: number;
 }
 
 /** Tell them apart with `isLodge`. */

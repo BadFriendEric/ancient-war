@@ -54,7 +54,15 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
   const paid = eachElement(() => 0);
-  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], rained: [], done: 0 };
+  const rest = {
+    stage: 0,
+    unleashed: false,
+    awakeTicks: 0,
+    struck: [],
+    rained: [],
+    done: 0,
+    healed: 0,
+  };
   return { type, infusion: null, paid, ticksUntilDone, ...rest };
 }
 

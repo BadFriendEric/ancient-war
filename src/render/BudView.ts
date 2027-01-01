@@ -42,6 +42,7 @@ import {
 } from './budShapes';
 import type { Spots } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
+import { type Infused, Totems } from './effects/Totems';
 import { ElementMark } from './ElementMark';
 import type { Standing } from './gathererTaps';
 import { hutFoot } from './HutView';
@@ -71,6 +72,8 @@ const MS = { spoils: 900, heal: 850, gust: 700, hit: 320, arms: 1_300, wave: 900
 const APART_MS = 90;
 const EAGLE = { flies: 2_400, high: 150, size: 1.5, later: 0.85, round: 15 };
 const ENEMY_LODGE = 0.62;
+/** In front of its lodge, and behind its mark. */
+const TOTEM_DEPTH = 0.00045;
 /** From this heat on, a crowd is large enough to say how much stronger it is. */
 const CROWD = 0.3;
 const NAME = {
@@ -120,6 +123,7 @@ export class BudView {
   readonly #sky: GameObjects.Graphics;
   readonly #labels: readonly [GameObjects.Text, GameObjects.Text];
   readonly #lodges = new Map<number, EnemyLodge>();
+  readonly #totems: Totems;
   #memory: BudMemory | null = null;
   #shows: Show[] = [];
   /** Buds whose light still climbs up the tree, with the play time that is left. */
@@ -139,6 +143,7 @@ export class BudView {
   constructor(scene: Scene, rising: RisingText) {
     this.#scene = scene;
     this.#rising = rising;
+    this.#totems = new Totems(scene);
     const layer = (depth: number) => scene.add.graphics({ lineJoin: 'round' }).setDepth(depth);
     this.#land = layer(DEPTH.land);
     this.#village = layer(DEPTH.village);
@@ -240,7 +245,7 @@ export class BudView {
     this.#drawWaves(view, spots, elapsed);
     this.#drawArms(view, rules, elapsed);
     if (hasBud(view.own, 'flowingWisdom')) this.#drawStreams(view, rules, standing);
-    this.#drawLodges(view, rules);
+    this.#drawLodges(view, rules, elapsed);
     this.#play(rules, elapsed);
     this.#drawEagle(elapsed);
 
@@ -433,7 +438,7 @@ export class BudView {
   }
 
   /** What Eagle's Eye shows. `HutView` draws all other buildings. */
-  #drawLodges({ enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
+  #drawLodges({ enemy }: PlayerView, rules: DeepReadonly<Rules>, elapsed: number): void {
     // They appear once the eagle arrives.
     const arrived = this.#eagle !== null && this.#eagle >= EAGLE.flies * 0.75;
     const seen = arrived ? enemy.lodges : [];
@@ -455,8 +460,13 @@ export class BudView {
         art.setScale(art.scale * ENEMY_LODGE);
         this.#lodges.set(slot, { picture, art, mark });
       }
-      mark.show({ x: at.x - 30, y: at.y - 40 }, rules.units[type].element, infusion);
+      // On the other side than the flag of its infusion.
+      mark.show({ x: at.x + 30, y: at.y - 40 }, rules.units[type].element, infusion);
     }
+    const infused = seen.flatMap(({ infusion: element, slot }): Infused[] =>
+      element === null ? [] : [{ player: 1, element, foot: hutFoot(1, slot), size: ENEMY_LODGE }],
+    );
+    this.#totems.update(infused, TOTEM_DEPTH, elapsed);
   }
 
   #play(rules: DeepReadonly<Rules>, elapsed: number): void {

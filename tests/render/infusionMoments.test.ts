@@ -29,6 +29,7 @@ const hut = (type: HutType, infusion: ElementType | null, more: Partial<Hut> = {
   infusion,
   rained: [],
   done: 0,
+  healed: 0,
   ...more,
 });
 

@@ -193,6 +193,7 @@ function createBuilding(type: BuildingType, paid: Elements, ticksUntilDone: numb
         struck: [],
         rained: [],
         done: 0,
+        healed: 0,
       }
     : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
 }

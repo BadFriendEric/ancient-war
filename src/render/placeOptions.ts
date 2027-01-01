@@ -153,7 +153,7 @@ export function popupTitle(
     return `Infuse this ${name} for good. Hold a card to read more`;
   }
   if (isHut) {
-    const work = building.done > 0 ? workLine(building.type, building.done) : null;
+    const work = workLine(building.type, building.done, building.healed);
     const { name } = HUT_INFO[building.type];
     return work === null ? name : `${name}: ${work}`;
   }
@@ -420,7 +420,12 @@ function hutOptions(
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
   const unleash = { type: 'unleash', slot } as const;
-  const now = canApply(view, unleash, rules) ? UNLEASH_CARDS[hut.type] : undefined;
+  const card = UNLEASH_CARDS[hut.type];
+  const healing = hut.infusion === 'water' ? card?.healing : undefined;
+  const now =
+    card !== undefined && canApply(view, unleash, rules)
+      ? { name: card.name, lines: healing ?? card.lines }
+      : undefined;
   const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
     now === undefined

@@ -1,5 +1,5 @@
 import type { DeepReadonly, Rules, Trick } from '../sim';
-import { GIFT_NAMES, times } from './infusionInfo';
+import { GIFT_NAMES } from './infusionInfo';
 import { infusionNumbers } from './infusionNumbers';
 
 export const TRICK_NAMES: Record<Trick, string> = {
@@ -16,7 +16,7 @@ export const TRICK_NAMES: Record<Trick, string> = {
 /** What a trick does in a few words. Great tricks fit into one line of a card. */
 export function trickEffect(trick: Trick, rules: DeepReadonly<Rules>): string {
   const { tricks } = rules;
-  const { gustTimes, gustSeconds, rootedMost } = infusionNumbers(rules);
+  const { gustFaster, gustSeconds, rootedMost } = infusionNumbers(rules);
   switch (trick) {
     case 'embers':
       return 'Hits burn, hotter each time';
@@ -25,7 +25,7 @@ export function trickEffect(trick: Trick, rules: DeepReadonly<Rules>): string {
     case 'wellspring':
       return `Heals ${tricks.wellspringPercent}% a second`;
     case 'gust':
-      return `Attacks ${times(gustTimes)} as fast for ${gustSeconds} s`;
+      return `Attacks ${gustFaster}% faster for ${gustSeconds} s`;
     case 'whirlwind':
       return 'Pushes back';
     case 'rooted':

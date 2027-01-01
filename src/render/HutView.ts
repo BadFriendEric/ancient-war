@@ -22,7 +22,8 @@ import {
 } from '../sim';
 import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
-import { type Infused, InfusionView } from './effects/InfusionView';
+import { InfusionView } from './effects/InfusionView';
+import type { Infused } from './effects/Totems';
 import { HUT_ART } from './hutArt';
 import { HUT_WORK } from './hutWork';
 import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
@@ -75,6 +76,8 @@ interface Standing {
   /** Both as in `SeenHut`, also for your own. */
   stage: number;
   longArms: boolean;
+  /** Its second element. */
+  infusion: ElementType | null;
 }
 
 /** Something short that a hut does, moving from one point to another. */
@@ -199,9 +202,9 @@ export class HutView {
     const sums = new Map<string, { type: HutType; amount: number; at: Point }>();
     view.own.buildings.forEach((building, slot) => {
       if (building === null || isLodge(building)) return;
-      const { type, done } = building;
+      const { type, done, stage, infusion } = building;
       const longArms = hasBud(view.own, 'longArms');
-      const hut: Standing = { player: 0, type, slot, stage: building.stage, longArms };
+      const hut: Standing = { player: 0, type, slot, stage, longArms, infusion };
       const life = this.#lifeOf(hut);
       const amount = done - life.done;
       life.done = done;
@@ -314,13 +317,18 @@ export class HutView {
     this.#marks.begin();
     this.#pictures.begin();
     for (const hut of standing(view)) {
-      const { player, type, slot } = hut;
+      const { player, type, slot, infusion } = hut;
       const { units } = player === 0 ? view.own : view.enemy;
       const { element } = rules.huts[type];
       const reach = hutReach(type, hut.longArms, rules);
       if (reach !== null) {
         const strength = isHeld(slot, units) ? 0.9 : 0.35;
-        this.#marks.reach({ player, at: PLOT_PLACES[slot] ?? 0, reach, element, strength });
+        const at = PLOT_PLACES[slot] ?? 0;
+        this.#marks.reach({ player, at, reach, element, strength });
+        // The marks of both its elements take turns.
+        if (infusion !== null) {
+          this.#marks.reach({ player, at, reach, element: infusion, strength });
+        }
       }
       this.#drawHut(hut, view, rules, elapsed);
     }
@@ -444,15 +452,15 @@ function workplace(
 /** Every hut on screen. Of the enemy's, only what the view shows. */
 function standing({ own, enemy }: PlayerView): Standing[] {
   const longArms = hasBud(own, 'longArms');
-  const yours = own.buildings.flatMap((building, slot) =>
-    building === null || isLodge(building)
-      ? []
-      : [{ player: 0, type: building.type, slot, stage: building.stage, longArms } as const],
-  );
+  const yours = own.buildings.flatMap((building, slot): Standing[] => {
+    if (building === null || isLodge(building)) return [];
+    const { type, stage, infusion } = building;
+    return [{ player: 0, type, slot, stage, longArms, infusion }];
+  });
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
 }
 
-/** Every building with a second element, of which you see only the enemy's huts. */
+/** Every building with a second element, of which you see only the enemy's huts. `BudView` adds the lodges that Eagle's Eye shows. */
 function infusedOf({ own, enemy }: PlayerView): Infused[] {
   const yours = own.buildings.flatMap((building, slot): Infused[] => {
     const element = building?.infusion ?? null;

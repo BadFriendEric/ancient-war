@@ -58,7 +58,7 @@ describe('what a gift does', () => {
       huts: { ...huts, thunderhead: { ...huts.thunderhead, embers: 2 } },
     });
     expect(infusionLine('ranged', 'earth', changed)).toContain('Wind Slingers');
-    expect(giftDetails('air', changed)).toContain('1.5 times as fast');
+    expect(giftDetails('air', changed)).toContain('50% faster');
     expect(giftDetails('earth', changed)).toContain('up to 40%');
     expect(giftDetails('fire', changed)).toContain('5 s after');
     expect(infusionLine('thunderhead', 'fire', changed)).toContain('2 embers');
@@ -66,9 +66,9 @@ describe('what a gift does', () => {
 
   it('names how embers ramp up, and how little a beast heals', () => {
     expect(giftDetails('fire', numbers)).toContain('2, 5, 9, 14 or 20');
-    expect(giftDetails('water', numbers)).toContain('3%');
-    expect(giftDetails('water', numbers, true)).toContain('0.6%');
-    expect(infusionDetails('beastNest', 'water', numbers)).toContain('0.6%');
+    expect(giftDetails('water', numbers)).toContain('4%');
+    expect(giftDetails('water', numbers, true)).toContain('0.8%');
+    expect(infusionDetails('beastNest', 'water', numbers)).toContain('0.8%');
   });
 
   it('only names a gift where somebody gets one', () => {

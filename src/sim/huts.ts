@@ -74,7 +74,7 @@ export function runHuts(
     turn.push = (unit, distance) => {
       if (!isGiant(unit.type)) pushes.set(unit, (pushes.get(unit) ?? 0) + distance);
     };
-    turn.enkindle = (unit, count) => embers.push({ unit, count });
+    turn.ignite = (unit, count) => embers.push({ unit, count });
     turn.slow = (...slow) => slows.push(slow);
     const { act, everySecond, whileAwake } = HUT_BEHAVIOUR[hut.type];
     const fortified = isFortified(turn.owner, turn.slot);
@@ -143,7 +143,7 @@ function turnsOf(
       hurt: () => undefined,
       send: () => undefined,
       push: () => undefined,
-      enkindle: () => undefined,
+      ignite: () => undefined,
       slow: () => undefined,
     };
     return [{ turn, enemy }];

@@ -33,6 +33,7 @@ describe('the moment in which something goes off', () => {
         infusion: null,
         rained: [],
         done: 0,
+        healed: 0,
       };
     }
     expect(after(state)).toEqual([
@@ -56,6 +57,7 @@ describe('the moment in which something goes off', () => {
       infusion: null,
       rained: [],
       done: 0,
+      healed: 0,
     };
     const place = LANE_LENGTH - (PLOT_PLACES[2] ?? 0);
     state.players[0].units = [makeUnit('champion', { progress: place })];
@@ -81,6 +83,7 @@ describe('the moment in which something goes off', () => {
       infusion: null,
       rained: [],
       done: 0,
+      healed: 0,
     };
     expect(after(state)).toEqual([{ kind: 'storm', player: 0, slot: 2, infusion: null }]);
     expect(after(state)).toMatchObject([{ kind: 'strike', player: 1, isGiant: false }]);
