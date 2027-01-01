@@ -10,38 +10,11 @@ import {
   step,
   viewFor,
 } from '../../src/sim';
-import { createSim, makeUnit, withUnits } from './helpers';
+import { createSim, makeUnit, mirrored, withUnits } from './helpers';
 
 const NAMES = ['adapter', 'economist'] as const;
 
 const play = (seed: number) => playMatch(createWithCountdown(seed), createPlayers(NAMES, seed));
-
-function mirrored({
-  tick,
-  clock,
-  countdown,
-  choice,
-  draw,
-  players: [a, b],
-  tuning,
-  result,
-}: SimState): SimState {
-  const winner = result?.winner;
-  return {
-    tick,
-    clock,
-    countdown,
-    choice: choice && {
-      ...choice,
-      picks: [choice.picks[1], choice.picks[0]],
-      offered: [choice.offered[1], choice.offered[0]],
-    },
-    draw,
-    players: [b, a],
-    tuning,
-    result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
-  };
-}
 
 describe('determinism', () => {
   it('gives identical state for the same seed and opponents', () => {

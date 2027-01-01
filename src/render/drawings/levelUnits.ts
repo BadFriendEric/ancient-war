@@ -506,7 +506,7 @@ const STYLES: Record<Shelled, Style> = { ranged: slinger, antiArmor: spear, armo
 const FLOATS: Record<LevelledUnit, number | null> = { melee: 110, ranged: 80, antiArmor: 80, armored: null };
 
 /** How far one repeat of the walk carries a unit, so that its feet do not slide. */
-export function strideOfUnit(type: CombatantType, level: Look): number {
+export function strideOfUnit(type: Exclude<CombatantType, 'beast'>, level: Look): number {
   if (type === 'champion') return strideOf(type);
   // It rides a cloud, so any length would do.
   if (type === 'stormcaller') return strideOf('ranged');

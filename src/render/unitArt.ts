@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
+import { type CombatantType, isGiant, type PlayerId, UNIT_TYPES } from '../sim';
 import type { Folder } from './artSets';
 import {
   bake,
@@ -29,8 +29,16 @@ export const IDLE_SECONDS = 2;
 /** The cloud of a Stormcaller always takes this long to float up and down. */
 const CLOUD_SECONDS = 2;
 
+/** A stand-in: a beast borrows the champion's pictures, but it is larger and glows like embers. */
+/** Copies out of a Mirror Pool look like water. */
+const COPY_TINT = 0x62bcff;
+const BEAST = { size: 1.4, tint: 0xff8a4a };
+
+/** Those with pictures of their own. */
+type Drawn = Exclude<CombatantType, 'beast'>;
+
 /** Slow attacks need more pictures. Cloth and flames move for a whole number of seconds. */
-const ATTACKS: Record<CombatantType, { count: number; seconds: number }> = {
+const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
   melee: { count: 14, seconds: 1 },
   ranged: { count: 18, seconds: 1 },
   armored: { count: 18, seconds: 2 },
@@ -71,12 +79,12 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
   },
 };
 
-function isLevelled(type: CombatantType): type is LevelledUnit {
+function isLevelled(type: Drawn): type is LevelledUnit {
   return type !== 'champion' && type !== 'stormcaller';
 }
 
 /** Where an art set has the pictures of each unit. */
-const FILES: Record<CombatantType, Folder> = {
+const FILES: Record<Drawn, Folder> = {
   melee: 'ember-dancer',
   ranged: 'wind-slinger',
   armored: 'stone-bearer',
@@ -104,16 +112,21 @@ const sheets = new Map<string, Sheet>();
 function sheetOf(type: CombatantType, look: Look, player: PlayerId): Sheet {
   const id = `${type}-${look}-${player}`;
   let sheet = sheets.get(id);
-  if (sheet === undefined) {
+  if (sheet !== undefined) return sheet;
+  if (type === 'beast') {
+    const borrowed = sheetOf('champion', 1, player);
+    const { size, stride } = borrowed;
+    sheet = { ...borrowed, size: size * BEAST.size, stride: stride * BEAST.size };
+  } else {
     const folders: Folder[] =
       type === 'champion' && player === 1 ? ['champion-enemy', 'champion'] : [FILES[type]];
     sheet = fileSheet(folders, look) ?? drawnSheet(type, look, player);
-    sheets.set(id, sheet);
   }
+  sheets.set(id, sheet);
   return sheet;
 }
 
-function drawnSheet(type: CombatantType, look: Look, player: PlayerId): Sheet {
+function drawnSheet(type: Drawn, look: Look, player: PlayerId): Sheet {
   const variant = isLevelled(type) ? `-${look}` : type === 'champion' ? `-${player}` : '';
   const extent = isLevelled(type) ? EXTENTS[type][look] : SAME[type];
   const scale = FIGURE_SCALE * SHARPNESS;
@@ -131,7 +144,7 @@ function drawnSheet(type: CombatantType, look: Look, player: PlayerId): Sheet {
   };
 }
 
-function movementsOf(type: CombatantType, look: Look, player: PlayerId): Movement[] {
+function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   return ACTIONS.map((action) => {
     const { count, seconds } =
       action === 'attack' ? ATTACKS[type] : { count: 12, seconds: action === 'idle' ? 2 : 1 };
@@ -166,8 +179,8 @@ export function createUnitArt(scene: Scene): void {
  */
 export function prepareUnitArt(scene: Scene, type: CombatantType, level: number): void {
   const look = lookOf(level);
-  // Champions are ready from the start.
-  if (type === 'champion') return;
+  // Their pictures are ready from the start.
+  if (isGiant(type)) return;
   const { key, frame, scale, movements } = sheetOf(type, look, 0);
   bakeLater(scene, key, frame, scale, movements);
 }
@@ -211,6 +224,12 @@ export function showUnit(
   }
   picture.setFrame(pictureOf(action, phase), false, false);
   return size;
+}
+
+/** The colour that a unit's picture is multiplied by. */
+export function tintOf(type: CombatantType, copy: boolean): number {
+  if (copy) return COPY_TINT;
+  return type === 'beast' ? BEAST.tint : 0xffffff;
 }
 
 /** How many game pixels one repeat of the walk covers. */

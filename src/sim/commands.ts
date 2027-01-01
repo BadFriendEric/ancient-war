@@ -1,5 +1,6 @@
 import type { PowerKind } from './data/ascensions';
 import type { ElementType } from './data/elements';
+import type { BuildingType } from './buildings';
 import type { UnitType } from './data/units';
 import type { UpgradeId } from './data/upgrades';
 
@@ -8,7 +9,7 @@ export type PlayerId = 0 | 1;
 /** Everything a player can do. Must stay plain JSON data. Impossible commands are ignored. */
 export type Command =
   /** Builds on an empty slot. */
-  | { type: 'build'; building: UnitType; slot: number }
+  | { type: 'build'; building: BuildingType; slot: number }
   /**
    * Raises the level of a lodge by one. Level 2 infuses it for good with a second element.
    * `infusion` must be `null` for every other level.

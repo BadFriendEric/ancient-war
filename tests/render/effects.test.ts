@@ -13,7 +13,7 @@ import { divide, mixOf } from '../../src/render/effects/recipes';
 
 type Placed = [type: CombatantType, progress: number, health?: number, wait?: number];
 
-const FRESH = { infusion: null, attacks: 0, burning: null };
+const FRESH = { infusion: null, attacks: 0, burning: null, copy: false };
 
 /** A match with these units on the road. Their ids count up from 0 for each player. */
 function battle(own: Placed[], enemy: Placed[]) {

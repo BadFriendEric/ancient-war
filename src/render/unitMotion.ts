@@ -13,6 +13,7 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   antiArmor: 44,
   stormcaller: 18,
   champion: 18,
+  beast: 18,
 };
 /** How long a unit slides after it was driven back. The rules move it at once. */
 const SHOVE_TICKS = 10;

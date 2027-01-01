@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Command,
+  isLodge,
   DEFAULT_RULES,
   eachElement,
   ELEMENTS,
@@ -28,7 +29,7 @@ function withLodge(type: 'melee' | 'stormcaller' = 'melee') {
   player.upgrades = type === 'stormcaller' ? ['stormcaller'] : [];
   send(state, { type: 'build', building: type, slot: 0 });
   const lodge = player.buildings[0];
-  if (!lodge) throw new Error('Not built');
+  if (!lodge || !isLodge(lodge)) throw new Error('Not built');
   return { state, player, lodge };
 }
 

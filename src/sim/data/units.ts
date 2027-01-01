@@ -7,8 +7,15 @@ export const UNIT_TYPES = ['melee', 'ranged', 'armored', 'antiArmor', 'stormcall
 /** The units that buildings produce. */
 export type UnitType = (typeof UNIT_TYPES)[number];
 
+/** They belong to no element, and much that works on units doesn't work on them. */
+export type Giant = 'champion' | 'beast';
+
 /** Everything that can stand on the lane. */
-export type CombatantType = UnitType | 'champion';
+export type CombatantType = UnitType | Giant;
+
+export function isGiant(type: CombatantType): type is Giant {
+  return type === 'champion' || type === 'beast';
+}
 
 /** Times are in ticks (20 per second) and distances in lane units (100,000 per lane). */
 export interface CombatStats {

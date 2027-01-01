@@ -1,6 +1,7 @@
 import type { PlayerId } from './commands';
 import { drawForms } from './ascension';
 import type { Form, Offer, Power, PowerKind } from './data/ascensions';
+import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
@@ -9,8 +10,9 @@ import { createGatherer } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
-export interface Building {
-  /** A building is named after the unit it sends out. */
+/** A building that sends out units. */
+export interface Lodge {
+  /** A lodge is named after the unit it sends out. */
   type: UnitType;
   /** From 1 up. The units it sends out have the same. */
   level: number;
@@ -24,11 +26,28 @@ export interface Building {
   sent: number;
 }
 
+/** A building that does something else. `HUTS` has their numbers and `HUT_BEHAVIOUR` what they do. */
+export interface Hut {
+  type: HutType;
+  /** As for a lodge. */
+  paid: Elements;
+  /** Until it acts next. Always 0 for one without a timer. */
+  ticksUntilDone: number;
+  /** How long a Sleeping Giant stays awake. Always 0 for the others. */
+  awakeTicks: number;
+}
+
+/** Tell them apart with `isLodge`. */
+export type Building = Lodge | Hut;
+
 export interface Unit {
   /** Unique per player, not across players. */
   id: number;
   type: CombatantType;
-  /** Both are those of its lodge when it was sent out. Always 1 and `null` for a champion. */
+  /**
+   * Both are those of its lodge when it was sent out. Always 1 and `null` for a champion. A beast
+   * has one level more than the champion had grown when it hatched.
+   */
   level: number;
   infusion: ElementType | null;
   health: number;
@@ -39,6 +58,8 @@ export interface Unit {
   attacks: number;
   /** The damage comes once a second. `null` unless it burns. */
   burning: { damage: number; ticksLeft: number } | null;
+  /** Whether it climbed out of a Mirror Pool. It fights like any other. */
+  copy: boolean;
 }
 
 /** A power that can be used again and again. */

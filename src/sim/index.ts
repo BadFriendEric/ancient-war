@@ -19,14 +19,23 @@ export { hasTargets, isFlowing, isHealing, spotDamage, spotTargets } from './ord
 export { hasWildCard, isDevoted } from './powers';
 export { leadingElements, phaseTicks } from './ascension';
 export {
+  type BuildingType,
   buildingStats,
+  canBeFortified,
   fortifierOf,
   infusionsFor,
   isFortified,
+  isHutType,
+  isLodge,
+  isSandbox,
   isUnlocked,
   levelCost,
   topLevel,
 } from './buildings';
+export { HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
+export { foesNear, friendsNear, hutStage, isHeld } from './huts';
+export { nextTrade } from './hutRules';
+export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   BEATS,
@@ -40,7 +49,7 @@ export {
 } from './data/elements';
 export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
-export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
+export { type CombatantType, isGiant, UNIT_TYPES, type UnitType } from './data/units';
 export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
 export { canApply, gathererCost, refund } from './economy';
 export {
@@ -64,6 +73,8 @@ export {
   type DeepReadonly,
   type Economy,
   type Gatherer,
+  type Hut,
+  type Lodge,
   type MatchResult,
   type PlayerState,
   type Choice,
@@ -76,4 +87,4 @@ export { step } from './step';
 export { hasTrick, isWalled } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export { isReady, isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
-export { type PlayerView, viewFor } from './view';
+export { type PlayerView, type SeenHut, viewFor } from './view';

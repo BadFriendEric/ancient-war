@@ -1,0 +1,509 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type Building,
+  type Command,
+  canApply,
+  championStats,
+  combatStats,
+  createGatherer,
+  DEFAULT_RULES,
+  eachElement,
+  HUT_TYPES,
+  type HutType,
+  isHeld,
+  isLodge,
+  LANE_LENGTH,
+  neighboursOf,
+  nextTrade,
+  PLOT_PLACES,
+  type SimState,
+  step,
+  TICK_RATE,
+  type Unit,
+  type UnitType,
+  unitStats,
+  viewFor,
+  withStats,
+} from '../../src/sim';
+import { runHuts } from '../../src/sim/huts';
+import { makeUnit, withUnits } from './helpers';
+
+const { huts, evolving, counterPercent } = DEFAULT_RULES;
+
+/** Beside the road at 41%. */
+const MIDDLE = 2;
+/** Across the river. */
+const FAR = 3;
+
+export function hut(type: HutType, ticksUntilDone = 0): Building {
+  return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0 };
+}
+
+/** An enemy that never moves, at this distance from your castle. */
+function enemyAt(at: number, type: Unit['type'] = 'melee', id = 0): Unit {
+  return makeUnit(type, { id, progress: LANE_LENGTH - at });
+}
+
+function withHut(type: HutType, own: Unit[], enemies: Unit[], slot = MIDDLE): SimState {
+  const state = withUnits(own, enemies);
+  state.players[0].buildings[slot] = hut(type);
+  return state;
+}
+
+function run(state: SimState, ticks: number): void {
+  for (let i = 0; i < ticks; i++) step(state, []);
+}
+
+/** An evolved gatherer who already helps in this slot. */
+function helper(slot: number) {
+  return {
+    ...createGatherer(0, 'fire'),
+    evolved: 'gathering' as const,
+    fortifying: { slot, walkTicksLeft: 0, arrived: true },
+  };
+}
+
+describe('huts', () => {
+  it('are built, paid for in their element, and sold like lodges', () => {
+    for (const type of HUT_TYPES) {
+      const state = withUnits([], []);
+      const [player] = state.players;
+      player.resources = eachElement(() => 500);
+      const send = (command: Command) => {
+        step(state, [{ tick: state.tick, player: 0, command }]);
+      };
+      const { element, price } = huts[type];
+      send({ type: 'build', building: type, slot: 1 });
+      expect(player.buildings[1]).toMatchObject({ type, paid: { [element]: price } });
+      expect(player.resources[element]).toBe(500 - price);
+      send({ type: 'sell', slot: 1 });
+      expect(player.buildings[1]).toBeNull();
+      expect(player.resources[element]).toBe(500 - price / 2);
+    }
+  });
+
+  it('have no levels, infusions or other types', () => {
+    const state = withHut('watchfire', [], []);
+    state.players[0].resources = eachElement(() => 500);
+    state.players[0].champion.powers = [{ kind: 'wildCard', card: 'reforge' }];
+    const possible = (command: Command) => canApply(viewFor(state, 0), command, DEFAULT_RULES);
+    expect(possible({ type: 'levelUp', slot: MIDDLE, infusion: 'air' })).toBe(false);
+    expect(possible({ type: 'reforge', slot: MIDDLE, to: 'melee' })).toBe(false);
+  });
+
+  it('show the enemy only what they may see', () => {
+    for (const type of HUT_TYPES) {
+      const { huts: seen } = viewFor(withHut(type, [], []), 1).enemy;
+      if (huts[type].seen) expect(seen).toMatchObject([{ type, slot: MIDDLE }]);
+      else expect(seen).toEqual([]);
+    }
+  });
+
+  it('are neighbours only within their row', () => {
+    expect([0, 1, 3, 4, 7].map(neighboursOf)).toEqual([[1], [0, 2], [2], [5], [6]]);
+  });
+
+  it('work across the river only while one of your units is further forward', () => {
+    const at = PLOT_PLACES[FAR] ?? 0;
+    expect(isHeld(MIDDLE, [])).toBe(true);
+    expect(isHeld(FAR, [])).toBe(false);
+    expect(isHeld(FAR, [makeUnit('melee', { progress: at - 1 })])).toBe(false);
+    expect(isHeld(FAR, [makeUnit('melee', { progress: at + 1 })])).toBe(true);
+  });
+});
+
+describe('a Watchfire', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { percent, giantPercent } = huts.watchfire;
+  const reach = huts.watchfire.reach ?? 0;
+  /** What the first second does to this enemy, in percent of its health. */
+  const burnt = (type: Unit['type'], setup?: (state: SimState) => void): number => {
+    const state = withHut('watchfire', [], [enemyAt(at, type)]);
+    setup?.(state);
+    const [enemy] = state.players[1].units;
+    if (!enemy) throw new Error('No enemy');
+    const full = enemy.health;
+    run(state, TICK_RATE);
+    return ((full - enemy.health) * 100) / full;
+  };
+
+  it('burns enemies on its stretch of road, and those it beats twice as much', () => {
+    expect(burnt('armored')).toBeCloseTo(percent, 0);
+    expect(burnt('stormcaller')).toBeCloseTo((percent * counterPercent) / 100, 0);
+    expect(burnt('champion')).toBeCloseTo((percent * giantPercent) / 100, 0);
+  });
+
+  it('burns half as much again with a helper', () => {
+    const more = burnt('armored', ({ players: [player] }) => {
+      player.gatherers = [helper(MIDDLE)];
+    });
+    expect(more).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+  });
+
+  it('only burns the closest one, and nobody out of reach', () => {
+    const enemies = [
+      enemyAt(at + reach / 2, 'armored', 0),
+      enemyAt(at + 100, 'armored', 1),
+      enemyAt(at + 3 * reach, 'armored', 2),
+    ];
+    const state = withHut('watchfire', [], enemies);
+    const full = enemies.map(({ health }) => health);
+    run(state, TICK_RATE);
+    expect(enemies.map(({ health }, i) => health < (full[i] ?? 0))).toEqual([false, true, false]);
+  });
+
+  it('treats both players the same', () => {
+    const state = withHut('watchfire', [enemyAt(at)], [enemyAt(at)]);
+    state.players[1].buildings[MIDDLE] = hut('watchfire');
+    state.players.forEach(({ rng }) => Object.assign(rng, state.players[0].rng));
+    run(state, 5 * TICK_RATE);
+    const [a, b] = state.players;
+    expect(a.units).toEqual(b.units);
+    expect(a.buildings.filter((one) => one && !isLodge(one))).toHaveLength(1);
+  });
+});
+
+/** A lodge that doesn't send out anyone by itself during a test. */
+function lodge(type: UnitType = 'melee', level = 1): Building {
+  const paid = eachElement(() => 0);
+  return { type, level, infusion: null, paid, ticksUntilDone: 100_000, sent: 0 };
+}
+
+describe('a Healing Pool', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { percent } = huts.healingPool;
+  /** How much of its health a unit of yours gets back in the first second, in percent. */
+  const healed = (type: Unit['type'], place = at, setup?: (state: SimState) => void): number => {
+    const unit = makeUnit(type, { progress: place });
+    const state = withHut('healingPool', [unit], []);
+    const { health: full } = unitStats(unit, state.players[0], DEFAULT_RULES);
+    unit.health = Math.floor(full / 2);
+    const before = unit.health;
+    setup?.(state);
+    run(state, TICK_RATE);
+    return ((unit.health - before) * 100) / full;
+  };
+
+  it('heals your units nearby, but never your champion', () => {
+    expect(healed('armored')).toBeCloseTo(percent, 0);
+    expect(healed('armored', at + 2 * (huts.healingPool.reach ?? 0))).toBe(0);
+    expect(healed('champion')).toBe(0);
+  });
+
+  it('adds up with others, and does more with a helper', () => {
+    const two = healed('armored', at, ({ players: [player] }) => {
+      player.buildings[MIDDLE + 4] = hut('healingPool');
+    });
+    expect(two).toBeCloseTo(2 * percent, 0);
+    const helped = healed('armored', at, ({ players: [player] }) => {
+      player.gatherers = [helper(MIDDLE)];
+    });
+    expect(helped).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+  });
+
+  it('never heals above full health', () => {
+    const unit = makeUnit('armored', { progress: at });
+    const full = unit.health;
+    run(withHut('healingPool', [unit], []), TICK_RATE);
+    expect(unit.health).toBe(full);
+  });
+});
+
+describe('War Drums', () => {
+  const beat = (slots: Partial<Record<number, Building>>): SimState => {
+    const state = withHut('warDrums', [], []);
+    for (const [slot, building] of Object.entries(slots)) {
+      state.players[0].buildings[Number(slot)] = building ?? null;
+    }
+    run(state, 1);
+    return state;
+  };
+  const sent = ({ players: [player] }: SimState) => player.units.map(({ type }) => type).sort();
+  const timer = ({ players: [player] }: SimState) => player.buildings[MIDDLE]?.ticksUntilDone;
+
+  it('make only the lodges beside them send out a unit, and start again', () => {
+    const state = beat({ 0: lodge('ranged'), 1: lodge('melee'), 3: lodge('armored') });
+    expect(sent(state)).toEqual(['armored', 'melee']);
+    expect(timer(state)).toBe((huts.warDrums.interval ?? 0) - 1);
+  });
+
+  it('add up on both sides of a lodge', () => {
+    expect(sent(beat({ 1: lodge(), 0: hut('warDrums') }))).toEqual(['melee', 'melee']);
+  });
+
+  it('wait until there is a lodge beside them', () => {
+    const state = beat({ 0: lodge() });
+    expect(sent(state)).toEqual([]);
+    expect(timer(state)).toBe(0);
+    state.players[0].buildings[1] = lodge();
+    run(state, 1);
+    expect(sent(state)).toEqual(['melee']);
+  });
+
+  it('beat more often with a helper', () => {
+    const state = withHut('warDrums', [], []);
+    state.players[0].buildings[1] = lodge();
+    state.players[0].gatherers = [helper(MIDDLE)];
+    run(state, 1);
+    expect(timer(state)).toBeLessThan((huts.warDrums.interval ?? 0) - 1);
+  });
+});
+
+describe('a Wind Market', () => {
+  const { gives, gets, interval } = huts.windMarket;
+  const purse = (fire: number, water: number) => ({ fire, water, earth: 100, air: 100 });
+
+  it('turns what you have most of into what you have least of', () => {
+    expect(nextTrade(purse(200, 20), DEFAULT_RULES)).toEqual({ from: 'fire', to: 'water' });
+    const state = withHut('windMarket', [], []);
+    state.players[0].resources = purse(200, 20);
+    run(state, 1);
+    const { resources, buildings } = state.players[0];
+    expect(resources).toEqual(purse(200 - gives, 20 + gets));
+    expect(buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+  });
+
+  it('waits when you have about as much of everything', () => {
+    const state = withHut('windMarket', [], []);
+    state.players[0].resources = purse(100, 100 - gives);
+    run(state, 1);
+    expect(state.players[0].resources).toEqual(purse(100, 100 - gives));
+    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(0);
+  });
+});
+
+describe('a Beast Nest', () => {
+  const { interval } = huts.beastNest;
+  const hatched = (setup?: (state: SimState) => void): SimState => {
+    const state = withHut('beastNest', [], []);
+    setup?.(state);
+    run(state, 1);
+    return state;
+  };
+
+  it('hatches a beast as strong as the champion is then, and lays a new egg', () => {
+    const state = hatched(({ players: [player] }) => {
+      player.champion.growth = 2;
+    });
+    const [player] = state.players;
+    const [beast] = player.units;
+    if (!beast) throw new Error('No beast');
+    const expected = championStats({ growth: 2, powers: [] }, DEFAULT_RULES);
+    expect(beast).toMatchObject({ type: 'beast', health: expected.health });
+    expect(player.buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+    // It stays as it is when the champion grows.
+    player.champion.growth = 3;
+    expect(unitStats(beast, player, DEFAULT_RULES)).toEqual(expected);
+  });
+
+  it('sends out a beast that fights, but never returns', () => {
+    const state = hatched();
+    const [player] = state.players;
+    player.champion.ticksUntilReturn = 100_000;
+    run(state, 20);
+    const [beast] = player.units;
+    expect(beast?.progress).toBeGreaterThan(0);
+    if (beast) beast.health = 0;
+    run(state, 1);
+    expect(player.units).toEqual([]);
+    expect(player.champion.ticksUntilReturn).toBeGreaterThan(1_000);
+  });
+
+  it('shows everyone only how far the egg has cracked', () => {
+    const stages = [2_400, 1_800, 1_000, 300, 10].map((left) => {
+      const state = withHut('beastNest', [], []);
+      state.players[0].buildings[MIDDLE] = hut('beastNest', left);
+      return viewFor(state, 1).enemy.huts;
+    });
+    expect(stages).toEqual(
+      [0, 1, 2, 3, 4].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage }]),
+    );
+  });
+
+  it('makes a giant that Watchfires hardly hurt and Healing Pools ignore', () => {
+    const at = PLOT_PLACES[MIDDLE] ?? 0;
+    const beast = enemyAt(at, 'beast');
+    const full = beast.health;
+    run(withHut('watchfire', [], [beast]), TICK_RATE);
+    const { percent, giantPercent } = huts.watchfire;
+    expect(((full - beast.health) * 100) / full).toBeCloseTo((percent * giantPercent) / 100, 0);
+    const own = makeUnit('beast', { progress: at, health: 1_000 });
+    run(withHut('healingPool', [own], []), TICK_RATE);
+    expect(own.health).toBe(1_000);
+  });
+
+  it('takes a moment in the sandbox, so that you can watch the egg', () => {
+    const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
+    const state = withUnits([], []);
+    const command = { type: 'build', building: 'beastNest', slot: 0 } as const;
+    step(state, [{ tick: 0, player: 0, command }], rules);
+    expect(state.players[0].buildings[0]?.ticksUntilDone).toBe(huts.beastNest.sandboxTicks - 1);
+  });
+});
+
+describe('a Sleeping Giant', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { interval, awakeTicks, percent } = huts.sleepingGiant;
+  const giant = ({ players: [player] }: SimState) => player.buildings[MIDDLE];
+  const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+
+  it('sleeps until an enemy comes near, and everyone sees it wake', () => {
+    const state = withHut('sleepingGiant', [], []);
+    run(state, 5);
+    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([0, 0]);
+    state.players[1].units.push(enemyAt(at));
+    run(state, 1);
+    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([1, (interval ?? 0) - 1]);
+    expect(giant(state)).toMatchObject({ awakeTicks });
+  });
+
+  it('hits everyone nearby while it is awake, and then sleeps again', () => {
+    const enemies = [enemyAt(at, 'armored', 0), enemyAt(at + 500, 'armored', 1)];
+    const state = withHut('sleepingGiant', [], enemies);
+    const full = enemies.map(({ health }) => health);
+    run(state, TICK_RATE);
+    enemies.forEach(({ health }, i) => {
+      const lost = (((full[i] ?? 0) - health) * 100) / (full[i] ?? 1);
+      expect(lost).toBeCloseTo(percent, 0);
+    });
+    state.players[1].units = [];
+    run(state, awakeTicks);
+    expect(stage(state)).toBe(0);
+    const late = enemyAt(at, 'armored', 2);
+    state.players[1].units = [late];
+    const { health } = late;
+    run(state, 2 * TICK_RATE);
+    expect(late.health).toBe(health);
+  });
+
+  it('wakes only for enemies in reach', () => {
+    const reach = huts.sleepingGiant.reach ?? 0;
+    const state = withHut('sleepingGiant', [], [enemyAt(at + 3 * reach)]);
+    run(state, 1);
+    expect(stage(state)).toBe(0);
+  });
+});
+
+describe('a Mirror Pool', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { interval, gap } = huts.mirrorPool;
+  /** What climbs out of the pool on the first tick. */
+  const copied = (enemies: Unit[]) => {
+    const state = withHut('mirrorPool', [], enemies);
+    // Before anyone moves, so that the place is exact.
+    const [player] = state.players;
+    runHuts(state, DEFAULT_RULES);
+    return { copies: player.units, timer: player.buildings[MIDDLE]?.ticksUntilDone };
+  };
+
+  it('copies the strongest enemy nearby, with its level and infusion, at full health', () => {
+    const strong = { ...enemyAt(at + 2_000, 'armored', 1), level: 2, infusion: 'fire' as const };
+    const { copies, timer } = copied([
+      enemyAt(at, 'ranged', 0),
+      { ...strong, health: 1 },
+      enemyAt(at + 90_000, 'armored', 2),
+    ]);
+    const kind = { type: 'armored', level: 2, infusion: 'fire' } as const;
+    const { health } = combatStats(kind, { growth: 0, powers: [] }, DEFAULT_RULES);
+    expect(copies).toMatchObject([{ ...kind, health, copy: true }]);
+    expect(timer).toBe((interval ?? 0) - 1);
+  });
+
+  it('puts the copy beside the pool, or in front of enemies who have passed it', () => {
+    expect(copied([enemyAt(at + 8_000)]).copies[0]?.progress).toBe(at);
+    expect(copied([enemyAt(at - 8_000)]).copies[0]?.progress).toBe(at - 8_000 - gap);
+    expect(copied([enemyAt(at), enemyAt(500, 'melee', 1)]).copies[0]?.progress).toBe(0);
+  });
+
+  it('waits for an enemy that it can copy, which champions and beasts are not', () => {
+    for (const enemies of [[], [enemyAt(at, 'champion')], [enemyAt(at, 'beast')]]) {
+      expect(copied(enemies)).toEqual({ copies: [], timer: 0 });
+    }
+  });
+
+  it('treats two pools on the same tick the same', () => {
+    const state = withHut('mirrorPool', [enemyAt(at)], [enemyAt(at)]);
+    state.players[1].buildings[MIDDLE] = hut('mirrorPool');
+    runHuts(state, DEFAULT_RULES);
+    const [a, b] = state.players;
+    expect(a.units).toHaveLength(2);
+    expect(a.units).toEqual(b.units);
+  });
+});
+
+describe('a Sky Sling', () => {
+  /** Where a new unit of a lodge beside the sling is, after one tick. */
+  const thrown = (own: Unit[], setup?: (state: SimState) => void) => {
+    const state = withHut('skySling', own, []);
+    const [player] = state.players;
+    player.nextUnitId = 10;
+    player.buildings[MIDDLE - 1] = { ...lodge('armored'), ticksUntilDone: 0 };
+    setup?.(state);
+    run(state, 1);
+    return player.units.filter(({ id }) => id >= 10).map(({ progress }) => progress);
+  };
+  const walked = DEFAULT_RULES.units.armored.speed;
+
+  it('lands units of its neighbours beside your foremost unit, even a champion', () => {
+    const own = () => makeUnit('melee', { id: 0, progress: 5_000 });
+    expect(thrown([own()])).toEqual([5_000 + walked]);
+    const champion = makeUnit('champion', { id: 1, progress: 30_000 });
+    expect(thrown([own(), champion])).toEqual([30_000 + walked]);
+  });
+
+  it('starts at the castle when nobody is on the road', () => {
+    expect(thrown([])).toEqual([walked]);
+  });
+
+  it('only helps its neighbours', () => {
+    const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
+    const places = thrown(own, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = null;
+      player.buildings[MIDDLE + 2] = { ...lodge('armored'), ticksUntilDone: 0 };
+    });
+    expect(places).toEqual([walked]);
+  });
+
+  it('also throws the extra units of War Drums', () => {
+    const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
+    const places = thrown(own, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = lodge('armored');
+      player.buildings[MIDDLE - 2] = hut('warDrums');
+    });
+    expect(places).toEqual([30_000 + walked]);
+  });
+
+  it('cannot be fortified', () => {
+    const state = withHut('skySling', [], []);
+    state.players[0].gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    const command = { type: 'fortify', gatherer: 0, slot: MIDDLE } as const;
+    expect(canApply(viewFor(state, 0), command, DEFAULT_RULES)).toBe(false);
+  });
+});
+
+describe('the sandbox', () => {
+  const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
+
+  it('makes everything free, unlocked and ready at once', () => {
+    const state = withUnits([], []);
+    const [player] = state.players;
+    player.resources = eachElement(() => 0);
+    const send = (command: Command) => {
+      step(state, [{ tick: state.tick, player: 0, command }], rules);
+    };
+    send({ type: 'build', building: 'melee', slot: 0 });
+    expect(player.units.map(({ type }) => type)).toEqual(['melee']);
+    send({ type: 'build', building: 'warDrums', slot: 1 });
+    expect(player.units).toHaveLength(2);
+    send({ type: 'levelUp', slot: 0, infusion: 'air' });
+    expect(player.buildings[0]).toMatchObject({ level: 2 });
+    const { length } = player.gatherers;
+    send({ type: 'buyGatherer' });
+    expect(player.gatherers).toHaveLength(length + 1);
+    send({ type: 'build', building: 'stormcaller', slot: 5 });
+    expect(player.buildings[5]).toMatchObject({ type: 'stormcaller' });
+    // Selling what was free returns nothing.
+    send({ type: 'sell', slot: 0 });
+    expect(player.resources).toEqual(eachElement(() => 0));
+  });
+});

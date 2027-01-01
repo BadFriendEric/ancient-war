@@ -1,8 +1,9 @@
-import { championStats, findChampion, reduceByToughness, removeDead, unitStats } from './combat';
+import { championStats, reduceByToughness, removeDead, unitStats } from './combat';
 import { LANE_LENGTH, TICK_RATE } from './constants';
 import { ORDERS } from './data/ascensions';
 import type { ElementType } from './data/elements';
 import type { Rules } from './data/rules';
+import { isGiant } from './data/units';
 import type { DeepReadonly, Placing, PlayerState, SimState, Spot, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -39,10 +40,8 @@ export function spotTargets<U extends DeepReadonly<Unit>>(
 ): U[] {
   const { reach, lightningTargets } = rules.orders;
   if (isHealing(element)) {
-    // Never the champion itself.
-    return own.filter(
-      ({ type, progress }) => type !== 'champion' && Math.abs(progress - at) <= reach,
-    );
+    // Never the champion itself, nor a beast.
+    return own.filter(({ type, progress }) => !isGiant(type) && Math.abs(progress - at) <= reach);
   }
   const away = ({ progress }: DeepReadonly<Unit>) => Math.abs(LANE_LENGTH - progress - at);
   const near = enemies.filter((unit) => away(unit) <= reach);
@@ -164,5 +163,5 @@ export function hasTargets(
   enemies: readonly DeepReadonly<Unit>[],
 ): boolean {
   if (!isHealing(element)) return enemies.length > 0;
-  return own.length > (findChampion(own) === undefined ? 0 : 1);
+  return own.some(({ type }) => !isGiant(type));
 }
