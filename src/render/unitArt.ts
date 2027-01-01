@@ -2,13 +2,14 @@ import type { GameObjects, Scene } from 'phaser';
 import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
 import type { Folder } from './artSets';
 import {
-  bake,
   bakeLater,
+  bakeStill,
   type Extent,
   type Frame,
   frameAround,
   frameKey,
   type Movement,
+  RANKS,
 } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
@@ -189,11 +190,11 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   });
 }
 
-/** Draws every movement of all units at level 1. They stay for the whole session. */
+/** Draws all units at level 1. They stay for the whole session. */
 export function createUnitArt(scene: Scene): void {
   const draw = (type: CombatantType, player: PlayerId) => {
     const { key, frame, scale, movements } = sheetOf(type, 1, player);
-    bake(scene, key, frame, scale, movements());
+    bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
   };
   for (const type of UNIT_TYPES) draw(type, 0);
   draw('champion', 0);

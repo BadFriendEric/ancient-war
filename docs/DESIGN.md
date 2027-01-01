@@ -318,7 +318,7 @@ Skill trees, multiple lanes, factions and extra time formats.
   - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. The owner is looking at other styles, and nothing is decided yet. See [ART.md](art/ART.md).
+- Cartoon tribal art style, called Beast Cloaks. Its second version is the default for now. See [ART.md](art/ART.md).
 
 ## Technical constraints **(proposed)**
 

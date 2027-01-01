@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type DeepReadonly, type Gatherer, UPGRADES } from '../sim';
-import { bake, type Frame, frameKey, type Movement } from './bake';
+import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
 import { drawGreatLodge } from './drawings/evolving';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
@@ -27,7 +27,7 @@ const filed = (): FileSheet | null => fileSheet(['great-lodge']);
 export function createGreatLodgeArt(scene: Scene): void {
   const files = filed();
   if (files !== null) {
-    bake(scene, files.key, files.frame, files.scale, files.movements());
+    bakeStill(scene, files.key, files.frame, files.scale, files.movements(), RANKS.later);
     return;
   }
   const movements: Movement[] = [
@@ -59,7 +59,7 @@ export function createGreatLodgeArt(scene: Scene): void {
       },
     });
   }
-  bake(scene, KEY, FRAME, SCALE, movements);
+  bakeStill(scene, KEY, FRAME, SCALE, movements, RANKS.later);
 }
 
 /** The great lodge: a beast that sleeps, wakes up when someone evolves inside, and roars them out. */

@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { bake, frameAround, frameKey } from './bake';
+import { bake, bakeStill, frameAround, frameKey, RANKS } from './bake';
 import { drawAltar } from './drawings/sacred';
 import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
@@ -26,7 +26,7 @@ const filed = (): FileSheet | null => fileSheet(['altar']);
 export function createAltarArt(scene: Scene): void {
   const files = filed();
   if (files !== null) {
-    bake(scene, files.key, files.frame, files.scale, files.movements());
+    bakeStill(scene, files.key, files.frame, files.scale, files.movements(), RANKS.land);
     return;
   }
   bake(scene, KEY, FRAME, SCALE, [

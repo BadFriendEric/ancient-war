@@ -4,7 +4,7 @@
 
 **Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
-This is the style of the game today. **Beast Cloaks 2** is the same style with more care and detail, chosen by the owner from three directions on 31 December 2026. Everything is drawn in it, and testing mode can [switch between both](ART-SETS.md#a-second-style-drawn-by-code). Version 1 stays the default for now.
+The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
 
 **What version 2 adds:** a soft turn from light to shadow on every shape, stitches, fur, feathers and worn bone, light in the air around whatever glows, and more pictures in each movement. Outlines, colours, sizes and every rule below stay the same.
 

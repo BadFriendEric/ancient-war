@@ -13,13 +13,14 @@ import {
   withStats,
 } from '../sim';
 import { loadArtSet, SET_NAMES } from './artFiles';
-import { DRAWN_STYLES } from './drawnStyles';
 import './testingMode.css';
 import { changedValues, defaultOf, exportJson, parseSaved } from './values';
 
 // GitHub Pages shares its storage between all projects of the same owner.
 const STORAGE_KEY = 'ancient-war:tuning';
 const SANDBOX = 'sandbox';
+/** What the address calls the first version of Beast Cloaks. */
+const VERSION_1 = 'beast-cloaks-1';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
@@ -183,12 +184,12 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   const chosen = address.searchParams.get('art') ?? '';
   const select = document.createElement('select');
   select.append(
-    new Option('Beast Cloaks (drawn by the game)', ''),
-    ...DRAWN_STYLES.map(({ id, name }) => new Option(name, id)),
+    new Option('Beast Cloaks 2 (as in the game)', ''),
+    new Option('Beast Cloaks 1 (the first version)', VERSION_1),
     ...SET_NAMES.map((name) => new Option(name)),
   );
-  const drawn = DRAWN_STYLES.find(({ id }) => id === chosen);
-  select.value = drawn !== undefined || SET_NAMES.includes(chosen) ? chosen : '';
+  const isSet = SET_NAMES.includes(chosen);
+  select.value = isSet || chosen === VERSION_1 ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -197,12 +198,12 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   });
   const label = document.createElement('label');
   label.append('Art style ', select);
-  if (chosen === '') return [createLine(label)];
+  // The second name is from when version 2 wasn't the usual one yet.
+  if (chosen === '' || chosen === 'beast-cloaks-2') return [createLine(label)];
 
-  if (drawn !== undefined) {
-    useDrawnStyle(await drawn.load());
-    return [createLine(label)];
-  }
+  // Version 1 also draws what a set doesn't have.
+  if (isSet || chosen === VERSION_1) useDrawnStyle(null);
+  if (chosen === VERSION_1) return [createLine(label)];
   const { set, problems } = await loadArtSet(chosen);
   useArtSet(set);
   const files = [...set.arts.keys(), ...(set.land === null ? [] : ['land'])].sort();

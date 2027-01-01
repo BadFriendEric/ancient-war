@@ -5,11 +5,13 @@ import { BUILD_TABS, type BuildTab } from './buildTabs';
 import {
   bake,
   bakeLater,
+  bakeStill,
   type Extent,
   type Frame,
   frameAround,
   frameKey,
   type Movement,
+  RANKS,
 } from './bake';
 import {
   drawChampionLodge,
@@ -208,7 +210,7 @@ export function createLandArt(scene: Scene): void {
   ];
   for (const picture of pictures) {
     const { key, frame, scale, movements, count } = sheetOf(picture);
-    bake(scene, key, frame, scale, movements());
+    bakeStill(scene, key, frame, scale, movements(), RANKS.land);
     addLoop(scene, key, count);
   }
   for (const icon of ELEMENTS) {

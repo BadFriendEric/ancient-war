@@ -18,6 +18,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **Changed**
 
+- **The whole game is drawn with more care and detail:** units at every level, lodges, champions, gatherers, castles and the land. It is still the same style, and many movements are smoother.
 - Gatherers walk faster: 2 seconds instead of 5, wherever they go.
 - The element symbols of a lodge moved to the top of its roof, so they no longer cover the totem of the gatherer who helps there.
 - Units that had just appeared stood too low, sometimes below the road. Now their feet are where they belong, also in the building menu and on the front line bar.
@@ -25,9 +26,9 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **Behind the scenes**
 
 - Testing mode has a sandbox, where everything is free and works at once, and the opponent can sleep or favour one of the new buildings.
-- Testing mode can switch between art styles: today's, and others made of picture files.
-- The first complete one is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
-- The second one is Beast Cloaks 2: today's style with more care and detail, for every unit, building and the land. Try it at `?dev&art=beast-cloaks-2`.
+- Testing mode can switch between art styles: today's, its first version, and others made of picture files.
+- The first complete one of those is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
+- The first version of today's style is at `?dev&art=beast-cloaks-1`.
 
 ## 0.5: Ascension (31 December 2026)
 
