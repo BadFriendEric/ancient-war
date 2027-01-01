@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                   | What it needs                                                                                                                                                                                                              |
-| -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build           | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md) that defend, help the village or do something strange. Their art shows in Beast Cloaks 2. Still to do: decide what plots should become |
-| **0.7**  | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                                                                             |
-| **0.8**  | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                                                                            |
-| **0.9**  | Playing against people  | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                       |
-| **0.10** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                                                |
-| **1.0**  | Public beta             | Fixes from people who have never seen the game                                                                                                                                                                             |
+| Version  | Theme                      | What it needs                                                                                                                                                                                     |
+| -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). Still to do: the [round of clarity](experiments/CLARITY.md)                                                  |
+| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Then a [second round of buildings](experiments/BUILDINGS.md#second-round), with a new layout of plots |
+| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays     |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                              |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                       |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                    |
 
 **1.0 is ready when (proposed):**
 
@@ -43,6 +43,17 @@ Each step is one release with its own patch notes. The order can change, and so 
 - Two people can play each other from start to finish without trouble.
 - It runs smoothly on an ordinary phone, and in a desktop browser.
 - Its look is finished enough that nothing is an obvious stand-in.
+
+### What to do next
+
+After full playtests by the owner and a friend. The owner chose the tree and the order of the first two. The rest is **(proposed)**.
+
+1. **The round of clarity,** without new mechanics.
+2. **The Spirit Tree,** as an experiment.
+3. **The second round of buildings,** with a new layout of plots.
+4. Balance and polish.
+
+Until the third is done, avoid more art for the land, because its layout may change.
 
 ## Known problems
 
@@ -74,7 +85,7 @@ Agreed, but not planned for a certain version:
 - [ ] **More evolutions.** Something unique for every pair of elements, and fortifying effects that depend on who does it.
 - [ ] **Two choices for each level of a lodge,** so that players combine upgrades in their own way. The infusion at level 2 is a first step.
 - [ ] **More units, from very cheap to very expensive.** You then choose between many small ones and saving up for a big one.
-- [ ] **A skill tree within a match,** which unlocks new units and buildings. It could start with level 3 needing a gatherer who has learned the lodge's main element.
+- [x] **A skill tree within a match.** It is now the experiment in [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md).
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
 - [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
 - [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.

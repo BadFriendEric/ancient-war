@@ -246,3 +246,31 @@ What each one needs to show, besides the building itself:
 4. Balance them: prices, limits on how many, and how long matches last.
 5. Decide whether some can be destroyed or overrun.
 6. Give them levels, or a choice between two improvements.
+
+## Second round
+
+**(proposed)** Ideas only. Design them fully once the [Spirit Tree](SPIRIT-TREE.md) has been played, because it shows which playstyles work.
+
+The playtests showed that it is hard to tell whether a building helps, that some are dull, and that neighbours feel odd in today's layout. The [round of clarity](CLARITY.md) takes care of the first. The rest needs new ideas:
+
+**Buildings for a playstyle.** Each should make you want to play a certain way.
+
+| Playstyle                   | Today                     | From the ideas above            |
+| --------------------------- | ------------------------- | ------------------------------- |
+| **The Swarm** (Fire)        | War Drums                 | Volcano, Living Forest          |
+| **The Mountain** (Earth)    | Sleeping Giant, Watchfire | Great Gate                      |
+| **The Tide** (Water)        | Healing Pool, Mirror Pool | Spirit Ground                   |
+| **The Storm** (Air)         | Sky Sling                 | Whirlwind Gate, Comet Caller    |
+| **The Beastmaster** (later) | Beast Nest                | Champion's Hearth, Fusion Altar |
+
+The Wind Market helps everyone a little and nobody in particular, so it may be one of the dull ones.
+
+**Buildings you can use yourself.** With the same rule as the fruit of the tree: it works by itself, and a tap only chooses a better moment.
+
+- **Beast Nest:** the longer you leave the egg, the stronger the beast. You decide when it hatches.
+- **War Drums:** beat them yourself, just when a push needs it.
+- **Sleeping Giant:** wake him early.
+
+**Plots in clear groups,** so that you see at once who is whose neighbour. One road stays. Settle this before more art is made for the land.
+
+**First, name the dull ones:** fill in the [table of verdicts](#how-we-test-it).
