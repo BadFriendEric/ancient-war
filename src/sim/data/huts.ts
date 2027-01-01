@@ -103,7 +103,14 @@ export interface HutRules {
     /** How far in front of the foremost enemy a copy climbs out, if they have passed the pool. */
     gap: number;
   };
-  skySling: HutStats;
+  skySling: HutStats & {
+    /** How long someone it throws is in the air. */
+    flightTicks: number;
+    /** Whoever lands strikes every enemy this close, both ways. */
+    landReach: number;
+    /** Damage of that, as a percentage of the unit's own. */
+    landPercent: number;
+  };
 }
 
 /** A beast hatches in one of three sizes, from 1 up. */
@@ -234,8 +241,10 @@ export const HUTS: HutRules = {
     price: 100,
     interval: null,
     reach: null,
-    neighbours: true,
     fortify: null,
     seen: false,
+    flightTicks: 17,
+    landReach: 8_000,
+    landPercent: 300,
   },
 };

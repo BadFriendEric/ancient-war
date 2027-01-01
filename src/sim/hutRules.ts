@@ -76,12 +76,10 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
     act: ({ hut, slot, owner, rules, send }) => {
       const lodges = neighboursOf(slot).flatMap((other) => {
         const lodge = owner.buildings[other] ?? null;
-        return lodge !== null && isLodge(lodge)
-          ? [{ lodge, progress: entrance(owner, other) }]
-          : [];
+        return lodge !== null && isLodge(lodge) ? [{ lodge, arrival: entrance(owner) }] : [];
       });
-      for (const { lodge, progress } of lodges) {
-        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, { progress });
+      for (const { lodge, arrival } of lodges) {
+        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, arrival);
       }
       hut.done += lodges.length * rules.huts.warDrums.units;
       // Without a lodge beside them, they wait.

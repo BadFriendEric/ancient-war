@@ -136,7 +136,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 | **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
 | **Wind Market**    | Air     | Village | Every 10 seconds, turns 30 of the element you have most of into 25 of the one you have least of                                               |
 | **Beast Nest**     | Fire    | Village | An egg grows for 4 minutes and hatches into a giant beast. From 2 minutes on, you can hatch it earlier, but smaller                           |
-| **Sky Sling**      | Air     | Village | Units from neighbouring lodges fly to your foremost unit instead of walking                                                                   |
+| **Sky Sling** | Air | Village | Units of all your lodges fly to your foremost unit instead of walking, and strike everyone where they land |
 
 - Several of the same add up.
 - **Champions and beasts** take only a fifth of the damage of a Watchfire or Sleeping Giant. Healing Pools don't heal them, and Mirror Pools don't copy them.
@@ -153,9 +153,9 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - **An Ancient One breathes fire** every 6 seconds: all enemies in the next 10% of the road lose 30% of their full health. Champions and beasts take a fifth.
 - **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least four enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
-- **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
+- **A Sky Sling** also throws the extra units of War Drums, but no champion or beast. Whoever lands strikes every enemy within 8% of the road once, for three times their own damage. The wheel counts. With nobody on the road, units start at the castle. A second Sky Sling changes nothing.
 - **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
-- **The Watchfire, Healing Pool, War Drums, Mirror Pool, Beast Nest and Sleeping Giant count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
+- **The Watchfire, Healing Pool, War Drums, Mirror Pool, Beast Nest, Sleeping Giant and Sky Sling count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
 - Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers

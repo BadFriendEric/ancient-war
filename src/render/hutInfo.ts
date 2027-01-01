@@ -41,7 +41,7 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
     lines: ['Copies strongest', 'enemy nearby'],
     waits: 'for an enemy',
   },
-  skySling: { name: 'Sky Sling', lines: ['Throws neighbours’', 'units to the front'] },
+  skySling: { name: 'Sky Sling', lines: ['Throws all units', 'hard at the front'] },
   windMarket: {
     name: 'Wind Market',
     lines: ['Turns your most', 'into your least'],

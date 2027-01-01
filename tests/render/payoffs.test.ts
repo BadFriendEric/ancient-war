@@ -59,6 +59,13 @@ describe('the moment in which something goes off', () => {
     expect(after(state)).toEqual([{ kind: 'blow', player: 1, slot: 2 }]);
   });
 
+  it('is someone who lands, but not while they fly', () => {
+    const state = withUnits([makeUnit('armored', { progress: 50_000, landsIn: 2 })], []);
+    expect(after(state)).toEqual([]);
+    expect(after(state)).toMatchObject([{ kind: 'land', player: 0, heavy: true }]);
+    expect(after(state)).toEqual([]);
+  });
+
   it('is the fire of a beast, each time', () => {
     const beast = makeUnit('beast', { progress: 50_000, beast: { size: 3, ticksUntilBreath: 2 } });
     const state = withUnits([beast], [makeUnit('armored', { progress: 45_000 })]);

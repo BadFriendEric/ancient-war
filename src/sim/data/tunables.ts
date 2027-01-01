@@ -178,7 +178,12 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
   }),
-  ...group('Sky Sling', 'huts.skySling.', { price: { label: 'Price', ...COST } }),
+  ...group('Sky Sling', 'huts.skySling.', {
+    price: { label: 'Price', ...COST },
+    flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
+    landReach: { ...REACH, label: 'Landing: reach, both ways' },
+    landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },
+  }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },

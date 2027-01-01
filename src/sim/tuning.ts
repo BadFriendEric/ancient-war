@@ -93,6 +93,9 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       if (unit.burning !== null) {
         unit.burning.ticksLeft = Math.min(unit.burning.ticksLeft, after.tricks.kindleTicks);
       }
+      if (unit.landsIn !== null) {
+        unit.landsIn = Math.min(unit.landsIn, after.huts.skySling.flightTicks);
+      }
       if (unit.beast !== null) {
         const { breathInterval } = after.huts.beastNest;
         unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);

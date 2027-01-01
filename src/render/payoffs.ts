@@ -6,6 +6,8 @@ export type Payoff =
   | { kind: 'hatch'; player: PlayerId; slot: number | null; size: number }
   /** A beast at this distance from its castle breathes fire. */
   | { kind: 'breath'; player: PlayerId; at: number }
+  /** Someone thrown by a Sky Sling comes down. */
+  | { kind: 'land'; player: PlayerId; at: number; heavy: boolean }
   /** A giant stands up beside the road. */
   | { kind: 'wake'; player: PlayerId; slot: number }
   /** One of its blows lands. */
@@ -13,6 +15,8 @@ export type Payoff =
 
 /** What has to be remembered of a tick to notice what happened in the next one. */
 export interface PayoffMemory {
+  /** Everyone in the air, by player and ID. */
+  flying: ReadonlySet<string>;
   /** How long each beast still waits for its fire, by player and ID. */
   beasts: ReadonlyMap<string, number>;
   /** What could be seen of each hut, by player, slot and type. */
@@ -37,20 +41,25 @@ function hutsOf({ own, enemy }: PlayerView): Seen[] {
 
 const keyOf = ({ player, slot, type }: Seen): string => `${player}-${slot}-${type}`;
 
-function beastsOf({ own, enemy }: PlayerView) {
+function unitsOf({ own, enemy }: PlayerView) {
   const sides: [PlayerId, PlayerView['own']['units']][] = [
     [0, own.units],
     [1, enemy.units],
   ];
   return sides.flatMap(([player, units]) =>
-    units.flatMap(({ id, progress, beast }) =>
-      beast === null ? [] : [{ player, key: `${player}-${id}`, progress, beast }],
-    ),
+    units.map((unit) => ({ player, key: `${player}-${unit.id}`, unit })),
+  );
+}
+
+function beastsOf(view: PlayerView) {
+  return unitsOf(view).flatMap(({ player, key, unit: { progress, beast } }) =>
+    beast === null ? [] : [{ player, key, progress, beast }],
   );
 }
 
 export function rememberPayoffs(view: PlayerView): PayoffMemory {
   return {
+    flying: new Set(unitsOf(view).flatMap(({ key, unit }) => (unit.landsIn === null ? [] : [key]))),
     beasts: new Map(beastsOf(view).map(({ key, beast }) => [key, beast.ticksUntilBreath])),
     stages: new Map(hutsOf(view).map((hut) => [keyOf(hut), hut.stage])),
   };
@@ -76,5 +85,10 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
     }
     return beast.ticksUntilBreath > waited ? [{ kind: 'breath', player, at: progress }] : [];
   });
-  return [...giants, ...beasts];
+  const landed = unitsOf(view).flatMap(({ player, key, unit }): Payoff[] =>
+    unit.landsIn === null && before.flying.has(key)
+      ? [{ kind: 'land', player, at: unit.progress, heavy: unit.type === 'armored' }]
+      : [],
+  );
+  return [...giants, ...landed, ...beasts];
 }

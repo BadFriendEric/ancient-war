@@ -249,7 +249,7 @@ What each one needs to show, besides the building itself:
 
 ## Second round
 
-From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest and the Sleeping Giant of step 1. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest, the Sleeping Giant and the Sky Sling of step 1. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
 
 ### What we learned
 
@@ -302,7 +302,7 @@ Agreed, from the owner:
 **Sky Sling** (Air, works anywhere)
 
 - **It throws the units of all your lodges,** not only of its neighbours.
-- **They land like a blow:** each hits every enemy nearby once, for its own damage.
+- **They land like a blow:** each hits every enemy within 8% of the road once, for three times its own damage. Its own damage alone would be too little to notice, because a Stone Bearer only does 12.
 - This makes it the heart of a rush. The price is that nobody walks the road behind them, so your castle is open.
 - A second one changes nothing, and the menu says so.
 

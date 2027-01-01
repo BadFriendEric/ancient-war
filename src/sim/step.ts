@@ -7,6 +7,7 @@ import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
 import { runHuts } from './huts';
+import { landUnits } from './landings';
 import { healAtSprings, resolveOrders } from './orders';
 import { isDevoted } from './powers';
 import { entrance, spawnUnit } from './spawn';
@@ -64,6 +65,7 @@ export function step(
     healAtSprings(player, state.clock + 1, rules);
   }
   runHuts(state, rules);
+  landUnits(state, rules);
   resolveOrders(state, rules);
   breatheFire(state, rules);
   burnUnits(state, rules);
@@ -81,7 +83,7 @@ function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
       const sendOut = () => {
-        spawnUnit(player, building, rules, { progress: entrance(player, slot) });
+        spawnUnit(player, building, rules, entrance(player));
       };
       sendOut();
       if (isDevoted(player.champion, 'twinBirth', rules.units[building.type].element)) {

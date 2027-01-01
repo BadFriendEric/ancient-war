@@ -39,6 +39,7 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     attacks: 0,
     burning: null,
     copy: false,
+    landsIn: null,
     beast: null,
     ...overrides,
   };

@@ -217,6 +217,7 @@ export function groupFight(
       attacks: 0,
       burning: null,
       copy: false,
+      landsIn: null,
       beast: null,
     }));
   });

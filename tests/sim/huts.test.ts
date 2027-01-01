@@ -27,6 +27,7 @@ import {
 } from '../../src/sim';
 import { breatheFire } from '../../src/sim/beasts';
 import { runHuts } from '../../src/sim/huts';
+import { landUnits } from '../../src/sim/landings';
 import { makeUnit, withUnits } from './helpers';
 
 const { huts, evolving, counterPercent } = DEFAULT_RULES;
@@ -554,7 +555,7 @@ describe('a Mirror Pool', () => {
 });
 
 describe('a Sky Sling', () => {
-  /** Where a new unit of a lodge beside the sling is, after one tick. */
+  /** Where a new unit of a lodge is, after one tick. */
   const thrown = (own: Unit[], setup?: (state: SimState) => void) => {
     const state = withHut('skySling', own, []);
     const [player] = state.players;
@@ -566,7 +567,7 @@ describe('a Sky Sling', () => {
   };
   const walked = DEFAULT_RULES.units.armored.speed;
 
-  it('lands units of its neighbours beside your foremost unit, even a champion', () => {
+  it('throws units to your foremost unit, even a champion', () => {
     const own = () => makeUnit('melee', { id: 0, progress: 5_000 });
     expect(thrown([own()])).toEqual([5_000 + walked]);
     const champion = makeUnit('champion', { id: 1, progress: 30_000 });
@@ -577,13 +578,46 @@ describe('a Sky Sling', () => {
     expect(thrown([])).toEqual([walked]);
   });
 
-  it('only helps its neighbours', () => {
+  it('helps every lodge, wherever it stands', () => {
     const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
     const places = thrown(own, ({ players: [player] }) => {
       player.buildings[MIDDLE - 1] = null;
-      player.buildings[MIDDLE + 2] = { ...lodge('armored'), ticksUntilDone: 0 };
+      player.buildings[MIDDLE + 4] = { ...lodge('armored'), ticksUntilDone: 0 };
     });
-    expect(places).toEqual([walked]);
+    expect(places).toEqual([30_000 + walked]);
+  });
+
+  it('lets whoever lands strike every enemy nearby once, more if they beat them', () => {
+    const { landReach, landPercent, flightTicks } = huts.skySling;
+    const enemies = [
+      enemyAt(30_000 + landReach, 'armored', 0),
+      // Water beats Fire.
+      enemyAt(30_000 + landReach, 'melee', 1),
+      enemyAt(30_000 + landReach + 1, 'armored', 2),
+    ];
+    for (const enemy of enemies) enemy.health = 1_000;
+    const unit = makeUnit('antiArmor', { progress: 30_000, landsIn: flightTicks });
+    const state = withUnits([unit], enemies);
+    const lost = () => enemies.map(({ health }) => 1_000 - health);
+    for (let i = 1; i < flightTicks; i++) landUnits(state, DEFAULT_RULES);
+    expect(lost()).toEqual([0, 0, 0]);
+    for (let i = 0; i < 5; i++) landUnits(state, DEFAULT_RULES);
+    const blow = (DEFAULT_RULES.units.antiArmor.attack * landPercent) / 100;
+    expect(lost()).toEqual([blow, (blow * counterPercent) / 100, 0]);
+  });
+
+  it('counts whom it threw, and a second one changes nothing', () => {
+    const state = withHut('skySling', [makeUnit('melee', { progress: 30_000 })], []);
+    const [player] = state.players;
+    player.nextUnitId = 10;
+    player.buildings[MIDDLE + 1] = hut('skySling');
+    player.buildings[MIDDLE - 1] = { ...lodge('armored'), ticksUntilDone: 0 };
+    run(state, 1);
+    expect(player.units).toHaveLength(2);
+    expect([MIDDLE, MIDDLE + 1].map((slot) => player.buildings[slot])).toMatchObject([
+      { done: 1 },
+      { done: 0 },
+    ]);
   });
 
   it('also throws the extra units of War Drums', () => {

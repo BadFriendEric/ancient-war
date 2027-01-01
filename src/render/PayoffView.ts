@@ -1,5 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, PLOT_PLACES, type PlayerId, type PlayerView, type Rules } from '../sim';
+import {
+  type DeepReadonly,
+  LANE_LENGTH,
+  PLOT_PLACES,
+  type PlayerId,
+  type PlayerView,
+  type Rules,
+} from '../sim';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
@@ -17,6 +24,7 @@ const NAME_MS = 2_000;
 const ROAR_MS = 1_300;
 const BREATH_MS = 1_100;
 const BLOW_MS = 900;
+const LAND_MS = 650;
 const FLASH_MS = 350;
 /** The picture stands still for this long, and the shaking can still be seen. */
 const FREEZE_MS = 250;
@@ -101,6 +109,8 @@ export class PayoffView {
       if (show.moment.kind === 'hatch') drawRoar(g, show, show.moment.player);
       else if (show.moment.kind === 'breath') {
         drawBreath(g, show, show.moment, rules.huts.beastNest.breathReach);
+      } else if (show.moment.kind === 'land') {
+        drawLanding(g, show, show.moment, rules.huts.skySling.landReach);
       } else if (show.moment.kind === 'blow') {
         drawBlow(g, show, show.moment, rules.huts.sleepingGiant.reach ?? 0);
       }
@@ -124,6 +134,11 @@ export class PayoffView {
     if (moment.kind === 'breath') {
       this.#shows.push({ moment, from: roadPosition(player, moment.at), age: 0, ms: BREATH_MS });
       this.#shake(300, 0.005);
+      return;
+    }
+    if (moment.kind === 'land') {
+      this.#shows.push({ moment, from: roadPosition(player, moment.at), age: 0, ms: LAND_MS });
+      this.#shake(moment.heavy ? 260 : 160, moment.heavy ? 0.006 : 0.003);
       return;
     }
     if (moment.kind === 'wake') {
@@ -211,6 +226,28 @@ function drawBlow(
     if (isCalm()) continue;
     g.fillStyle(i % 3 === 0 ? 0x8fbf4a : 0x6d6a5c, Math.min(1, (1 - t) * 3));
     g.fillTriangle(x - size, y - up + size, x + size, y - up + size * 0.6, x, y - up - size);
+  }
+}
+
+/** A gust of dust that reaches as far as the blow does, and streaks where they came down. */
+function drawLanding(
+  g: GameObjects.Graphics,
+  { from: { x, y }, age, ms }: Show,
+  { player, at, heavy }: Extract<Payoff, { kind: 'land' }>,
+  reach: number,
+): void {
+  const t = age / ms;
+  const edge = roadPosition(player, Math.min(LANE_LENGTH, at + reach));
+  const wide = 2 * Math.abs(edge.x - x) * Math.sqrt(t);
+  const color = heavy ? 0xe6cfa0 : COLORS.air;
+  g.fillStyle(color, 0.35 * (1 - t)).fillEllipse(x, y + 10, wide, wide * 0.42);
+  g.lineStyle((heavy ? 20 : 13) * (1 - t) + 2, color, 1 - t);
+  g.strokeEllipse(x, y + 10, wide, wide * 0.42);
+  if (isCalm() || t > 0.5) return;
+  const back = player === 0 ? -1 : 1;
+  for (const i of [-1, 0, 1]) {
+    g.lineStyle(7, 0xffffff, 0.8 * (1 - 2 * t));
+    g.lineBetween(x + back * 150 + i * 24, y - 150 - i * 14, x + back * 30 + i * 18, y - 30);
   }
 }
 

@@ -72,6 +72,8 @@ export interface Unit {
   burning: { damage: number; ticksLeft: number } | null;
   /** Whether it climbed out of a Mirror Pool. It fights like any other. */
   copy: boolean;
+  /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
+  landsIn: number | null;
   /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
   beast: { size: number; ticksUntilBreath: number } | null;
 }

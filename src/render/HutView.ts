@@ -54,8 +54,6 @@ const WORK_COLORS: Partial<Record<HutType, string>> = {
   healingPool: '#9dffb0',
   sleepingGiant: '#ffe0a0',
 };
-/** Units that walked further than this are where a sling throws the others. */
-const SLING_FROM = 5_000;
 /** Above the land and its road, and below the units. */
 const MARK_DEPTH = 0.00005;
 const HUT_DEPTH = 0.0004;
@@ -248,9 +246,11 @@ export class HutView {
       this.#showTrade(hut, view.own.resources, rules);
     }
     if (type === 'skySling') {
-      const isFar = view.own.units.some(({ progress }) => progress > SLING_FROM);
       const ticks = windUpTicks(type);
-      if (isFar && lodges.some((other) => this.#isAboutTo(other, view, ticks))) life.acting = 0;
+      const isNext = view.own.buildings.some(
+        (other, i) => other !== null && isLodge(other) && this.#isAboutTo(i, view, ticks),
+      );
+      if (isNext && view.own.units.length > 0) life.acting = 0;
     }
   }
 
