@@ -22,6 +22,7 @@ import {
 } from '../sim';
 import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
+import { type Infused, InfusionView } from './effects/InfusionView';
 import { HUT_ART } from './hutArt';
 import { HUT_WORK } from './hutWork';
 import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
@@ -54,6 +55,8 @@ const WORK_COLORS: Partial<Record<HutType, string>> = {
 /** Above the land and its road, and below the units. */
 const MARK_DEPTH = 0.00005;
 const HUT_DEPTH = 0.0004;
+/** In front of its building. */
+const TOTEM_DEPTH = 0.00045;
 /** Above the units. */
 const SHOW_DEPTH = 0.25;
 
@@ -104,6 +107,7 @@ export class HutView {
   readonly #scene: Scene;
   readonly #marks: LandMarks;
   readonly #pictures: HutPictures;
+  readonly #infusions: InfusionView;
   readonly #rising: RisingText;
   readonly #huts: GameObjects.Graphics;
   readonly #shows: GameObjects.Graphics;
@@ -121,6 +125,7 @@ export class HutView {
     this.#rising = rising;
     this.#marks = new LandMarks(scene, MARK_DEPTH);
     this.#pictures = new HutPictures(scene);
+    this.#infusions = new InfusionView(scene);
     this.#huts = scene.add.graphics({ lineJoin: 'round' }).setDepth(HUT_DEPTH);
     this.#shows = scene.add.graphics({ lineJoin: 'round' }).setDepth(SHOW_DEPTH);
     this.#hint = scene.add
@@ -131,6 +136,7 @@ export class HutView {
 
   /** Call after every tick, to notice what huts did. */
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
+    this.#infusions.recordTick(view, rules);
     const huts = standing(view);
     for (const hut of huts) this.#recordHut(hut, view, rules);
     this.#recordNewUnits(huts, view);
@@ -319,6 +325,7 @@ export class HutView {
       this.#drawHut(hut, view, rules, elapsed);
     }
     this.#showPreview(preview, view);
+    this.#infusions.update(infusedOf(view), TOTEM_DEPTH, elapsed);
     this.#marks.end();
     this.#play(elapsed);
     this.#pictures.end();
@@ -443,6 +450,22 @@ function standing({ own, enemy }: PlayerView): Standing[] {
       : [{ player: 0, type: building.type, slot, stage: building.stage, longArms } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
+}
+
+/** Every building with a second element, of which you see only the enemy's huts. */
+function infusedOf({ own, enemy }: PlayerView): Infused[] {
+  const yours = own.buildings.flatMap((building, slot): Infused[] => {
+    const element = building?.infusion ?? null;
+    return element === null
+      ? []
+      : [{ player: 0, element, foot: footOf({ player: 0, slot }), size: 1 }];
+  });
+  const theirs = enemy.huts.flatMap(({ infusion: element, slot }): Infused[] =>
+    element === null
+      ? []
+      : [{ player: 1, element, foot: footOf({ player: 1, slot }), size: ENEMY.size }],
+  );
+  return [...yours, ...theirs];
 }
 
 /** How far a giant has stood up, from 0 to 1. */

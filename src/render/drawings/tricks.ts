@@ -1,7 +1,7 @@
 // The pieces of the units' tricks, drawn around 0,0.
-import { blob, disc, mix, Pen, type Point, poly, tube } from './draw';
-import { BONE, crest, PALETTES, ROCK, skull } from './drawFigure';
-import { funnel, gust, monolith, WIND_EDGE } from './levelUnits';
+import { blob, disc, Pen, type Point, poly, tube } from './draw';
+import { BONE, crest, PALETTES, skull } from './drawFigure';
+import { funnel, gust, monolith } from './levelUnits';
 import type { Paint, Picture } from './sparks';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = PALETTES;
@@ -12,20 +12,6 @@ const TAU = Math.PI * 2;
 export const TRICK_FRAMES = 6;
 
 type Film = (t: number) => Paint;
-
-/** Flames that cling to whoever was hit. Stands on 0,45. */
-const kindle: Film = (t) => (g) => {
-  const pen = new Pen(g);
-  // Around its feet and on its back, so that the face stays visible.
-  pen.flame([-25, 42], 23, 44, t, FIRE.glow, -8);
-  pen.flame([26, 42], 21, 38, t + 0.4, FIRE.glow, 6);
-  pen.flame([2, 46], 20, 24, t + 0.6, FIRE.glow, 0);
-  pen.flame([0, -34], 27, 40, t + 0.7, FIRE.glow, -8);
-  for (const [x, y, k] of [[-30, -4, 0], [16, -46, 0.35], [31, 2, 0.7]] as const) {
-    const p = (t + k) % 1;
-    pen.fill(disc(x, y - p * 16, 4 * (1 - p)), FIRE.glow[1], lit);
-  }
-};
 
 /** The dancer's skull, all on fire. */
 const blazeSkull: Paint = (g) => {
@@ -55,30 +41,12 @@ const blazeRing: Paint = (g) => {
   tongues(62, 15, FIRE.glow[1]);
 };
 
-/** The mark of one of the twin blades: a crescent that is thin at both ends. */
-const cut = (fiery: boolean): Paint => (g) => {
-  const pen = new Pen(g);
-  const moon = (k: number) => blob([[-44, 12], [-20, -10 * k], [8, -15 * k], [44, 8], [10, -3], [-18, 1]]);
-  pen.fill(moon(1.5), fiery ? FIRE.glow[2] : WIND_EDGE, lit);
-  pen.fill(moon(1.05), fiery ? FIRE.glow[0] : AIR.glow[0], lit);
-};
-
 /** Stands on 0,84. */
 const twister: Film = (t) => (g) => {
   const pen = new Pen(g);
   g.translate(0, 84);
   funnel(pen, 140, 14, 62, t, 7, 24);
   for (const k of [0, 0.5]) { const a = (t + k) * TAU; pen.fill(poly([[Math.cos(a) * 58 - 6, -96 + Math.sin(a) * 14], [Math.cos(a) * 58 + 5, -102 + Math.sin(a) * 14], [Math.cos(a) * 58 + 2, -90 + Math.sin(a) * 14]]), FIRE.glow[1], lit); }
-};
-
-/** Three slabs that slam together in front of its body, facing right. */
-const slab: Paint = (g) => {
-  const pen = new Pen(g);
-  pen.fill(poly([[-16, -44], [10, -50], [20, -16], [-10, -12]]), mix(ROCK, '#ffffff', 0.22));
-  pen.fill(poly([[-10, -13], [21, -17], [26, 16], [-6, 18]]), mix(ROCK, '#ffffff', 0.08));
-  pen.fill(poly([[-8, 17], [24, 15], [14, 46], [-14, 44]]), ROCK);
-  pen.fill(poly([[-16, -44], [10, -50], [14, -37], [2, -40], [-8, -34]]), EARTH.main);
-  pen.stroke([[18, -36], [28, -8], [28, 12], [17, 40]], '#ffffff', 5);
 };
 
 /** A shield of small stones and leaves, for whoever stands near a Living Wall. */
@@ -105,13 +73,9 @@ const breaker: Film = (t) => (g) => {
 
 const film = (name: string, width: number, height: number, paint: Film) => Array.from({ length: TRICK_FRAMES }, (_, i): Picture => ({ name: `${name}${i}`, width, height, paint: paint(i / TRICK_FRAMES) }));
 export const TRICK_PICTURES: readonly Picture[] = [
-  ...film('kindle', 96, 164, kindle),
   { name: 'blaze-skull', width: 170, height: 200, paint: blazeSkull },
   { name: 'blaze-ring', width: 190, height: 84, paint: blazeRing },
-  { name: 'cut', width: 100, height: 50, paint: cut(false) },
-  { name: 'cut-fire', width: 100, height: 50, paint: cut(true) },
   ...film('twister', 170, 200, twister),
-  { name: 'slab', width: 70, height: 110, paint: slab },
   { name: 'guard', width: 60, height: 90, paint: guard },
   { name: 'menhir', width: 34, height: 54, paint: menhir },
   ...film('breaker', 190, 116, breaker),

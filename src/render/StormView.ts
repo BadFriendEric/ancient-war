@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { LANE_LENGTH, type PlayerId } from '../sim';
+import { type ElementType, LANE_LENGTH, type PlayerId } from '../sim';
 import { boltPoints } from './drawings/evolving';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
@@ -22,12 +22,24 @@ const MARK_MS = 800;
 /** More at once would only be a white wall. Everyone else still gets the ring on the ground. */
 const MOST_BOLTS = 8;
 const DARKEST = 0.5;
-/** Outside first: its width, its colour and how strong it is. */
+/** Outside first: its width and how strong it is. */
 const BOLT = [
-  [22, 0x5f8dff, 0.35],
-  [10, 0xa9d0ff, 0.9],
-  [4, 0xffffff, 1],
+  [22, 0.35],
+  [10, 0.9],
+  [4, 1],
 ] as const;
+interface Colors {
+  /** Outside first. */
+  bolt: readonly [number, number, number];
+  rain: number;
+}
+const USUAL: Colors = { bolt: [0x5f8dff, 0xa9d0ff, 0xffffff], rain: 0xa9c6ea };
+/** What falls from a cloud says what it was infused with: sparks, rain that heals, or mud. */
+const INFUSED: Partial<Record<ElementType, Colors>> = {
+  fire: { bolt: [0xff5a1c, 0xffb04a, 0xfff3c4], rain: 0xff8a3a },
+  water: { bolt: USUAL.bolt, rain: 0x4fe0ff },
+  earth: { bolt: [0xa8742c, 0xf0c36a, 0xfffbe0], rain: 0x9a6a3c },
+};
 /** Parts of the cloud: across, up, and how wide. The first ones lie behind. */
 const PUFFS = [
   [-215, 14, 170],
@@ -49,6 +61,7 @@ interface Storm {
   age: number;
   /** How long it takes to cross the valley. */
   ms: number;
+  colors: Colors;
 }
 
 interface Bolt {
@@ -56,11 +69,13 @@ interface Bolt {
   age: number;
   /** 1 for those that strike, and less for those that stay in the cloud. */
   size: number;
+  colors: Colors;
 }
 
 interface Strike {
   at: Point;
   isGiant: boolean;
+  colors: Colors;
 }
 
 /** A Thunderhead on its way: a dark sky, a cloud that crosses the valley, and its lightning. */
@@ -91,13 +106,16 @@ export class StormView {
     this.#lines = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH.bolts);
   }
 
-  begin(player: PlayerId, from: Point, ms: number): void {
-    this.#storms.push({ player, from, age: 0, ms });
+  begin(player: PlayerId, from: Point, ms: number, infusion: ElementType | null): void {
+    const colors = (infusion && INFUSED[infusion]) ?? USUAL;
+    this.#storms.push({ player, from, age: 0, ms, colors });
   }
 
   /** Lightning hits a unit of this player. */
   strike(player: PlayerId, at: number, isGiant: boolean): void {
-    this.#waiting.push({ at: roadPosition(player, at), isGiant });
+    const storm = this.#storms.find((one) => one.player !== player);
+    const { colors } = storm ?? { colors: USUAL };
+    this.#waiting.push({ at: roadPosition(player, at), isGiant, colors });
   }
 
   /** `elapsed` is play time since the last frame, in milliseconds. */
@@ -123,14 +141,14 @@ export class StormView {
     this.#waiting = [];
     this.#sinceVolley = 0;
     this.#marks.push(...strikes.map((strike) => ({ ...strike, age: 0 })));
-    strikes.slice(0, MOST_BOLTS).forEach(({ at, isGiant }, i) => {
+    strikes.slice(0, MOST_BOLTS).forEach(({ at, isGiant, colors }, i) => {
       const count = isGiant && !isCalm() ? 3 : 1;
       for (let n = 0; n < count; n++) {
         this.#seed = (this.#seed + 1) % 1_000;
         const lean = ((i * 47 + n * 83) % 130) - 65;
         const from: [number, number] = [at.x + lean, at.y - CLOUD_UP + 20];
         const points = boltPoints(from, [at.x, at.y - 6], this.#seed);
-        this.#bolts.push({ points, age: 0, size: 1 });
+        this.#bolts.push({ points, age: 0, size: 1, colors });
       }
     });
     if (isCalm()) return;
@@ -149,7 +167,7 @@ export class StormView {
       const start = x + (((this.#seed * 53) % 240) - 200) * size;
       const from: [number, number] = [start, y + 20 * size];
       const points = boltPoints(from, [start + 170 * size, y + 58 * size], this.#seed);
-      this.#bolts.push({ points, age: 0, size: 0.45 });
+      this.#bolts.push({ points, age: 0, size: 0.45, colors: storm.colors });
     }
   }
 
@@ -157,10 +175,15 @@ export class StormView {
   #drawMarks(elapsed: number): void {
     const g = this.#lines;
     this.#marks = this.#marks.filter((mark) => (mark.age += elapsed) < MARK_MS);
-    for (const { at, isGiant, age } of this.#marks) {
+    for (const { at, isGiant, age, colors } of this.#marks) {
       const t = age / MARK_MS;
       const wide = (isGiant ? 230 : 130) * Math.sqrt(t);
-      g.fillStyle(0xbfdcff, 0.45 * (1 - t) ** 2).fillEllipse(at.x, at.y + 6, wide, wide * 0.4);
+      g.fillStyle(colors.bolt[1], 0.45 * (1 - t) ** 2).fillEllipse(
+        at.x,
+        at.y + 6,
+        wide,
+        wide * 0.4,
+      );
       g.lineStyle(8 * (1 - t) + 1, 0xdcecff, 1 - t);
       g.strokeEllipse(at.x, at.y + 6, wide, wide * 0.4);
     }
@@ -171,10 +194,10 @@ export class StormView {
     this.#bolts = this.#bolts.filter((bolt) => (bolt.age += elapsed) < BOLT_MS);
     // The calm version leaves out the white core.
     const layers = isCalm() ? BOLT.slice(0, 2) : BOLT;
-    for (const { points, age, size } of this.#bolts) {
+    for (const { points, age, size, colors } of this.#bolts) {
       const left = Math.min(1, (1 - age / BOLT_MS) * 2) * (isCalm() ? 0.5 : 1);
-      for (const [width, color, alpha] of layers) {
-        g.lineStyle(width * size, color, alpha * left).beginPath();
+      for (const [i, [width, alpha]] of layers.entries()) {
+        g.lineStyle(width * size, colors.bolt[i] ?? 0xffffff, alpha * left).beginPath();
         points.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
         g.strokePath();
       }
@@ -203,7 +226,7 @@ function placeOf({ player, from, age, ms }: Storm): Point & { size: number; over
 }
 
 function drawCloud(g: GameObjects.Graphics, storm: Storm, light: number): void {
-  const { player, age } = storm;
+  const { player, age, colors } = storm;
   const { x, y, size, over } = placeOf(storm);
   const alpha = strengthOf(storm);
 
@@ -213,7 +236,7 @@ function drawCloud(g: GameObjects.Graphics, storm: Storm, light: number): void {
     const across = (((i * 61) % 100) / 100 - 0.5) * 430 * size;
     const fall = isCalm() ? 0.5 : (age / 420 + ((i * 37) % 100) / 100) % 1;
     const top = y + 30 * size + fall * (over.y - y - 30);
-    g.lineStyle(3, 0xa9c6ea, 0.5 * alpha);
+    g.lineStyle(3, colors.rain, (colors === USUAL ? 0.5 : 0.85) * alpha);
     g.lineBetween(x + across, top, x + across - 9, top + 30);
   }
   for (const [layer, [dark, bright]] of LAYERS.entries()) {

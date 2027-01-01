@@ -98,6 +98,23 @@ describe('Beast Cloaks 2', () => {
     }
   });
 
+  it('lets special units and beasts wear theirs too, in the cloth of each tribe', () => {
+    useDrawnStyle(FINE);
+    const worn = (['ashHound', 'spiritHealer', 'hawkRider', 'ramBearer', 'beastNest'] as const).map(
+      (type) => infusionsFor(type, DEFAULT_RULES).map((element) => GIFTS[element]),
+    );
+    const folders = ['ash-hound', 'spirit-healer', 'hawk-rider', 'ram-bearer', 'beast'] as const;
+    folders.forEach((folder, i) => {
+      expect(worn[i]).toHaveLength(3);
+      for (const gift of worn[i] ?? []) {
+        for (const one of [folder, `${folder}-enemy`] as const) {
+          expect(EXTENTS).toHaveProperty([`${one}/1/${gift}`]);
+          expect(giftedSheet(one, 1, gift)?.has('fall')).toBe(true);
+        }
+      }
+    });
+  });
+
   it('makes way for version 1', () => {
     useDrawnStyle(null);
     expect(drawnStyle()).toBeNull();

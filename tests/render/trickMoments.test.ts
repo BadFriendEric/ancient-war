@@ -94,13 +94,6 @@ describe('the moments of tricks', () => {
     expect(kinds(3)).toEqual(['attack', 'riptide']);
   });
 
-  it('shows stone skin against everyone', () => {
-    const skin: Record<number, Placed> = { 5: { type: 'melee', level: 2, infusion: 'earth' } };
-    for (const type of ['ranged', 'melee', 'antiArmor'] as const) {
-      expect(attack({ type }, skin).map(({ kind }) => kind)).toEqual(['attack', 'stoneSkin']);
-    }
-  });
-
   it('keeps ordinary attacks on the castle', () => {
     const close = { type: 'ranged', level: 3, progress: LANE_LENGTH - 1000 } as const;
     expect(attack(close, {}, whirlwindEvery)).toEqual([

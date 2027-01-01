@@ -82,7 +82,7 @@ describe('the moment in which something goes off', () => {
       rained: [],
       done: 0,
     };
-    expect(after(state)).toEqual([{ kind: 'storm', player: 0, slot: 2 }]);
+    expect(after(state)).toEqual([{ kind: 'storm', player: 0, slot: 2, infusion: null }]);
     expect(after(state)).toMatchObject([{ kind: 'strike', player: 1, isGiant: false }]);
     expect(state.players[1].units).toEqual([]);
     expect(after(state)).toEqual([]);

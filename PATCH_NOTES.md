@@ -4,7 +4,15 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
-Nothing yet.
+**New: see every gift at a glance**
+
+- **Embers burn at the feet** of whoever was hit, also of champions, beasts and castles. One is a small flame, and five are a blaze: that one is nearly finished.
+- **Rooted units turn to stone** from their feet up, in three steps. As soon as they walk or are thrown back, the stone breaks off.
+- **A Gust whirls around its unit,** which really strikes faster while it lasts.
+- **Special units and beasts wear their gifts too:** a glowing coal, a ring of water, wings of wind, or stone on the back and feet.
+- **A second gift circles a unit** as two sparks of its element. A single spark is borrowed, and fades before it ends.
+- **A pole with a flag stands beside every infused building,** yours and the enemy's.
+- **Infused buildings strike in their own way:** vines hold slowed enemies, wind races along the road, and storms bring sparks, healing rain or mud.
 
 ## 0.7: Your tree, your way (1 January 2027)
 
