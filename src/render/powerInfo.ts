@@ -68,10 +68,10 @@ export function relicCard(
 }
 
 const GIFT_SHORT: Record<Gift, string> = {
-  embers: 'hits leave embers',
+  embers: 'hits burn, hotter each time',
   wellspring: 'units heal over time',
-  rooted: 'units toughen in place',
-  gust: 'attack faster at first',
+  rooted: 'units get tougher standing',
+  gust: 'units attack faster at first',
 };
 
 /** At most eight words, in one line of about 30 letters. */

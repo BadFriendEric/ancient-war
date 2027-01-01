@@ -1,31 +1,35 @@
-import { type DeepReadonly, type Rules, TICK_RATE, type Trick } from '../sim';
+import type { DeepReadonly, Rules, Trick } from '../sim';
+import { GIFT_NAMES, times } from './infusionInfo';
+import { infusionNumbers } from './infusionNumbers';
 
 export const TRICK_NAMES: Record<Trick, string> = {
-  embers: 'Embers',
+  embers: GIFT_NAMES.fire,
   lastBlaze: 'Last Blaze',
-  wellspring: 'Wellspring',
-  gust: 'Gust',
+  wellspring: GIFT_NAMES.water,
+  gust: GIFT_NAMES.air,
   whirlwind: 'Whirlwind',
-  rooted: 'Rooted',
+  rooted: GIFT_NAMES.earth,
   livingWall: 'Living Wall',
   riptide: 'Riptide',
 };
 
-/** What a trick does, short enough for one line of a card. */
-export function trickEffect(trick: Trick, { tricks }: DeepReadonly<Rules>): string {
+/** What a trick does in a few words. Great tricks fit into one line of a card. */
+export function trickEffect(trick: Trick, rules: DeepReadonly<Rules>): string {
+  const { tricks } = rules;
+  const { gustTimes, gustSeconds, rootedMost } = infusionNumbers(rules);
   switch (trick) {
     case 'embers':
-      return 'Hits leave embers';
+      return 'Hits burn, hotter each time';
     case 'lastBlaze':
       return 'Dies exploding';
     case 'wellspring':
       return `Heals ${tricks.wellspringPercent}% a second`;
     case 'gust':
-      return `Quick for ${tricks.gustTicks / TICK_RATE} s`;
+      return `Attacks ${times(gustTimes)} as fast for ${gustSeconds} s`;
     case 'whirlwind':
       return 'Pushes back';
     case 'rooted':
-      return 'Tougher in place';
+      return `Up to ${rootedMost}% less damage while they stand`;
     case 'livingWall':
       return 'Shields others';
     case 'riptide':

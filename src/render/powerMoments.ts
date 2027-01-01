@@ -8,6 +8,7 @@ import {
   type Power,
   ringOf,
   type Rules,
+  TICK_RATE,
 } from '../sim';
 
 /** `flash` is for a single moment. `soft` is for what works all the time while units fight. */
@@ -103,14 +104,13 @@ function glowOf(
     );
     return meets ? softAt(hurt()) : null;
   }
-  const gift = GIFTS[element];
-  const works =
-    gift === 'rooted'
-      ? hurt()
-      : gift === 'wellspring'
-        ? some((was, is) => is.health > was.health)
-        : fights();
-  return softAt(works);
+  const works = {
+    embers: fights,
+    wellspring: () => some((was, is) => is.health > was.health),
+    rooted: () => some((was, is) => is.stood >= TICK_RATE && is.health < was.health),
+    gust: () => some((_was, is) => is.gust > 0),
+  }[GIFTS[element]];
+  return softAt(works());
 }
 
 const softAt = (unit: Fighter | undefined): PowerMoment | null =>

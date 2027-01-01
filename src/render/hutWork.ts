@@ -1,7 +1,7 @@
 import type { HutType } from '../sim';
 
 interface HutWork {
-  /** Starts the sentence on its card, such as "Healed 1,240 health so far". */
+  /** Starts the sentence above its cards, such as "Healing Pool: healed 1,240 health so far". */
   verb: string;
   noun: (count: number) => string;
   /**
@@ -42,14 +42,11 @@ export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
   mirrorPool: { verb: 'Copied', noun: plural('unit'), rises: () => 'Copied!' },
 };
 
-/** The name and two lines of a card about what a building has done, or `null` if it doesn't count. */
-export function workCard(
-  type: HutType,
-  done: number,
-): { name: string; lines: [string, string] } | null {
+/** What a building has done, such as "healed 1,240 health so far", or `null` if it doesn't count. */
+export function workLine(type: HutType, done: number): string | null {
   const work = HUT_WORK[type];
   if (work === undefined) return null;
-  return { name: work.verb, lines: [`${formatCount(done)} ${work.noun(done)}`, 'so far'] };
+  return `${work.verb.toLowerCase()} ${formatCount(done)} ${work.noun(done)} so far`;
 }
 
 /** For example "1,240". */

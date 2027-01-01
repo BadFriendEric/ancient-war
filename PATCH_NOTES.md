@@ -14,6 +14,18 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **A pole with a flag stands beside every infused building,** yours and the enemy's.
 - **Infused buildings strike in their own way:** vines hold slowed enemies, wind races along the road, and storms bring sparks, healing rain or mud.
 
+**Choosing an infusion**
+
+- **Tap any building to infuse it,** except the lodge of the Stormcaller. Three cards say who gets something and what it does.
+- **Hold a card to read it in plain numbers,** also before you can pay for it. Once a building is infused, tap its infusion to read about it again.
+- **What a building has done so far** now stands above its cards, such as "Healing Pool: healed 1,240 health so far".
+- **A new hint** in your first match says when you can infuse a lodge.
+
+**New sounds**
+
+- **Each element answers** when you infuse a building with it.
+- **Soft sounds during a fight** tell you when an enemy is fully ablaze, when a Gust begins, and when stone closes or breaks off.
+
 ## 0.7: Your tree, your way (1 January 2027)
 
 **New: a start screen**

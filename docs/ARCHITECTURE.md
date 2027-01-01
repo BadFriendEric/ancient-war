@@ -176,6 +176,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `PlacePopup.ts`, `placeOptions.ts`            | What you can do with the selected place or gatherer                                                      |
 | `BuildMenu.ts`, `buildTabs.ts`                | The menu for building on a plot or replacing what is there, and what its tabs offer                      |
 | `chapters.ts`, `ChapterNews.ts`               | What opens when, and the lines after an Ascension that say what is new                                   |
+| `infusionInfo.ts`, `infusionNumbers.ts`       | What an infusion does in each building: who gets it, its short line, and its details in numbers          |
 | `HutView.ts`, `hutArt.ts`, `hutInfo.ts`       | Huts: their reach and effects, stand-in pictures, and texts                                              |
 | `hutWork.ts`, `RisingText.ts`                 | What a building has done so far, and short texts that rise on the land                                   |
 | `effects/Falls.ts`, `effects/cheer.ts`        | How each unit falls, with one file for each way in `effects/falls`, and who cheers after a won fight     |
@@ -223,6 +224,7 @@ Every sound is computed by code, in `src/render/sound`. Nothing is downloaded, a
 | `drumPlan.ts`    | How tense a fight is, and what the drums do on each beat                                                   |
 | `SoundEngine.ts` | The only file that talks to the browser. One for the whole game                                            |
 | `MatchSounds.ts` | Connects one match with all of them                                                                        |
+| `giftCues.ts`    | The part of it about gifts: someone ablaze, a Gust, and stone that closes or breaks off                    |
 | `worker.ts`      | Computes all sounds beside the game when it starts, so that no frame waits for them                        |
 
 All but the last three run without a browser, so tests measure every sound: it must be as loud as its size says, and never be cut off. `mockups/sounds.html` has a button for each. It needs the dev server.
