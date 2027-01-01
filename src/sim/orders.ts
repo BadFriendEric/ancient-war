@@ -6,6 +6,7 @@ import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import type { DeepReadonly, Placing, PlayerState, SimState, Spot, Unit } from './state';
 import { frontOf } from './swoop';
+import { pushBack } from './tricks';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 type Champion = DeepReadonly<PlayerState['champion']>;
@@ -134,9 +135,7 @@ export function resolveOrders(
   }
   for (const { name, targets } of blows) {
     if (name !== 'stampede') continue;
-    for (const unit of targets) {
-      unit.progress = Math.max(0, unit.progress - rules.orders.stampedePush);
-    }
+    for (const unit of targets) pushBack(unit, rules.orders.stampedePush);
   }
   if (blows.length > 0) removeDead([a, b], rules);
 }

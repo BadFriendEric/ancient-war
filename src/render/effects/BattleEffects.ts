@@ -419,10 +419,10 @@ export class BattleEffects {
     ] as const;
     this.#tricks.kindle(
       sides.flatMap(({ player, units }) =>
-        units.flatMap(({ id, burning }) => {
+        units.flatMap(({ id, embers }) => {
           const spot = spots[player].get(id);
-          if (burning === null || spot?.shown !== true) return [];
-          const ms = (burning.ticksLeft * 1000) / TICK_RATE;
+          if (embers === null || spot?.shown !== true) return [];
+          const ms = (embers.ticksLeft * 1000) / TICK_RATE;
           return [{ ...standing(player, id, spot), ms }];
         }),
       ),

@@ -63,7 +63,7 @@ describe('placeOptions', () => {
     expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Ember Dancer, level 2 of 3');
     expect(placeOptions(2, view(), DEFAULT_RULES)[0]).toMatchObject({
       name: 'Beats Air',
-      lines: ['weak to Water', 'Stone Skin'],
+      lines: ['weak to Water', 'Rooted'],
     });
     const command = { type: 'levelUp', slot: 2, infusion: null };
     expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
@@ -90,8 +90,8 @@ describe('placeOptions', () => {
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'infuse');
     expect(cards.map(({ name, lines, possible }) => [name, lines[0], possible])).toEqual([
       ['Water', 'Wellspring', true],
-      ['Earth', 'Stone Skin', false],
-      ['Air', 'Twin Blades', false],
+      ['Earth', 'Rooted', false],
+      ['Air', 'Gust', false],
     ]);
     expect(cards[0]?.command).toEqual({ type: 'levelUp', slot: 2, infusion: 'water' });
     // Once it is infused, the usual cards are back.
@@ -111,6 +111,8 @@ describe('placeOptions', () => {
         unleashed: false,
         awakeTicks: 0,
         struck: [],
+        infusion: null,
+        rained: [],
         done: 0,
       };
       return placeOptions(2, view(), DEFAULT_RULES).slice(0, 2);
@@ -141,6 +143,8 @@ describe('placeOptions', () => {
       unleashed: false,
       awakeTicks: 0,
       struck: [],
+      infusion: null,
+      rained: [],
       done: 1240,
     };
     const shown = () =>
@@ -158,6 +162,8 @@ describe('placeOptions', () => {
       unleashed: false,
       awakeTicks: 0,
       struck: [],
+      infusion: null,
+      rained: [],
       done: 1240,
     };
     expect(placeOptions(4, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
@@ -169,6 +175,8 @@ describe('placeOptions', () => {
       unleashed: false,
       awakeTicks: 0,
       struck: [],
+      infusion: null,
+      rained: [],
       done: 1,
     };
     expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Swap or sell/);

@@ -5,6 +5,7 @@ import {
   type HutType,
   type CombatantType,
   combatStats,
+  createEffects,
   createGatherer,
   createSim as createWithCountdown,
   DEFAULT_RULES,
@@ -40,21 +41,21 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     progress: 0,
     ticksUntilAttack: 0,
     attacks: 0,
-    burning: null,
     copy: false,
     mountain: false,
     risen: false,
     landsIn: null,
     swoop: null,
     beast: null,
+    ...createEffects(),
     ...overrides,
   };
 }
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
   const paid = eachElement(() => 0);
-  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], done: 0 };
-  return { type, paid, ticksUntilDone, ...rest };
+  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], rained: [], done: 0 };
+  return { type, infusion: null, paid, ticksUntilDone, ...rest };
 }
 
 /** One gatherer for each of these numbers, already at work. */

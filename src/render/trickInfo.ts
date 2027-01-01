@@ -1,12 +1,12 @@
-import type { DeepReadonly, Rules, Trick } from '../sim';
+import { type DeepReadonly, type Rules, TICK_RATE, type Trick } from '../sim';
 
 export const TRICK_NAMES: Record<Trick, string> = {
-  kindle: 'Kindle',
+  embers: 'Embers',
   lastBlaze: 'Last Blaze',
   wellspring: 'Wellspring',
-  twinBlades: 'Twin Blades',
+  gust: 'Gust',
   whirlwind: 'Whirlwind',
-  stoneSkin: 'Stone Skin',
+  rooted: 'Rooted',
   livingWall: 'Living Wall',
   riptide: 'Riptide',
 };
@@ -14,18 +14,18 @@ export const TRICK_NAMES: Record<Trick, string> = {
 /** What a trick does, short enough for one line of a card. */
 export function trickEffect(trick: Trick, { tricks }: DeepReadonly<Rules>): string {
   switch (trick) {
-    case 'kindle':
-      return 'Hits burn';
+    case 'embers':
+      return 'Hits leave embers';
     case 'lastBlaze':
       return 'Dies exploding';
     case 'wellspring':
       return `Heals ${tricks.wellspringPercent}% a second`;
-    case 'twinBlades':
-      return `Hits ${tricks.twinBladesExtra} more`;
+    case 'gust':
+      return `Quick for ${tricks.gustTicks / TICK_RATE} s`;
     case 'whirlwind':
       return 'Pushes back';
-    case 'stoneSkin':
-      return `${tricks.stoneSkinPercent}% less damage`;
+    case 'rooted':
+      return 'Tougher in place';
     case 'livingWall':
       return 'Shields others';
     case 'riptide':

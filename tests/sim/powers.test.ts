@@ -115,10 +115,6 @@ describe('True Nature', () => {
     for (const element of ['fire', units.antiArmor.element] as const) {
       expect(hasTrick(unit, strength, GIFTS[element], DEFAULT_RULES)).toBe(true);
     }
-    const plain = combatStats(unit, { growth: 0, powers: [] }, DEFAULT_RULES).targets;
-    const nature = combatStats(unit, strength, DEFAULT_RULES).targets;
-    const more = units.antiArmor.element === 'air' ? DEFAULT_RULES.tricks.twinBladesExtra : 0;
-    expect(nature).toBe(plain + more);
   });
 });
 

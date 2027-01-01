@@ -55,6 +55,8 @@ const COST = { min: 0, max: 600, step: 5 };
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
 const SHARE = { min: 0, max: 100, step: 1 };
 const GIANT = { label: 'How much of it champions and beasts take (%)', min: 0, max: 100, step: 5 };
+/** Nobody ever stops completely. */
+const SLOW = { min: 0, max: 90, step: 5 };
 const HUT_INTERVAL = {
   label: 'Time between two times',
   min: 20,
@@ -119,14 +121,38 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Tricks', 'tricks.', {
     nearby: { label: 'How far "nearby" is', min: 500, max: 50_000, step: 500 },
-    kindlePercent: { label: 'Kindle: burns for (% of the hit)', ...PERCENT },
-    kindleTicks: { label: 'Kindle: burns for', min: 20, max: 200, step: 20, unit: 'ticks' },
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5].map((count, i) => [
+        `emberDamage.${i}`,
+        { label: `Embers: damage a second of ${count}`, min: 0, max: 200, step: 1 },
+      ]),
+    ),
+    emberTicks: { label: 'Embers: go out after', min: 20, max: 200, step: 20, unit: 'ticks' },
+    emberHeatPercent: { label: 'Embers: heat at level 3 (%)', min: 100, max: 300, step: 5 },
     lastBlazePercent: { label: 'Last Blaze: % of its damage', ...PERCENT, max: 1_000 },
     wellspringPercent: { label: 'Wellspring: healing a second (%)', min: 0, max: 20, step: 1 },
-    twinBladesExtra: { label: 'Twin Blades: more enemies hit', min: 0, max: 10, step: 1 },
+    wellspringGiantPercent: { ...GIANT, label: 'Wellspring: how much of it beasts get (%)' },
+    gustTicks: { label: 'Gust: lasts', min: 0, max: 400, step: 5, unit: 'ticks' },
+    gustPercent: { label: 'Gust: speed of attacks (%)', min: 100, max: 500, step: 5 },
+    gustRestTicks: {
+      label: 'Gust: again after this long without a fight',
+      min: 0,
+      max: 400,
+      step: 5,
+      unit: 'ticks',
+    },
+    passedTicks: {
+      label: 'Spirit Healer: passes its gift on for',
+      min: 0,
+      max: 400,
+      step: 5,
+      unit: 'ticks',
+    },
     whirlwindEvery: { label: 'Whirlwind: every so many throws', min: 1, max: 20, step: 1 },
     whirlwindPush: { label: 'Whirlwind: push back', min: 0, max: 20_000, step: 500 },
-    stoneSkinPercent: { label: 'Stone Skin: less damage (%)', min: 0, max: 100, step: 5 },
+    rootedPercent: { label: 'Rooted: less damage per step (%)', min: 0, max: 20, step: 1 },
+    rootedTicks: { label: 'Rooted: time for a step', min: 5, max: 200, step: 5, unit: 'ticks' },
+    rootedSteps: { label: 'Rooted: most steps', min: 1, max: 20, step: 1 },
     livingWallPercent: { label: 'Living Wall: less damage (%)', min: 0, max: 100, step: 5 },
     riptideTargets: { ...TARGETS, label: 'Riptide: enemies hit' },
   }),
@@ -146,6 +172,10 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     percent: { label: 'Damage each second (% of health)', ...SHARE },
     giantPercent: GIANT,
+    healPercent: { label: 'With Water: healing each second (%)', ...SHARE },
+    slowPercent: { label: 'With Earth: walk slower by (%)', ...SLOW },
+    gustInterval: { ...HUT_INTERVAL, label: 'With Air: time between gusts' },
+    gustPush: { label: 'With Air: a gust pushes back', min: 0, max: 20_000, step: 500 },
   }),
   ...group('Healing Pool', 'huts.healingPool.', {
     price: { label: 'Price', ...COST },
@@ -168,6 +198,10 @@ export const TUNABLES: readonly Tunable[] = [
     crossTicks: { ...HUT_INTERVAL, label: 'Time to cross the valley', max: 400, step: 5 },
     percent: { label: 'Lightning (% of health)', ...SHARE },
     giantPercent: GIANT,
+    embers: { label: 'With Fire: embers on each enemy', min: 1, max: 5, step: 1 },
+    healPercent: { label: 'With Water: healing (% of health)', ...SHARE },
+    slowPercent: { label: 'With Earth: walk slower by (%)', ...SLOW },
+    slowTicks: { ...HUT_INTERVAL, label: 'With Earth: for so long' },
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
@@ -202,6 +236,9 @@ export const TUNABLES: readonly Tunable[] = [
     percent: { label: 'Damage of a blow (% of health)', ...SHARE },
     push: { label: 'A blow pushes back', min: 0, max: 20_000, step: 500 },
     giantPercent: GIANT,
+    embers: { label: 'With Fire: embers on each enemy', min: 1, max: 5, step: 1 },
+    healPercent: { label: 'With Water: healing of a blow (%)', ...SHARE },
+    airPushPercent: { label: 'With Air: pushes back (% of usual)', ...PERCENT, min: 100 },
   }),
   ...group('Mirror Pool', 'huts.mirrorPool.', {
     price: { label: 'Price', ...COST },
@@ -216,6 +253,7 @@ export const TUNABLES: readonly Tunable[] = [
     flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
     landReach: { ...REACH, label: 'Landing: reach, both ways' },
     landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },
+    lentTicks: { label: 'Infused: gift lasts', min: 0, max: 1_200, step: 20, unit: 'ticks' },
   }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },

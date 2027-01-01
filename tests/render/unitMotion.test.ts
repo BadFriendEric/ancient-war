@@ -8,7 +8,7 @@ import {
   slideOf,
   swayOf,
 } from '../../src/render/unitMotion';
-import { UNIT_TYPES } from '../../src/sim';
+import { createEffects, UNIT_TYPES } from '../../src/sim';
 
 const unit = {
   id: 1,
@@ -19,7 +19,7 @@ const unit = {
   progress: 100,
   ticksUntilAttack: 0,
   attacks: 0,
-  burning: null,
+  ...createEffects(),
   copy: false,
   mountain: false,
   risen: false,
