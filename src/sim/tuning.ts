@@ -92,9 +92,11 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { health: oldFull } = unitStats(unit, player, before);
       const { health: full, attackInterval } = unitStats(unit, player, after);
       unit.health = keepShare(unit.health, oldFull, full);
-      if (unit.burning !== null) {
-        unit.burning.ticksLeft = Math.min(unit.burning.ticksLeft, after.tricks.kindleTicks);
+      const { emberTicks, gustTicks } = after.tricks;
+      if (unit.embers !== null) {
+        unit.embers.ticksLeft = Math.min(unit.embers.ticksLeft, emberTicks);
       }
+      unit.gust = Math.min(unit.gust, gustTicks);
       if (unit.landsIn !== null) {
         unit.landsIn = Math.min(unit.landsIn, after.huts.skySling.flightTicks);
       }
@@ -107,6 +109,10 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
         unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);
       }
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
+    }
+    if (player.baseEmbers !== null) {
+      const { ticksLeft } = player.baseEmbers;
+      player.baseEmbers.ticksLeft = Math.min(ticksLeft, after.tricks.emberTicks);
     }
     for (const [slot, building] of buildings.entries()) {
       if (building === null) continue;

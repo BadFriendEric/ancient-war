@@ -20,7 +20,9 @@ export interface InfusionNumbers {
   gustSeconds: number;
   /** How long nobody must be near before a new fight begins. */
   restSeconds: number;
+  /** Less damage with each step, how long one takes, and all of them together. */
   rootedPercent: number;
+  rootedSeconds: number;
   rootedMost: number;
   /** How much of a healing in shares champions and beasts get, in percent. */
   giantPercent: number;
@@ -58,6 +60,7 @@ type Striker = Exclude<HutType, Receiver>;
 const isUnit = (type: BuildingType): type is UnitType => type in UNITS;
 const isReceiver = (type: HutType): type is Receiver => type in RECEIVERS;
 export const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
+const every = (seconds: number) => (seconds === 1 ? 'for each second' : `for every ${seconds} s`);
 /** For example "2, 5, 9, 14 or 20". */
 const either = (numbers: readonly number[]) =>
   numbers.length < 2
@@ -166,7 +169,7 @@ export function giftDetails(
     case 'fire':
       return (
         `Each hit leaves an ember. ${embersHurt(numbers)} ` +
-        `They go out ${emberSeconds} s after the last hit.`
+        `They go out ${emberSeconds} s after the last hit. Castles burn too.`
       );
     case 'water': {
       const percent = isGiant ? (healPercent * giantPercent) / 100 : healPercent;
@@ -174,7 +177,7 @@ export function giftDetails(
     }
     case 'earth':
       return (
-        `Each second of fighting in one place takes off ${numbers.rootedPercent}% of all damage, ` +
+        `Takes ${numbers.rootedPercent}% less damage ${every(numbers.rootedSeconds)} it fights in one place, ` +
         `up to ${numbers.rootedMost}%. Walking or being thrown back ends it.`
       );
     case 'air':

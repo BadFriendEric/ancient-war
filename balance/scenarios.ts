@@ -226,7 +226,6 @@ export function groupFight(
       progress: 30_000 - id * 1_200,
       ticksUntilAttack: 0,
       attacks: 0,
-      burning: null,
       ...createEffects(),
       copy: false,
       mountain: false,

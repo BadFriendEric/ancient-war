@@ -74,8 +74,6 @@ export interface Unit {
   ticksUntilAttack: number;
   /** How often it has attacked. */
   attacks: number;
-  /** The damage comes once a second. `null` unless it burns. */
-  burning: { damage: number; ticksLeft: number } | null;
   /** Whether it climbed out of a Mirror Pool. It fights like any other. */
   copy: boolean;
   /** One of the giants of Walking Mountain. */

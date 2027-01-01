@@ -1,6 +1,5 @@
-import { type DeepReadonly, giftsOf, LANE_LENGTH, type Rules, TICK_RATE } from '../../sim';
+import { type DeepReadonly, giftsOf, LANE_LENGTH, type Rules } from '../../sim';
 import type { Snapshot } from '../effects/moments';
-import { infusionNumbers } from '../infusionNumbers';
 import type { SoundName } from './sounds';
 import type { Cue } from './soundPlan';
 
@@ -13,8 +12,8 @@ export function giftCues(
   now: readonly [Snapshot, Snapshot],
   rules: DeepReadonly<Rules>,
 ): Cue[] {
-  const { embers, rootedPercent, rootedMost } = infusionNumbers(rules);
-  const covered = Math.ceil(rootedMost / Math.max(1, rootedPercent)) * TICK_RATE;
+  const { emberDamage, rootedSteps, rootedTicks } = rules.tricks;
+  const covered = rootedSteps * rootedTicks;
   return ([0, 1] as const).flatMap((player) => {
     const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
     return now[player].units.flatMap((unit): Cue[] => {
@@ -24,7 +23,7 @@ export function giftCues(
       const at = player === 0 ? share : 1 - share;
       const cue = (sound: SoundName, by: number): Cue => ({ sound, theirs: by === 1, at });
       const cues: Cue[] = [];
-      const isAblaze = (count = 0) => count >= embers.length;
+      const isAblaze = (count = 0) => count >= emberDamage.length;
       // Whoever set it on fire did this.
       if (isAblaze(unit.embers?.count) && !isAblaze(was.embers?.count)) {
         cues.push(cue('blaze', 1 - player));

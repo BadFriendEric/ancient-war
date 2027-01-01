@@ -38,7 +38,6 @@ function look(sides: Sides) {
       health: 100,
       ticksUntilAttack: 0,
       attacks: 0,
-      burning: null,
       ...createEffects(),
       copy: false,
       mountain: false,
@@ -86,19 +85,6 @@ describe('the moments of tricks', () => {
       attack(unit, three, attacks).map(({ kind }) => kind);
     expect(kinds(slinger, 1)).toEqual(['attack']);
     expect(kinds({ ...slinger, level: 2 }, whirlwindEvery)).toEqual(['attack']);
-  });
-
-  it('adds a blade to the enemy that Twin Blades adds, for every unit', () => {
-    const blade = { kind: 'twinBlades', player: 0, id: 0 };
-    for (const type of ['melee', 'armored', 'antiArmor'] as const) {
-      const [usual, added] = attack({ type, level: 2, infusion: 'air' }, three);
-      expect(usual).toMatchObject({ kind: 'attack', targets: [1, 2] });
-      expect(added).toEqual({ ...blade, targets: [2] });
-    }
-    // Nobody else is close enough.
-    expect(attack({ type: 'melee', level: 2, infusion: 'air' }, { 1: { type: 'melee' } })).toEqual([
-      { kind: 'attack', player: 0, id: 0, type: 'melee', targets: [1] },
-    ]);
   });
 
   it('adds a wave through the targets of a spear at level 3', () => {

@@ -16,7 +16,7 @@ export const TRICK_NAMES: Record<Trick, string> = {
 /** What a trick does in a few words. Great tricks fit into one line of a card. */
 export function trickEffect(trick: Trick, rules: DeepReadonly<Rules>): string {
   const { tricks } = rules;
-  const { gustTimes, gustSeconds, rootedPercent, rootedMost } = infusionNumbers(rules);
+  const { gustTimes, gustSeconds, rootedMost } = infusionNumbers(rules);
   switch (trick) {
     case 'embers':
       return 'Hits burn, hotter each time';
@@ -29,7 +29,7 @@ export function trickEffect(trick: Trick, rules: DeepReadonly<Rules>): string {
     case 'whirlwind':
       return 'Pushes back';
     case 'rooted':
-      return `${rootedPercent}% less damage each second they stand, up to ${rootedMost}%`;
+      return `Up to ${rootedMost}% less damage while they stand`;
     case 'livingWall':
       return 'Shields others';
     case 'riptide':
