@@ -289,8 +289,11 @@ export class BattleEffects {
   }
 
   /** The body is thrown back as a dark shape while its elements burst out. */
-  #addFallen({ player, type, level }: Extract<Moment, { kind: 'death' }>, { x, y }: Point): void {
-    const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE)
+  #addFallen(
+    { player, type, level, infusion }: Extract<Moment, { kind: 'death' }>,
+    { x, y }: Point,
+  ): void {
+    const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion)
       .setDepth(y / 10_000)
       .setTint(SHADE)
       .setTintMode(TintModes.FILL);

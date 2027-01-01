@@ -34,10 +34,12 @@ import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
 import { powerCorner } from './powerInfo';
 import { PowerRow } from './PowerRow';
+import { PayoffView } from './PayoffView';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
+import { ReadyMarks } from './ReadyMarks';
 import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
@@ -80,6 +82,8 @@ export class MatchScene extends Scene {
   private land!: LandView;
   private road!: RoadView;
   private huts!: HutView;
+  private ready!: ReadyMarks;
+  private moments!: PayoffView;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
   private corner!: InfoCorner;
@@ -150,6 +154,8 @@ export class MatchScene extends Scene {
       this.send({ type: 'placeSpot', at });
     });
     this.huts = new HutView(this, this.rising);
+    this.ready = new ReadyMarks(this);
+    this.moments = new PayoffView(this, flashes);
     this.menu = new BuildMenu(this, (command) => {
       this.send(command);
       this.selected = null;
@@ -187,6 +193,8 @@ export class MatchScene extends Scene {
     }
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
+    // Only the picture stands still for a moment. The match goes on.
+    if (this.moments.isFrozen(delta) && view.choice === null && view.result === null) return;
 
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
     else this.selectNewcomer(view);
@@ -201,6 +209,8 @@ export class MatchScene extends Scene {
     const empty = typeof place === 'number' && view.own.buildings[place] === null ? place : null;
     this.menu.update(empty, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
+    this.ready.update(view, rules);
+    this.moments.update(rules, elapsed);
     this.popup.update(view, rules, this.selected, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
@@ -256,6 +266,7 @@ export class MatchScene extends Scene {
     this.road.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
     this.powers.recordTick(this.view(), this.runner.rules);
+    this.moments.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 
@@ -269,7 +280,8 @@ export class MatchScene extends Scene {
     const building = own.buildings[place] ?? null;
     if (building === null) return this.menu.preview(place, rules);
     if (isLodge(building)) return null;
-    const { kind, reach, element } = rules.huts[building.type];
+    const { kind, reach, element, neighbours } = rules.huts[building.type];
+    if (kind === 'village' && neighbours !== true) return null;
     return { slot: place, kind, reach: reach ?? 0, element };
   }
 
@@ -352,8 +364,9 @@ export class MatchScene extends Scene {
     const view = viewFor(this.runner.state, OPPONENT);
     // Only gets their pictures ready. You still don't learn what the enemy has built.
     for (const building of view.own.buildings) {
-      if (building !== null && isLodge(building))
-        prepareUnitArt(this, building.type, building.level);
+      if (building === null || !isLodge(building)) continue;
+      const { type, level, infusion } = building;
+      prepareUnitArt(this, type, level, { infusion });
     }
     const command = this.opponent(view, this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);
@@ -369,7 +382,7 @@ export class MatchScene extends Scene {
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
       'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
-      'Choose where your gatherer starts. Call more at the great lodge, with some of each.',
+      'Choose where your gatherer starts. Call more at the Spirit Tree, with some of each.',
       'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
       'Then they can also help in a building, which makes it faster.',
       '',

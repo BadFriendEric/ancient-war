@@ -2,12 +2,9 @@ import type { GameObjects, Scene } from 'phaser';
 import {
   buildingStats,
   type DeepReadonly,
-  ELEMENTS,
-  type Elements,
   type ElementType,
   foesNear,
   friendsNear,
-  hutStage,
   type HutType,
   isFortified,
   isHeld,
@@ -18,6 +15,7 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
+  stormFront,
   TICK_MS,
   TICK_RATE,
 } from '../sim';
@@ -25,9 +23,8 @@ import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
 import { HUT_ART } from './hutArt';
 import { HUT_WORK } from './hutWork';
-import { ACTS, BOLT_MS, hutMove, windUpTicks } from './hutMoves';
+import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
 import { HutPictures } from './HutPictures';
-import { addIcon } from './landArt';
 import { LandMarks } from './LandMarks';
 import { placePosition, type Point, ROAD_WIDTH, roadPosition } from './map';
 import type { RisingText } from './RisingText';
@@ -37,19 +34,25 @@ import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 const FOOT = 32;
 /** The enemy's own plots would overlap yours, so theirs stand small at the edge of the road. */
 const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
+/** The enemy's closest to the middle are drawn this far from their castle, or they would stand in the river. */
+const BANK = 41_000;
 /** From the foot of a hut up to where what it does comes from. */
 const TOP = { standIn: 52, picture: 80 };
+/** By stage: two cracks, and then as a Beast, a Great Beast, and just before the Ancient One. */
+const EGG_SIZES = [0.8, 0.87, 0.94, 1.04, 1.18, 1.28];
+/** How large a giant is once it stands up, by player. The enemy's is small while it sleeps. */
+const AWAKE_SIZE = [1.4, 1.75] as const;
+/** How much of the way to the road yours steps forward then, from above it and from below. */
+const STEPS = { above: 0.62, below: 0.2 };
 const PULSE_MS = 700;
 /** From the feet of a unit up to where a number about it rises. */
 const NUMBER_UP = 84;
 const WORK_COLORS: Partial<Record<HutType, string>> = {
   watchfire: '#ffb27a',
   healingPool: '#9dffb0',
+  sleepingGiant: '#ffe0a0',
+  thunderhead: '#bfe0ff',
 };
-/** A fist of stone begins to fall this many ticks before it lands. */
-const FIST_TICKS = 3;
-/** Units that walked further than this are where a sling throws the others. */
-const SLING_FROM = 5_000;
 /** Above the land and its road, and below the units. */
 const MARK_DEPTH = 0.00005;
 const HUT_DEPTH = 0.0004;
@@ -74,7 +77,7 @@ interface Standing {
 
 /** Something short that a hut does, moving from one point to another. */
 interface Show {
-  kind: 'flame' | 'heal' | 'beat' | 'burst' | 'fist' | 'slam';
+  kind: 'flame' | 'heal' | 'beat' | 'burst' | 'slam';
   from: Point;
   to: Point;
   age: number;
@@ -107,15 +110,12 @@ export class HutView {
   readonly #shows: GameObjects.Graphics;
   readonly #hint: GameObjects.Text;
   #playing: Show[] = [];
-  #floating: { objects: (GameObjects.Text | GameObjects.Image)[]; age: number }[] = [];
   /** By player and slot. */
   readonly #lives = new Map<string, Life>();
   /** Ticks until each of your buildings is done, on the last tick. */
   #timers: (number | null)[] = [];
   /** Units that were known on the last tick, to notice who came out of a pool or from the sky. */
   #known = new Set<string>();
-  /** Your elements on the last tick, to notice what a market traded. */
-  #resources: Elements | null = null;
 
   constructor(scene: Scene, rising: RisingText) {
     this.#scene = scene;
@@ -138,7 +138,6 @@ export class HutView {
     this.#recordWork(view, rules);
     this.#known = new Set(unitsOf(view).map(({ key }) => key));
     this.#timers = view.own.buildings.map((building) => building?.ticksUntilDone ?? null);
-    this.#resources = { ...view.own.resources };
     // Huts that were sold.
     const keys = new Set(huts.map(keyOf));
     for (const key of this.#lives.keys()) if (!keys.has(key)) this.#lives.delete(key);
@@ -171,14 +170,9 @@ export class HutView {
         this.#show('heal', { x, y: y - 20 }, { x, y: y - 74 }, 800);
       }
     }
-    if (type === 'sleepingGiant' && stage > 0) {
-      // In pictures, the giant beats the ground itself.
-      const isDrawn = this.#pictures.isReady(type, player);
-      if (landsIn(isDrawn ? 0 : FIST_TICKS)) {
-        for (const { x, y } of near()) {
-          if (isDrawn) this.#show('slam', { x, y: y + 8 }, { x, y: y + 8 }, 500);
-          else this.#show('fist', { x, y: y - 120 }, { x, y: y + 8 }, 420);
-        }
+    if (type === 'sleepingGiant' && stage > Math.max(1, life.stage)) {
+      for (const { x, y } of near()) {
+        this.#show('slam', { x, y: y + 8 }, { x, y: y + 8 }, 600);
       }
     }
     if (type === 'beastNest' && stage < life.stage) {
@@ -192,7 +186,7 @@ export class HutView {
       life.stage = stage;
       life.stageAge = 0;
     }
-    if (player === 0) this.#recordTimer(hut, life, view, rules);
+    if (player === 0) this.#recordTimer(hut, life, view);
   }
 
   /** Shows how much your huts did on this tick, as one number for all that do the same there. */
@@ -201,7 +195,7 @@ export class HutView {
     view.own.buildings.forEach((building, slot) => {
       if (building === null || isLodge(building)) return;
       const { type, done } = building;
-      const hut: Standing = { player: 0, type, slot, stage: hutStage(building) };
+      const hut: Standing = { player: 0, type, slot, stage: building.stage };
       const life = this.#lifeOf(hut);
       const amount = done - life.done;
       life.done = done;
@@ -211,10 +205,12 @@ export class HutView {
         sums.set(key, { type, amount: amount + (sums.get(key)?.amount ?? 0), at });
       }
       // Whoever falls on the next tick is gone by then, so remember where they are.
-      if ((view.clock + 1) % TICK_RATE === 0) life.aim = workplace(type, slot, view, rules);
+      const isCrossing = type === 'thunderhead' && building.awakeTicks > 0;
+      if (isCrossing || (view.clock + 1) % TICK_RATE === 0)
+        life.aim = workplace(type, slot, view, rules);
     });
     for (const { type, amount, at } of sums.values()) {
-      const text = HUT_WORK[type]?.rises(amount);
+      const text = HUT_WORK[type]?.rises?.(amount);
       const color = WORK_COLORS[type];
       if (text) {
         this.#rising.show(text, at, color ?? COLORS.highlightText, color ? 'number' : 'word');
@@ -223,7 +219,7 @@ export class HutView {
   }
 
   /** What only the owner of a hut can know. */
-  #recordTimer(hut: Standing, life: Life, view: PlayerView, rules: DeepReadonly<Rules>): void {
+  #recordTimer(hut: Standing, life: Life, view: PlayerView): void {
     const { type, slot } = hut;
     const lodges = neighboursOf(slot).filter((other) => {
       const building = view.own.buildings[other] ?? null;
@@ -242,14 +238,12 @@ export class HutView {
         }
       }
     }
-    if (type === 'windMarket' && acted) {
-      life.acting = 0;
-      this.#showTrade(hut, view.own.resources, rules);
-    }
     if (type === 'skySling') {
-      const isFar = view.own.units.some(({ progress }) => progress > SLING_FROM);
       const ticks = windUpTicks(type);
-      if (isFar && lodges.some((other) => this.#isAboutTo(other, view, ticks))) life.acting = 0;
+      const isNext = view.own.buildings.some(
+        (other, i) => other !== null && isLodge(other) && this.#isAboutTo(i, view, ticks),
+      );
+      if (isNext && view.own.units.length > 0) life.acting = 0;
     }
   }
 
@@ -305,27 +299,6 @@ export class HutView {
     this.#playing.push({ kind, from, to, age: 0, ms });
   }
 
-  /** What went into the market, and what came out. */
-  #showTrade(hut: Standing, now: DeepReadonly<Elements>, rules: DeepReadonly<Rules>): void {
-    const before = this.#resources;
-    if (before === null) return;
-    const byChange = [...ELEMENTS].sort((a, b) => now[a] - before[a] - (now[b] - before[b]));
-    const [from = 'fire', , , to = 'fire'] = byChange;
-    const { gives, gets } = rules.huts.windMarket;
-    // No higher, or it would float up behind the bar at the top of the screen.
-    const foot = footOf(hut);
-    const [x, y] = [foot.x, foot.y - TOP.standIn];
-    const parts = [
-      { element: from, text: `\u2212${gives}`, dx: -62 },
-      { element: to, text: `+${gets}`, dx: 14 },
-    ].flatMap(({ element, text, dx }) => [
-      addIcon(this.#scene, element).setPosition(x + dx, y),
-      this.#scene.add.text(x + dx + 16, y, text, outlinedTextStyle(24)).setOrigin(0, 0.5),
-    ]);
-    for (const part of parts) part.setDepth(SHOW_DEPTH);
-    this.#floating.push({ objects: parts, age: 0 });
-  }
-
   /** `elapsed` is play time since the last frame, in milliseconds. */
   update(
     view: PlayerView,
@@ -359,12 +332,14 @@ export class HutView {
     if (life.acting !== null) life.acting += elapsed;
     const { stageAge, acting } = life;
     const ready = player === 0 ? readiness(view, slot, rules) : readyAgain(type, acting, rules);
-    const size = sizeOf(hut);
-    const foot = footOf(hut);
+    const risen = type === 'sleepingGiant' ? risenShare(stage, stageAge) : 0;
+    const size = sizeOf(hut) * (1 + (AWAKE_SIZE[player] - 1) * risen);
+    const foot = stepForward(hut, risen);
     const calm = isCalm();
     if (this.#pictures.isReady(type, player)) {
       const seconds = view.clock / TICK_RATE;
-      const moment = { type, stage, stageAge, ready: ready >= 1, acting, seconds, calm };
+      const blowMs = rules.huts.sleepingGiant.blowInterval * TICK_MS;
+      const moment = { type, blowMs, stage, stageAge, ready: ready >= 1, acting, seconds, calm };
       this.#pictures.show(type, player, foot, size, hutMove(moment), HUT_DEPTH);
       return;
     }
@@ -417,16 +392,6 @@ export class HutView {
         g.fillStyle(0x9dffb0, 1 - t)
           .fillRect(x - 10, y - 3, 20, 6)
           .fillRect(x - 3, y - 10, 6, 20);
-      } else if (kind === 'fist') {
-        // A fist of stone comes down, and the ground shakes in a ring.
-        const fall = Math.min(1, t * 2.5);
-        const fade = 1 - Math.max(0, t - 0.4) / 0.6;
-        const top = from.y + (to.y - from.y) * fall * fall;
-        g.fillStyle(0x6d6a5c, fade).fillRoundedRect(x - 20, top - 40, 40, 36, 10);
-        g.fillStyle(COLORS.earth, fade).fillRect(x - 20, top - 22, 40, 5);
-        if (fall === 1) {
-          g.lineStyle(5, 0xe6cfa0, fade).strokeEllipse(x, to.y, 130 * t, 50 * t);
-        }
       } else if (kind === 'slam') {
         g.lineStyle(9 * (1 - t) + 2, 0xe6cfa0, 1 - t).strokeEllipse(x, y, 150 * t, 58 * t);
       } else if (kind === 'burst') {
@@ -446,15 +411,6 @@ export class HutView {
         g.lineStyle(4, 0xffffff, 1 - t).strokeEllipse(from.x, from.y, 60 + 120 * t, 40 + 80 * t);
       }
     }
-    this.#floating = this.#floating.filter((one) => {
-      one.age += elapsed;
-      const share = one.age / 1600;
-      for (const object of one.objects) {
-        if (share >= 1) object.destroy();
-        else object.setAlpha(1 - share * share).setY(object.y - elapsed * 0.02);
-      }
-      return share < 1;
-    });
   }
 }
 
@@ -479,6 +435,11 @@ function workplace(
     const [target] = foesNear(type, slot, own.units, enemy.units, rules);
     return target ? above(1, target.progress) : null;
   }
+  if (type === 'thunderhead') {
+    const hut = own.buildings[slot] ?? null;
+    if (hut === null || isLodge(hut) || hut.awakeTicks === 0) return null;
+    return above(0, stormFront(hut.awakeTicks, rules));
+  }
   if (type !== 'healingPool') return null;
   const friends = friendsNear(type, slot, own.units, rules);
   if (friends.length === 0) return null;
@@ -490,22 +451,46 @@ function standing({ own, enemy }: PlayerView): Standing[] {
   const yours = own.buildings.flatMap((building, slot) =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot, stage: hutStage(building) } as const],
+      : [{ player: 0, type: building.type, slot, stage: building.stage } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
 }
 
-function footOf({ player, slot }: Standing): Point {
+/** How far a giant has stood up, from 0 to 1. */
+function risenShare(stage: number, stageAge: number): number {
+  const t = Math.min(1, stageAge / WAKE_MS);
+  return stage === 0 ? 1 - t : stage === 1 ? t : 1;
+}
+
+/** Your giant stands up beside the road, where its head isn't hidden by the top of the screen. */
+function stepForward(hut: Standing, risen: number): Point {
+  const { x, y } = footOf(hut);
+  if (hut.player === 1) return { x, y };
+  const road = roadPosition(0, PLOT_PLACES[hut.slot] ?? 0).y;
+  return { x, y: y + (road - y) * risen * (road > y ? STEPS.above : STEPS.below) };
+}
+
+function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {
   if (player === 0) {
     const { x, y } = placePosition(slot);
     return { x, y: y + FOOT };
   }
   const isUpper = placePosition(slot).y < roadPosition(0, PLOT_PLACES[slot] ?? 0).y;
-  const { x, y } = roadPosition(1, PLOT_PLACES[slot] ?? 0);
+  const place = PLOT_PLACES[slot] ?? 0;
+  const { x, y } = roadPosition(1, 2 * place < LANE_LENGTH ? Math.min(place, BANK) : place);
   return { x, y: y + (isUpper ? -ENEMY.off + 14 : ENEMY.off + 14) };
 }
 
-const sizeOf = ({ player }: Standing): number => (player === 0 ? 1 : ENEMY.size);
+/** The foot of a hut, for what comes out of it. */
+export function hutFoot(player: PlayerId, slot: number): Point {
+  return footOf({ player, slot });
+}
+
+/** The enemy's are smaller, and a nest grows with its egg, which warns both players. */
+function sizeOf({ player, type, stage }: Standing): number {
+  const grown = type === 'beastNest' ? (EGG_SIZES[stage] ?? 1) : 1;
+  return (player === 0 ? 1 : ENEMY.size) * grown;
+}
 
 const keyOf = ({ player, slot }: Standing): string => `${player}-${slot}`;
 

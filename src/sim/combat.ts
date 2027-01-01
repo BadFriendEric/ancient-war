@@ -12,7 +12,13 @@ import { bonus, type Owner } from './upgrades';
 type ReadonlyRules = DeepReadonly<Rules>;
 
 /** What decides the stats of a unit, besides its owner. */
-export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>;
+export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>> & {
+  /** Only for a beast. Without it, one counts as the smallest. */
+  readonly beast?: { readonly size: number } | null;
+};
+
+/** More enemies than can ever be on the road. */
+const EVERYONE = 1_000;
 
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
@@ -34,15 +40,22 @@ export function combatStats(
   rules: ReadonlyRules,
 ): CombatStats {
   if (!isGiant(unit.type)) return unitCombatStats(unit.type, unit, strength, rules);
-  // A beast stays as strong as the champion was when it hatched.
+  // A beast takes the strength the champion had when it hatched, and multiplies that.
   const growth = unit.type === 'beast' ? unit.level - 1 : strength.growth;
   const { stats, ...added } = rules.champion;
   const raise = (value: number, growthPercent: number) =>
     Math.floor((value * (100 + growthPercent * growth)) / 100);
+  const health = raise(stats.health, added.growthHealthPercent);
+  const attack = raise(stats.attack, added.growthAttackPercent);
+  if (unit.type === 'champion') return { ...stats, health, attack };
+  const { healthPercents, attackPercents, biteReach } = rules.huts.beastNest;
+  const size = (unit.beast?.size ?? 1) - 1;
   return {
     ...stats,
-    health: raise(stats.health, added.growthHealthPercent),
-    attack: raise(stats.attack, added.growthAttackPercent),
+    health: Math.floor((health * (healthPercents[size] ?? 100)) / 100),
+    attack: Math.floor((attack * (attackPercents[size] ?? 100)) / 100),
+    range: biteReach,
+    targets: EVERYONE,
   };
 }
 

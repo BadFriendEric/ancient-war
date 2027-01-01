@@ -73,7 +73,9 @@ export function buildCards(
     });
   }
   return HUT_TYPES.filter((type) => rules.huts[type].kind === tab).map((hut) => {
-    const { name, lines } = HUT_INFO[hut];
+    const { name, lines: usual } = HUT_INFO[hut];
+    const hasOne = view.own.buildings.some((building) => building?.type === hut);
+    const lines = hut === 'skySling' && hasOne ? ['You have one. More', 'change nothing'] : usual;
     const about = { kind: 'hut', hut, lines } as const;
     return card(hut, { name, element: rules.huts[hut].element, about });
   });

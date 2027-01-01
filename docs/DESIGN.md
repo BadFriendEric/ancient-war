@@ -91,7 +91,7 @@ There are four elements. They pay for everything, and they decide which units be
 
 - Every lodge except the Stormcaller's has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
-- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit. Their own element doesn't change. **(proposed)**
+- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
 
 | Infused with | Gift                                                             |
 | ------------ | ---------------------------------------------------------------- |
@@ -132,19 +132,31 @@ Eight buildings don't send out units of their own. The owner played them and kee
 | **Watchfire**      | Fire    | Defence | Burns the closest enemy nearby for 5% of its full health each second, or 10% if it is Air                                                     |
 | **Healing Pool**   | Water   | Defence | Heals your units nearby by 5% of their full health each second                                                                                |
 | **Mirror Pool**    | Water   | Defence | Every 30 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
-| **Sleeping Giant** | Earth   | Defence | Wakes when an enemy comes near. For 15 seconds it hits every enemy nearby for 8% of their full health each second. Then it sleeps for a minute |
+| **Sleeping Giant** | Earth | Defence | Wakes for four enemies nearby, or when you wake it. Three great blows hit every enemy nearby. Then it sleeps for a minute |
 | **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
-| **Wind Market**    | Air     | Village | Every 10 seconds, turns 30 of the element you have most of into 25 of the one you have least of                                               |
-| **Beast Nest**     | Fire    | Village | Every 2 minutes, an egg hatches into a beast as strong as your champion is then                                                               |
-| **Sky Sling**      | Air     | Village | Units from neighbouring lodges fly to your foremost unit instead of walking                                                                   |
+| **Thunderhead** | Air | Village | A storm cloud grows for 2 minutes, then crosses the valley and strikes every enemy on the road once. From 90 seconds on, you can release it |
+| **Beast Nest**     | Fire    | Village | An egg grows for 4 minutes and hatches into a giant beast. From 2 minutes on, you can hatch it earlier, but smaller                           |
+| **Sky Sling** | Air | Village | Units of all your lodges fly to your foremost unit instead of walking, and strike everyone where they land |
 
 - Several of the same add up.
-- **Champions and beasts** take only a fifth of the damage of a Watchfire or Sleeping Giant. Healing Pools don't heal them, and Mirror Pools don't copy them.
-- **A beast** has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
+- **Champions and beasts** take only a fifth of the damage of a Watchfire, Sleeping Giant or Thunderhead. Healing Pools don't heal them, and Mirror Pools don't copy them.
+- **An egg hatches in one of three sizes.** From 2 minutes on, the nest glows, and you can hatch it with two taps. Otherwise it hatches by itself after 4 minutes, and a new egg begins. Compared with your champion at that moment:
+
+  | Egg   | Hatches as  | Health  | Damage    |
+  | ----- | ----------- | ------- | --------- |
+  | 2 min | Beast       | 2 times | The same  |
+  | 3 min | Great Beast | 3 times | 1.5 times |
+  | 4 min | Ancient One | 4 times | 2 times   |
+
+- **When it hatches, its roar** throws every enemy unit on the road back by 5%, but no champions or beasts.
+- **A beast** walks like a champion and bites from 8% of the road away. Each bite hits everyone within that distance. It has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
+- **An Ancient One breathes fire** every 6 seconds: all enemies in the next 10% of the road lose 30% of their full health. Champions and beasts take a fifth.
+- **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least four enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
-- **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
-- **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
-- **The Watchfire, Healing Pool, War Drums and Mirror Pool count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
+- **A Sky Sling** also throws the extra units of War Drums, but no champion or beast. Whoever lands strikes every enemy within 8% of the road once, for three times their own damage. The wheel counts. With nobody on the road, units start at the castle. A second Sky Sling changes nothing.
+- **A Thunderhead** is ready after 90 seconds, and two taps release its storm. Left alone, it breaks loose after 2 minutes. It crosses the valley from your castle to the enemy's in 4 seconds, and its lightning strikes every enemy once for 40% of their full health. Champions and beasts take a fifth. A new cloud starts growing at once. It can't be released while no enemy is on the road. Selling it loses the cloud.
+- **Whoever has nothing to do waits,** and acts as soon as they can: a pool, giant or storm cloud without enemies, and drums without a lodge.
+- **All of these buildings count their work,** such as health healed or extra units sent. Only their owner sees this.
 - Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers
@@ -152,7 +164,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - You start with one gatherer and can have five at most.
 - You also start with 60 of each element. **(proposed)** You choose where the first gatherer starts, during the countdown or later.
 - Each gatherer brings in 2 per second. **(proposed)**
-- **You call a new gatherer with an offering** at the great lodge: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
+- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)** The upgrade that makes buildings cheaper doesn't apply.
 - They wait beside the lodge, bringing in nothing, until you send them. Their first walk takes no time.
 - Moving a gatherer is free, but it walks for 2 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 2 seconds again.
 - **Gatherers learn.** Each one gains 1 experience in an element for each second it gathers it, and none while walking. It keeps what it learned when it moves.
@@ -162,7 +174,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 
 Numbers in this section are first guesses. **(proposed)**
 
-- A gatherer with 100 experience in an element is **ready**. It can go to the **great lodge** in your village and evolve, or keep working and learn a second element first.
+- A gatherer with 100 experience in an element is **ready**. It can go to the **Spirit Tree** in the middle of your village and evolve, or keep working and learn a second element first.
 - You choose one of two upgrades: one for the economy and one for the army.
 
 | Experience | Economy upgrade                                 | Army upgrade                                  |
@@ -256,17 +268,19 @@ A lasting gift to all your units of that element: on the road, still to come, an
 ## Screen
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the great lodge.
+- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
 - Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns the element there, and is closed at 100 experience.
 - A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
-- The great lodge stands beside the gathering sites, because gatherers go there to evolve. It shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
+- The Spirit Tree stands between the gathering sites, because gatherers go there to evolve. It sleeps, with violet leaves. While someone evolves, its eyes burn in the elements of the upgrade, some of its leaves wake in the same colours, and a bar at its foot fills. Tapping it shows all upgrades and which ones you have.
+- The enemy's tree stands beside their castle. It only sleeps, so it tells you nothing.
+- Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar for each element, and what learning more brings. Their two upgrades appear above the sites if they are ready. The names are only for show.
 - **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- Four baskets in front of the great lodge, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits in the door. Without room for another, they are gone.
-- You call a new gatherer by tapping the great lodge, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
+- Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
+- You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
 - Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
@@ -284,7 +298,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or lodges.
 
-You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake and how far the egg of their Beast Nest has cracked, but not their other village buildings.
+You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake how large the egg of their Beast Nest is and how far the cloud of their Thunderhead has grown, but not their other village buildings.
 
 **(proposed)** Later, players can invest to see more, at the cost of economy or army.
 

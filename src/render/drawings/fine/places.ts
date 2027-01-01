@@ -167,7 +167,7 @@ export function drawFinePlot(g: CanvasRenderingContext2D): void {
   for (const x of [-78, -42, 0, 42, 78]) { const y = -89 + (x / 118) ** 2 * 22; brush.light(poly([[x - 6, y], [x + 6, y], [x, y + 14]]), x % 4 === 0 ? '#e4602f' : '#fdf3dc'); }
 }
 
-// ---------- The great lodge ----------
+// ---------- The great lodge. The Spirit Tree replaced it, and only mockups still show it ----------
 
 /** A sleeping beast, as wide as a lodge. Its eyes open while someone evolves inside. */
 export function drawFineGreatLodge(g: CanvasRenderingContext2D, brewing: Brewing | null, time: number, roar = 0): void {

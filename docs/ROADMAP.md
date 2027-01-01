@@ -49,7 +49,7 @@ Each step is one release with its own patch notes. The order can change, and so 
 After full playtests by the owner and a friend. The owner chose the round of clarity first, and the tree as the next experiment. The rest is **(proposed)**.
 
 1. **The round of clarity,** without new mechanics. Built and liked, apart from its part about lodges, which is still open.
-2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). It is small, and the Mountain and the Storm need it.
+2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). Built, and waiting for the owner to play it.
 3. **The Spirit Tree,** as an experiment.
 4. **Plan the [battle numbers](#battle-numbers),** once the first buds of the tree have been played.
 5. **More buildings that build up to something,** and a look at the layout of the plots.
@@ -163,6 +163,8 @@ Liked, but not agreed or designed yet:
 - **A wild site** by the river, where gatherers learn faster but can be attacked. Home stays safe.
 - **More roles for evolved gatherers:** march as a hero, teach others, become an elder who helps the whole village, or scout the enemy's buildings.
 - **Other ways to unlock things:** fusing two buildings, giving up an element for the whole match, protecting a slow ritual, or a deed in battle.
+
+**New kinds of units,** soon. The owner finds the units of lodges nice, but too alike after a while, apart from their element, armour and weapons. The beasts of the Beast Nest feel uniquely powerful. New units should behave and look as different as they do.
 
 Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experiments/BUILDINGS.md):
 

@@ -8,6 +8,22 @@ interface HutInfo {
   waits?: string;
 }
 
+/** By size, from 1 up. */
+export const BEAST_NAMES = ['Beast', 'Great Beast', 'Ancient One'] as const;
+
+/** What stands below a building that acts when you tap it. */
+export const READY_WORDS: Partial<Record<HutType, string>> = {
+  beastNest: 'Hatch!',
+  sleepingGiant: 'Wake!',
+  thunderhead: 'Release!',
+};
+
+/** The card that lets a building act now. Eggs have their own. */
+export const UNLEASH_CARDS: Partial<Record<HutType, { name: string; lines: string[] }>> = {
+  sleepingGiant: { name: 'Wake it now!', lines: ['Then it sleeps', 'for a minute'] },
+  thunderhead: { name: 'Release it!', lines: ['Lightning strikes', 'every enemy once'] },
+};
+
 export const HUT_INFO: Record<HutType, HutInfo> = {
   watchfire: { name: 'Watchfire', lines: ['Burns the closest', 'enemy nearby'] },
   healingPool: { name: 'Healing Pool', lines: ['Heals your units', 'nearby'] },
@@ -16,21 +32,21 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
     lines: ['Neighbours send', 'an extra unit'],
     waits: 'for a lodge',
   },
-  beastNest: { name: 'Beast Nest', lines: ['An egg hatches', 'a giant beast'] },
+  beastNest: { name: 'Beast Nest', lines: ['The longer it grows,', 'the larger the beast'] },
   sleepingGiant: {
     name: 'Sleeping Giant',
-    lines: ['Wakes and hits all', 'enemies nearby'],
-    waits: 'for an enemy',
+    lines: ['Wakes for a crowd:', '3 mighty blows'],
+    waits: 'for a crowd',
   },
   mirrorPool: {
     name: 'Mirror Pool',
     lines: ['Copies strongest', 'enemy nearby'],
     waits: 'for an enemy',
   },
-  skySling: { name: 'Sky Sling', lines: ['Throws neighbours’', 'units to the front'] },
-  windMarket: {
-    name: 'Wind Market',
-    lines: ['Turns your most', 'into your least'],
-    waits: 'for a difference',
+  skySling: { name: 'Sky Sling', lines: ['Throws all units', 'hard at the front'] },
+  thunderhead: {
+    name: 'Thunderhead',
+    lines: ['Grows a storm that', 'strikes all enemies'],
+    waits: 'for an enemy',
   },
 };

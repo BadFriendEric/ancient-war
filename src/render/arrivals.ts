@@ -1,7 +1,5 @@
 import type { PlayerId } from '../sim';
 
-/** Nobody walks this far in one tick, so whoever first appears further away didn't walk there. */
-const TOO_FAR = 5_000;
 const MOVE_MS = { climb: 600, fall: 850 } as const;
 const SPLASH_MS = 450;
 /** Where a throw begins, in pixels from where it lands, and how high it goes above that line. */
@@ -19,13 +17,13 @@ export interface Arrival {
 /** How a unit that is seen for the first time got here, or `null` if it came from its castle. */
 export function arrivalOf({
   copy,
-  progress,
+  landsIn,
 }: {
   readonly copy: boolean;
-  readonly progress: number;
+  readonly landsIn: number | null;
 }): ArrivalKind | null {
   if (copy) return 'climb';
-  return progress > TOO_FAR ? 'fall' : null;
+  return landsIn === null ? null : 'fall';
 }
 
 export function isOver({ kind, age }: Arrival): boolean {

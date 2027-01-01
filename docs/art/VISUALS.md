@@ -355,6 +355,77 @@ It is the default for now. Still in version 1: the effects, the clash, the cards
 
 **Marks and symbols for the new buildings** (`drawings/marks.ts`) are the same in every style: river stones show how far your defences reach and fangs how far the enemy's do, claws and arrows show which neighbours a building helps, and each tab of the building menu has a symbol. On the road, the beast has its own pictures in version 2, and copies are made of water in every style.
 
+## Clarity and the Spirit Tree
+
+Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md), all on one page: [mockups/spirit-tree.html](../../mockups/spirit-tree.html). Nothing is in the game yet.
+
+1. **Shown to the owner:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
+2. **Ready to look at:** three directions for the Spirit Tree (A the Elder, B the Antlers, C the Braid), gifts that units wear, rings with several colours, and powers with their names.
+3. **Ready to look at:** a village around one great tree, with small signs of life.
+4. **Ready to look at:** glowing buds, planting, a bud that opens, and ripe fruit.
+
+Chosen by the owner on 31 December 2026:
+
+- **The baskets:** yes, try them in the game.
+- **The ring of a gatherer:** A, on the ground, with the seed appearing over the head.
+- **The symbols:** they look nice, but nobody could guess what they do without having played a lot. So words explain, and symbols only remind: names on cards and below the row of powers, and gifts that units wear.
+- **One ring and one seed for each gatherer.** The ring has a part in the colour of each element. The rules are in [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md#one-ring-one-seed).
+
+What the first round showed:
+
+- **What stands behind a symbol tells its kind:** a golden ring for a Devotion, a stone with three spots for a Command, a torn hide for a wild card, and a plain coin for a gift.
+- **A gift is about 15 pixels wide on a phone.** Only its colour and one bold shape survive, so the mark beside the element is larger here than today's.
+- **The baskets need the place where new gatherers waited.** The gameplay session has already moved it.
+
+What the second round showed:
+
+- **A bough only shows how many buds are open,** never which ones, because both players see it.
+- **A fully grown tree is about 170 game pixels high and 210 wide.** That is more than the great lodge needs, so the tree needs a place of its own when the plots move.
+- **To draw a gift on a unit, the game needs to know where its hands are.** `bodyOf` in `fine/units.ts` already works that out. The mockup copies it.
+- **The top of the screen belongs to the status bar,** so names of powers must not rise into it from the upper plots.
+
+What the owner said about the second round, on 31 December 2026:
+
+- **The three trees don't look right yet,** and they are too small. B, the Antlers, is the favourite so far.
+- **The tree should be more central,** with the places to gather around its front and sides.
+- **The village should look like a community that someone planned.** Small details and creatures should make it feel alive. They have to stay subtle, and nobody may take them for a part of the game.
+
+What the third round suggests **(proposed)**:
+
+- **The tree is the middle of the village,** about 270 game pixels high. Its whole crown is there from the start, asleep in violet. Each quarter wakes in the colours of its element, so the tree is always large and still shows what has grown.
+- **Places move:** the tree takes the place of the great lodge, the sites stand around it, and one plot moves from below the road to above it. There are still eight plots. All of this is in `mockups/spirit/village.js`.
+- **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
+- **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
+
+The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.** All of it is in the game now, except that the tree only sleeps. It can already grow: see [the handover](#for-the-gameplay-session-the-spirit-tree).
+
+The owner likes the steps from a seed to a fruit in the fourth round, before having played them:
+
+- **A bud** has the petals of its element. Great buds have a golden band and twice the petals. A blade stands for the army, and a hut for the village.
+- **Choosing:** everything else goes dark, as for a Command. The two buds are large, at least 88 pixels apart, and have their names beside them. The corner at the lower right says what they do.
+- **Planting:** the gatherer buries the seed at the roots, and its light climbs along the antler into the bud.
+- **Opening:** the petals unfold in one soft glow, and the sleeping leaves around it wake.
+- **Open blossoms stay small in the crown,** and only their owner sees them. The enemy sees only how much of each quarter is awake.
+- **While the tree grows,** a violet ring around its roots fills, like the one around a gatherer.
+- **Fruit** grows and gains its colour while it ripens. Once ripe, a ring around it empties until it is used by itself.
+
+**In the game now:** the baskets, and gifts that units wear. [mockups/gifts.html](../../mockups/gifts.html) shows both. Moonlit Ink also has a new land, made for the village around the tree.
+
+- **True Nature** gives units the gift of their own element too. They don't wear that one yet: the ring of its Devotion on the ground shows it.
+- **If a plot, a path or anything in `villagePlan.ts` moves,** render the land of Moonlit Ink again. [art/README.md](../../art/README.md) has the two commands, which take less than a minute.
+
+### For the gameplay session: the Spirit Tree
+
+The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. Ordinary matches show the tree asleep.
+
+- **The height of each bough:** `LandView` calls `SpiritTree.update`. Give it `grown`: how many buds are open on each bough, from 0 to 4, for you and for the enemy. That is all the view may say about the enemy's tree.
+- **Your buds and fruit:** make a `TreeBuds` (`treeBuds.ts`), and call `createBudLights` in `PreloadScene`. In every frame, give it the state of your tree: the open buds, those on offer, how far the tree has grown, and the fruit. It sees by itself what is new, plants it, and shows when a fruit was used.
+- **Use `TreeBuds.grown` for your own tree,** so that a bough wakes when the light reaches its bud, 1.4 seconds after the command.
+- **Play time:** `update` takes the time since the last frame. Give it 0 while the match is paused.
+- **Taps:** `tapped` and `tappedFruit` say what a tap is meant for. Those on offer are at least 88 pixels apart.
+- **Places and times** are in `treePlan.ts`, without Phaser. A bud is an element, `army` or `village`, and small or great.
+- **Not included:** names beside the buds, the dark background while you choose, the corner that explains them, and the gatherer who walks to the roots (`seedPlace`). The words depend on your rules. `mockups/spirit/story.js` shows how all of it can look together.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:
@@ -377,5 +448,5 @@ What to keep when you change things:
 - **Players tap gatherers directly.** Up to five of them spread across a site. Keep each one visible in such a group, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
 - Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
-- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the great lodge (`VillageSigns.ts`) are stand-ins.
-- Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed, totem and great lodge by itself, but needs its own sign.
+- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins.
+- Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed and totem by itself, but needs its own sign.

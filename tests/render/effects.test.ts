@@ -13,7 +13,14 @@ import { divide, mixOf } from '../../src/render/effects/recipes';
 
 type Placed = [type: CombatantType, progress: number, health?: number, wait?: number];
 
-const FRESH = { infusion: null, attacks: 0, burning: null, copy: false };
+const FRESH = {
+  infusion: null,
+  attacks: 0,
+  burning: null,
+  copy: false,
+  landsIn: null,
+  beast: null,
+};
 
 /** A match with these units on the road. Their ids count up from 0 for each player. */
 function battle(own: Placed[], enemy: Placed[]) {
@@ -70,7 +77,7 @@ describe('battle moments', () => {
     const before = battle([['armored', MIDDLE]], [['antiArmor', MIDDLE]]);
     const after = battle([['armored', MIDDLE]], []);
     expect(battleMoments(before, after, DEFAULT_RULES)).toEqual([
-      { kind: 'death', player: 1, id: 0, type: 'antiArmor', level: 1 },
+      { kind: 'death', player: 1, id: 0, type: 'antiArmor', level: 1, infusion: null },
     ]);
   });
 

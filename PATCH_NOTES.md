@@ -4,6 +4,28 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: buildings worth the wait**
+
+- **The Beast Nest hatches real giants.** From 2 minutes on, the nest glows: tap it to hatch a Beast, or let the egg grow into a Great Beast (3 minutes) or an Ancient One (4 minutes). They have 2, 3 or 4 times your champion's health.
+- **Every bite hits all enemies nearby,** and an Ancient One also breathes fire.
+- **Hatching shakes the valley,** and the roar throws all enemy units back.
+- You see how large the enemy's egg is, so you can prepare.
+- **The Sleeping Giant wakes for something worth it:** four enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
+- **The Sky Sling throws the units of all your lodges** to the front, wherever it stands. They land like a blow and strike every enemy nearby. But nobody walks the road behind them.
+- **The Thunderhead replaces the Wind Market.** A storm cloud grows over your village for everyone to see. Release it after 90 seconds, or wait until it breaks loose by itself: it crosses the whole valley, and lightning strikes every enemy on the road once.
+
+**New: a village around the Spirit Tree**
+
+- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. Gatherers evolve there, and you call new ones there. While someone evolves, its eyes burn in their elements and some of its leaves wake.
+- **The gathering sites stand around the tree:** Earth and Air beside it, Water and Fire in front.
+- **New places for buildings:** five above the road and three below. You still have eight, two of them across the river. Where you put defences and War Drums matters more, because the places differ more.
+- **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
+- The enemy has a tree too, beside their castle.
+
+**New: units wear their gift**
+
+- **You can see what a lodge was infused with on its units:** flames on the weapon for Kindle, a band of water around the hips for Wellspring, plates of stone for Stone Skin, and a second pair of blades made of wind for Twin Blades. The tiny second symbol above units is gone.
+
 **New: cards and powers that explain themselves**
 
 - **10 seconds to choose a card** instead of 7.
@@ -14,23 +36,23 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **New: buildings that show their work**
 
 - **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
-- **Tap one of these four to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
+- **Tap any of the new buildings to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
 
 **New: your gatherers at a glance**
 
 - **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
 - **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
-- **Four baskets at the great lodge** show how close you are to calling the next gatherer. When all are full, someone waits in the door.
-- The great lodge says how much you have saved, such as 48/75, and which element you need most.
+- **Four baskets at the Spirit Tree** fill with fire, water, crystals and clouds, and show how close you are to calling the next gatherer. When all are full, someone waits beside them.
+- The Spirit Tree says how much you have saved, such as 48/75, and which element you need most.
 
 **New: buildings that do something else**
 
 - **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.
 - **Defences** guard the road beside them: the Watchfire burns enemies, the Healing Pool heals your units, the Mirror Pool copies the strongest enemy, and the Sleeping Giant wakes up when they come near.
-- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Wind Market trades what you have most of for what you lack, the Beast Nest hatches a giant beast every 2 minutes, and the Sky Sling throws units from the lodges beside it to the front.
+- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Thunderhead strikes every enemy on the road, the Beast Nest hatches giant beasts, and the Sky Sling throws your units to the front.
 - **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
-- **You see the enemy's defences,** and the egg in their Beast Nest as it cracks.
+- **You see the enemy's defences,** the egg in their Beast Nest as it cracks, and the cloud of their Thunderhead.
 - Evolved gatherers can help in most of the new buildings too.
 - **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
 - Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.
@@ -42,6 +64,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **Changed**
 
+- **The screen shakes half as much,** also when the champions clash.
 - **The whole game is drawn with more care and detail:** units at every level, lodges, champions, gatherers, castles and the land. It is still the same style, and many movements are smoother.
 - Gatherers walk faster: 2 seconds instead of 5, wherever they go.
 - The element symbols of a lodge moved to the top of its roof, so they no longer cover the totem of the gatherer who helps there.

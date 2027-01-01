@@ -1,4 +1,5 @@
 import type { GameObjects } from 'phaser';
+import type { Gift } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
 import type { Land } from './drawings/land';
@@ -23,8 +24,8 @@ export interface DrawnArt {
 
 /** A whole style of drawings that replaces the usual ones, like a set of files. */
 export interface DrawnStyle {
-  /** Null for what this style doesn't have. */
-  artOf: (folder: Folder, look: Look) => DrawnArt | null;
+  /** Null for what this style doesn't have. Only units wear a gift, and not in every style. */
+  artOf: (folder: Folder, look: Look, gift?: Gift | null) => DrawnArt | null;
   paintLand: (g: CanvasRenderingContext2D, land: Land) => void;
 }
 
@@ -74,6 +75,18 @@ export function fileSheet(folders: readonly Folder[], look: Look = 1): FileSheet
   }
   const found = findArt(current, folders, look);
   return found === null ? null : sheetOf(found.id, found.art);
+}
+
+/** Whoever has this gift, or null if nobody wears gifts in this style. Then a sign has to show it. */
+export function giftedSheet(folder: Folder, look: Look, gift: Gift): FileSheet | null {
+  const art = style?.artOf(folder, look, gift) ?? null;
+  return art === null ? null : drawnSheet(`${folder}/${look}/${gift}`, art);
+}
+
+/** Something in this style, whichever one was chosen. */
+export function sheetIn({ artOf }: DrawnStyle, folder: Folder): FileSheet | null {
+  const art = artOf(folder, 1);
+  return art === null ? null : drawnSheet(`${folder}/1`, art);
 }
 
 function drawnSheet(

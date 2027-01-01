@@ -7,7 +7,14 @@ import {
   spotTargets,
   targetsOf,
 } from '../../sim';
-import type { ChampionStrength, OrderName, PlayerId, PlayerView, Rules } from '../../sim';
+import type {
+  ChampionStrength,
+  ElementType,
+  OrderName,
+  PlayerId,
+  PlayerView,
+  Rules,
+} from '../../sim';
 
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
@@ -20,7 +27,14 @@ export type Moment =
       targets: number[];
     }
   | { kind: 'hit'; player: PlayerId; id: number; type: CombatantType }
-  | { kind: 'death'; player: PlayerId; id: number; type: CombatantType; level: number }
+  | {
+      kind: 'death';
+      player: PlayerId;
+      id: number;
+      type: CombatantType;
+      level: number;
+      infusion: ElementType | null;
+    }
   | Use;
 
 /** A spot of a Command that landed. */
@@ -81,8 +95,8 @@ export function battleMoments(
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
-    for (const { id, type, level } of known.values()) {
-      deaths.push({ kind: 'death', player, id, type, level });
+    for (const { id, type, level, infusion } of known.values()) {
+      deaths.push({ kind: 'death', player, id, type, level, infusion });
     }
   }
   return [...spotsLanded(before, after, rules), ...attacks, ...hits, ...deaths];

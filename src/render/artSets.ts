@@ -22,6 +22,20 @@ const NEST = {
   movements: ['idle', 'warm', 'cracked', 'opening', 'hatch'],
 } as const;
 const MIRROR = { levels: ONE_LEVEL, movements: ['idle', 'ready', 'copy'] } as const;
+const BOUGH = { levels: ONE_LEVEL, movements: ['idle', 'one', 'two', 'three', 'four'] } as const;
+/** Closed, then once from closed to open. The last picture stays. */
+const BUD = { levels: ONE_LEVEL, movements: ['idle', 'opening'] } as const;
+/** `idle` is how it ripens, from the first picture to the last. */
+const FRUIT = { levels: ONE_LEVEL, movements: ['idle', 'ripe'] } as const;
+/** `idle` is how it fills, from the first picture to the last. */
+const BASKET = { levels: ONE_LEVEL, movements: ['idle', 'full'] } as const;
+/** What follows once `idle` has reached its end. Without pictures, they hold its last one. */
+const HELD = ['ripe', 'full'];
+/** How far a storm cloud has grown, and `gone` while it crosses the valley. */
+const CLOUD = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'growing', 'dark', 'ready', 'gone'],
+} as const;
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -53,13 +67,50 @@ export const FOLDERS = {
   'water-gatherer': GATHERER,
   'earth-gatherer': GATHERER,
   'air-gatherer': GATHERER,
-  'great-lodge': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  /** The trunk, for both players. All layers of the tree share the point where it stands. */
+  'spirit-tree': PLACE,
+  /** In front of the crown. Yours wakes up while someone evolves inside. */
+  'spirit-face': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  'spirit-face-enemy': PLACE,
+  /** A quarter of the crown each, asleep and after one to four open buds. */
+  'fire-bough': BOUGH,
+  'water-bough': BOUGH,
+  'earth-bough': BOUGH,
+  'air-bough': BOUGH,
+  // Two small buds and two great ones on each bough.
+  'fire-army-bud': BUD,
+  'fire-army-great-bud': BUD,
+  'fire-village-bud': BUD,
+  'fire-village-great-bud': BUD,
+  'water-army-bud': BUD,
+  'water-army-great-bud': BUD,
+  'water-village-bud': BUD,
+  'water-village-great-bud': BUD,
+  'earth-army-bud': BUD,
+  'earth-army-great-bud': BUD,
+  'earth-village-bud': BUD,
+  'earth-village-great-bud': BUD,
+  'air-army-bud': BUD,
+  'air-army-great-bud': BUD,
+  'air-village-bud': BUD,
+  'air-village-great-bud': BUD,
+  'fire-fruit': FRUIT,
+  'water-fruit': FRUIT,
+  'earth-fruit': FRUIT,
+  /** What makes the village look lived in. All look to the right. */
+  'village-flags': PLACE,
+  'leaf-ear': { levels: ONE_LEVEL, movements: ['idle', 'hop'] },
+  'moss-goat': PLACE,
+  butterfly: PLACE,
+  bird: PLACE,
+  /** One jump, from left to right. */
+  'river-fish': PLACE,
   altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
   /** What is saved for the next gatherer. The first picture is empty, and the last one full. */
-  'fire-basket': PLACE,
-  'water-basket': PLACE,
-  'earth-basket': PLACE,
-  'air-basket': PLACE,
+  'fire-basket': BASKET,
+  'water-basket': BASKET,
+  'earth-basket': BASKET,
+  'air-basket': BASKET,
   // The buildings from docs/experiments/BUILDINGS.md, and what belongs to them. Without the
   // pictures for the enemy, both players' look the same.
   watchfire: WATCHFIRE,
@@ -78,6 +129,8 @@ export const FOLDERS = {
   'mirror-pool-enemy': MIRROR,
   'sleeping-giant': GIANT,
   'sleeping-giant-enemy': GIANT,
+  thunderhead: CLOUD,
+  'thunderhead-enemy': CLOUD,
   'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
   /** How far a defence reaches: along the edge of the road, and across it at both ends. */
   'reach-mark': MARK,
@@ -202,7 +255,8 @@ export function readSet(
     const all = Object.fromEntries(
       movements.map((movement) => {
         const urls = inOrder(movement);
-        return [movement, urls.length > 0 ? urls : idle];
+        if (urls.length > 0) return [movement, urls];
+        return [movement, HELD.includes(movement) ? idle.slice(-1) : idle];
       }),
     );
     const info = checkInfo(given.get(id), movements.includes('walk'), inOrder('attack').length);

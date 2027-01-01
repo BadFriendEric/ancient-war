@@ -1,7 +1,10 @@
 import {
+  beastSize,
   BEATS,
+  buildingStats,
   canApply,
   canBeFortified,
+  CLOUD,
   championStats,
   type Command,
   type DeepReadonly,
@@ -22,7 +25,6 @@ import {
   losesTo,
   isHeld,
   LANE_LENGTH,
-  nextTrade,
   PLOT_PLACES,
   offeredUpgrades,
   type PlayerView,
@@ -38,7 +40,7 @@ import {
   UPGRADES,
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
-import { HUT_INFO } from './hutInfo';
+import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
 import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
@@ -121,7 +123,7 @@ export function popupTitle(
   menu: LodgeMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
-  if (id === 'lodge') return 'The great lodge';
+  if (id === 'tree') return 'The Spirit Tree';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
   if (!isLodge(building)) return HUT_INFO[building.type].name;
@@ -143,7 +145,7 @@ export function gathererTitle(gatherer: OwnGatherer, { own, countdown }: PlayerV
   }
   if (gatherer.evolving !== null) return `Tap where ${name} goes afterwards`;
   if (!isReady(gatherer, own)) return `Tap where ${name} should go`;
-  return lodgeGuest(own) ? `${name}: the lodge is busy` : `${name} can evolve, or go elsewhere`;
+  return lodgeGuest(own) ? `${name}: the tree is busy` : `${name} can evolve, or go elsewhere`;
 }
 
 /** Everything the pop-up of a place shows. */
@@ -154,7 +156,7 @@ export function placeOptions(
   menu: LodgeMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
-    case 'lodge':
+    case 'tree':
       return lodgeOptions(view, rules);
     case 'champion':
       return championOptions(view, rules);
@@ -373,21 +375,14 @@ function hutOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
+  if (hut.type === 'beastNest') return nestOptions(slot, hut, view, rules);
   const { lines, waits } = HUT_INFO[hut.type];
   const { interval } = rules.huts[hut.type];
   const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
-  const trade = hut.type === 'windMarket' ? nextTrade(view.own.resources, rules) : null;
-  const { gives, gets } = rules.huts.windMarket;
-  const swap: Amount[] =
-    trade === null
-      ? []
-      : [
-          { element: trade.from, text: `-${gives}` },
-          { element: trade.to, text: `+${gets}` },
-        ];
   const timer = (): PlaceOption[] => {
+    if (hut.type === 'thunderhead') return [cloudCard(slot, hut, view, rules)];
     if (seconds > 0) {
-      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`], amounts: swap }];
+      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`] }];
     }
     return waits === undefined ? [] : [{ ...EMPTY, name: 'Waits', lines: [waits] }];
   };
@@ -399,14 +394,82 @@ function hutOptions(
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
   const work = workCard(hut.type, hut.done);
+  const unleash = { type: 'unleash', slot } as const;
+  const now = canApply(view, unleash, rules) ? UNLEASH_CARDS[hut.type] : undefined;
   const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
-    { ...EMPTY, name: 'What it does', lines: [...lines] },
+    now === undefined
+      ? { ...EMPTY, name: 'What it does', lines: [...lines] }
+      : option(view, rules, unleash, { ...now, closes: true, ready: true }),
     ...(work === null ? [] : [{ ...EMPTY, ...work }]),
     // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
     ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
     sellOption(slot, hut, view, rules),
+  ];
+}
+
+/** When a cloud can be released, and then when it breaks loose by itself. */
+function cloudCard(
+  slot: number,
+  cloud: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  const { interval } = buildingStats(cloud.type, view.own, rules, isFortified(view.own, slot));
+  const early = (interval * (100 - rules.huts.thunderhead.readyPercent)) / 100;
+  const inSeconds = (ticks: number) => [`in ${Math.ceil(Math.max(0, ticks) / TICK_RATE)} s`];
+  if (cloud.stage !== CLOUD.ready) {
+    return { ...EMPTY, name: 'Ready', lines: inSeconds(cloud.ticksUntilDone - early) };
+  }
+  if (view.enemy.units.length === 0) {
+    return { ...EMPTY, name: 'Waits', lines: [HUT_INFO.thunderhead.waits ?? ''] };
+  }
+  return { ...EMPTY, name: 'By itself', lines: inSeconds(cloud.ticksUntilDone) };
+}
+
+/** What hatches now, and what it would become if you wait. */
+function nestOptions(
+  slot: number,
+  nest: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const { grownPercents, healthPercents } = rules.huts.beastNest;
+  const strength = (size: number) => {
+    const percent = healthPercents[size - 1] ?? 0;
+    return `${Math.round(percent / 10) / 10}× champion`;
+  };
+  const size = beastSize(nest.stage);
+  const { interval } = buildingStats(nest.type, view.own, rules, isFortified(view.own, slot));
+  const grown = [...grownPercents, 100][size] ?? 100;
+  const left = nest.ticksUntilDone - (interval * (100 - grown)) / 100;
+  const seconds = Math.max(1, Math.ceil(left / TICK_RATE));
+  const work = workCard(nest.type, nest.done);
+  return [
+    ...(size === 0
+      ? [{ ...EMPTY, name: 'What it does', lines: [...HUT_INFO.beastNest.lines] }]
+      : [
+          option(
+            view,
+            rules,
+            { type: 'unleash', slot },
+            {
+              name: 'Hatch now!',
+              lines: [`${BEAST_NAMES[size - 1] ?? ''}:`, strength(size)],
+              closes: true,
+              ready: true,
+            },
+          ),
+        ]),
+    {
+      ...EMPTY,
+      name: BEAST_NAMES[size] ?? 'Ancient One',
+      lines: [`in ${seconds} s`, strength(size + 1)],
+    },
+    ...(work === null || nest.done === 0 ? [] : [{ ...EMPTY, ...work }]),
+    ...helpOptions(slot, view, rules),
+    sellOption(slot, nest, view, rules),
   ];
 }
 

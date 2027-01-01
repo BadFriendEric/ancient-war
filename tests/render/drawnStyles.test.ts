@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_RULES, GIFTS, infusionsFor } from '../../src/sim';
 import { type Folder, FOLDERS } from '../../src/render/artSets';
 import { EXTENTS } from '../../src/render/drawings/fine/extents';
 import { FINE } from '../../src/render/drawings/fine/set';
-import { COMBINATIONS } from '../../src/render/evolutions';
-import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
-import { brewing, roaring, STAGES } from '../../src/render/lodgeMoves';
+import { villageSheet } from '../../src/render/villageSheet';
+import {
+  drawnStyle,
+  fileSheet,
+  giftedSheet,
+  landFile,
+  useDrawnStyle,
+} from '../../src/render/fileArt';
 
 /**
- * Gatherers are drawn for each element instead, marks are the same in every style, and baskets are
- * only stand-ins so far.
+ * Gatherers are drawn for each element instead, marks are the same in every style, and the
+ * Thunderhead is only a stand-in so far.
  */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
@@ -18,10 +24,8 @@ const NOT_NEEDED: readonly string[] = [
   'reach-end-enemy',
   'neighbour-mark',
   'neighbour-link',
-  'fire-basket',
-  'water-basket',
-  'earth-basket',
-  'air-basket',
+  'thunderhead',
+  'thunderhead-enemy',
 ];
 const everything = Object.entries(FOLDERS).flatMap(([folder, { levels, movements }]) =>
   NOT_NEEDED.includes(folder)
@@ -39,8 +43,8 @@ describe('Beast Cloaks 2', () => {
   it('has everything that a set can replace, at every level', () => {
     for (const { folder, level, movements } of everything) {
       const names = FINE.artOf(folder, level)?.movements.map(({ name }) => name) ?? [];
-      // The great lodge has other names, one for each combination of elements.
-      const needed = folder === 'great-lodge' ? ['idle'] : movements;
+      // Only light wakes the face of the Spirit Tree, so it needs no other pictures.
+      const needed = folder === 'spirit-face' ? ['idle'] : movements;
       expect([folder, level, names]).toEqual([folder, level, expect.arrayContaining(needed)]);
     }
   });
@@ -75,19 +79,41 @@ describe('Beast Cloaks 2', () => {
     expect(fileSheet(['champion-enemy', 'champion'])?.key).toContain('champion-enemy');
   });
 
+  it('lets every unit wear the gift of each infusion, from level 2 on', () => {
+    useDrawnStyle(FINE);
+    const units = [
+      ['melee', 'ember-dancer'],
+      ['ranged', 'wind-slinger'],
+      ['armored', 'stone-bearer'],
+      ['antiArmor', 'tide-spear'],
+    ] as const;
+    for (const [type, folder] of units) {
+      for (const gift of infusionsFor(type, DEFAULT_RULES).map((element) => GIFTS[element])) {
+        for (const level of [2, 3] as const) {
+          expect(EXTENTS).toHaveProperty([`${folder}/${level}/${gift}`]);
+          const sheet = giftedSheet(folder, level, gift);
+          expect(sheet?.key).not.toBe(fileSheet([folder], level)?.key);
+          const { width, height } = sheet?.frame ?? { width: LARGEST, height: LARGEST };
+          const count = sheet?.movements().reduce((sum, one) => sum + one.count, 0) ?? 0;
+          expect(Math.ceil(count / Math.floor(LARGEST / width)) * height).toBeLessThanOrEqual(
+            LARGEST,
+          );
+        }
+      }
+    }
+  });
+
   it('makes way for version 1', () => {
     useDrawnStyle(null);
     expect(drawnStyle()).toBeNull();
     expect(fileSheet(['stone-bearer'], 3)).toBeNull();
+    expect(giftedSheet('stone-bearer', 3, 'kindle')).toBeNull();
   });
 
-  it('brews every combination of elements in the great lodge', () => {
-    useDrawnStyle(FINE);
-    const sheet = fileSheet(['great-lodge']);
-    for (const learned of COMBINATIONS) {
-      for (const name of [roaring(learned), ...STAGES.map((_, i) => brewing(learned, i))]) {
-        expect([name, sheet?.has(name)]).toEqual([name, true]);
-      }
+  it('lends the tree and the creatures to every other style', () => {
+    useDrawnStyle(null);
+    for (const folder of ['spirit-tree', 'spirit-face-enemy', 'moss-goat'] as const) {
+      expect(villageSheet(folder).pictureOf('idle', 0)).toBe('idle0');
     }
   });
 });

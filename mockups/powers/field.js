@@ -23,7 +23,7 @@ export function drawField(g) {
     const lodges = [['melee', 2], ['ranged', 1], null, ['armored', 1], ['antiArmor', 3], ['melee', 1], null, null];
     PLOTS.forEach(({ x, y }, i) => at(f, x, y + FEET, 0.35, () => (lodges[i] ? drawLevelLodge(f, ...lodges[i], 0.3) : drawEmptyPlot(f))));
     at(f, PLACES.champion.x, PLACES.champion.y + FEET - 10, 0.35, () => drawChampionLodge(f, 0.3));
-    at(f, PLACES.lodge.x, PLACES.lodge.y + 34, 0.34, () => drawGreatLodge(f, null, 0.3));
+    at(f, PLACES.tree.x, PLACES.tree.y + 34, 0.34, () => drawGreatLodge(f, null, 0.3));
     for (const e of ELEMENTS) at(f, PLACES[e].x, PLACES[e].y + 22, 0.35, () => drawSite(f, e, 0.3));
   }
   g.drawImage(land, 0, 0);
