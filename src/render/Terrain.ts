@@ -43,7 +43,7 @@ export function terrainSheet(): Recipe {
   const frame = { width: SIZE.width * scale, height: SIZE.height * scale, x: 0, y: 0 };
   const paint = (g: CanvasRenderingContext2D) => {
     (style?.paintLand ?? paintLand)(g, landShape());
-    paintVillage(g);
+    (style?.paintVillage ?? paintVillage)(g);
   };
   return {
     key: style === null ? 'terrain-1' : 'style-terrain',

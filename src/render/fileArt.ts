@@ -3,6 +3,7 @@ import type { Gift } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
 import type { Land } from './drawings/land';
+import type { Picture } from './drawings/sparks';
 import type { Look } from './drawings/levels';
 
 /** Pictures from files that are sharper than this on a small screen only take memory. */
@@ -27,6 +28,10 @@ export interface DrawnStyle {
   /** Null for what this style doesn't have. Only units wear a gift, and not in every style. */
   artOf: (folder: Folder, look: Look, gift?: Gift | null) => DrawnArt | null;
   paintLand: (g: CanvasRenderingContext2D, land: Land) => void;
+  /** What stands around the Spirit Tree, on top of the land. Without it, the usual village. */
+  paintVillage?: (g: CanvasRenderingContext2D) => void;
+  /** Pieces of battle effects that replace the usual ones with the same names. */
+  effects?: readonly Picture[];
 }
 
 /** Something from a set or another style, ready to be put into a texture like a drawing. */
