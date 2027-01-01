@@ -1,4 +1,4 @@
-// What Ash Hounds, the Spirit Healer and the Ram Bearers do, each in a small scene of its own.
+// What Ash Hounds, the Spirit Healer and the Moss Ram do, each in a small scene of its own.
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
 import { drawFineStronghold } from '../../../src/render/drawings/fine/places.ts';
 import { put, putLarge, ring, ringOf, riderOf, SCALE, secondsOf } from './figures.js';
@@ -84,7 +84,7 @@ const SCENES = {
     cast(t, only, hit) {
       const s = riderOf('ram').seconds;
       const pace = speed('ram');
-      const [line, wall] = [330, 770];
+      const [line, wall] = [330, 786];
       let now;
       const march = 2.7;
       const push = march + 3.4;
@@ -117,7 +117,7 @@ export function stream(g, from, to, t, time, face = 1) {
   g.save();
   g.translate(from[0], from[1]);
   g.scale(SCALE * face, SCALE);
-  healing(new Brush(g), [118, -158], [((to[0] - from[0]) / SCALE) * face, (to[1] - from[1]) / SCALE - 78], k, time);
+  healing(new Brush(g), riderOf('healer').pour, [((to[0] - from[0]) / SCALE) * face, (to[1] - from[1]) / SCALE - 78], k, time);
   g.restore();
 }
 

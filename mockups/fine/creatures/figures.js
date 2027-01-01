@@ -3,7 +3,7 @@
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
 import { fineArt } from '../../../src/render/drawings/fine/set.ts';
 import { calm } from './parts.js';
-import { OTHERS } from './others.js';
+import { ALL_OTHERS } from './cast.js';
 import { RIDERS } from './riders.js';
 
 /** Game pixels per unit of a drawing, as on the road. */
@@ -27,7 +27,7 @@ const artOf = (id, tribe) => {
   if (!arts.has(folder)) arts.set(folder, fineArt(folder, 1));
   return arts.get(folder);
 };
-const NEW = [...RIDERS, ...OTHERS];
+const NEW = [...RIDERS, ...ALL_OTHERS];
 /** One of the new creatures, or undefined for today's units. */
 export const riderOf = (id) => NEW.find((one) => one.id === id);
 export const ringOf = (id) => TODAY[id]?.ring ?? riderOf(id).ring ?? 1.3;

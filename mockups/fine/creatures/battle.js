@@ -131,7 +131,7 @@ const SECOND = [0, 1].flatMap((tribe) => [
   { id: 'healer', tribe, across: 20, at: 0.2, from: 0.03, meets: MEET, falls: tribe === 1 ? 16.2 : 99 },
 ]);
 /** The ram of the left side: when it is where. It fights nobody on its way. */
-const RAM = [[0, 0.06], [4.6, 0.3], [9.4, 0.7], [12.6, 0.872]];
+const RAM = [[0, 0.06], [4.6, 0.3], [9.4, 0.7], [12.6, 0.888]];
 const HAWK = { from: 0.27, to: 0.716, across: -16, leaves: 6.6 };
 
 const along = (list, t) => { const i = list.findLastIndex(([when]) => when <= t); const [a, b] = [list[i], list[i + 1]]; return b === undefined ? a[1] : lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); };

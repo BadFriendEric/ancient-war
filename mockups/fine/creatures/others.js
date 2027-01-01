@@ -1,9 +1,9 @@
 // Ash Hounds, the Spirit Healer and the Ram Bearers. Like the Hawk Riders, each draws a movement at a moment from 0 to 1,
 // standing at 0,0 and facing right.
 import { reach } from '../../../src/render/drawings/draw.ts';
-import { between, blob, BONE, CLOTHS, css, curve, DARK, disc, LEATHER, mix, OLD_BONE, poly, TAU, tube, WOOD } from '../../../src/render/drawings/fine/brush.ts';
+import { between, blob, BONE, CLOTHS, curve, DARK, disc, mix, OLD_BONE, poly, TAU, tube, WOOD } from '../../../src/render/drawings/fine/brush.ts';
 import { boulder } from '../../../src/render/drawings/fine/parts.ts';
-import { bump, calm, clamp, embers, keyed, landing, lerp, luck, mixPoint, pennant, rake, smooth, span } from './parts.js';
+import { bump, calm, clamp, embers, keyed, landing, lerp, luck, mixPoint, pennant, rake, smooth, span, TRIBE } from './parts.js';
 
 const { fire: FIRE, water: WATER, earth: EARTH } = CLOTHS;
 const STRIKE = 0.46;
@@ -289,24 +289,32 @@ const RAM_MOVES = {
 };
 
 /** Seen from the side: a forehead like a hammer, and a horn that rolls around its cheek. */
-function ramSkull(brush, heat) {
-  const horn = (dx, dy, far) => { const roll = spiral([-16 + dx, 2 + dy], 54, 1.3, -1.3, -1, 16); brush.horn(roll, roll.map((_, i) => 34 - i * 1.8), { color: faded(far, '#f0dcb4'), dark: faded(far, '#a87c52'), rings: 9 }); };
-  horn(22, -34, true);
-  brush.fill(blob([[-34, 16], [-38, -24], [-14, -50], [22, -50], [48, -30], [60, 2], [66, 34], [56, 48], [36, 46], [18, 24], [-8, 26]], 7), BONE, {
-    to: OLD_BONE, axis: [10, -50, 10, 46], shade: 0.34,
+function ramSkull(brush, heat, stone = 0) {
+  const horn = (dx, dy, far, from = -1.3) => { const roll = spiral([-16 + dx, 2 + dy], 54, 1.3, from, -1, 16); brush.horn(roll, roll.map((_, i) => 34 - i * 1.8), { color: faded(far, mix('#f0dcb4', '#b4b3a6', stone)), dark: faded(far, mix('#a87c52', '#55565c', stone)), rings: 9 }); };
+  horn(18, -24, true, -0.45);
+  brush.fill(blob([[-34, 16], [-38, -24], [-14, -50], [22, -50], [48, -30], [60, 2], [66, 34], [56, 48], [36, 46], [18, 24], [-8, 26]], 7), mix(BONE, '#b4b3a6', stone), {
+    to: mix(OLD_BONE, '#66676b', stone), axis: [10, -50, 10, 46], shade: 0.34,
     inside: () => {
       // A plate of stone where it hits.
       brush.light(blob([[16, -60], [40, -44], [60, -12], [80, 0], [80, -60]], 7), '#97968a');
-      for (const p of [[[22, -44], [34, -28], [30, -16], [44, -4]], [[34, -28], [48, -24]]]) brush.crack(p, 6, FIRE.glow);
+      for (const p of [[[22, -44], [34, -28], [30, -16], [44, -4]], [[34, -28], [48, -24]]]) brush.crack(p, 6, FIRE.glow.map((color) => mix(color, DARK, stone)));
       brush.stroke([[36, 18], [48, 30], [46, 42]], '#a87c52', 2.4, 0.8);
     },
   });
   brush.light(blob([[58, 24], [63, 28], [60, 34], [55, 30]], 6), DARK);
   brush.light(blob([[10, -16], [28, -18], [34, -6], [22, 2], [10, -4]], 7), DARK);
-  brush.halo(23, -8, 26, 0.5 + heat * 0.4, FIRE.halo);
-  brush.light(poly([[13, -14], [33, -8], [22, -2]]), FIRE.glow[1]);
-  brush.fill(poly([[2, -20], [22, -28], [42, -10], [36, -6], [20, -18]]), BONE, { shade: 0.2, size: 0.5 });
+  brush.halo(23, -8, 26, (0.5 + heat * 0.4) * (1 - stone), FIRE.halo);
+  brush.light(poly([[13, -14], [33, -8], [22, -2]]), mix(FIRE.glow[1], DARK, stone));
+  brush.fill(poly([[2, -20], [22, -28], [42, -10], [36, -6], [20, -18]]), mix(BONE, '#b4b3a6', stone), { shade: 0.2, size: 0.5 });
   horn(0, 0, false);
+  // Fire has found its way into the horn.
+  if (stone < 1) brush.faint(1 - stone, () => { for (const a of [-2, -2.9, -3.7]) { const at = (r, o) => [-16 + Math.cos(a + o) * r, 2 + Math.sin(a + o) * r]; brush.crack([at(58, 0), at(50, 0.1), at(46, -0.04), at(37, 0.06)], 4.6, FIRE.glow); } });
+}
+
+/** Stones and sparks that fly off where something heavy hits. */
+export function splinters(brush, k, [x, y]) {
+  if (k <= 0 || k >= 1) return;
+  for (let i = 0; i < (calm.on ? 5 : 12); i++) { const a = -1.9 + (i / 11) * 3.6; const d = 24 + smooth(k) * (60 + luck(i) * 50); const r = (7 + luck(i) * 7) * (1 - k * 0.6); brush.at([x + Math.cos(a) * d * 0.7, y + Math.sin(a) * d + k * k * 50], a + k * 4, () => { brush.fill(poly([[-r, -r * 0.5], [r * 0.3, -r], [r, r * 0.2], [-r * 0.3, r]]), i % 3 ? '#97968a' : FIRE.glow[2], { size: 0.3 }); }); }
 }
 
 function ramBearers(brush, move, t, time, tribe) {
@@ -381,18 +389,14 @@ function ramBearers(brush, move, t, time, tribe) {
     const face = beam(166, -84);
     brush.at([face[0] + roll * 34, lerp(face[1], -44, roll)], p.pitch + roll * 1.1, () => { ramSkull(brush, move === 'attack' ? bump(t, 0.1, 0.6) : 0); }, 1.02);
   });
-  if (move === 'attack') {
-    const k = span(t, STRIKE, 0.72);
-    if (k > 0 && k < 1) for (let i = 0; i < (calm.on ? 5 : 12); i++) { const a = -1.9 + (i / 11) * 3.6; const d = 24 + smooth(k) * (60 + luck(i) * 50); const r = (7 + luck(i) * 7) * (1 - k * 0.6); brush.at([276 + Math.cos(a) * d * 0.7, -84 + Math.sin(a) * d + k * k * 50], a + k * 4, () => { brush.fill(poly([[-r, -r * 0.5], [r * 0.3, -r], [r, r * 0.2], [-r * 0.3, r]]), i % 3 ? '#97968a' : FIRE.glow[2], { size: 0.3 }); }); }
-  }
+  if (move === 'attack') splinters(brush, span(t, STRIKE, 0.72), [276, -84]);
   if (move === 'fall') { landing(brush, span(t, 0.3, 0.6), 130); landing(brush, span(t, 0.56, 0.95), 170); embers(brush, span(t, 0.56, 1), 12, [0, -40], 260, 120); }
 }
 
-// ---------- All three ----------
+// ---------- The first drafts, to compare ----------
 
-export const OTHERS = [
-  { id: 'hound', name: 'Ash Hounds', draw: hound, stride: 290, seconds: { idle: 2, walk: 0.52, arrive: 0.7, attack: 1, fall: 1.3 }, room: [190, 220, 260, 40], ring: 1, moves: { walk: 'Running', arrive: 'Arriving', attack: 'Biting', fall: 'Falling' } },
-  { id: 'healer', name: 'Spirit Healer', draw: healer, stride: 150, seconds: { idle: 2, walk: 1.3, settle: 0.8, attack: 2, fall: 1.9 }, room: [170, 350, 190, 50], ring: 1.1, moves: { walk: 'Drifting', settle: 'Arriving', attack: 'Healing', fall: 'Falling' } },
-  { id: 'ram', name: 'Ram Bearers', draw: ramBearers, stride: 120, seconds: { idle: 2, walk: 1.15, push: 0.85, attack: 1.9, fall: 2.1 }, room: [290, 250, 400, 100], ring: 2.3, moves: { walk: 'Marching', push: 'Pushing through', attack: 'Ramming', fall: 'Falling' } },
+export const DRAFTS = [
+  { id: 'healer1', name: 'Healer, first draft', draw: healer, stride: 150, seconds: { idle: 2, attack: 2 }, room: [170, 350, 190, 50], ring: 1.1 },
+  { id: 'ram1', name: 'Ram Bearers, first draft', draw: ramBearers, stride: 120, seconds: { idle: 2, attack: 1.9 }, room: [290, 250, 400, 100], ring: 2.3 },
 ];
-export { css, LEATHER };
+export { hound, spiral, ramSkull, TRIBE as TRIBE_CLOTH };

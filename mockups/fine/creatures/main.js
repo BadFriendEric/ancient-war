@@ -2,8 +2,8 @@
 // The page of the new creatures. `?at=3` shows one moment, and `?calm` the calm version, for screenshots.
 import { FlashLimiter } from '../../../src/render/effects/FlashLimiter.ts';
 import { drawBattle, drawSecond, VIEW } from './battle.js';
+import { OTHERS } from './cast.js';
 import { put, ring, ringOf, riderOf, TODAY } from './figures.js';
-import { OTHERS } from './others.js';
 import { calm } from './parts.js';
 import { RIDERS } from './riders.js';
 import { drawScene } from './scenes.js';
@@ -83,10 +83,11 @@ for (const { id, moves = null } of [...OTHERS, ...RIDERS]) {
 const ORDERS = {
   riders: ['ember-dancer', 'stone-bearer', 'tide-spear', 'wind-slinger', 'stormcaller', ...RIDERS.map(({ id }) => id), 'champion', 'beast'],
   others: ['ember-dancer', 'stone-bearer', 'tide-spear', 'wind-slinger', 'hound', 'healer', 'ram', 'hawk', 'champion', 'beast'],
+  drafts: ['healer1', 'healer', 'ram1', 'ram'],
 };
 /** Hounds come as a pack of three. */
 const PACK = [[-34, -9], [30, -3], [-6, 9]];
-const ROOM = { hound: 158, healer: 104, ram: 232, beast: 282, champion: 128, hawk: 140, cloak: 130, carried: 118, 'stone-bearer': 112, stormcaller: 116 };
+const ROOM = { hound: 158, healer: 112, ram: 206, healer1: 190, ram1: 290, beast: 282, champion: 128, hawk: 140, cloak: 130, carried: 118, 'stone-bearer': 112, stormcaller: 116 };
 const widthOf = (order) => order.reduce((sum, id) => sum + (ROOM[id] ?? 100), 12);
 const TALL = 262;
 /** Where their feet are. */

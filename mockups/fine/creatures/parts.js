@@ -8,7 +8,7 @@ const { fire: FIRE, air: AIR } = CLOTHS;
 export const PLUME = { light: '#cdf0e6', main: '#74bfc0', mid: '#3a8494', dark: '#215365', deep: '#122d3c', tip: '#ff8434', hot: '#ffc44a' };
 const TALON = '#ffc13d';
 /** The cloth that shows whose it is, even high above its ring. */
-const TRIBE = [['#8fd4f2', '#3b7fb0', '#1f4a70'], ['#ff8a6a', '#c33a2c', '#701f26']];
+export const TRIBE = [['#8fd4f2', '#3b7fb0', '#1f4a70'], ['#ff8a6a', '#c33a2c', '#701f26']];
 
 export const calm = { on: false };
 export const smooth = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); };

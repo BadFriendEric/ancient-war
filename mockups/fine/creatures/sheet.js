@@ -1,10 +1,10 @@
 /* global document, location, URLSearchParams */
 // A contact sheet of every movement, to check the drawings: creatures-sheet.html?who=hawk
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
-import { OTHERS } from './others.js';
+import { ALL_OTHERS } from './cast.js';
 import { RIDERS } from './riders.js';
 
-const ALL = [...RIDERS, ...OTHERS];
+const ALL = [...RIDERS, ...ALL_OTHERS];
 
 const query = new URLSearchParams(location.search);
 const who = ALL.find(({ id }) => id === query.get('who')) ?? ALL[0];
