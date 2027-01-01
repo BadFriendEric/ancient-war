@@ -4,6 +4,11 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: a match that opens up**
+
+- **Not everything is there from the start.** Spirit Healers, Hawk Riders, Ram Bearers, the Thunderhead, the Sleeping Giant, the Mirror Pool and the Sky Sling open with the second Ascension, after 3 minutes. Until then, their cards show how long it takes, and then they are marked as new.
+- **Swap a building for another** on the same plot. Everything you paid counts towards the new one, levels included. It starts from nothing, though, and nothing is given back if the old one was worth more. Tap a building, then "Swap or sell".
+
 **New: armies with a front and a back**
 
 - **Armies have three lines:** Stone Bearers and Ember Dancers in front, Tide Spears in the middle, Wind Slingers at the back. They keep their distance while they march.
@@ -12,7 +17,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
   - **Ash Hounds** (100 Fire) come three at a time and arrive first.
   - **The Spirit Healer** (120 Water, 80 Earth) never fights. Every 2 seconds it heals your most wounded unit nearby.
   - **Ram Bearers** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
-  - **Hawk Riders** (100 Air) fly over the enemy's front line and attack the units behind it. They beat Wind Slingers, but struggle against Tide Spears and walls of Stone Bearers.
+  - **Hawk Riders** (120 Air, 80 Fire) fly over the enemy's front line and attack the units behind it. They beat Wind Slingers, but struggle against Tide Spears and walls of Stone Bearers.
 - **Units turn around** to fight an enemy behind them.
 - **Champions, beasts and Commands are twice as strong,** to match.
 - War Drums and Mirror Pools act every 60 seconds instead of 30, and a Sleeping Giant wakes for three enemies instead of four.

@@ -32,6 +32,8 @@ export {
   isSandbox,
   isUnlocked,
   levelCost,
+  opensAt,
+  swapCost,
   topLevel,
 } from './buildings';
 export { beastSize, CLOUD, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';

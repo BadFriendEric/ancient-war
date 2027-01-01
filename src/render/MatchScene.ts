@@ -32,6 +32,7 @@ import { gathererInfo } from './gathererInfo';
 import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
+import { ChapterNews } from './ChapterNews';
 import { Countdown } from './Countdown';
 import { powerCorner } from './powerInfo';
 import { PowerRow } from './PowerRow';
@@ -113,6 +114,7 @@ export class MatchScene extends Scene {
   private introduced!: Set<number>;
   private counting = false;
   private countdown!: Countdown;
+  private news!: ChapterNews;
   private pauseButton!: PauseButton;
 
   constructor() {
@@ -200,6 +202,7 @@ export class MatchScene extends Scene {
     this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
     this.countdown = new Countdown(this);
+    this.news = new ChapterNews(this);
     addCalmSwitch(this);
     const togglePause = () => {
       this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
@@ -247,8 +250,8 @@ export class MatchScene extends Scene {
     this.land.update(view, rules, place, gatherer, offered, elapsed, between);
     this.castles.update(view, rules, elapsed, last.fallen);
     this.budChoice.update(offered);
-    const empty = typeof place === 'number' && view.own.buildings[place] === null ? place : null;
-    this.menu.update(empty, view, rules);
+    const plot = typeof place === 'number' && this.isBuilding(place, view) ? place : null;
+    this.menu.update(plot, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.ready.update(view, rules);
     this.mends.update(this.road.spots, elapsed);
@@ -280,6 +283,7 @@ export class MatchScene extends Scene {
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);
+    this.news.update(view, rules, this.selected === null && view.result === null);
     this.pauseButton.update(this.canPause, this.pausedByPlayer);
   }
 
@@ -334,16 +338,23 @@ export class MatchScene extends Scene {
     return [];
   }
 
+  /** Whether you are choosing what to build on a plot: an empty one, or to replace what is there. */
+  private isBuilding(plot: number, { own }: PlayerView): boolean {
+    const isSwapping = this.selected?.kind === 'place' && this.selected.menu === 'swap';
+    return isSwapping || (own.buildings[plot] ?? null) === null;
+  }
+
   /** What the selected plot reaches: its hut, or what the open tab of the menu offers. */
   private preview(
     place: PlaceId | null,
-    { own }: PlayerView,
+    view: PlayerView,
     rules: DeepReadonly<Rules>,
   ): Preview | null {
     if (typeof place !== 'number') return null;
-    const building = own.buildings[place] ?? null;
-    const longArms = hasBud(own, 'longArms');
-    if (building === null) return this.menu.preview(place, longArms, rules);
+    const building = view.own.buildings[place] ?? null;
+    const longArms = hasBud(view.own, 'longArms');
+    if (building === null || this.isBuilding(place, view))
+      return this.menu.preview(place, longArms, rules);
     if (isLodge(building)) return null;
     const { kind, element, neighbours } = rules.huts[building.type];
     const reach = hutReach(building.type, longArms, rules);
@@ -429,7 +440,7 @@ export class MatchScene extends Scene {
         return;
       }
     }
-    // While you choose an infusion or another type, tapping the lodge goes one step back.
+    // While you choose an infusion or what replaces it, tapping the building goes one step back.
     const again =
       selected?.kind === 'place' && selected.place === place && selected.menu === undefined;
     this.selected = place === null || again ? null : { kind: 'place', place };
@@ -468,6 +479,7 @@ export class MatchScene extends Scene {
       'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
       'Your champion arrives, then grows, and you choose one of three powers each time.',
       'Two of them belong to the element that your gatherers have brought in most.',
+      'After the second one, you can build more kinds of lodges and buildings.',
       '',
       'Tap to start',
     ]);

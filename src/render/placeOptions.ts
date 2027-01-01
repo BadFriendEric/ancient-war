@@ -29,7 +29,6 @@ import {
   PLOT_PLACES,
   type PlayerView,
   powerId,
-  refund,
   type Rules,
   TICK_RATE,
   topLevel,
@@ -55,15 +54,15 @@ type OwnLodge = Extract<OwnBuilding, { readonly type: UnitType }>;
 type OwnHut = Exclude<OwnBuilding, { readonly type: UnitType }>;
 type OwnGatherer = PlayerView['own']['gatherers'][number];
 
-export type LodgeMenu = 'infuse' | 'reforge';
+export type PlaceMenu = 'infuse' | 'reforge' | 'swap';
 
 /** What is selected: a place, a gatherer by its ID, one of your powers, or nothing. */
 export type Selection =
   | {
       kind: 'place';
       place: PlaceId;
-      /** What you are choosing for this lodge: its second element, or another type. */
-      menu?: LodgeMenu;
+      /** What you are choosing for this building: its second element, or what replaces it. */
+      menu?: PlaceMenu;
     }
   | { kind: 'gatherer'; id: number }
   /** You choose a bud for the seed of this gatherer. */
@@ -125,12 +124,12 @@ export function popupTitle(
   id: PlaceId,
   { own }: PlayerView,
   rules: DeepReadonly<Rules>,
-  menu: LodgeMenu | null = null,
+  menu: PlaceMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
   if (id === 'tree') return treeTitle(own);
   const building = typeof id === 'number' ? own.buildings[id] : null;
-  if (!building) return null;
+  if (!building || menu === 'swap') return null;
   if (!isLodge(building)) return HUT_INFO[building.type].name;
   const { type, level } = building;
   if (menu === 'infuse' && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
@@ -169,7 +168,7 @@ export function placeOptions(
   id: PlaceId,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
-  menu: LodgeMenu | null = null,
+  menu: PlaceMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
     case 'tree':
@@ -184,7 +183,7 @@ export function placeOptions(
     default: {
       const building = view.own.buildings[id] ?? null;
       // `BuildMenu` shows what can be built here.
-      if (building === null) return [];
+      if (building === null || menu === 'swap') return [];
       if (!isLodge(building)) return hutOptions(id, building, view, rules);
       if (menu === 'infuse' && building.level === 1) {
         return infusionOptions(id, building, view, rules);
@@ -336,7 +335,7 @@ function buildingOptions(
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     ...(canReforge(type, view, rules) ? [reforgeCard(slot, view, rules)] : []),
-    sellOption(slot, building, view, rules),
+    swapCard(slot),
   ];
 }
 
@@ -376,7 +375,7 @@ function hutOptions(
     // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
     ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
-    sellOption(slot, hut, view, rules),
+    swapCard(slot),
   ];
 }
 
@@ -440,27 +439,14 @@ function nestOptions(
     },
     ...(work === null || nest.done === 0 ? [] : [{ ...EMPTY, ...work }]),
     ...helpOptions(slot, view, rules),
-    sellOption(slot, nest, view, rules),
+    swapCard(slot),
   ];
 }
 
-function sellOption(
-  slot: number,
-  building: OwnBuilding,
-  view: PlayerView,
-  rules: DeepReadonly<Rules>,
-): PlaceOption {
-  return option(
-    view,
-    rules,
-    { type: 'sell', slot },
-    {
-      name: 'Sell',
-      lines: [rules.refundPercent === 50 ? 'Get back half' : `Get back ${rules.refundPercent}%`],
-      amounts: amounts(refund(building, rules), '+'),
-      closes: true,
-    },
-  );
+/** `BuildMenu` shows what can replace it, and what selling returns. */
+function swapCard(slot: number): PlaceOption {
+  const opens: Selection = { kind: 'place', place: slot, menu: 'swap' };
+  return { ...EMPTY, name: 'Swap or sell', lines: ['What you paid', 'counts in full'], opens };
 }
 
 /** Whether a lodge can turn into another type now, with the wild card Reforge. */
@@ -609,7 +595,8 @@ function nextHelper({ gatherers }: PlayerView['own']): OwnGatherer | undefined {
   );
 }
 
-function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {
+/** One for each element that is part of it. */
+export function amounts(elements: Readonly<Elements>, sign = ''): Amount[] {
   return ELEMENTS.filter((element) => elements[element] > 0).map((element) => ({
     element,
     text: `${sign}${elements[element]}`,

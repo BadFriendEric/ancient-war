@@ -94,7 +94,7 @@ Agreed, but not planned for a certain version:
 
 ### New units, summons and champions
 
-The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, with stand-in pictures. Next comes a match that opens up in chapters. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
+The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, and a match now opens up in chapters, in which buildings can be swapped. Next comes the ritual circle. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
 
 ### Focus on a decision
 

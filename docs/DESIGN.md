@@ -83,7 +83,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 
 - The first unit of a new lodge comes after a third of this time.
 
-**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level and are open from the start.
+**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level. Ash Hounds are open from the start, and the others [from 3:00 on](#what-opens-when).
 
 | Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -106,11 +106,34 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, except for those of Spirit Healers, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
+- The lodge of Hawk Riders costs 120 Air and 80 Fire.
 - The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
+
+### What opens when
+
+A match opens up in chapters, so that nobody has to read everything in the first second. The Ascensions, which stop the match anyway, mark them.
+
+| Time | Opens |
+| --- | --- |
+| Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
+| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Ram Bearers, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
+
+- You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
+- After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
+- The Stormcaller still needs its seed, and no certain time.
+
+### Swapping
+
+- You can replace a building with another on the same plot, in one step.
+- **Everything you paid counts towards the new price,** levels included, so building something cheap early is never a mistake. It first pays for the same elements, and the rest counts for the others.
+- Nothing is given back if the old one was worth more.
+- **The new building starts from nothing:** at level 1, without an infusion, and with its whole time ahead, even if it usually starts sooner. So swapping back and forth gains nothing. A Beast Nest loses its egg and a Thunderhead its cloud.
+- Whoever helps in the building stays, unless nobody can help in the new one.
+- The wild card Reforge is different: a reforged lodge keeps its level, infusion and progress.
 
 ### Levels
 
@@ -307,6 +330,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
 - You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
+- Tapping a building and then "Swap or sell" opens the same menu, with what is left to pay on each card. Beside the cards stands what you paid, and the button to sell.
 - Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
@@ -332,7 +356,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - Call gatherers, or move them between sites
 - Send a gatherer who is ready to evolve
 - Send an evolved gatherer to help in a building
-- Build or sell buildings, on a plot of your choice
+- Build, swap or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension
 - Use a Command and place its spots (cooldown)

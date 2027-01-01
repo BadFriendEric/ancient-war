@@ -148,5 +148,5 @@ it('only reforges lodges that cost the usual price', () => {
   const allowed = SPECIAL_TYPES.filter((to) =>
     canApply(viewFor(state, 0), { type: 'reforge', slot: 0, to }, DEFAULT_RULES),
   );
-  expect(allowed).toEqual(['ashHound', 'hawkRider']);
+  expect(allowed).toEqual(['ashHound']);
 });

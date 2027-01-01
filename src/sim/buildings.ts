@@ -28,7 +28,13 @@ export interface BuildingStats {
   interval: number;
 }
 
-/** Whether a player may build this at all. */
+/** Match time at which this can be built. 0 is from the start. */
+export function opensAt(type: BuildingType, rules: DeepReadonly<Rules>): number {
+  const { chapter } = isHutType(type) ? rules.huts[type] : rules.units[type];
+  return chapter === 0 || isSandbox(rules) ? 0 : (rules.ascensions.times[chapter - 1] ?? 0);
+}
+
+/** Whether its tree lets a player build this at all. It may still have to open. */
 export function isUnlocked(type: BuildingType, owner: Owner, rules: DeepReadonly<Rules>): boolean {
   if (isHutType(type) || isSandbox(rules)) return true;
   const { needs } = rules.units[type];
@@ -94,6 +100,28 @@ export function buildingStats(
   const interval = helped(spawnInterval);
   const cost = specialCost === null ? priceIn([element], 100, rules) : priceOf(specialCost, rules);
   return { cost, interval };
+}
+
+const total = (amounts: DeepReadonly<Elements>) =>
+  ELEMENTS.reduce((sum, element) => sum + amounts[element], 0);
+
+/**
+ * What it costs to replace a building with another type. All that was paid counts: first for the
+ * same elements, and the rest for the others. Nothing is ever given back.
+ */
+export function swapCost(
+  { paid }: DeepReadonly<Building>,
+  to: BuildingType,
+  rules: DeepReadonly<Rules>,
+): Elements {
+  const { cost } = buildingStats(to, rules);
+  const missing = eachElement((element) => Math.max(0, cost[element] - paid[element]));
+  const rest = total(missing);
+  const credit = total(paid) - (total(cost) - rest);
+  if (credit >= rest) return eachElement(() => 0);
+  return eachElement(
+    (element) => missing[element] - Math.floor((credit * missing[element]) / rest),
+  );
 }
 
 /** Only lodges that cost the usual price can turn into each other. */

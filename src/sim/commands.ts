@@ -17,6 +17,11 @@ export type Command =
   | { type: 'levelUp'; slot: number; infusion: ElementType | null }
   /** Lets a building that is ready act now, such as an egg that can hatch. */
   | { type: 'unleash'; slot: number }
+  /**
+   * Replaces a building with another type. Everything paid for the old one counts, but the new one
+   * starts from nothing.
+   */
+  | { type: 'swap'; slot: number; building: BuildingType }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   /** Calls a new gatherer with an offering of every element. They wait to be sent somewhere. */

@@ -24,6 +24,7 @@ import {
   unitStats,
   viewFor,
   withStats,
+  opensAt,
 } from '../../src/sim';
 import { breatheFire } from '../../src/sim/beasts';
 import { runHuts } from '../../src/sim/huts';
@@ -64,6 +65,7 @@ describe('huts', () => {
   it('are built, paid for in their element, and sold like lodges', () => {
     for (const type of HUT_TYPES) {
       const state = withUnits([], []);
+      state.clock = opensAt(type, DEFAULT_RULES);
       const [player] = state.players;
       player.resources = eachElement(() => 500);
       const send = (command: Command) => {
@@ -546,6 +548,7 @@ describe('a Sleeping Giant', () => {
 
   it('is ready as soon as it is built', () => {
     const state = withUnits([], []);
+    state.clock = opensAt('sleepingGiant', DEFAULT_RULES);
     state.players[0].resources = eachElement(() => 500);
     const command = { type: 'build', building: 'sleepingGiant', slot: MIDDLE } as const;
     step(state, [{ tick: state.tick, player: 0, command }]);
