@@ -11,7 +11,7 @@ const FOLDERS: Readonly<Record<HutType, readonly [Folder, Folder?]>> = {
   watchfire: ['watchfire', 'watchfire-enemy'],
   healingPool: ['healing-pool', 'healing-pool-enemy'],
   warDrums: ['war-drums'],
-  windMarket: ['wind-market'],
+  thunderhead: ['thunderhead', 'thunderhead-enemy'],
   beastNest: ['beast-nest', 'beast-nest-enemy'],
   sleepingGiant: ['sleeping-giant', 'sleeping-giant-enemy'],
   mirrorPool: ['mirror-pool', 'mirror-pool-enemy'],

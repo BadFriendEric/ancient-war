@@ -33,9 +33,9 @@ export {
   levelCost,
   topLevel,
 } from './buildings';
-export { beastSize, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
+export { beastSize, CLOUD, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
 export { foesNear, friendsNear, isHeld } from './huts';
-export { nextTrade } from './hutRules';
+export { stormFront } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {

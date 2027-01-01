@@ -2,8 +2,6 @@ import type { GameObjects, Scene } from 'phaser';
 import {
   buildingStats,
   type DeepReadonly,
-  ELEMENTS,
-  type Elements,
   type ElementType,
   foesNear,
   friendsNear,
@@ -17,6 +15,7 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
+  stormFront,
   TICK_MS,
   TICK_RATE,
 } from '../sim';
@@ -26,7 +25,6 @@ import { HUT_ART } from './hutArt';
 import { HUT_WORK } from './hutWork';
 import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
 import { HutPictures } from './HutPictures';
-import { addIcon } from './landArt';
 import { LandMarks } from './LandMarks';
 import { placePosition, type Point, ROAD_WIDTH, roadPosition } from './map';
 import type { RisingText } from './RisingText';
@@ -53,6 +51,7 @@ const WORK_COLORS: Partial<Record<HutType, string>> = {
   watchfire: '#ffb27a',
   healingPool: '#9dffb0',
   sleepingGiant: '#ffe0a0',
+  thunderhead: '#bfe0ff',
 };
 /** Above the land and its road, and below the units. */
 const MARK_DEPTH = 0.00005;
@@ -111,15 +110,12 @@ export class HutView {
   readonly #shows: GameObjects.Graphics;
   readonly #hint: GameObjects.Text;
   #playing: Show[] = [];
-  #floating: { objects: (GameObjects.Text | GameObjects.Image)[]; age: number }[] = [];
   /** By player and slot. */
   readonly #lives = new Map<string, Life>();
   /** Ticks until each of your buildings is done, on the last tick. */
   #timers: (number | null)[] = [];
   /** Units that were known on the last tick, to notice who came out of a pool or from the sky. */
   #known = new Set<string>();
-  /** Your elements on the last tick, to notice what a market traded. */
-  #resources: Elements | null = null;
 
   constructor(scene: Scene, rising: RisingText) {
     this.#scene = scene;
@@ -142,7 +138,6 @@ export class HutView {
     this.#recordWork(view, rules);
     this.#known = new Set(unitsOf(view).map(({ key }) => key));
     this.#timers = view.own.buildings.map((building) => building?.ticksUntilDone ?? null);
-    this.#resources = { ...view.own.resources };
     // Huts that were sold.
     const keys = new Set(huts.map(keyOf));
     for (const key of this.#lives.keys()) if (!keys.has(key)) this.#lives.delete(key);
@@ -191,7 +186,7 @@ export class HutView {
       life.stage = stage;
       life.stageAge = 0;
     }
-    if (player === 0) this.#recordTimer(hut, life, view, rules);
+    if (player === 0) this.#recordTimer(hut, life, view);
   }
 
   /** Shows how much your huts did on this tick, as one number for all that do the same there. */
@@ -210,7 +205,9 @@ export class HutView {
         sums.set(key, { type, amount: amount + (sums.get(key)?.amount ?? 0), at });
       }
       // Whoever falls on the next tick is gone by then, so remember where they are.
-      if ((view.clock + 1) % TICK_RATE === 0) life.aim = workplace(type, slot, view, rules);
+      const isCrossing = type === 'thunderhead' && building.awakeTicks > 0;
+      if (isCrossing || (view.clock + 1) % TICK_RATE === 0)
+        life.aim = workplace(type, slot, view, rules);
     });
     for (const { type, amount, at } of sums.values()) {
       const text = HUT_WORK[type]?.rises?.(amount);
@@ -222,7 +219,7 @@ export class HutView {
   }
 
   /** What only the owner of a hut can know. */
-  #recordTimer(hut: Standing, life: Life, view: PlayerView, rules: DeepReadonly<Rules>): void {
+  #recordTimer(hut: Standing, life: Life, view: PlayerView): void {
     const { type, slot } = hut;
     const lodges = neighboursOf(slot).filter((other) => {
       const building = view.own.buildings[other] ?? null;
@@ -240,10 +237,6 @@ export class HutView {
           this.#show('beat', this.#topOf(hut), placePosition(other), 500);
         }
       }
-    }
-    if (type === 'windMarket' && acted) {
-      life.acting = 0;
-      this.#showTrade(hut, view.own.resources, rules);
     }
     if (type === 'skySling') {
       const ticks = windUpTicks(type);
@@ -304,27 +297,6 @@ export class HutView {
 
   #show(kind: Show['kind'], from: Point, to: Point, ms: number): void {
     this.#playing.push({ kind, from, to, age: 0, ms });
-  }
-
-  /** What went into the market, and what came out. */
-  #showTrade(hut: Standing, now: DeepReadonly<Elements>, rules: DeepReadonly<Rules>): void {
-    const before = this.#resources;
-    if (before === null) return;
-    const byChange = [...ELEMENTS].sort((a, b) => now[a] - before[a] - (now[b] - before[b]));
-    const [from = 'fire', , , to = 'fire'] = byChange;
-    const { gives, gets } = rules.huts.windMarket;
-    // No higher, or it would float up behind the bar at the top of the screen.
-    const foot = footOf(hut);
-    const [x, y] = [foot.x, foot.y - TOP.standIn];
-    const parts = [
-      { element: from, text: `\u2212${gives}`, dx: -62 },
-      { element: to, text: `+${gets}`, dx: 14 },
-    ].flatMap(({ element, text, dx }) => [
-      addIcon(this.#scene, element).setPosition(x + dx, y),
-      this.#scene.add.text(x + dx + 16, y, text, outlinedTextStyle(24)).setOrigin(0, 0.5),
-    ]);
-    for (const part of parts) part.setDepth(SHOW_DEPTH);
-    this.#floating.push({ objects: parts, age: 0 });
   }
 
   /** `elapsed` is play time since the last frame, in milliseconds. */
@@ -439,15 +411,6 @@ export class HutView {
         g.lineStyle(4, 0xffffff, 1 - t).strokeEllipse(from.x, from.y, 60 + 120 * t, 40 + 80 * t);
       }
     }
-    this.#floating = this.#floating.filter((one) => {
-      one.age += elapsed;
-      const share = one.age / 1600;
-      for (const object of one.objects) {
-        if (share >= 1) object.destroy();
-        else object.setAlpha(1 - share * share).setY(object.y - elapsed * 0.02);
-      }
-      return share < 1;
-    });
   }
 }
 
@@ -471,6 +434,11 @@ function workplace(
   if (type === 'watchfire') {
     const [target] = foesNear(type, slot, own.units, enemy.units, rules);
     return target ? above(1, target.progress) : null;
+  }
+  if (type === 'thunderhead') {
+    const hut = own.buildings[slot] ?? null;
+    if (hut === null || isLodge(hut) || hut.awakeTicks === 0) return null;
+    return above(0, stormFront(hut.awakeTicks, rules));
   }
   if (type !== 'healingPool') return null;
   const friends = friendsNear(type, slot, own.units, rules);

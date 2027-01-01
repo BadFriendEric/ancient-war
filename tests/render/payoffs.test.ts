@@ -29,6 +29,7 @@ describe('the moment in which something goes off', () => {
         stage: 5,
         unleashed: false,
         awakeTicks: 0,
+        struck: [],
         done: 0,
       };
     }
@@ -49,6 +50,7 @@ describe('the moment in which something goes off', () => {
       stage: 0,
       unleashed: false,
       awakeTicks: 0,
+      struck: [],
       done: 0,
     };
     const place = LANE_LENGTH - (PLOT_PLACES[2] ?? 0);
@@ -57,6 +59,27 @@ describe('the moment in which something goes off', () => {
     expect(after(state)).toEqual([{ kind: 'wake', player: 1, slot: 2 }]);
     for (let i = 1; i < firstBlowTicks; i++) expect(after(state)).toEqual([]);
     expect(after(state)).toEqual([{ kind: 'blow', player: 1, slot: 2 }]);
+  });
+
+  it('is a storm, and everyone it strikes, also those who fall', () => {
+    const state = withUnits(
+      [],
+      [makeUnit('armored', { id: 7, progress: LANE_LENGTH - 1, health: 1 })],
+    );
+    state.players[0].buildings[2] = {
+      type: 'thunderhead',
+      paid: eachElement(() => 0),
+      ticksUntilDone: 0,
+      stage: 3,
+      unleashed: false,
+      awakeTicks: 0,
+      struck: [],
+      done: 0,
+    };
+    expect(after(state)).toEqual([{ kind: 'storm', player: 0, slot: 2 }]);
+    expect(after(state)).toMatchObject([{ kind: 'strike', player: 1, isGiant: false }]);
+    expect(state.players[1].units).toEqual([]);
+    expect(after(state)).toEqual([]);
   });
 
   it('is someone who lands, but not while they fly', () => {

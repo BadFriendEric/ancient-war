@@ -12,6 +12,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - You see how large the enemy's egg is, so you can prepare.
 - **The Sleeping Giant wakes for something worth it:** four enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
 - **The Sky Sling throws the units of all your lodges** to the front, wherever it stands. They land like a blow and strike every enemy nearby. But nobody walks the road behind them.
+- **The Thunderhead replaces the Wind Market.** A storm cloud grows over your village for everyone to see. Release it after 90 seconds, or wait until it breaks loose by itself: it crosses the whole valley, and lightning strikes every enemy on the road once.
 
 **New: a village around the Spirit Tree**
 
@@ -31,7 +32,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **New: buildings that show their work**
 
 - **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
-- **Tap one of these to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
+- **Tap any of the new buildings to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
 
 **New: your gatherers at a glance**
 
@@ -44,10 +45,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.
 - **Defences** guard the road beside them: the Watchfire burns enemies, the Healing Pool heals your units, the Mirror Pool copies the strongest enemy, and the Sleeping Giant wakes up when they come near.
-- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Wind Market trades what you have most of for what you lack, the Beast Nest hatches giant beasts, and the Sky Sling throws your units to the front.
+- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Thunderhead strikes every enemy on the road, the Beast Nest hatches giant beasts, and the Sky Sling throws your units to the front.
 - **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
-- **You see the enemy's defences,** and the egg in their Beast Nest as it cracks.
+- **You see the enemy's defences,** the egg in their Beast Nest as it cracks, and the cloud of their Thunderhead.
 - Evolved gatherers can help in most of the new buildings too.
 - **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
 - Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.

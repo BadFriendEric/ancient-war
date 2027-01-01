@@ -32,6 +32,13 @@ describe('movements of huts', () => {
     }
   });
 
+  it('let a cloud grow, and leave its claw empty while the storm is away', () => {
+    const moves = [0, 1, 2, 3, 4].map(
+      (stage) => hutMove({ ...quiet, type: 'thunderhead', stage }).movement,
+    );
+    expect(moves).toEqual(['idle', 'growing', 'dark', 'ready', 'gone']);
+  });
+
   it('let the fire land with its damage', () => {
     const { windUp = 0 } = ACTS.watchfire ?? {};
     expect(BOLT_MS % TICK_MS).toBe(0);

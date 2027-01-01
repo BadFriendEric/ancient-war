@@ -179,7 +179,16 @@ export function applyCommand(
         hut?.startsReady === true || (isSandbox(rules) && hut?.sandboxTicks === undefined);
       const ticksUntilDone = isReady ? 0 : interval;
       buildings[command.slot] = isHutType(type)
-        ? { type, paid, ticksUntilDone, stage: 0, unleashed: false, awakeTicks: 0, done: 0 }
+        ? {
+            type,
+            paid,
+            ticksUntilDone,
+            stage: 0,
+            unleashed: false,
+            awakeTicks: 0,
+            struck: [],
+            done: 0,
+          }
         : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
       break;
     }

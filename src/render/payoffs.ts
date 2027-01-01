@@ -1,4 +1,4 @@
-import { type HutType, isLodge, type PlayerId, type PlayerView } from '../sim';
+import { CLOUD, type HutType, isGiant, isLodge, type PlayerId, type PlayerView } from '../sim';
 
 /** Something that built up goes off, and both players should stop and look. */
 export type Payoff =
@@ -11,7 +11,11 @@ export type Payoff =
   /** A giant stands up beside the road. */
   | { kind: 'wake'; player: PlayerId; slot: number }
   /** One of its blows lands. */
-  | { kind: 'blow'; player: PlayerId; slot: number };
+  | { kind: 'blow'; player: PlayerId; slot: number }
+  /** A cloud leaves its village and begins to cross the valley. */
+  | { kind: 'storm'; player: PlayerId; slot: number }
+  /** Its lightning hits a unit of this player, at this distance from their castle. */
+  | { kind: 'strike'; player: PlayerId; at: number; isGiant: boolean };
 
 /** What has to be remembered of a tick to notice what happened in the next one. */
 export interface PayoffMemory {
@@ -21,6 +25,10 @@ export interface PayoffMemory {
   beasts: ReadonlyMap<string, number>;
   /** What could be seen of each hut, by player, slot and type. */
   stages: ReadonlyMap<string, number>;
+  /** Where everyone was, by player and ID. */
+  units: ReadonlyMap<string, { at: number; isGiant: boolean }>;
+  /** Whom the latest storm of each hut has struck, by player, slot and type. */
+  struck: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
 interface Seen {
@@ -28,13 +36,14 @@ interface Seen {
   type: HutType;
   slot: number;
   stage: number;
+  struck: readonly number[];
 }
 
 function hutsOf({ own, enemy }: PlayerView): Seen[] {
   const yours = own.buildings.flatMap((building, slot): Seen[] =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot, stage: building.stage }],
+      : [{ player: 0, type: building.type, slot, stage: building.stage, struck: building.struck }],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1 as const, ...hut }))];
 }
@@ -62,6 +71,13 @@ export function rememberPayoffs(view: PlayerView): PayoffMemory {
     flying: new Set(unitsOf(view).flatMap(({ key, unit }) => (unit.landsIn === null ? [] : [key]))),
     beasts: new Map(beastsOf(view).map(({ key, beast }) => [key, beast.ticksUntilBreath])),
     stages: new Map(hutsOf(view).map((hut) => [keyOf(hut), hut.stage])),
+    units: new Map(
+      unitsOf(view).map(({ key, unit: { progress, type } }) => [
+        key,
+        { at: progress, isGiant: isGiant(type) },
+      ]),
+    ),
+    struck: new Map(hutsOf(view).map((hut) => [keyOf(hut), new Set(hut.struck)])),
   };
 }
 
@@ -75,6 +91,21 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
     const { type, player, slot, stage } = hut;
     if (type !== 'sleepingGiant' || stage <= (before.stages.get(keyOf(hut)) ?? 0)) return [];
     return [{ kind: stage === 1 ? 'wake' : 'blow', player, slot }];
+  });
+  const storms = hutsOf(view).flatMap((hut): Payoff[] => {
+    const { type, player, slot, stage } = hut;
+    if (type !== 'thunderhead' || stage !== CLOUD.crossing) return [];
+    const begins = before.stages.get(keyOf(hut)) !== CLOUD.crossing;
+    return begins ? [{ kind: 'storm', player, slot }] : [];
+  });
+  const strikes = hutsOf(view).flatMap((hut): Payoff[] => {
+    const known = before.struck.get(keyOf(hut));
+    const player = hut.player === 0 ? 1 : 0;
+    return hut.struck.flatMap((id): Payoff[] => {
+      // Whoever fell is no longer in view, so this is where they were.
+      const unit = before.units.get(`${player}-${id}`);
+      return known?.has(id) === true || !unit ? [] : [{ kind: 'strike', player, ...unit }];
+    });
   });
   const beasts = beastsOf(view).flatMap(({ player, key, progress, beast }): Payoff[] => {
     const waited = before.beasts.get(key);
@@ -90,5 +121,5 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
       ? [{ kind: 'land', player, at: unit.progress, heavy: unit.type === 'armored' }]
       : [],
   );
-  return [...giants, ...landed, ...beasts];
+  return [...giants, ...storms, ...strikes, ...landed, ...beasts];
 }

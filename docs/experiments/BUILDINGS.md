@@ -249,7 +249,7 @@ What each one needs to show, besides the building itself:
 
 ## Second round
 
-From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest, the Sleeping Giant and the Sky Sling of step 1. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Step 1 is built:** the Beast Nest, the Sleeping Giant, the Sky Sling and the Thunderhead, which replaces the Wind Market. The owner has only played the Beast Nest so far. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
 
 ### What we learned
 
@@ -310,6 +310,8 @@ Agreed, from the owner:
 
 - A storm cloud grows over your village for 90 seconds. Then it drifts along the whole road, and lightning strikes **every** enemy unit once, for 40% of its full health. Champions and beasts take a fifth.
 - From 90 seconds on, a tap sends it. Left alone for 30 more, it goes by itself. It waits while no enemy is on the road.
+- It starts at your castle and crosses in 4 seconds. A new cloud starts growing at once. Fortified, it grows 50% faster.
+- In the sandbox, a cloud grows for 20 seconds: it is ready after 15.
 - The enemy sees the cloud grow.
 
 Watchfire, Healing Pool, War Drums and Mirror Pool stay as they are.

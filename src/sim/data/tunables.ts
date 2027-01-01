@@ -134,11 +134,14 @@ export const TUNABLES: readonly Tunable[] = [
     interval: HUT_INTERVAL,
     units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
   }),
-  ...group('Wind Market', 'huts.windMarket.', {
+  ...group('Thunderhead', 'huts.thunderhead.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
-    gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
+    interval: { ...HUT_INTERVAL, label: 'A storm breaks loose by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    readyPercent: { label: 'Can be released: from % grown', min: 10, max: 100, step: 5 },
+    crossTicks: { ...HUT_INTERVAL, label: 'Time to cross the valley', max: 400, step: 5 },
+    percent: { label: 'Lightning (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },

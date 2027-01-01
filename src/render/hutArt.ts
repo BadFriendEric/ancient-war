@@ -29,6 +29,14 @@ const DARK = 0x2a1c14;
 const HIDE = 0xe6cfa0;
 const STONE = 0x8a8f98;
 
+/** By stage, as long as the cloud is at home. */
+const CLOUDS = [
+  { size: 0.4, dark: 0xaebfd0, light: 0xeef6fb },
+  { size: 0.72, dark: 0x7f90a8, light: 0xb9c8d8 },
+  { size: 1.02, dark: 0x4c587a, light: 0x8492b0 },
+  { size: 1.4, dark: 0x252c4a, light: 0x4d5a86 },
+] as const;
+
 /** Shapes measured in game pixels from the foot of the hut, before its size. */
 function pen(g: GameObjects.Graphics, { x, y, size }: HutLook) {
   const at = (dx: number, dy: number): [number, number] => [x + dx * size, y + dy * size];
@@ -93,22 +101,45 @@ export const HUT_ART: Record<HutType, Draw> = {
       p.ring(COLORS.earth, 5, [dx, top], 44, 18);
     }
   },
-  /** A mast with sails that turn faster and faster, above a stall. */
-  windMarket: (g, look) => {
+  /** A pole with a claw that holds a storm cloud. It grows, darkens, and at last it crackles. */
+  thunderhead: (g, look) => {
     const p = pen(g, look);
-    p.line(WOOD, 7, [0, 0], [0, -54]);
-    const turn = look.time * (1 + look.ready * 3) + look.pulse * 4;
-    for (let i = 0; i < 4; i++) {
-      const a = turn + (i * Math.PI) / 2;
-      const tip = (angle: number, r: number): [number, number] => [
-        Math.cos(angle) * r,
-        -54 + Math.sin(angle) * r,
-      ];
-      p.triangle(COLORS.air, [0, -54], tip(a, 28), tip(a + 0.6, 20));
+    const { stage, time } = look;
+    p.oval(STONE, -18, -2, 26, 16);
+    p.oval(STONE, 18, -2, 26, 16);
+    p.line(WOOD, 10, [0, 0], [0, -50]);
+    p.line(WOOD, 6, [0, -38], [-20, -58]);
+    p.line(WOOD, 6, [0, -38], [20, -58]);
+    p.line(COLORS.air, 5, [-7, -22], [7, -22]);
+    // While its storm crosses the valley, the claw is empty.
+    const cloud = CLOUDS[stage];
+    if (cloud === undefined) return;
+    const { size, dark, light } = cloud;
+    const up = -72 - 12 * size + Math.sin(time * 1.3) * 3;
+    const puffs = [
+      [-36, 6, 52],
+      [36, 6, 54],
+      [-16, -10, 58],
+      [20, -12, 56],
+      [0, 8, 66],
+    ] as const;
+    for (const [color, shrink, lift] of [
+      [dark, 1, 0],
+      [light, 0.66, -6],
+    ] as const) {
+      for (const [dx, dy, wide] of puffs) {
+        const w = wide * size * shrink;
+        p.oval(color, dx * size, up + (dy + lift) * size, w, w * 0.72);
+      }
     }
-    p.triangle(HIDE, [-44, -18], [44, -18], [0, -36]);
-    p.line(WOOD, 6, [-36, 0], [-36, -20]);
-    p.line(WOOD, 6, [36, 0], [36, -20]);
+    if (stage < 3) return;
+    // Small sparks, one after the other, and never a flash.
+    const turn = Math.floor(time * 2.5) % 3;
+    const dx = [-34, 2, 32][turn] ?? 0;
+    const foot = up + 26 * size;
+    p.line(0xfff0a0, 5, [dx, foot - 14], [dx - 8, foot]);
+    p.line(0xfff0a0, 5, [dx - 8, foot], [dx + 5, foot + 2]);
+    p.line(0xfff0a0, 5, [dx + 5, foot + 2], [dx - 3, foot + 18]);
   },
   /** A huge egg in embers. It cracks, glows and rocks more and more. */
   beastNest: (g, look) => {

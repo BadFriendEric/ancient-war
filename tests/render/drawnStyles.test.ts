@@ -6,8 +6,8 @@ import { villageSheet } from '../../src/render/villageSheet';
 import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
 
 /**
- * Gatherers are drawn for each element instead, marks are the same in every style, and baskets are
- * only stand-ins so far.
+ * Gatherers are drawn for each element instead, marks are the same in every style, and baskets
+ * and the Thunderhead are only stand-ins so far.
  */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
@@ -21,6 +21,8 @@ const NOT_NEEDED: readonly string[] = [
   'water-basket',
   'earth-basket',
   'air-basket',
+  'thunderhead',
+  'thunderhead-enemy',
 ];
 const everything = Object.entries(FOLDERS).flatMap(([folder, { levels, movements }]) =>
   NOT_NEEDED.includes(folder)

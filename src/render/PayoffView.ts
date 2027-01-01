@@ -6,6 +6,7 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
+  TICK_MS,
 } from '../sim';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
 import { isCalm } from './effects/calm';
@@ -13,6 +14,7 @@ import type { FlashLimiter } from './effects/FlashLimiter';
 import { hutFoot } from './HutView';
 import { BEAST_NAMES } from './hutInfo';
 import { type Point, roadPosition } from './map';
+import { StormView } from './StormView';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 
 /** Above the units, and below the texts that rise. */
@@ -53,6 +55,7 @@ export class PayoffView {
   readonly #flash: GameObjects.Rectangle;
   readonly #name: GameObjects.Text;
   readonly #whose: GameObjects.Text;
+  readonly #storms: StormView;
   #memory: PayoffMemory | null = null;
   #shows: Show[] = [];
   #nameAge = NAME_MS;
@@ -63,6 +66,7 @@ export class PayoffView {
   constructor(scene: Scene, flashes: FlashLimiter) {
     this.#scene = scene;
     this.#flashes = flashes;
+    this.#storms = new StormView(scene, flashes);
     this.#graphics = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
     this.#flash = scene.add
       .rectangle(640, 360, 1280, 720, 0xffe2b0)
@@ -84,11 +88,11 @@ export class PayoffView {
   }
 
   /** Call after every tick. */
-  recordTick(view: PlayerView): void {
+  recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     const memory = this.#memory;
     this.#memory = rememberPayoffs(view);
     if (memory === null) return;
-    for (const moment of payoffs(memory, view)) this.#begin(moment);
+    for (const moment of payoffs(memory, view)) this.#begin(moment, rules);
   }
 
   /**
@@ -115,6 +119,7 @@ export class PayoffView {
         drawBlow(g, show, show.moment, rules.huts.sleepingGiant.reach ?? 0);
       }
     }
+    this.#storms.update(elapsed);
     this.#nameAge += elapsed;
     const t = Math.min(1, this.#nameAge / NAME_MS);
     const alpha = Math.min(1, t * 12, (1 - t) * 4);
@@ -129,8 +134,25 @@ export class PayoffView {
     this.#flash.setVisible(left > 0).setAlpha(0.4 * left);
   }
 
-  #begin(moment: Payoff): void {
+  #begin(moment: Payoff, rules: DeepReadonly<Rules>): void {
     const { player } = moment;
+    if (moment.kind === 'strike') {
+      this.#storms.strike(player, moment.at, moment.isGiant);
+      return;
+    }
+    if (moment.kind === 'storm') {
+      const { x, y } = hutFoot(player, moment.slot);
+      this.#storms.begin(player, { x, y: y - 90 }, rules.huts.thunderhead.crossTicks * TICK_MS);
+      this.#shake(900, 0.006);
+      this.#freeze();
+      this.#announce(
+        'Thunderstorm',
+        player,
+        'Your storm breaks loose',
+        'The enemy’s storm breaks loose',
+      );
+      return;
+    }
     if (moment.kind === 'breath') {
       this.#shows.push({ moment, from: roadPosition(player, moment.at), age: 0, ms: BREATH_MS });
       this.#shake(300, 0.005);

@@ -16,7 +16,6 @@ export const ACTS: Readonly<
   watchfire: { movement: 'throw', ms: 900, windUp: 360 },
   healingPool: { movement: 'heal', ms: 1_000, windUp: 0 },
   warDrums: { movement: 'beat', ms: 1_200, windUp: 576 },
-  windMarket: { movement: 'trade', ms: 1_600, windUp: 0 },
   beastNest: { movement: 'hatch', ms: 2_500, windUp: 0 },
   mirrorPool: { movement: 'copy', ms: 1_500, windUp: 0 },
   skySling: { movement: 'throw', ms: 1_200, windUp: 552 },
@@ -35,6 +34,9 @@ const RAISE_MS = 300;
 const RECOVER_MS = 500;
 /** From stage 3 on it can hatch, and from 5 on it soon does by itself. */
 const EGG = ['idle', 'warm', 'cracked', 'cracked', 'opening', 'opening'] as const;
+
+/** As a cloud grows. Once it can be released, it is `ready`, and while it crosses the valley, `gone`. */
+const CLOUDS = ['idle', 'growing', 'dark', 'ready', 'gone'] as const;
 
 /** How many ticks before something happens its wind-up starts. */
 export function windUpTicks(type: HutType, more = 0): number {
@@ -88,5 +90,6 @@ export function hutMove(moment: HutMoment): HutMove {
     // In its last seconds, it trembles faster.
     return loop(EGG[stage] ?? 'idle', stage === EGG.length - 1 ? 2 : 1);
   }
+  if (type === 'thunderhead') return loop(CLOUDS[stage] ?? 'idle');
   return loop(type === 'mirrorPool' && ready ? 'ready' : 'idle');
 }

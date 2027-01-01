@@ -11,7 +11,7 @@ export const HUT_TYPES = [
   'watchfire',
   'healingPool',
   'warDrums',
-  'windMarket',
+  'thunderhead',
   'beastNest',
   'sleepingGiant',
   'mirrorPool',
@@ -59,11 +59,17 @@ export interface HutRules {
     /** Units that each neighbouring lodge sends out with every beat. */
     units: number;
   };
-  windMarket: HutStats & {
-    /** Of the element you have most of. */
-    gives: number;
-    /** Of the one you have least of. */
-    gets: number;
+  /** `interval` is how long a cloud grows until it breaks loose by itself. */
+  thunderhead: HutStats & {
+    sandboxTicks: number;
+    /** How far it has grown, in percent, when its owner can release it. */
+    readyPercent: number;
+    /** How long the storm takes from your castle to the enemy's. */
+    crossTicks: number;
+    /** Damage of its lightning, as a percentage of full health. It strikes every enemy once. */
+    percent: number;
+    /** How much of that champions and beasts take, as a percentage. */
+    giantPercent: number;
   };
   /** `interval` is how long an egg grows until it hatches by itself, as the largest beast. */
   beastNest: HutStats & {
@@ -135,6 +141,15 @@ export function beastSize(stage: number): number {
   return Math.max(0, Math.min(stage, 4) - 2);
 }
 
+/** The stages of a Thunderhead: 0 to 2 while it grows, and then these. */
+export const CLOUD = { ready: 3, crossing: 4 } as const;
+
+/** What everyone can see of a cloud over its village. */
+export function cloudStage(ticksLeft: number, interval: number, readyPercent: number): number {
+  const grown = interval === 0 ? 100 : (100 * (interval - ticksLeft)) / interval;
+  return Math.min(CLOUD.ready, Math.floor((CLOUD.ready * grown) / readyPercent));
+}
+
 /** How long a Sleeping Giant stays awake. After its last blow, it needs as long as before its first. */
 export function giantAwakeTicks({
   firstBlowTicks,
@@ -177,16 +192,19 @@ export const HUTS: HutRules = {
     seen: false,
     units: 1,
   },
-  windMarket: {
+  thunderhead: {
     kind: 'village',
     element: 'air',
     price: 100,
-    interval: 200,
+    interval: 2_400,
     reach: null,
     fortify: 'pace',
-    seen: false,
-    gives: 30,
-    gets: 25,
+    seen: true,
+    sandboxTicks: 400,
+    readyPercent: 75,
+    crossTicks: 80,
+    percent: 40,
+    giantPercent: 20,
   },
   beastNest: {
     kind: 'village',

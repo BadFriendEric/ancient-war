@@ -4,6 +4,7 @@ import {
   buildingStats,
   canApply,
   canBeFortified,
+  CLOUD,
   championStats,
   type Command,
   type DeepReadonly,
@@ -24,7 +25,6 @@ import {
   losesTo,
   isHeld,
   LANE_LENGTH,
-  nextTrade,
   PLOT_PLACES,
   offeredUpgrades,
   type PlayerView,
@@ -379,18 +379,10 @@ function hutOptions(
   const { lines, waits } = HUT_INFO[hut.type];
   const { interval } = rules.huts[hut.type];
   const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
-  const trade = hut.type === 'windMarket' ? nextTrade(view.own.resources, rules) : null;
-  const { gives, gets } = rules.huts.windMarket;
-  const swap: Amount[] =
-    trade === null
-      ? []
-      : [
-          { element: trade.from, text: `-${gives}` },
-          { element: trade.to, text: `+${gets}` },
-        ];
   const timer = (): PlaceOption[] => {
+    if (hut.type === 'thunderhead') return [cloudCard(slot, hut, view, rules)];
     if (seconds > 0) {
-      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`], amounts: swap }];
+      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`] }];
     }
     return waits === undefined ? [] : [{ ...EMPTY, name: 'Waits', lines: [waits] }];
   };
@@ -415,6 +407,25 @@ function hutOptions(
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
     sellOption(slot, hut, view, rules),
   ];
+}
+
+/** When a cloud can be released, and then when it breaks loose by itself. */
+function cloudCard(
+  slot: number,
+  cloud: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  const { interval } = buildingStats(cloud.type, view.own, rules, isFortified(view.own, slot));
+  const early = (interval * (100 - rules.huts.thunderhead.readyPercent)) / 100;
+  const inSeconds = (ticks: number) => [`in ${Math.ceil(Math.max(0, ticks) / TICK_RATE)} s`];
+  if (cloud.stage !== CLOUD.ready) {
+    return { ...EMPTY, name: 'Ready', lines: inSeconds(cloud.ticksUntilDone - early) };
+  }
+  if (view.enemy.units.length === 0) {
+    return { ...EMPTY, name: 'Waits', lines: [HUT_INFO.thunderhead.waits ?? ''] };
+  }
+  return { ...EMPTY, name: 'By itself', lines: inSeconds(cloud.ticksUntilDone) };
 }
 
 /** What hatches now, and what it would become if you wait. */

@@ -3,6 +3,7 @@ import {
   type Building,
   type Command,
   canApply,
+  CLOUD,
   championStats,
   combatStats,
   createGatherer,
@@ -14,7 +15,6 @@ import {
   isLodge,
   LANE_LENGTH,
   neighboursOf,
-  nextTrade,
   PLOT_PLACES,
   type SimState,
   step,
@@ -39,7 +39,8 @@ const FAR = 4;
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
   const paid = eachElement(() => 0);
-  return { type, paid, ticksUntilDone, stage: 0, unleashed: false, awakeTicks: 0, done: 0 };
+  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], done: 0 };
+  return { type, paid, ticksUntilDone, ...rest };
 }
 
 /** An enemy that never moves, at this distance from your castle. */
@@ -253,26 +254,104 @@ describe('War Drums', () => {
   });
 });
 
-describe('a Wind Market', () => {
-  const { gives, gets, interval } = huts.windMarket;
-  const purse = (fire: number, water: number) => ({ fire, water, earth: 100, air: 100 });
+describe('a Thunderhead', () => {
+  const { interval, readyPercent, crossTicks, percent, giantPercent } = huts.thunderhead;
+  const grown = interval ?? 0;
+  const unleash = { type: 'unleash', slot: MIDDLE } as const;
+  /** A cloud that has grown for this share of its time, in percent. */
+  const cloud = (share: number, enemies: Unit[]): SimState => {
+    const state = withHut('thunderhead', [], enemies);
+    state.players[0].buildings[MIDDLE] = hut('thunderhead', grown - (grown * share) / 100);
+    return state;
+  };
+  const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+  /** Only what huts do, so that nobody walks or fights. */
+  const pass = (state: SimState, ticks: number) => {
+    for (let i = 0; i < ticks; i++) runHuts(state, DEFAULT_RULES);
+  };
+  const lost = (unit: Unit, full: number) => full - unit.health;
 
-  it('turns what you have most of into what you have least of', () => {
-    expect(nextTrade(purse(200, 20), DEFAULT_RULES)).toEqual({ from: 'fire', to: 'water' });
-    const state = withHut('windMarket', [], []);
-    state.players[0].resources = purse(200, 20);
-    run(state, 1);
-    const { resources, buildings } = state.players[0];
-    expect(resources).toEqual(purse(200 - gives, 20 + gets));
-    expect(buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+  it('strikes every enemy on the road exactly once, and champions less', () => {
+    const enemies = [
+      enemyAt(0, 'armored', 0),
+      enemyAt(LANE_LENGTH / 2, 'armored', 1),
+      enemyAt(LANE_LENGTH / 2, 'champion', 2),
+      enemyAt(LANE_LENGTH, 'armored', 3),
+    ];
+    const fulls = enemies.map(({ health }) => health);
+    const state = cloud(100, enemies);
+    pass(state, 1);
+    expect(stage(state)).toBe(CLOUD.crossing);
+    pass(state, crossTicks / 2);
+    const [close, middle, champion, far] = enemies.map((unit, i) => lost(unit, fulls[i] ?? 0));
+    const share = (i: number, less = 100) =>
+      Math.floor(((fulls[i] ?? 0) * percent * less) / 10_000);
+    expect([close, middle, champion, far]).toEqual([share(0), share(1), share(2, giantPercent), 0]);
+    pass(state, crossTicks);
+    expect(enemies.map((unit, i) => lost(unit, fulls[i] ?? 0))).toEqual([
+      share(0),
+      share(1),
+      share(2, giantPercent),
+      share(3),
+    ]);
+    const building = state.players[0].buildings[MIDDLE];
+    expect(building && !isLodge(building) && building.done).toBe(
+      share(0) + share(1) + share(2, giantPercent) + share(3),
+    );
   });
 
-  it('waits when you have about as much of everything', () => {
-    const state = withHut('windMarket', [], []);
-    state.players[0].resources = purse(100, 100 - gives);
-    run(state, 1);
-    expect(state.players[0].resources).toEqual(purse(100, 100 - gives));
-    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(0);
+  it('lets nobody slip through by walking towards it', () => {
+    const enemies = Array.from({ length: 12 }, (_, id) =>
+      enemyAt(8_000 * id + 3_000, 'armored', id),
+    );
+    const state = cloud(100, enemies);
+    const fulls = enemies.map(({ health }) => health);
+    for (let i = 0; i <= crossTicks; i++) {
+      pass(state, 1);
+      for (const unit of enemies) unit.progress = Math.min(LANE_LENGTH, unit.progress + 400);
+    }
+    enemies.forEach((unit, i) => {
+      const full = fulls[i] ?? 0;
+      expect(lost(unit, full)).toBe(Math.floor((full * percent) / 100));
+    });
+  });
+
+  it('can be released once it has grown enough, but never for nobody', () => {
+    const possible = (state: SimState) => canApply(viewFor(state, 0), unleash, DEFAULT_RULES);
+    const early = cloud(readyPercent - 5, [enemyAt(50_000)]);
+    pass(early, 1);
+    expect(possible(early)).toBe(false);
+    const empty = cloud(readyPercent, []);
+    pass(empty, 1);
+    expect(possible(empty)).toBe(false);
+    const ready = cloud(readyPercent, [enemyAt(50_000)]);
+    pass(ready, 1);
+    expect([stage(ready), possible(ready)]).toEqual([CLOUD.ready, true]);
+    step(ready, [{ tick: ready.tick, player: 0, command: unleash }]);
+    expect([stage(ready), possible(ready)]).toEqual([CLOUD.crossing, false]);
+  });
+
+  it('breaks loose by itself, waits for an enemy, and a new cloud grows', () => {
+    const state = cloud(100, []);
+    pass(state, 5);
+    expect(stage(state)).toBe(CLOUD.ready);
+    state.players[1].units.push(enemyAt(50_000));
+    pass(state, 1);
+    expect(stage(state)).toBe(CLOUD.crossing);
+    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(grown - 1);
+    pass(state, crossTicks);
+    expect(stage(state)).toBe(0);
+  });
+
+  it('strikes the same units again with its next storm', () => {
+    const unit = enemyAt(50_000, 'armored');
+    const full = unit.health;
+    const state = cloud(100, [unit]);
+    pass(state, crossTicks + 1);
+    const building = state.players[0].buildings[MIDDLE];
+    if (building) building.ticksUntilDone = 0;
+    pass(state, crossTicks + 1);
+    expect(lost(unit, full)).toBe(2 * Math.floor((full * percent) / 100));
   });
 });
 
@@ -404,7 +483,7 @@ describe('a Beast Nest', () => {
   it('shows everyone only how large the egg is', () => {
     const seen = [10, 30, 45, 60, 80, 97].map((percent) => viewFor(egg(percent), 1).enemy.huts);
     expect(seen).toEqual(
-      [0, 1, 2, 3, 4, 5].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage }]),
+      [0, 1, 2, 3, 4, 5].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage, struck: [] }]),
     );
   });
 

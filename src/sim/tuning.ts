@@ -108,7 +108,9 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { interval } = buildingStats(building.type, player, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
       if (!isLodge(building)) {
-        const longest = giantAwakeTicks(after.huts.sleepingGiant);
+        const { thunderhead, sleepingGiant } = after.huts;
+        const longest =
+          building.type === 'thunderhead' ? thunderhead.crossTicks : giantAwakeTicks(sleepingGiant);
         building.awakeTicks = Math.min(building.awakeTicks, longest);
       }
     }

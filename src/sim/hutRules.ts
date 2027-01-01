@@ -1,7 +1,6 @@
 import { counterFactor, type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
-import { ELEMENTS, type ElementType, type Elements } from './data/elements';
-import { beastSize, giantAwakeTicks, type HutType, LARGEST_BEAST } from './data/huts';
+import { beastSize, CLOUD, giantAwakeTicks, type HutType, LARGEST_BEAST } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
@@ -44,7 +43,12 @@ export interface HutBehaviour {
   /** On every tick while it is awake, after that time has counted down by one. */
   whileAwake?: (turn: HutTurn) => void;
   /** Whether its owner can also let it act now. Without this, it only acts by itself. */
-  isReady?: (hut: DeepReadonly<Hut>, near: readonly DeepReadonly<Unit>[]) => boolean;
+  isReady?: (
+    hut: DeepReadonly<Hut>,
+    near: readonly DeepReadonly<Unit>[],
+    /** Every enemy on the road. */
+    enemies: readonly DeepReadonly<Unit>[],
+  ) => boolean;
 }
 
 /** What each hut does. Everything else about huts is in `huts.ts`. */
@@ -87,14 +91,26 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
     },
   },
 
-  windMarket: {
-    act: ({ owner: { resources }, rules }) => {
-      const trade = nextTrade(resources, rules);
-      if (trade === null) return false;
-      resources[trade.from] -= rules.huts.windMarket.gives;
-      resources[trade.to] += rules.huts.windMarket.gets;
+  thunderhead: {
+    whileAwake: (turn) => {
+      const { hut, enemy, rules, hurt } = turn;
+      const { percent, giantPercent } = rules.huts.thunderhead;
+      const front = stormFront(hut.awakeTicks, rules);
+      for (const unit of enemy.units) {
+        // Remembered, because units move too: nobody may slip through or be struck twice.
+        if (LANE_LENGTH - unit.progress > front || hut.struck.includes(unit.id)) continue;
+        hut.struck.push(unit.id);
+        hurt(unit, share(turn, unit, percent, giantPercent));
+      }
+    },
+    act: ({ hut, enemy, rules }) => {
+      // Also when it was tapped and the last enemy fell on this tick.
+      if (hut.awakeTicks > 0 || enemy.units.length === 0) return false;
+      hut.awakeTicks = rules.huts.thunderhead.crossTicks;
+      hut.struck = [];
       return true;
     },
+    isReady: ({ stage }, _near, enemies) => stage === CLOUD.ready && enemies.length > 0,
   },
 
   beastNest: {
@@ -163,18 +179,10 @@ export function giantBlows(awakeTicks: number, rules: DeepReadonly<Rules>): numb
   return Math.max(0, Math.min(blows, blows - left));
 }
 
-/** What a Wind Market would trade now, or `null` if you have about as much of everything. */
-export function nextTrade(
-  resources: DeepReadonly<Elements>,
-  rules: DeepReadonly<Rules>,
-): { from: ElementType; to: ElementType } | null {
-  const { gives } = rules.huts.windMarket;
-  const pick = (better: (a: number, b: number) => boolean) =>
-    ELEMENTS.reduce((best, one) => (better(resources[one], resources[best]) ? one : best));
-  const from = pick((a, b) => a > b);
-  const to = pick((a, b) => a < b);
-  // Never so much that it would soon trade back.
-  return resources[from] - resources[to] > gives && resources[from] >= gives ? { from, to } : null;
+/** How far a storm has come from its owner's castle, if it goes on for this much longer. */
+export function stormFront(awakeTicks: number, rules: DeepReadonly<Rules>): number {
+  const { crossTicks } = rules.huts.thunderhead;
+  return Math.floor((LANE_LENGTH * (crossTicks - awakeTicks)) / crossTicks);
 }
 
 /** A part of an enemy's full health, which is less for giants. */

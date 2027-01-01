@@ -34,14 +34,16 @@ export interface Hut {
   /** Until it acts next. Always 0 for one without a timer. */
   ticksUntilDone: number;
   /**
-   * What everyone can see of it: how far an egg has grown. A giant that is awake has 1, and 1
-   * more after each of its blows.
+   * What everyone can see of it: how far an egg or a cloud has grown. A giant that is awake has 1,
+   * and 1 more after each of its blows.
    */
   stage: number;
   /** Its owner tapped it, and it acts on this tick. */
   unleashed: boolean;
-  /** How long a Sleeping Giant stays awake. Always 0 for the others. */
+  /** How long a giant stays awake, or a storm still crosses the valley. Always 0 for the others. */
   awakeTicks: number;
+  /** IDs of the enemies that the latest storm of a Thunderhead has struck. */
+  struck: number[];
   /**
    * What it has done so far: damage, health healed, or units. Only for its owner to see, and no rule
    * uses it. Always 0 for those that don't count yet.

@@ -5,7 +5,7 @@ import { PLOT_PLACES } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import { giantBlows, HUT_BEHAVIOUR, type HutTurn } from './hutRules';
-import { eggStage, type HutType } from './data/huts';
+import { CLOUD, cloudStage, eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
@@ -25,6 +25,10 @@ function stageOf(hut: DeepReadonly<Hut>, interval: number, rules: ReadonlyRules)
   if (hut.type === 'beastNest') {
     return eggStage(hut.ticksUntilDone, interval, rules.huts.beastNest.grownPercents);
   }
+  if (hut.type === 'thunderhead') {
+    if (hut.awakeTicks > 0) return CLOUD.crossing;
+    return cloudStage(hut.ticksUntilDone, interval, rules.huts.thunderhead.readyPercent);
+  }
   return hut.awakeTicks > 0 ? 1 + giantBlows(hut.awakeTicks, rules) : 0;
 }
 
@@ -38,7 +42,7 @@ export function canUnleash(
 ): boolean {
   const { isReady } = HUT_BEHAVIOUR[hut.type];
   if (hut.unleashed || isReady === undefined) return false;
-  return isReady(hut, foesNear(hut.type, slot, own, enemies, rules));
+  return isReady(hut, foesNear(hut.type, slot, own, enemies, rules), enemies);
 }
 
 /** One tick of every hut of both players. */

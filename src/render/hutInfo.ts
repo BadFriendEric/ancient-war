@@ -15,11 +15,13 @@ export const BEAST_NAMES = ['Beast', 'Great Beast', 'Ancient One'] as const;
 export const READY_WORDS: Partial<Record<HutType, string>> = {
   beastNest: 'Hatch!',
   sleepingGiant: 'Wake!',
+  thunderhead: 'Release!',
 };
 
 /** The card that lets a building act now. Eggs have their own. */
 export const UNLEASH_CARDS: Partial<Record<HutType, { name: string; lines: string[] }>> = {
   sleepingGiant: { name: 'Wake it now!', lines: ['Then it sleeps', 'for a minute'] },
+  thunderhead: { name: 'Release it!', lines: ['Lightning strikes', 'every enemy once'] },
 };
 
 export const HUT_INFO: Record<HutType, HutInfo> = {
@@ -42,9 +44,9 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
     waits: 'for an enemy',
   },
   skySling: { name: 'Sky Sling', lines: ['Throws all units', 'hard at the front'] },
-  windMarket: {
-    name: 'Wind Market',
-    lines: ['Turns your most', 'into your least'],
-    waits: 'for a difference',
+  thunderhead: {
+    name: 'Thunderhead',
+    lines: ['Grows a storm that', 'strikes all enemies'],
+    waits: 'for an enemy',
   },
 };

@@ -108,6 +108,7 @@ describe('placeOptions', () => {
         stage,
         unleashed: false,
         awakeTicks: 0,
+        struck: [],
         done: 0,
       };
       return placeOptions(2, view(), DEFAULT_RULES).slice(0, 2);
@@ -137,6 +138,7 @@ describe('placeOptions', () => {
       stage: 0,
       unleashed: false,
       awakeTicks: 0,
+      struck: [],
       done: 1240,
     };
     const shown = () =>
@@ -151,6 +153,7 @@ describe('placeOptions', () => {
       stage: 0,
       unleashed: false,
       awakeTicks: 0,
+      struck: [],
       done: 1240,
     };
     expect(placeOptions(4, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
@@ -161,6 +164,7 @@ describe('placeOptions', () => {
       stage: 0,
       unleashed: false,
       awakeTicks: 0,
+      struck: [],
       done: 1,
     };
     expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Sell/);

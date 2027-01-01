@@ -52,15 +52,16 @@ export type PlayerView = DeepReadonly<{
 export interface SeenHut {
   type: HutType;
   slot: number;
-  /** As in `Hut`. */
+  /** Both as in `Hut`. */
   stage: number;
+  struck: number[];
 }
 
 function seenHuts(buildings: DeepReadonly<Economy['buildings']>): SeenHut[] {
   return buildings.flatMap((building, slot) => {
     if (building === null || isLodge(building)) return [];
-    const { type, stage } = building;
-    return HUTS[type].seen ? [{ type, slot, stage }] : [];
+    const { type, stage, struck } = building;
+    return HUTS[type].seen ? [{ type, slot, stage, struck: [...struck] }] : [];
   });
 }
 

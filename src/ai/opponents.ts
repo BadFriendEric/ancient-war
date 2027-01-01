@@ -187,6 +187,8 @@ const HUT_SEED = 0x2b7e1516;
 const PATIENCE_SEED = 0x1f83d9ab;
 /** It wakes a giant for this many enemies, and doesn't wait for more. */
 const WORTH_WAKING = 3;
+/** It releases a storm for this many on the whole road. */
+const WORTH_A_STORM = 5;
 /** Once an enemy has come this far, it no longer waits for a larger egg. */
 const THREAT_AT = 60_000;
 /** Defences go as close to here as possible, where most fights happen. */
@@ -400,8 +402,10 @@ function nextUnleash(
     const isGood =
       building.type === 'beastNest'
         ? beastSize(building.stage) >= patience
-        : foesNear(building.type, slot, view.own.units, view.enemy.units, rules).length >=
-          WORTH_WAKING;
+        : building.type === 'thunderhead'
+          ? view.enemy.units.length >= WORTH_A_STORM
+          : foesNear(building.type, slot, view.own.units, view.enemy.units, rules).length >=
+            WORTH_WAKING;
     if (isThreatened || isGood) return command;
   }
   return null;

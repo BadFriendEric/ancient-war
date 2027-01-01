@@ -266,7 +266,7 @@ export class MatchScene extends Scene {
     this.road.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
     this.powers.recordTick(this.view(), this.runner.rules);
-    this.moments.recordTick(this.view());
+    this.moments.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 
