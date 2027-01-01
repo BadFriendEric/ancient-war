@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. The game is at version 0.5, and version 1.0 will be the public beta.
+A low-APM strategy game for the browser. The game is at version 0.6, and version 1.0 will be the public beta.
 
 ## Documents
 
