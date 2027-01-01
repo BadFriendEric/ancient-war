@@ -89,19 +89,20 @@ describe('step', () => {
     }
   });
 
-  it('spawns the first unit one full interval after building', () => {
+  it('spawns the first unit after a share of its time, and then one every full interval', () => {
     const { spawnInterval } = DEFAULT_RULES.units.melee;
+    const first = Math.ceil((spawnInterval * DEFAULT_RULES.firstUnitPercent) / 100);
     const state = createSim(1);
     state.players[0].resources = eachElement(() => 1000);
     // Keep champions out of it.
     for (const { champion } of state.players) champion.ticksUntilReturn = Infinity;
     const units = () => state.players[0].units.filter(({ type }) => type === 'melee').length;
     step(state, [{ tick: 0, player: 0, command: { type: 'build', building: 'melee', slot: 0 } }]);
-    while (state.clock < spawnInterval) step(state, []);
+    while (state.clock < first) step(state, []);
     expect(units()).toBe(0);
     step(state, []);
     expect(units()).toBe(1);
-    while (state.clock < 2 * spawnInterval) step(state, []);
+    while (state.clock < first + spawnInterval) step(state, []);
     expect(units()).toBe(1);
     step(state, []);
     expect(units()).toBe(2);

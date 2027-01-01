@@ -174,7 +174,8 @@ export function applyCommand(
       const hut: DeepReadonly<HutStats> | null = isHutType(type) ? rules.huts[type] : null;
       const isReady =
         hut?.startsReady === true || (isSandbox(rules) && hut?.sandboxTicks === undefined);
-      const ticksUntilDone = isReady ? 0 : interval;
+      const share = isHutType(type) ? 100 : rules.firstUnitPercent;
+      const ticksUntilDone = isReady ? 0 : Math.ceil((interval * share) / 100);
       buildings[command.slot] = isHutType(type)
         ? {
             type,

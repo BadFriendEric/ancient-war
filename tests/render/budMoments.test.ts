@@ -67,7 +67,8 @@ describe('what buds did', () => {
       return first === undefined ? null : heatOf(first, own, DEFAULT_RULES);
     };
     expect(heat(1)).toBe(0);
-    expect(heat(6)).toBe(0.5);
+    const { frenzyPercent, frenzyMostPercent } = DEFAULT_RULES.tree;
+    expect(heat(4)).toBeCloseTo((3 * frenzyPercent) / frenzyMostPercent, 5);
     expect(heat(40)).toBe(1);
   });
 });

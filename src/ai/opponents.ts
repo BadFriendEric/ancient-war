@@ -199,8 +199,6 @@ const SPECIALIST_AFTER = 3;
 const MOST_NEEDED_AT_WORK = 3;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
 const PATIENCE_SEED = 0x1f83d9ab;
-/** It wakes a giant for this many enemies, and doesn't wait for more. */
-const WORTH_WAKING = 3;
 /** It releases a storm for this many on the whole road. */
 const WORTH_A_STORM = 5;
 /** Once an enemy has come this far, it no longer waits for a larger egg. */
@@ -426,7 +424,8 @@ function nextUnleash(
         ? beastSize(building.stage) >= patience
         : building.type === 'thunderhead'
           ? view.enemy.units.length >= WORTH_A_STORM
-          : foesNear(reach, slot, view.own.units, view.enemy.units).length >= WORTH_WAKING;
+          : foesNear(reach, slot, view.own.units, view.enemy.units).length >=
+            rules.huts.sleepingGiant.wakesFor - 1;
     if (isThreatened || isGood) return command;
   }
   return null;

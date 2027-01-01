@@ -41,7 +41,7 @@ export interface TrickRules {
 }
 
 export const TRICKS: TrickRules = {
-  nearby: 5_000,
+  nearby: 9_000,
   kindlePercent: 50,
   kindleTicks: 60,
   lastBlazePercent: 150,

@@ -1,6 +1,6 @@
 # Experiment: armies with a front and a back
 
-Fewer units, longer fights, and lines you can see. **Only planned. Nothing is built yet.** It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
+Fewer units, longer fights, and lines you can see. **The lines and the new numbers are built,** on the branch `feature/positioning`, and wait for a playtest. Hawk Riders follow. It comes before the [new units](NEW-UNITS.md), because several of them attack a certain part of an army.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -10,7 +10,7 @@ Items marked **(proposed)** are suggestions that haven't been agreed. All number
 - The road is cluttered, so fights are hard to read.
 - Units that push others away or strike a certain place only make sense if places matter.
 
-**What the rules do today:**
+**What the rules did before:**
 
 - Everyone walks until the **foremost enemy** is within reach. So nobody can ever get past a front line.
 - Everyone attacks the **closest enemy**. So the back of an army is safe until the front has fallen.
@@ -24,6 +24,9 @@ Items marked **(proposed)** are suggestions that haven't been agreed. All number
 - **Units may break these rules,** and several should. One might hold a position, and another fly over the front.
 - **Fights last about 50% longer, with fewer units on the road.**
 
+- **A unit stands still while any enemy is within reach,** in front of it or behind it. Otherwise it would hit someone behind it once and walk away.
+- **Healing stays as it is for now,** although it became stronger. It waits for a round of balancing, and perhaps for another way to win.
+
 Everything below is **(proposed)**.
 
 ## The lines
@@ -31,12 +34,13 @@ Everything below is **(proposed)**.
 | Line       | Stands                      | Its job                                       |
 | ---------- | --------------------------- | --------------------------------------------- |
 | **Front**  | Face to face, 3% reach      | Takes the hits, or charges in before the rest |
-| **Middle** | Behind the front, 10% reach | Strong blows past their own front line        |
+| **Middle** | Behind the front, 11% reach | Strong blows past their own front line        |
 | **Back**   | Far behind, 22% reach       | Steady damage, as long as nobody reaches them |
 
-- **Lines also hold while marching.** If someone of your front line is a little way ahead, middle units stay at least 5% behind them, and back units 12%. Alone on the road, everyone walks at their own speed.
+- **Lines also hold while marching.** Middle units stay 8% behind your front line, and back units 16%. They follow the foremost front unit that is at most 20% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed. Champions and beasts belong to the front.
+  - The first plan was 5% and 12%. On screen, a unit is about 8% wide, so the lines overlapped.
 - **Attacks work in both directions.** Whoever lands behind your front line can be attacked by everyone within reach. But nobody walks back.
-- **Everyone stops for the closest enemy ahead of them,** not for the foremost one of the whole army. Without this, no one could get past.
+- **Everyone stops for whoever is within their own reach,** and not for the foremost enemy of the whole army. Without this, no one could get past.
 
 ## Units as a mix of a few qualities
 
@@ -59,21 +63,23 @@ Every unit combines **speed, reach, health and damage.** A good unit is clearly 
 | ------------ | --------- | --------- | -------- | ------------- | --------- | ------------------- |
 | Ember Dancer | 22 s (11) | 150 (60)  | 26 (10)  | 1 s           | 3%        | 13 s (19)           |
 | Stone Bearer | 48 s (24) | 900 (240) | 20 (12)  | 1.5 s         | 3%        | 60 s (50)           |
-| Tide Spear   | 48 s (24) | 260 (100) | 80 (38)  | 3 s           | 10% (5%)  | 35 s (33)           |
+| Tide Spear   | 48 s (24) | 260 (100) | 84 (38)  | 3 s           | 11% (5%)  | 35 s (33)           |
 | Wind Slinger | 60 s (32) | 120 (55)  | 26 (11)  | 1.1 s         | 22% (16%) | 32 s (29)           |
 | Stormcaller  | 60 s (32) | 450 (200) | 150 (80) | 2 s           | 16% (10%) | 32 s (31)           |
 
-Today's numbers are in brackets.
+The numbers from before are in brackets. A Tide Spear does 84 damage instead of the planned 80, so that one blow always defeats an Ember Dancer.
 
 **Why lodges become half as fast, and not just a little slower:** units that live longer also stay on the road longer. If only their health went up, the road would be fuller than before. Half as many units, with about three times the health and twice the damage, fight about 50% longer and leave more space.
 
-What has to change with them:
+What changed with them:
 
 - **The first unit of a new lodge comes after a third of the time.** Otherwise, a new lodge seems to do nothing.
-- **The champion, and with it beasts and Commands,** needs about twice the health and damage to stay as impressive. Check how fast castles fall.
+- **The champion, and with it beasts and Commands,** has twice the health and damage. Castles stay as they are, because matches last as long as before.
 - **A Sleeping Giant wakes for three enemies** instead of four, because there are fewer.
-- **War Drums** give a whole unit, which is now worth about twice as much. They may need 60 seconds instead of 30.
-- Effects that count in shares of full health, such as a Watchfire, need no change.
+- **War Drums** give a whole unit, which is now worth about twice as much. They need 60 seconds instead of 30, and so does a Mirror Pool.
+- **Frenzy** gives 7% for each neighbour instead of 4%, and **Spoils** 8 Fire instead of 4, because there are fewer units.
+- **"Nearby" is 9% of the road** instead of 5%, so that a Living Wall still protects the middle line. This also widens Last Blaze and Frenzy.
+- Effects that count in shares of full health, such as a Watchfire, didn't change. For healing, that makes it stronger: health grew about three times, but damage only twice.
 
 ## The first unit that breaks the rules
 
@@ -83,9 +89,22 @@ During the test, their lodge costs 100 Air and is open from the start.
 
 ## How we test it
 
-- Show both sets of numbers in testing mode, to switch between today's and these.
+- **Testing mode switches between both sets of numbers** with the button "Earlier numbers", also during a match. A test checks that the earlier ones play exactly as before.
 - Look at a full battle at 2:00, 5:00 and 8:00, and count the units on the road before and after.
 - The balance report has to run. Look only at how long matches last, and how many units stand on the road.
+
+### What was measured
+
+96 matches between scripted opponents, before and after:
+
+|                                  | Before      | Now         |
+| -------------------------------- | ----------- | ----------- |
+| Median length                    | 452 s       | 426 s       |
+| Decided by time                  | 13%         | 9%          |
+| Units on the road at 2, 5, 8 min | 7 / 15 / 19 | 5 / 11 / 11 |
+
+- **Battles don't freeze more often** between scripted opponents.
+- **Two equal armies can.** Without any other decisions, walls of Stone Bearers ended by time in 6 of 6 fights, and in 5 of 6 before. A mixed army against the same one did in 2 of 6, and never before.
 
 ### Questions while playing
 

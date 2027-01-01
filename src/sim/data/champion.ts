@@ -11,7 +11,7 @@ export interface ChampionRules {
 }
 
 export const CHAMPION: ChampionRules = {
-  stats: { health: 600, attack: 20, attackInterval: 20, range: 6_000, speed: 120, targets: 1 },
+  stats: { health: 1_200, attack: 40, attackInterval: 20, range: 6_000, speed: 120, targets: 1 },
   returnTicks: 400,
   growthHealthPercent: 100,
   growthAttackPercent: 100,

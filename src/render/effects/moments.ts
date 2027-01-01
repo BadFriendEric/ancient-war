@@ -1,5 +1,4 @@
 import {
-  closestFirst,
   type CombatantType,
   combatStats,
   type DeepReadonly,
@@ -83,7 +82,7 @@ export function battleMoments(
   for (const player of [0, 1] as const) {
     const known = new Map(before[player].units.map((unit) => [unit.id, unit]));
     const { strength } = before[player];
-    const enemies = closestFirst(before[player === 0 ? 1 : 0].units);
+    const enemies = before[player === 0 ? 1 : 0].units;
 
     for (const { id, type, health, ticksUntilAttack } of after[player].units) {
       const old = known.get(id);

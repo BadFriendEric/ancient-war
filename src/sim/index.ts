@@ -1,12 +1,5 @@
 export { inBreath } from './beasts';
-export {
-  championStats,
-  closestFirst,
-  combatStats,
-  marchSpeed,
-  targetsOf,
-  unitStats,
-} from './combat';
+export { championStats, combatStats, marchSpeed, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
@@ -44,6 +37,8 @@ export { beastSize, CLOUD, HUT_TYPES, type HutKind, HUTS, type HutType } from '.
 export { foesNear, friendsNear, hutReach, isHeld } from './huts';
 export { stormFront } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
+export { EARLIER_NUMBERS } from './data/earlier';
+export { type Line, LINES } from './data/lines';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {
   BEATS,

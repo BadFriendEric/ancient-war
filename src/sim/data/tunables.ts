@@ -48,6 +48,8 @@ const ATTACK_INTERVAL = {
   step: 1,
   unit: 'ticks',
 } as const;
+/** For the gaps between lines. Any of them are safe: whoever waits too long only stands still. */
+const DISTANCE = { min: 0, max: 40_000, step: 500 };
 const COST = { min: 0, max: 600, step: 5 };
 /** How far a defence reaches, and how much it does each second. */
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
@@ -81,8 +83,8 @@ const UNIT_NAMES = {
 export const TUNABLES: readonly Tunable[] = [
   ...UNIT_TYPES.flatMap((type) =>
     group(UNIT_NAMES[type], `units.${type}.`, {
-      health: { label: 'Health', min: 5, max: 1_000, step: 5 },
-      attack: { label: 'Damage', min: 1, max: 100, step: 1 },
+      health: { label: 'Health', min: 5, max: 3_000, step: 5 },
+      attack: { label: 'Damage', min: 1, max: 300, step: 1 },
       attackInterval: ATTACK_INTERVAL,
       range: { label: 'Range', ...RANGE },
       speed: { label: 'Speed', ...SPEED },
@@ -91,6 +93,11 @@ export const TUNABLES: readonly Tunable[] = [
     }),
   ),
   ...group(UNIT_NAMES.stormcaller, 'units.stormcaller.', perElement('specialCost', 'Cost', COST)),
+  ...group('Lines', 'lines.', {
+    follow: { label: 'Wait for a front line this far ahead', ...DISTANCE },
+    middle: { label: 'The middle stays behind it by', ...DISTANCE },
+    back: { label: 'The back stays behind it by', ...DISTANCE },
+  }),
   ...group('Levels', 'levels.', {
     strengthPercent: { label: 'Strength of each level (%)', min: 100, max: 300, step: 5 },
     'costPercents.0': { label: 'Level 2: % of the price', ...PERCENT },
@@ -115,6 +122,7 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Lodges', '', {
     lodgePrice: { label: 'Price of level 1', ...COST },
+    firstUnitPercent: { label: 'First unit after % of its time', min: 0, max: 100, step: 1 },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
     fortifyPercent: { label: 'With a helper, faster by (%)', ...PERCENT },
   }),

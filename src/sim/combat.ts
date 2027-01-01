@@ -1,6 +1,7 @@
 import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
+import { LINES } from './data/lines';
 import { type CombatantType, type CombatStats, isGiant, type UnitType } from './data/units';
 import { BUDS } from './data/tree';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
@@ -23,7 +24,7 @@ export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>> &
 const EVERYONE = 1_000;
 /**
  * However strong a Tailwind is, nobody runs faster. Two of these together stay below the shortest
- * range in `TUNABLES`, so that enemies never pass each other.
+ * range in `TUNABLES`, so that nobody walks past an enemy.
  */
 const TOP_SPEED = 960;
 
@@ -138,46 +139,31 @@ export function burnUnits({ players }: Pick<SimState, 'players'>, rules: Readonl
   removeDead(players, rules);
 }
 
-/** Moves every unit that has nothing to attack. */
+/** Moves every unit that has nobody within reach, in front of it or behind it. */
 export function march(players: readonly [PlayerState, PlayerState], rules: ReadonlyRules): void {
   const [a, b] = players;
-  const frontA = frontUnit(a)?.progress;
-  const frontB = frontUnit(b)?.progress;
-  marchUnits(a, frontB, rules);
-  marchUnits(b, frontA, rules);
+  // Both before anyone moves, so that the order of the players never matters.
+  const [placesA, placesB] = [placesOf(a), placesOf(b)];
+  marchUnits(a, placesB, rules);
+  marchUnits(b, placesA, rules);
 }
 
-/** Whom an attack hits, closest first. Empty if no enemy is in range. */
+/** Whom an attack hits, closest first, in front of the unit or behind it. Empty if nobody is in range. */
 export function targetsOf<U extends DeepReadonly<Unit>>(
   { progress }: DeepReadonly<Pick<Unit, 'progress'>>,
   { range, targets }: Pick<CombatStats, 'range' | 'targets'>,
-  /** From `closestFirst`. */
   enemies: readonly U[],
 ): U[] {
-  const chosen: U[] = [];
-  for (const enemy of enemies) {
-    if (chosen.length >= targets || LANE_LENGTH - progress - enemy.progress > range) break;
-    chosen.push(enemy);
-  }
-  return chosen;
+  const away = (enemy: U) => Math.abs(LANE_LENGTH - progress - enemy.progress);
+  return enemies
+    .filter((enemy) => away(enemy) <= range)
+    .sort((a, b) => away(a) - away(b))
+    .slice(0, targets);
 }
 
-/** Units in the order in which every enemy would reach them. */
-export function closestFirst<U extends DeepReadonly<Unit>>(units: readonly U[]): U[] {
-  return [...units].sort((a, b) => b.progress - a.progress);
-}
-
-/** The unit furthest along the lane, and so the closest one to every enemy. */
-function frontUnit(player: PlayerState): Unit | undefined {
-  let front: Unit | undefined;
-  for (const unit of player.units) {
-    if (front === undefined || unit.progress > front.progress) front = unit;
-  }
-  return front;
-}
+const placesOf = ({ units }: PlayerState): number[] => units.map(({ progress }) => progress);
 
 function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRules): Hits {
-  const enemies = closestFirst(defender.units);
   const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
 
   for (const unit of attacker.units) {
@@ -185,7 +171,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) continue;
 
     const stats = unitStats(unit, attacker, rules);
-    const targets = targetsOf(unit, stats, enemies);
+    const targets = targetsOf(unit, stats, defender.units);
     if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) continue;
     const wild = 100 + frenzyOf(unit, attacker, rules);
     const hit = (percent: number) => rollDamage(attacker.rng, stats.attack, [percent, wild], rules);
@@ -354,13 +340,38 @@ function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
 
 function marchUnits(
   player: PlayerState,
-  enemyFront: number | undefined,
+  /** Progress of each enemy, from their own castle. */
+  enemies: readonly number[],
   rules: ReadonlyRules,
 ): void {
-  // With no enemy units, the closest obstacle is the enemy base at progress 0.
-  const obstacle = LANE_LENGTH - (enemyFront ?? 0);
-  for (const unit of player.units) {
+  const isFront = ({ type }: Unit) => LINES[type] === 'front';
+  // The front goes first, so that the others keep an exact distance.
+  const frontLine = player.units.filter(isFront);
+  const others = player.units.filter((unit) => !isFront(unit));
+  for (const unit of [...frontLine, ...others]) {
+    const { progress } = unit;
     const { range } = unitStats(unit, player, rules);
-    if (obstacle - unit.progress > range) unit.progress += marchSpeed(unit, player, rules);
+    const isBusy =
+      LANE_LENGTH - progress <= range ||
+      enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy) <= range);
+    if (isBusy) continue;
+    const next = progress + marchSpeed(unit, player, rules);
+    // Nobody walks back to their line.
+    unit.progress = Math.max(progress, Math.min(next, placeInLine(unit, frontLine, rules)));
   }
+}
+
+/** How far a unit may walk without leaving its line behind. */
+function placeInLine(
+  { type, progress }: DeepReadonly<Unit>,
+  frontLine: readonly DeepReadonly<Unit>[],
+  { lines }: ReadonlyRules,
+): number {
+  const line = LINES[type];
+  if (line === 'front') return Infinity;
+  // Not those far ahead, or someone who charges would drag the others with them.
+  const near = frontLine
+    .map((one) => one.progress)
+    .filter((at) => at >= progress && at - progress < lines.follow);
+  return near.length === 0 ? Infinity : Math.max(...near) - lines[line];
 }

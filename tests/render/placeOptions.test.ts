@@ -221,7 +221,7 @@ describe('placeOptions', () => {
     ]);
     expect(options()[0]?.experience).toContainEqual({ element: 'fire', share: 0.5 });
     expect(options()[0]?.amounts).toContainEqual({ element: 'air', text: '10' });
-    expect(options()[1]?.lines).toEqual(['1200 health', '40 damage']);
+    expect(options()[1]?.lines).toEqual(['2400 health', '80 damage']);
     expect(options().every(({ command }) => command === null)).toBe(true);
   });
 
