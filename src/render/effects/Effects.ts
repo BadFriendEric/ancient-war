@@ -19,8 +19,6 @@ const REVIEW_MS = 1000;
 const HIDDEN_MS = 250;
 /** From a unit's feet up to its chest. */
 const CHEST = 42;
-/** How long a thrown blade is in the air. Short, because the damage has already landed. */
-const FLIGHT_MS = 150;
 
 /** The cloud of a Stormcaller's attack, in pixels and milliseconds. */
 const CLOUD = { above: 92, ms: 620, spread: 62, between: 45 };
@@ -35,6 +33,8 @@ export interface Strike {
   to: Point;
   /** Further enemies hit by the same attack. */
   others: readonly Point[];
+  /** How long a thrown blade is in the air, in milliseconds. */
+  flight: number;
 }
 
 /**
@@ -92,7 +92,7 @@ export class Effects {
 
   // ---------- What happens in the battle ----------
 
-  strike({ type, mix, from, to, others }: Strike): void {
+  strike({ type, mix, from, to, others, flight }: Strike): void {
     const main = mix[0]?.element ?? 'fire';
     const second = mix[1]?.element ?? main;
     const forward = Math.sign(to.x - from.x) || 1;
@@ -102,7 +102,8 @@ export class Effects {
       return;
     }
     if (type === 'ranged') {
-      this.#blades(mix, { x: from.x + forward * 26, y: from.y - CHEST - 14 }, chest, () => {
+      const hand = { x: from.x + forward * 26, y: from.y - CHEST - 14 };
+      this.#blades(mix, hand, chest, flight, () => {
         this.#burst(chest, mix, 10, 1);
         this.bloom(main, to, 1);
         this.bloom(second, { x: to.x + forward * 16, y: to.y + 4 }, 0.6, 50);
@@ -147,9 +148,9 @@ export class Effects {
     this.#burst(chest, mix, 9, 1);
   }
 
-  /** Returns whether the unit that was hit may turn white. */
-  hit(feet: Point, mix: Mix): boolean {
-    return this.#pop({ x: feet.x, y: feet.y - CHEST }, mix[0]?.element ?? 'fire', 0.62);
+  /** Returns whether the unit that was hit may turn white. `most` is as in `FlashLimiter`. */
+  hit(feet: Point, mix: Mix, most: number): boolean {
+    return this.#pop({ x: feet.x, y: feet.y - CHEST }, mix[0]?.element ?? 'fire', 0.62, most);
   }
 
   /** The fallen burst into the elements they were made of. */
@@ -402,8 +403,8 @@ export class Effects {
   }
 
   /** A comic-book burst. Bright, so it counts as a flash, in real time even at higher speeds. */
-  #pop({ x, y }: Point, element: ElementType, size: number): boolean {
-    if (!this.#flashes.allow(this.#scene.time.now, isCalm())) return false;
+  #pop({ x, y }: Point, element: ElementType, size: number, most?: number): boolean {
+    if (!this.#flashes.allow(this.#scene.time.now, isCalm(), most)) return false;
     this.pieces.add({
       picture: `${element}-star`,
       x,
@@ -465,8 +466,8 @@ export class Effects {
   }
 
   /** Three blades that spin together, in the colours of the recipe. */
-  #blades(mix: Mix, from: Point, to: Point, onArrival: () => void): void {
-    const seconds = FLIGHT_MS / 1000;
+  #blades(mix: Mix, from: Point, to: Point, flight: number, onArrival: () => void): void {
+    const seconds = flight / 1000;
     const gravity = 1500;
     const start = random(0, 360);
     divide(mix, 3).forEach((element, i) => {
@@ -477,7 +478,7 @@ export class Effects {
         vx: (to.x - from.x) / seconds,
         vy: (to.y - from.y) / seconds - (gravity * seconds) / 2,
         gravity,
-        life: FLIGHT_MS,
+        life: flight,
         from: 0.75,
         to: 0.85,
         angle: start + i * 120,

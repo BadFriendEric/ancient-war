@@ -3,6 +3,9 @@ import {
   type CombatantType,
   combatStats,
   type DeepReadonly,
+  hasBud,
+  isLodge,
+  LANE_LENGTH,
   ORDERS,
   spotTargets,
   targetsOf,
@@ -54,21 +57,37 @@ type Unit = PlayerView['own']['units'][number];
 export interface Snapshot {
   units: Unit[];
   strength: ChampionStrength;
-  /** Match time, and the spots that landed right before it. */
+  baseHealth: number;
+  /** Match time, all spots, and those that landed right before it. */
   clock: number;
+  spots: PlayerView['own']['spots'][number][];
   landed: PlayerView['own']['spots'][number][];
+  /** Of the enemy's, only what you can see. */
+  huts: PlayerView['enemy']['huts'][number][];
 }
 
 type Both<T> = readonly [T, T];
 
 export function snapshot({ own, enemy, clock }: PlayerView): Both<Snapshot> {
-  const copy = ({ units, champion, spots }: PlayerView['own'] | PlayerView['enemy']) => ({
-    units: units.map((unit) => ({ ...unit })),
-    strength: { growth: champion.growth, powers: [...champion.powers] },
-    clock,
-    landed: spots.filter(({ landsAt }) => landsAt === clock - 1).map((spot) => ({ ...spot })),
+  const longArms = hasBud(own, 'longArms');
+  const yours = own.buildings.flatMap((building, slot) => {
+    if (building === null || isLodge(building)) return [];
+    const { type, stage, struck } = building;
+    return [{ type, slot, stage, struck, longArms }];
   });
-  return [copy(own), copy(enemy)];
+  const copy = (
+    { units, champion, spots, baseHealth }: PlayerView['own'] | PlayerView['enemy'],
+    huts: PlayerView['enemy']['huts'],
+  ): Snapshot => ({
+    units: units.map((unit) => ({ ...unit, beast: unit.beast && { ...unit.beast } })),
+    strength: { growth: champion.growth, powers: [...champion.powers] },
+    baseHealth,
+    clock,
+    spots: spots.map((spot) => ({ ...spot })),
+    landed: spots.filter(({ landsAt }) => landsAt === clock - 1).map((spot) => ({ ...spot })),
+    huts: huts.map((hut) => ({ ...hut, struck: [...hut.struck] })),
+  });
+  return [copy(own, yours), copy(enemy, enemy.huts)];
 }
 
 /** What happened in one tick, by comparing it with the one before. Commands come first, deaths last. */
@@ -100,6 +119,20 @@ export function battleMoments(
     }
   }
   return [...spotsLanded(before, after, rules), ...attacks, ...hits, ...deaths];
+}
+
+/** The attack this unit would do now, or `null` if nothing is within its reach. */
+export function attackBy(
+  player: PlayerId,
+  unit: DeepReadonly<Unit>,
+  now: Both<Snapshot>,
+  rules: DeepReadonly<Rules>,
+): Moment | null {
+  const stats = combatStats(unit, now[player].strength, rules);
+  const targets = targetsOf(unit, stats, closestFirst(now[player === 0 ? 1 : 0].units));
+  if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) return null;
+  const { id, type } = unit;
+  return { kind: 'attack', player, id, type, targets: targets.map((one) => one.id) };
 }
 
 function spotsLanded(

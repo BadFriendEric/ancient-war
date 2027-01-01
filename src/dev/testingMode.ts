@@ -84,6 +84,10 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
       refresh();
     }),
   );
+  const numbers = createButton('Damage numbers', () => {
+    match.damageNumbers = !match.damageNumbers;
+    refresh();
+  });
   const time = document.createElement('output');
   const clock = document.createElement('span');
   const seed = document.createElement('code');
@@ -91,6 +95,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     const { info, paused } = match;
     pause.textContent = paused ? 'Resume' : 'Pause';
     pause.setAttribute('aria-pressed', String(paused));
+    numbers.setAttribute('aria-pressed', String(match.damageNumbers));
     tick.disabled = !paused || !info.playing;
     speeds.forEach((button, i) => {
       button.setAttribute('aria-pressed', String(SPEEDS[i] === match.speed));
@@ -150,6 +155,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
       }),
     ),
     createLine(sandbox, createOpponentChoice(match)),
+    createLine(numbers),
     createLine(resetAll, copy, download),
     copied,
     ...(await createArtChoice()),

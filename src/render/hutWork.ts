@@ -4,19 +4,20 @@ interface HutWork {
   /** Starts the sentence on its card, such as "Healed 1,240 health so far". */
   verb: string;
   noun: (count: number) => string;
-  /** What rises on the land when it did this much. Without it, the land already shows enough. */
+  /**
+   * What rises on the land when it did this much. Without it, the land already shows enough. Damage
+   * has numbers of its own, in `effects/blows.ts`.
+   */
   rises?: (amount: number) => string;
 }
 
 const plural = (one: string) => (count: number) => (count === 1 ? one : `${one}s`);
-const MINUS = '\u2212';
 
 /** Only for buildings that count their work. */
 export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
   watchfire: {
     verb: 'Burned',
     noun: () => 'damage',
-    rises: (amount) => `${MINUS}${formatCount(amount)}`,
   },
   healingPool: {
     verb: 'Healed',
@@ -31,12 +32,10 @@ export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
   sleepingGiant: {
     verb: 'Crushed',
     noun: () => 'damage',
-    rises: (amount) => `${MINUS}${formatCount(amount)}`,
   },
   thunderhead: {
     verb: 'Struck',
     noun: () => 'damage',
-    rises: (amount) => `${MINUS}${formatCount(amount)}`,
   },
   beastNest: { verb: 'Hatched', noun: plural('beast') },
   skySling: { verb: 'Threw', noun: plural('unit') },
