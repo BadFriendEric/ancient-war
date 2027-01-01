@@ -20,6 +20,7 @@ import {
   type Rules,
   TICK_RATE,
 } from '../sim';
+import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
 import { colorFor, HUT_ART } from './hutArt';
 import { addIcon } from './landArt';
@@ -73,6 +74,8 @@ export class HutView {
   #floating: { objects: (GameObjects.Text | GameObjects.Image)[]; age: number }[] = [];
   /** By player and slot: the timer on the last tick, and time since the hut last acted. */
   readonly #timers = new Map<string, { left: number; since: number }>();
+  /** Your units that were known on the last tick, to notice when a sling throws one. */
+  #known = new Set<number>();
   /** How far each egg had cracked on the last tick. */
   #stages = new Map<string, number>();
   /** Whom each fire aimed at on the last tick, before they may have fallen. */
@@ -118,6 +121,12 @@ export class HutView {
           this.#show('fist', { x, y: y - 120 }, { x, y: y + 8 }, 420);
         }
       }
+      if (hut.type === 'skySling') {
+        const isNew = ({ id, copy, progress }: (typeof own.units)[number]) =>
+          !this.#known.has(id) && arrivalOf({ copy, progress }) === 'fall';
+        // Every sling beside a lodge joins in, because nobody can tell which one it was.
+        if (own.units.some(isNew)) this.#throw(key);
+      }
       if (hut.player === 0) this.#recordTimer(key, hut, view, rules);
       stages.set(key, hut.stage);
       if (hut.type === 'beastNest' && hut.stage < (this.#stages.get(key) ?? 0)) {
@@ -125,6 +134,7 @@ export class HutView {
       }
     }
     this.#aims = aims;
+    this.#known = new Set(view.own.units.map(({ id }) => id));
     this.#stages = stages;
     this.#resources = { ...view.own.resources };
     // A new match, or a hut that was sold.
@@ -151,6 +161,10 @@ export class HutView {
       }
     }
     if (hut.type === 'windMarket') this.#showTrade(hut, view.own.resources, rules);
+  }
+
+  #throw(key: string): void {
+    this.#timers.set(key, { left: 0, since: 0 });
   }
 
   #show(kind: Show['kind'], from: Point, to: Point, ms: number): void {

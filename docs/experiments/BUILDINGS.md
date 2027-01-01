@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox, the four easy buildings, the Beast Nest, the Sleeping Giant and the Mirror Pool are built.**
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox and all eight buildings are built** (steps 1 to 3 below). Next, the owner plays them and fills in the verdicts.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -95,7 +95,7 @@ First answers, so that nobody has to guess. Change them if another one is more f
 - **War Drums** wait until there is a lodge beside them. The extra units don't change the lodge's own timer.
 - **Timers** start full when a building is finished, and stop during an Ascension like the rest of the match.
 - **Tapping a finished building** shows what it does, its reach or neighbours, the time until it acts next, and the buttons to sell and fortify it.
-- **Sky Sling:** your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
+- **Sky Sling:** it also throws the extra units of War Drums, but not your champion or beasts, which start at the castle. Your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
 
 ## More ideas to draw from
 

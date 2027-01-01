@@ -8,7 +8,7 @@ import { collectIncome, gainExperience, advanceGatherers, healUnits } from './ga
 import { runHuts } from './huts';
 import { healAtSprings, resolveOrders } from './orders';
 import { isDevoted } from './powers';
-import { spawnUnit } from './spawn';
+import { entrance, spawnUnit } from './spawn';
 import type { DeepReadonly, MatchResult, PlayerState, SimState } from './state';
 import { applyTuning, currentRules } from './tuning';
 
@@ -78,10 +78,13 @@ function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
     if (building === null || !isLodge(building)) continue;
     // Checked before counting down, so the first unit takes one full interval.
     if (building.ticksUntilDone === 0) {
-      spawnUnit(player, building, rules);
+      const sendOut = () => {
+        spawnUnit(player, building, rules, { progress: entrance(player, slot) });
+      };
+      sendOut();
       if (isDevoted(player.champion, 'twinBirth', rules.units[building.type].element)) {
         building.sent += 1;
-        if (building.sent % rules.devotions.twinEvery === 0) spawnUnit(player, building, rules);
+        if (building.sent % rules.devotions.twinEvery === 0) sendOut();
       }
       const fortified = isFortified(player, slot);
       building.ticksUntilDone = buildingStats(building.type, player, rules, fortified).interval;

@@ -5,7 +5,7 @@ import type { HutType } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
-import type { Arrival } from './spawn';
+import { type Arrival, entrance } from './spawn';
 import { LANE_LENGTH } from './constants';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
@@ -66,11 +66,13 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   warDrums: {
     act: ({ slot, owner, rules, send }) => {
       const lodges = neighboursOf(slot).flatMap((other) => {
-        const building = owner.buildings[other] ?? null;
-        return building !== null && isLodge(building) ? [building] : [];
+        const lodge = owner.buildings[other] ?? null;
+        return lodge !== null && isLodge(lodge)
+          ? [{ lodge, progress: entrance(owner, other) }]
+          : [];
       });
-      for (const lodge of lodges) {
-        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge);
+      for (const { lodge, progress } of lodges) {
+        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, { progress });
       }
       // Without a lodge beside them, they wait.
       return lodges.length > 0;
@@ -111,6 +113,9 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       return true;
     },
   },
+
+  // `entrance` asks for it whenever a lodge sends out a unit.
+  skySling: {},
 
   sleepingGiant: {
     everySecond: (turn) => {

@@ -15,6 +15,7 @@ export const HUT_TYPES = [
   'beastNest',
   'sleepingGiant',
   'mirrorPool',
+  'skySling',
 ] as const;
 
 export type HutType = (typeof HUT_TYPES)[number];
@@ -72,6 +73,7 @@ export interface HutRules {
     /** How far in front of the foremost enemy a copy climbs out, if they have passed the pool. */
     gap: number;
   };
+  skySling: HutStats;
 }
 
 /** Ticks left at which an egg shows the next crack, which everyone can see. */
@@ -157,5 +159,14 @@ export const HUTS: HutRules = {
     fortify: 'pace',
     seen: true,
     gap: 3_000,
+  },
+  skySling: {
+    kind: 'village',
+    element: 'air',
+    price: 100,
+    interval: null,
+    reach: null,
+    fortify: null,
+    seen: false,
   },
 };

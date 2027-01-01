@@ -431,6 +431,56 @@ describe('a Mirror Pool', () => {
   });
 });
 
+describe('a Sky Sling', () => {
+  /** Where a new unit of a lodge beside the sling is, after one tick. */
+  const thrown = (own: Unit[], setup?: (state: SimState) => void) => {
+    const state = withHut('skySling', own, []);
+    const [player] = state.players;
+    player.nextUnitId = 10;
+    player.buildings[MIDDLE - 1] = { ...lodge('armored'), ticksUntilDone: 0 };
+    setup?.(state);
+    run(state, 1);
+    return player.units.filter(({ id }) => id >= 10).map(({ progress }) => progress);
+  };
+  const walked = DEFAULT_RULES.units.armored.speed;
+
+  it('lands units of its neighbours beside your foremost unit, even a champion', () => {
+    const own = () => makeUnit('melee', { id: 0, progress: 5_000 });
+    expect(thrown([own()])).toEqual([5_000 + walked]);
+    const champion = makeUnit('champion', { id: 1, progress: 30_000 });
+    expect(thrown([own(), champion])).toEqual([30_000 + walked]);
+  });
+
+  it('starts at the castle when nobody is on the road', () => {
+    expect(thrown([])).toEqual([walked]);
+  });
+
+  it('only helps its neighbours', () => {
+    const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
+    const places = thrown(own, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = null;
+      player.buildings[MIDDLE + 2] = { ...lodge('armored'), ticksUntilDone: 0 };
+    });
+    expect(places).toEqual([walked]);
+  });
+
+  it('also throws the extra units of War Drums', () => {
+    const own = [makeUnit('melee', { id: 0, progress: 30_000 })];
+    const places = thrown(own, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = lodge('armored');
+      player.buildings[MIDDLE - 2] = hut('warDrums');
+    });
+    expect(places).toEqual([30_000 + walked]);
+  });
+
+  it('cannot be fortified', () => {
+    const state = withHut('skySling', [], []);
+    state.players[0].gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    const command = { type: 'fortify', gatherer: 0, slot: MIDDLE } as const;
+    expect(canApply(viewFor(state, 0), command, DEFAULT_RULES)).toBe(false);
+  });
+});
+
 describe('the sandbox', () => {
   const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
 

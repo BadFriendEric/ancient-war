@@ -11,7 +11,7 @@ describe('arrivals', () => {
   it.each(['climb', 'fall'] as const)('ends exactly in place after a %s', (kind) => {
     for (const player of [0, 1] as const) {
       const pose = arrivalPose({ kind, age: 5_000 }, player);
-      expect(Math.abs(pose.x) + Math.abs(pose.y)).toBe(0);
+      expect(Math.abs(pose.x) + Math.abs(pose.y) + Math.abs(pose.tilt)).toBe(0);
       expect(pose).toMatchObject({ alpha: 1, splash: 1 });
     }
     expect(isOver({ kind, age: 0 })).toBe(false);

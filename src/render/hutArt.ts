@@ -200,6 +200,23 @@ export const HUT_ART: Record<HutType, Draw> = {
     p.line(0xffffff, 4, [gleam - 5, -30], [gleam + 5, -52]);
     for (const dx of [-36, 36]) p.triangle(STONE, [dx - 9, 2], [dx + 9, 2], [dx, -30]);
   },
+  /** A huge fork with a band of wind. It snaps forward with every throw. */
+  skySling: (g, look) => {
+    const p = pen(g, look);
+    const { time, pulse } = look;
+    p.line(WOOD, 12, [0, 0], [0, -26]);
+    p.line(WOOD, 10, [0, -26], [-30, -66]);
+    p.line(WOOD, 10, [0, -26], [30, -66]);
+    // Pulled back while it waits.
+    const pull = pulse > 0 ? -70 - 20 * pulse : -34 + Math.sin(time * 2) * 3;
+    p.line(COLORS.air, 6, [-30, -64], [0, pull]);
+    p.line(COLORS.air, 6, [30, -64], [0, pull]);
+    p.oval(HIDE, 0, pull, 24, 14);
+    for (const i of [0, 1, 2]) {
+      const drift = (time * 0.6 + i / 3) % 1;
+      p.ring(COLORS.air, 3, [0, -6 - drift * 30], 70 * (1 - drift), 18 * (1 - drift), 1 - drift);
+    }
+  },
 };
 
 export const colorFor = (element: ElementType): number => COLORS[element];

@@ -51,6 +51,8 @@ const RING = { width: 24, height: 9 };
 const WIDE = 1.5;
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
+/** Where someone lands on the road. */
+const DUST = 0xfff0cc;
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
 
@@ -255,7 +257,7 @@ export class RoadView {
           .setAlpha(arrival.alpha)
           .setPosition(x + reaction.x + arrival.x, y + FEET + reaction.y + arrival.y)
           .setDepth(y / 10_000)
-          .setAngle(reaction.tilt + (isCalm() ? 0 : lean + sway))
+          .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
           .setTint(tint ?? tintOf(type, unit.copy))
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
@@ -290,17 +292,17 @@ export class RoadView {
   /** How a unit that just appeared is drawn, with a ring where it comes out or lands. */
   #arrive({ player, arrivals }: Side, id: number, { x, y }: Point) {
     const arrival = arrivals.get(id);
-    if (arrival === undefined) return { x: 0, y: 0, alpha: 1 };
+    if (arrival === undefined) return { x: 0, y: 0, tilt: 0, alpha: 1 };
     const pose = arrivalPose(arrival, player);
     const { splash } = pose;
     if (splash > 0 && splash < 1) {
-      const color = arrival.kind === 'climb' ? COLORS.water : COLORS.earth;
+      const color = arrival.kind === 'climb' ? COLORS.water : DUST;
       this.#rings
-        .lineStyle(8 * (1 - splash), color, 1 - splash)
-        .strokeEllipse(x, y, 40 + 130 * splash, 16 + 48 * splash);
+        .lineStyle(14 * (1 - splash), color, 1 - splash)
+        .strokeEllipse(x, y, 40 + 150 * splash, 16 + 56 * splash);
     }
     // The calm version only fades in.
-    return isCalm() ? { x: 0, y: 0, alpha: pose.alpha } : pose;
+    return isCalm() ? { ...pose, x: 0, y: 0, tilt: 0 } : pose;
   }
 
   /** Shows the right movement, and returns how far the unit sways, in degrees. */
