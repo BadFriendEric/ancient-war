@@ -46,8 +46,9 @@ const YOU = 0;
 const OPPONENT = 1;
 /** Stops a tap meant for a button from skipping the result. */
 const RESULT_DELAY_MS = 1000;
-/** Time in each frame for drawing how levels look that are needed soon. */
+/** Time in each frame for drawing what is needed soon, during a match and before it. */
 const BAKING_MS = 4;
+const INTRO_BAKING_MS = 30;
 /** The seed decides which one the opponent follows. */
 const OPPONENT_PLANS: readonly EvolvingPlan[] = ['army', 'economy', 'storm'];
 
@@ -161,7 +162,8 @@ export class MatchScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
+    // Nothing moves behind the intro, so there is time for more.
+    bakeWaiting(this.phase === 'playing' ? BAKING_MS : INTRO_BAKING_MS);
     if (!this.canPause) this.pausedByPlayer = false;
     const paused = this.paused || this.pausedByPlayer;
     if (this.phase === 'playing' && !paused) {

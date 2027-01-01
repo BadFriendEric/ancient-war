@@ -1,5 +1,4 @@
-// Everything of Beast Cloaks, version 2, by the folders that art sets use. Only whoever chooses it in testing mode
-// downloads this.
+// Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
 import { ELEMENTS, type ElementType, type UnitType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';

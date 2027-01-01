@@ -14,7 +14,7 @@ import {
   walkTicks,
   workersAt,
 } from '../sim';
-import { bake, type Frame, frameKey, type Movement } from './bake';
+import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
 import { chestMove, drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
@@ -121,7 +121,7 @@ const movementsOf = (element: ElementType): Movement[] =>
 export function createGathererArt(scene: Scene): void {
   for (const element of ELEMENTS) {
     const { key, frame, scale, movements } = sheetOf(element);
-    bake(scene, key, frame, scale, movements());
+    bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
   }
   createMarkArt(scene, GATHERER_SCALE);
 }

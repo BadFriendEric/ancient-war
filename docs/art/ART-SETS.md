@@ -13,9 +13,9 @@ Or put the name into the address: <http://localhost:5173/ancient-war/?art=blende
 
 **`moonlit-ink`** fills every folder below. [REVIEW.md](REVIEW.md) shows it, and [art/README.md](../../art/README.md) explains the scripts that made it.
 
-**Beast Cloaks 2** is a third choice, `?art=beast-cloaks-2`. It is the same style drawn with more care, also by code, and it has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
+**Beast Cloaks 2** is the style of the game. It is drawn by code, and has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
 
-**Beast Cloaks,** today's style, is always there. Below the choice, testing mode lists what comes from files, and any mistakes it found. Everything else keeps its look from today, so **a set with a single unit already works.**
+**Beast Cloaks 1,** the first version, is at `?art=beast-cloaks-1`. It also draws whatever a set doesn't have, so **a set with a single unit already works.** Below the choice, testing mode lists what comes from files, and any mistakes it found.
 
 ## How the two kinds of art differ
 
@@ -151,10 +151,9 @@ Compare in a real match, not only in close-up:
 Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function that gives the movements of each folder above, and one that paints the land. `fileSheet` asks it first, so whatever can show an art set can show a style too.
 
 - **The drawings** are in `src/render/drawings/fine`. `set.ts` lists them with their sizes and numbers of pictures, and `brush.ts` has the shared tools.
-- **The list of styles** is `src/dev/drawnStyles.ts`. Only whoever chooses a style downloads it.
+- **It is the style for everyone,** because `main.ts` calls `useDrawnStyle(FINE)` before the game starts. Testing mode calls `useDrawnStyle(null)` for version 1 and for sets of files. To go back to version 1, remove the line in `main.ts`.
 - **After changing a drawing,** open `/ancient-war/mockups/fine/measure.html` on the dev server and copy its numbers into `extents.ts`. Otherwise parts of the drawing can be cut off.
 - **[mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html)** shows versions 1 and 2 side by side.
-- **To make it the style for everyone,** call `useDrawnStyle(FINE)` in `main.ts` before the game starts.
 
 With all units at all levels on the road, its textures take about 460 MB. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
 

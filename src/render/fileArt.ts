@@ -56,8 +56,8 @@ export function useArtSet(set: ArtSet<HTMLImageElement>): void {
   current = set;
 }
 
-/** The same for a style that the game draws itself. */
-export function useDrawnStyle(chosen: DrawnStyle): void {
+/** The same for a style that the game draws itself. Null for the drawings of version 1. */
+export function useDrawnStyle(chosen: DrawnStyle | null): void {
   style = chosen;
 }
 

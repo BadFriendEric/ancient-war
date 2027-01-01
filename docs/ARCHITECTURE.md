@@ -116,11 +116,13 @@ Views control what is drawn, not what a browser knows. In a match against the AI
 
 Scenes read the state through a read-only type and draw it. The simulation moves in 50 ms jumps, so a scene remembers the previous and current positions and blends them using `SimRunner.alpha`. This draws the game up to one tick behind the simulation.
 
-`PreloadScene` draws all characters, buildings, sites and icons into textures once, then starts `MatchScene`. The drawing code is in `drawings/`. This takes about a second, needs no picture files, and keeps showing them as cheap as any other picture.
+`PreloadScene` draws all characters, buildings, sites and icons into textures, then starts `MatchScene`. The drawing code is in `drawings/`. This needs no picture files, and keeps showing them as cheap as any other picture.
+
+**Movements are drawn after the start.** All of them together would keep the screen black for many seconds on a slow phone. So `bakeStill` in `bake.ts` only draws the first picture of each texture and shows it for every other one. `MatchScene` draws the rest from a queue, fast behind the intro and slowly during a match. `RANKS` says what comes first.
 
 **Levels 2 and 3 are drawn when they are needed.** Units of all levels together take about 70 MB of textures, and most matches don't need them all. `prepareUnitArt` and `prepareLodge` put a sheet in a queue as soon as a building of either player has that level, and `MatchScene` spends about 4 ms of each frame on the queue (`bakeLater` and `bakeWaiting` in `bake.ts`). Until a sheet is ready, units wear the look of the level below. Sheets stay for the whole session, also after a restart. Preparing pictures looks at the opponent's own view, but nothing about it is shown.
 
-**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `greatLodge.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. A second style drawn by code, Beast Cloaks 2 in `drawings/fine`, goes through the same `fileSheet`. See [ART-SETS.md](art/ART-SETS.md).
+**Art can also come from picture files.** In testing mode, `src/dev/artFiles.ts` loads an art set before the game starts. `unitArt.ts`, `landArt.ts`, `GathererView.ts`, `greatLodge.ts`, `altar.ts` and `Terrain.ts` ask `fileSheet` or `landFile` first, and draw what the set doesn't have. Both are put into the same kind of texture, so nothing else has to know the difference. Beast Cloaks 2 in `drawings/fine`, which everyone sees, goes through the same `fileSheet`, and the older drawings are version 1. See [ART-SETS.md](art/ART-SETS.md).
 
 The rules only say where a unit is and when it can attack next. `unitMotion.ts` works out from two ticks whether it walks, attacks or rests. Damage lands on the tick of the attack, so the blow is timed to land then. Each type has its own length for an attack, but never longer than the `attackInterval` in the rules.
 

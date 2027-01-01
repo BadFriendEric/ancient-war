@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWN_STYLES } from '../../src/dev/drawnStyles';
-import { SET_NAMES } from '../../src/dev/artFiles';
 import { type Folder, FOLDERS } from '../../src/render/artSets';
 import { EXTENTS } from '../../src/render/drawings/fine/extents';
+import { FINE } from '../../src/render/drawings/fine/set';
 import { COMBINATIONS } from '../../src/render/evolutions';
 import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
 import { brewing, roaring, STAGES } from '../../src/render/lodgeMoves';
@@ -29,23 +28,18 @@ const everything = Object.entries(FOLDERS).flatMap(([folder, { levels, movements
 /** The widest and tallest texture that phones support. */
 const LARGEST = 4096;
 
-describe.each(DRAWN_STYLES)('the style $id', ({ id, load }) => {
-  it('has a name that no set of files uses', () => {
-    expect(SET_NAMES).not.toContain(id);
-  });
-
-  it('has everything that a set can replace, at every level', async () => {
-    const style = await load();
+describe('Beast Cloaks 2', () => {
+  it('has everything that a set can replace, at every level', () => {
     for (const { folder, level, movements } of everything) {
-      const names = style.artOf(folder, level)?.movements.map(({ name }) => name) ?? [];
+      const names = FINE.artOf(folder, level)?.movements.map(({ name }) => name) ?? [];
       // The great lodge has other names, one for each combination of elements.
       const needed = folder === 'great-lodge' ? ['idle'] : movements;
       expect([folder, level, names]).toEqual([folder, level, expect.arrayContaining(needed)]);
     }
   });
 
-  it('fits into the textures of phones', async () => {
-    useDrawnStyle(await load());
+  it('fits into the textures of phones', () => {
+    useDrawnStyle(FINE);
     for (const { folder, level } of everything) {
       const sheet = fileSheet([folder], level);
       const { width, height } = sheet?.frame ?? { width: 0, height: 0 };
@@ -55,18 +49,14 @@ describe.each(DRAWN_STYLES)('the style $id', ({ id, load }) => {
       expect(rows * height, folder).toBeLessThanOrEqual(LARGEST);
     }
   });
-});
 
-describe('Beast Cloaks 2', () => {
   it('has a measured size for everything it draws', () => {
     for (const { folder, level } of everything)
       expect(EXTENTS).toHaveProperty(`${folder}/${level}`);
   });
 
-  it('shows pictures that exist, in every movement', async () => {
-    const [choice] = DRAWN_STYLES;
-    if (choice === undefined) throw new Error('There is no style');
-    useDrawnStyle(await choice.load());
+  it('shows pictures that exist, in every movement', () => {
+    useDrawnStyle(FINE);
     expect(drawnStyle()).not.toBeNull();
     expect(landFile()).toBeNull();
     const sheet = fileSheet(['stone-bearer'], 3);
@@ -78,8 +68,14 @@ describe('Beast Cloaks 2', () => {
     expect(fileSheet(['champion-enemy', 'champion'])?.key).toContain('champion-enemy');
   });
 
-  it('brews every combination of elements in the great lodge', async () => {
-    useDrawnStyle((await DRAWN_STYLES[0]?.load()) ?? { artOf: () => null, paintLand: () => 0 });
+  it('makes way for version 1', () => {
+    useDrawnStyle(null);
+    expect(drawnStyle()).toBeNull();
+    expect(fileSheet(['stone-bearer'], 3)).toBeNull();
+  });
+
+  it('brews every combination of elements in the great lodge', () => {
+    useDrawnStyle(FINE);
     const sheet = fileSheet(['great-lodge']);
     for (const learned of COMBINATIONS) {
       for (const name of [roaring(learned), ...STAGES.map((_, i) => brewing(learned, i))]) {
