@@ -63,6 +63,10 @@ const BAR_WIDTH = 64;
  * totem on the left and whoever helps on the right.
  */
 const MARK: Point = { x: -8, y: -54 };
+/** Huts differ more in height, so theirs is beside them, above the totem. */
+const HUT_MARK: Point = { x: -46, y: -34 };
+/** Above the picture of a hut, which covers the edge of its plot. */
+const BAR_DEPTH = 0.0005;
 
 /** From the middle of the place of your champion to the altar beside its house. */
 const ALTAR = 59;
@@ -184,10 +188,11 @@ export class LandView {
       shown: null,
       art: null,
       plus: scene.add.text(x, y + 11, '+', outlinedTextStyle(40)).setOrigin(0.5),
-      bar: scene.add.rectangle(x, y + 40, BAR_WIDTH + 4, 12, COLORS.shade),
+      bar: scene.add.rectangle(x, y + 40, BAR_WIDTH + 4, 12, COLORS.shade).setDepth(BAR_DEPTH),
       progress: scene.add
         .rectangle(x - BAR_WIDTH / 2, y + 40, BAR_WIDTH, 8, COLORS.highlight)
-        .setOrigin(0, 0.5),
+        .setOrigin(0, 0.5)
+        .setDepth(BAR_DEPTH),
       totem: new Totem(scene, { x, y }),
       mark: new ElementMark(scene, 0.0006),
       destination: createHighlight({ x, y }, PLACE_AREA.width, PLACE_AREA.height),
@@ -326,7 +331,8 @@ export class LandView {
     const { x, y } = placePosition(slot);
     const lodge = isLodge(building) ? building : null;
     const { element } = isLodge(building) ? rules.units[building.type] : rules.huts[building.type];
-    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, lodge?.infusion ?? null);
+    const beside = lodge === null ? HUT_MARK : MARK;
+    plot.mark.show({ x: x + beside.x, y: y + beside.y }, element, lodge?.infusion ?? null);
     const { interval } = buildingStats(building.type, own, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / Math.max(1, interval), 1);
   }

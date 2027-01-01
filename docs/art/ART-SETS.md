@@ -158,24 +158,11 @@ Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function t
 
 With all units at all levels on the road, its textures take about 460 MB. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
 
-## For the gameplay session: the new buildings
+## The new buildings
 
-All eight buildings are drawn in Beast Cloaks 2. `HutView` can show them instead of its stand-ins, which are still needed for the other styles.
+The game shows a building with its pictures if the style has them. All eight are drawn in Beast Cloaks 2, and the other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
 
-```ts
-const sheet = fileSheet(player === 1 ? ['watchfire-enemy', 'watchfire'] : ['watchfire']);
-if (sheet !== null) {
-  // Once, before the match or with `bakeLater`:
-  bake(scene, sheet.key, sheet.frame, sheet.scale, sheet.movements());
-  // One image for each building, placed by its foot:
-  const image = scene.add.image(x, y, sheet.key, sheet.pictureOf('idle', 0)).setScale(sheet.size);
-  image.setOrigin(sheet.frame.x / sheet.frame.width, sheet.frame.y / sheet.frame.height);
-  // Every frame, with `phase` from 0 up to 1:
-  image.setFrame(sheet.pictureOf('throw', phase), false, false);
-}
-```
-
-| Folder           | When to play what                                                                                                            |
+| Folder           | When each one plays                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `watchfire`      | `throw` takes about 0.9 seconds, and the fire leaves after 40% of it. Then `watchfire-bolt` flies, turned towards its target |
 | `healing-pool`   | `heal` about 1 second                                                                                                        |
@@ -188,25 +175,15 @@ if (sheet !== null) {
 | `sky-sling`      | `throw` about 1.2 seconds. Whoever it throws leaves after 46%                                                                |
 
 - Every `idle`, and the stages of the egg, take 2 seconds and repeat.
-- The pictures for both players have banners, so the ring or square under a stand-in isn't needed.
+- The pictures for both players have banners, so they don't get the ring or square of a stand-in.
 - **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
-- Bake only what is built, with `bakeLater`. Each building takes between 6 and 23 MB.
-- A picture for its card is the first frame of `idle`, scaled down.
+- Only what is built is drawn, a little each frame, with the stand-in until it is ready. Each building takes between 6 and 23 MB.
+- A card shows the first frame of `idle`, which has a small texture of its own.
 - **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
 
 ### Marks for reach and neighbours
 
-`LandMarks` in `src/render/LandMarks.ts` shows them in every style. It replaces `#markReach` in `HutView`, and the lines and frames in `#showPreview`. Create it once with `new LandMarks(scene, MARK_DEPTH)`, then call it every frame:
-
-```ts
-this.#land.begin();
-// For every defence that stands, and for the one you could build:
-const at = PLOT_PLACES[slot] ?? 0;
-this.#land.reach({ player, at, reach, element, strength: held ? 0.9 : 0.35 });
-// For a village building you could build:
-this.#land.neighbours(slot, element);
-this.#land.end();
-```
+`LandMarks` in `src/render/LandMarks.ts` shows them in every style.
 
 - Without an element (`null`), marks are gold. That suits the preview of a tab, which isn't about one building yet.
 - Yours are smooth stones, and the enemy's are fangs that lie further out.
