@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. **Step 2 is built, and the owner hasn't played it yet:** great buds, fruit and the storm seed, as part of [version 0.7](../SPRINT-0.7.md). See [what was chosen](#choices-made-in-step-2).
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. **Step 2 is built and kept too:** great buds, fruit and the storm seed, released in [version 0.7](../SPRINT-0.7.md). See [what was chosen](#choices-made-in-step-2).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 

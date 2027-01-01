@@ -1,5 +1,7 @@
 # Version 0.7: your tree, your way
 
+**Done and kept.** The owner played it on 1 January 2027 and released it as version 0.7. The [roadmap](ROADMAP.md#after-version-07) has their verdict.
+
 The plan for the sprint after version 0.6. Three sessions work at the same time, and the owner plays everything together at the end.
 
 **Agreed on 1 January 2027:** no major new mechanics in this version. It finishes the Spirit Tree, makes the game heard, and lets new people in. The ritual circle and champion forms wait. The three tasks below and the single playtest at the end are agreed too. Details marked **(proposed)** are first answers: build them as written, and the owner judges them while playing.

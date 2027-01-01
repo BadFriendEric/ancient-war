@@ -4,6 +4,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+Nothing yet.
+
+## 0.7: Your tree, your way (1 January 2027)
+
 **New: a start screen**
 
 - **Choose how you play before the match:** a gentle or the usual opponent, and switches for sound, drums, hints and softer effects. The game remembers all of them.

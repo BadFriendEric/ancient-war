@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.6. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.7. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -12,29 +12,29 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Where we are
 
-| Part                | In 0.6                                                                                     | Still open                                                        |
+| Part                | In 0.7                                                                                     | Still open                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | **Fights**          | Four elements that beat each other, eight units in three lines, tricks                     | Balance                                                           |
-| **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | A choice at each level                                            |
+| **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | Upgrades for all buildings. Something to buy late                 |
 | **Gatherers**       | Called with an offering, learn, plant seeds, fortify                                       | One gatherer more almost always wins                              |
 | **Ascensions**      | The first clash, Devotions, Commands and three wild cards                                  | Stronger Commands, more wild cards, bigger second and third clash |
-| **The enemy**       | One scripted opponent with three plans. In 0.7, a gentle one for new players               | A harder opponent. Playing against people                         |
+| **The enemy**       | One scripted opponent with three plans, and a gentle one for new players                   | A harder opponent. Playing against people                         |
 | **Information**     | The enemy's tree shows how far its boughs have grown                                       | Scouting, beyond Eagle's Eye                                      |
 | **Art and effects** | Beast Cloaks, effects for everything, a calm version                                       | The style may change. Menus and buttons are plain                 |
-| **Around a match**  | In 0.7: a start screen, hints in the first match, sound made by code                       | Whether new players manage with the hints. How the sounds feel    |
+| **Around a match**  | A start screen, hints in the first match, sound made by code                               | Whether new players manage with the hints. Better sounds          |
 
 ## Steps to 1.0 **(proposed)**
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                      | What it needs                                                                                                                                                                                                                           |
-| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                  |
-| **0.7**  | Your tree, your way        | **Under way:** [the plan of this sprint](SPRINT-0.7.md). Part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                 |
-| **0.8**  | Summons and champions      | The [ritual circle and champion forms](experiments/NEW-UNITS.md), depending on what new players say about 0.7. Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
-| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                    |
-| **0.10** | Ready for strangers        | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                       |
-| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                                                          |
+| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                                  |
+| -------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                         |
+| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                            |
+| **0.8**  | Summons and deeper upgrades | The ritual circle and [upgrades for every building](#after-version-07), depending on what new players say about 0.7. Then [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
+| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                           |
+| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                              |
+| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                                 |
 
 **1.0 is ready when (proposed):**
 
@@ -46,27 +46,57 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 ### What to do next
 
-**Agreed on 1 January 2027: version 0.7 adds no major new mechanics.** [SPRINT-0.7.md](SPRINT-0.7.md) has the plan: the tree, special units, a welcome and sound, built at the same time and played together at the end.
-
-After it, the order is **(proposed)**:
+Version 0.7 is out for playtesting. After it, the order is **(proposed)**:
 
 1. **Watch new players,** and fix where they get stuck.
-2. **The ritual circle,** then champion forms.
-3. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
-4. **A round of balance,** once these have settled.
+2. **The ritual circle,** so that there is always something worth buying late.
+3. **Upgrades for special lodges,** then for the other buildings. Champion forms come after them.
+4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
+5. **A round of balance,** once these have settled.
+
+### After version 0.7
+
+The owner played a full match and is happy with the state of the game. What they said:
+
+- **Too many elements late, and too little to spend them on.** All plots were full, and only selling a building made room for a new one. Few new buildings were worth that.
+- **The ritual circle will help.** Upgrades for all buildings would be excellent, although they need much more content.
+- **Deeper upgrades and more synergies** should lead to sharper moments of power.
+- **Creative strategies must stay accessible.** The game should not turn into copying the one best plan.
+- Spending well late in a match is a skill, and may stay one.
+- **Sound is a lovely addition, but the sounds themselves are poor.** Better ones wait until a later phase.
+
+**Measured:** the best late plan is indeed to replace special lodges with basic ones at level 3. Two players had the same six basic lodges at level 3, and two more plots that differed. Both started at 3:05 and bought nothing. Against two more basic lodges at level 3, with 60 matches for each row:
+
+| On the two plots      | Wins |
+| --------------------- | ---- |
+| Stormcallers          | 100% |
+| Spirit Healers        | 13%  |
+| Basic lodges, level 2 | 8%   |
+| Ash Hounds            | 4%   |
+| Moss Rams             | 1%   |
+| Hawk Riders           | 0%   |
+
+Two levels make a unit almost four times as strong, counting health and damage together. Special lodges have no levels, so they fall behind. Real players combine and time them better than this test does, but the gap is probably too large to close that way.
+
+**Ideas for it (proposed):**
+
+- **Special lodges get levels first.** Level 2 can use the infusions and gifts that exist already. Only level 3 needs something new: one great trick for each of the four.
+- **Then one upgrade for each of the eight other buildings.** It should change what the building does, not only its numbers.
+- **Synergies come from simple, shared words,** such as burning, healing or falling. An upgrade says in one line what it works with, so that players can find combinations by reading, not by looking them up.
+- **No plan should be best against everything.** The balance report can check this, as it does for playstyles now.
 
 ## Known problems
 
-From the balance report of 0.6, mostly with 200 matches for each pair of plans. Scripted opponents play them, so people may do better or worse with each.
+From the balance report of 0.7, mostly with 200 matches for each pair of plans. Scripted opponents play them, so people may do better or worse with each.
 
-- **One more gatherer than the enemy wins 92%** of even matches.
-- **Air is ahead.** Opening with it wins 65 to 70% against the other elements, and its bough of the tree beats each of the others.
-- **Earth is the weakest opening.** It wins 32 to 37%.
-- **Building only Fire lodges loses 89%** against a mix of lodges.
-- **Some Devotions are uneven.** Twin Birth and Unbowed win about 65% with Earth, and Unbowed only 37% with Air.
-- **Commands win slightly too rarely:** 47.5% of matches in which the players chose differently.
-- **Quick attacks are now too weak.** The strategy that rushes loses to every other one.
-- Every plot is full after about 5 minutes. After that, only levels and swaps are left to buy.
+- **Special lodges fall behind late,** see [above](#after-version-07).
+- **One more gatherer than the enemy wins 88%** of even matches.
+- **Fire is the strongest bough of the tree.** It wins 62 to 84% against the others. Earth is the weakest, with 20 to 42%.
+- **Earth is the weakest opening.** It wins 32 to 43%.
+- **Some buds are uneven.** When only one player has them, Spoils, Tailwind, Thunder and the Stormcaller win about 70%. Calm Blood, Long Arms, Return of the Tide, Wall of Ancestors and Echo win about 30 to 35%.
+- **Commands with Water or Earth win too rarely:** 34 and 37%.
+- **Different playstyles still share about half of their tree,** though mostly not the great buds.
+- **Every plot is full after about 5 minutes.** After that, only levels, swaps and seeds are left. At the end, players typically have more than 550 elements unspent.
 
 Balance waits until the rules have settled. These are here so that nobody has to find them again.
 
@@ -74,7 +104,7 @@ Balance waits until the rules have settled. These are here so that nobody has to
 
 - **Too much to manage.** Up to six gatherers, each with its own experience, could become busywork.
 - **Too much to read.** Tricks, Devotions, infusions and Commands meet on one road. New things have to be recognised at once.
-- **Snowballing.** Gatherers who work faster also pay for more gatherers. About a quarter of automated matches are won by whoever was hit first.
+- **Snowballing.** Gatherers who work faster also pay for more gatherers. About 40% of automated matches are won by whoever was hit first.
 - **One best plan.** More choices also mean more chances that one is clearly best.
 - **A flooded road.** Units that push back or protect others may also freeze the front line.
 - **Two moving targets.** If rules and art style change at the same time, work gets thrown away. Settle one before polishing the other.
@@ -94,7 +124,7 @@ Agreed, but not planned for a certain version:
 
 ### New units, summons and champions
 
-The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, and a match now opens up in chapters, in which buildings can be swapped. The ritual circle comes next, but only after version 0.7. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
+The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, and a match now opens up in chapters, in which buildings can be swapped. The ritual circle comes next. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
 
 ### Focus on a decision
 
@@ -125,7 +155,7 @@ What to keep in mind:
 
 ### Sound
 
-Version 0.7 has a first version, all of it made by code. [DESIGN.md](DESIGN.md#sound-proposed) has its direction. Nobody had heard it when it was built, so listen to `mockups/sounds.html` and name the sounds that don't convince. Single ones can be changed or replaced by recordings without touching anything else.
+Version 0.7 has a first version, all of it made by code. [DESIGN.md](DESIGN.md#sound-proposed) has its direction. The owner likes having sound, but finds the quality poor. **Agreed:** better sounds wait until a later phase. A friend of the owner may be able to give feedback, with `mockups/sounds.html`. Single sounds can be changed or replaced by recordings without touching anything else.
 
 ### Rare elements
 
