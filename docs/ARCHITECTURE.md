@@ -134,55 +134,56 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                        | Role                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `map.ts`                                    | Where everything is, and the curve of the road                                                           |
-| `Terrain.ts`, `landArt.ts`                  | The land, and pictures of buildings, sites and icons                                                     |
-| `RoadView.ts`, `stacks.ts`, `steps.ts`      | The battle, with units grouped into crowds                                                               |
-| `unitArt.ts`, `unitMotion.ts`               | Pictures of the units, and which movement to show                                                        |
-| `artSets.ts`, `fileArt.ts`                  | Art sets and styles, which replace the usual drawings                                                    |
-| `effects/`                                  | Battle effects, their speed and flash limits, and the calm version                                       |
-| `LandView.ts`                               | Castles, plots, gathering sites and the champion's house                                                 |
-| `lodgeChanges.ts`                           | When a building reaches its next level                                                                   |
-| `ElementMark.ts`                            | The symbols of a unit's or lodge's element and infusion. Units that wear their gift only have the first  |
-| `Countdown.ts`, `VillageSigns.ts`           | The countdown before a match, and signs for gatherers who wait                                           |
-| `GathererView.ts`                           | Gatherers at work and walking                                                                            |
-| `TapOrHold.ts`                              | Tells a tap from holding a card or a power                                                               |
-| `powerMoments.ts`                           | When one of your powers does something                                                                   |
-| `powerSymbol.ts`                            | The symbol of each power, drawn in `drawings/powerSymbols.ts`                                            |
-| `InfoCorner.ts`, `gathererInfo.ts`          | The panel at the lower right, and what it says about a gatherer                                          |
-| `LearningRing.ts`                           | What a gatherer has learned, with a part for each element                                                |
-| `Baskets.ts`, `offering.ts`                 | What you have saved for the next gatherer                                                                |
-| `gathererMarks.ts`, `spiritTree.ts`         | Seeds and the selected gatherer, and both Spirit Trees                                                   |
-| `treePicture.ts`, `treePlan.ts`             | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
-| `treeBuds.ts`                               | Buds on the tree, and planting. Fruit is ready, but only `mockups/tree.html` uses it                     |
-| `BudChoice.ts`, `budInfo.ts`                | The dark land and the names while you choose a bud, and all words about buds                             |
-| `BudView.ts`, `budMoments.ts`               | What buds do outside the tree, and how the screen notices it                                             |
-| `budShapes.ts`                              | Stand-ins for that: flames, wind, stones, roots and the eagle                                            |
-| `VillageLife.ts`, `villagePlan.ts`          | Creatures and flags, and where everything stands that is only there to look at                           |
-| `villageSheet.ts`                           | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
-| `gathererTaps.ts`                           | Which gatherer a tap is meant for                                                                        |
-| `PlacePopup.ts`, `placeOptions.ts`          | What you can do with the selected place or gatherer                                                      |
-| `BuildMenu.ts`, `buildTabs.ts`              | The menu for building on a plot or replacing what is there, and what its tabs offer                      |
-| `chapters.ts`, `ChapterNews.ts`             | What opens when, and the lines after an Ascension that say what is new                                   |
-| `HutView.ts`, `hutArt.ts`, `hutInfo.ts`     | Huts: their reach and effects, stand-in pictures, and texts                                              |
-| `hutWork.ts`, `RisingText.ts`               | What a building has done so far, and short texts that rise on the land                                   |
-| `effects/Falls.ts`, `effects/cheer.ts`      | How each unit falls, with one file for each way in `effects/falls`, and who cheers after a won fight     |
-| `healthTrail.ts`                            | Health bars that drop at once and drain in a second step                                                 |
-| `effects/numberPlan.ts`, `DamageNumbers.ts` | The numbers of the damage you deal: how they add up, land and make room for each other                   |
-| `screenShake.ts`                            | How strong all shaking of the screen is                                                                  |
-| `StormView.ts`                              | The storm of a Thunderhead, which crosses the valley                                                     |
-| `payoffs.ts`, `PayoffView.ts`               | Big moments: noticing them, and the shaking, the short stop of the picture, the large name and stand-ins |
-| `ReadyMarks.ts`                             | The glow and the word at a building that you can tap now                                                 |
-| `HutPictures.ts`, `hutMoves.ts`             | Huts in styles that have pictures of them, and how they move                                             |
-| `popupPosition.ts`                          | Puts the pop-up where it hides the least of the fighting                                                 |
-| `StatusBar.ts`                              | Elements, the front line and the clock                                                                   |
-| `PowerRow.ts`, `AscensionChoice.ts`         | The row with your powers, and choosing cards during an Ascension                                         |
-| `SpotPlacer.ts`, `spotAim.ts`               | Aiming the spots of a Command at the road                                                                |
-| `LandMarks.ts`, `reachLayout.ts`            | How far defences reach, and which plots are neighbours                                                   |
-| `sacredGround.ts`, `altar.ts`               | What a Devotion and your element look like on the land                                                   |
-| `ascensionTiming.ts`                        | How far an Ascension is, for its scene and its choices                                                   |
-| `powerInfo.ts`                              | Names and texts of all powers                                                                            |
+| File                                          | Role                                                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `map.ts`                                      | Where everything is, and the curve of the road                                                           |
+| `Terrain.ts`, `landArt.ts`                    | The land, and pictures of buildings, sites and icons                                                     |
+| `RoadView.ts`, `stacks.ts`, `steps.ts`        | The battle, with units grouped into crowds                                                               |
+| `unitArt.ts`, `unitMotion.ts`                 | Pictures of the units, and which movement to show                                                        |
+| `artSets.ts`, `fileArt.ts`                    | Art sets and styles, which replace the usual drawings                                                    |
+| `effects/`                                    | Battle effects, their speed and flash limits, and the calm version                                       |
+| `LandView.ts`                                 | Castles, plots, gathering sites and the champion's house                                                 |
+| `lodgeChanges.ts`                             | When a building reaches its next level                                                                   |
+| `ElementMark.ts`                              | The symbols of a unit's or lodge's element and infusion. Units that wear their gift only have the first  |
+| `Countdown.ts`, `VillageSigns.ts`             | The countdown before a match, and signs for gatherers who wait                                           |
+| `GathererView.ts`                             | Gatherers at work and walking                                                                            |
+| `TapOrHold.ts`                                | Tells a tap from holding a card or a power                                                               |
+| `powerMoments.ts`                             | When one of your powers does something                                                                   |
+| `powerSymbol.ts`                              | The symbol of each power, drawn in `drawings/powerSymbols.ts`                                            |
+| `InfoCorner.ts`, `gathererInfo.ts`            | The panel at the lower right, and what it says about a gatherer                                          |
+| `LearningRing.ts`                             | What a gatherer has learned, with a part for each element                                                |
+| `Baskets.ts`, `offering.ts`                   | What you have saved for the next gatherer                                                                |
+| `gathererMarks.ts`, `spiritTree.ts`           | Seeds and the selected gatherer, and both Spirit Trees                                                   |
+| `treePicture.ts`, `treePlan.ts`               | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
+| `treeBuds.ts`                                 | Buds on the tree, and planting. Fruit is ready, but only `mockups/tree.html` uses it                     |
+| `BudChoice.ts`, `budInfo.ts`                  | The dark land and the names while you choose a bud, and all words about buds                             |
+| `BudView.ts`, `budMoments.ts`                 | What buds do outside the tree, and how the screen notices it                                             |
+| `budShapes.ts`                                | Stand-ins for that: flames, wind, stones, roots and the eagle                                            |
+| `VillageLife.ts`, `villagePlan.ts`            | Creatures and flags, and where everything stands that is only there to look at                           |
+| `villageSheet.ts`                             | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
+| `gathererTaps.ts`                             | Which gatherer a tap is meant for                                                                        |
+| `PlacePopup.ts`, `placeOptions.ts`            | What you can do with the selected place or gatherer                                                      |
+| `BuildMenu.ts`, `buildTabs.ts`                | The menu for building on a plot or replacing what is there, and what its tabs offer                      |
+| `chapters.ts`, `ChapterNews.ts`               | What opens when, and the lines after an Ascension that say what is new                                   |
+| `HutView.ts`, `hutArt.ts`, `hutInfo.ts`       | Huts: their reach and effects, stand-in pictures, and texts                                              |
+| `hutWork.ts`, `RisingText.ts`                 | What a building has done so far, and short texts that rise on the land                                   |
+| `effects/Falls.ts`, `effects/cheer.ts`        | How each unit falls, with one file for each way in `effects/falls`, and who cheers after a won fight     |
+| `effects/Castles.ts`, `effects/castleHarm.ts` | What happens to the castles, and how the picture follows one that falls                                  |
+| `healthTrail.ts`                              | Health bars that drop at once and drain in a second step                                                 |
+| `effects/numberPlan.ts`, `DamageNumbers.ts`   | The numbers of the damage you deal: how they add up, land and make room for each other                   |
+| `screenShake.ts`                              | How strong all shaking of the screen is                                                                  |
+| `StormView.ts`                                | The storm of a Thunderhead, which crosses the valley                                                     |
+| `payoffs.ts`, `PayoffView.ts`                 | Big moments: noticing them, and the shaking, the short stop of the picture, the large name and stand-ins |
+| `ReadyMarks.ts`                               | The glow and the word at a building that you can tap now                                                 |
+| `HutPictures.ts`, `hutMoves.ts`               | Huts in styles that have pictures of them, and how they move                                             |
+| `popupPosition.ts`                            | Puts the pop-up where it hides the least of the fighting                                                 |
+| `StatusBar.ts`                                | Elements, the front line and the clock                                                                   |
+| `PowerRow.ts`, `AscensionChoice.ts`           | The row with your powers, and choosing cards during an Ascension                                         |
+| `SpotPlacer.ts`, `spotAim.ts`                 | Aiming the spots of a Command at the road                                                                |
+| `LandMarks.ts`, `reachLayout.ts`              | How far defences reach, and which plots are neighbours                                                   |
+| `sacredGround.ts`, `altar.ts`                 | What a Devotion and your element look like on the land                                                   |
+| `ascensionTiming.ts`                          | How far an Ascension is, for its scene and its choices                                                   |
+| `powerInfo.ts`                                | Names and texts of all powers                                                                            |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 

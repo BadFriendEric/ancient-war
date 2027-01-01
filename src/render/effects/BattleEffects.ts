@@ -35,6 +35,8 @@ export interface Spot extends Point {
   shown: boolean;
   /** Stone Bearers need wider effects. */
   wide: boolean;
+  /** Champions and beasts. */
+  giant: boolean;
   /** Its picture now, and how large it is drawn. Negative while it is turned around. */
   frame: string;
   size: number;
@@ -63,6 +65,20 @@ const FLIGHT_MS = { ahead: FLIGHT_TICKS * TICK_MS, late: 50 };
 /** From a unit's feet, and from the middle of a castle, up to where its number appears. */
 const NUMBER_UP = { unit: 74, castle: 40 };
 const WHITE_MS = 50;
+/** How near a blow of a giant others flinch, in pixels, how far they lean back, and how long. */
+const FLINCH = {
+  beast: { reach: 170, tilt: 15, back: 9 },
+  champion: { reach: 95, tilt: 8, back: 4 },
+  ms: 340,
+};
+/**
+ * Dust under each step: how many clouds, and how far ahead of its middle each foot comes down during
+ * one round of its walk. A beast has four.
+ */
+const STEPS = {
+  beast: { dust: 3, feet: [-14, 60, -4, 70] },
+  champion: { dust: 1, feet: [16, 12] },
+};
 /** How high each Command throws everyone it hits. */
 const LEAPS: Record<OrderName, { height: number; ms: number } | null> = {
   eruption: { height: 42, ms: 450 },
@@ -103,6 +119,10 @@ export class BattleEffects {
   readonly #leaps = new Map<string, { at: number; height: number; ms: number }>();
   /** When champions fell that get back up. */
   readonly #rises = new Map<string, number>();
+  /** Who flinched from a blow close to them, and when. */
+  readonly #flinches = new Map<string, { at: number; tilt: number; back: number }>();
+  /** Which foot each giant put down last. */
+  readonly #steps = new Map<string, number>();
   #before: readonly [Snapshot, Snapshot] | null = null;
   #waiting: (Moment | TrickMoment)[] = [];
   #blows: Blow[] = [];
@@ -124,6 +144,11 @@ export class BattleEffects {
     const isHuge = this.#isHuge;
     this.#isHuge = false;
     return isHuge;
+  }
+
+  /** What effects are made of, for others who share the same budget. */
+  get parts(): Effects {
+    return this.#effects;
   }
 
   get status(): { pieces: number; budget: number } {
@@ -158,11 +183,56 @@ export class BattleEffects {
     if (rise !== undefined) return rising(player, this.#now - rise);
     const y = -this.#heightOf(key);
     const hit = this.#hits.get(key);
-    if (hit === undefined) return { x: 0, y, tilt: 0, tint: null };
+    if (hit === undefined) return { ...this.#flinchOf(key), y, tint: null };
     const age = this.#now - hit.at;
     const push = isCalm() ? 0 : Math.max(0, 1 - age / PUSH_MS) * hit.push;
     const tint = hit.white && age < WHITE_MS ? 0xffffff : null;
     return { x: push, y, tilt: 0, tint };
+  }
+
+  /** Quickly back, and slowly upright again. */
+  #flinchOf(key: string): { x: number; tilt: number } {
+    const flinch = this.#flinches.get(key);
+    const share = flinch ? (this.#now - flinch.at) / FLINCH.ms : 1;
+    if (flinch === undefined || share >= 1 || isCalm()) return { x: 0, tilt: 0 };
+    const bent = share < 0.2 ? share / 0.2 : (1 - share) / 0.8;
+    return { x: flinch.back * bent, tilt: flinch.tilt * bent };
+  }
+
+  /** The small units around a blow of a giant shrink back, whoever they fight for. */
+  #flinch(type: 'beast' | 'champion', at: Point, spots: Spots): void {
+    const { reach, tilt, back } = FLINCH[type];
+    for (const player of [0, 1] as const) {
+      for (const [id, { x, y, giant, shown, high }] of spots[player]) {
+        const far = Math.hypot(x - at.x, (y - at.y) * 2);
+        if (giant || !shown || high > 0 || far > reach) continue;
+        const away = (Math.sign(x - at.x) || -facing(player)) * (1 - (far / reach) * 0.5);
+        this.#flinches.set(`${player}-${id}`, {
+          at: this.#now,
+          tilt: away * tilt,
+          back: away * back,
+        });
+      }
+    }
+  }
+
+  /**
+   * Call every frame for each champion and beast, with how far it is through a round of its walk, from
+   * 0 to 1, or `null` if it doesn't walk. Every step raises dust.
+   */
+  step(player: PlayerId, id: number, type: CombatantType, walked: number | null, at: Spot): void {
+    const key = `${player}-${id}`;
+    const before = this.#steps.get(key);
+    if (walked === null) {
+      this.#steps.delete(key);
+      return;
+    }
+    const { dust, feet } = STEPS[type === 'beast' ? 'beast' : 'champion'];
+    const foot = Math.floor(walked * feet.length);
+    this.#steps.set(key, foot);
+    if (before === undefined || before === foot || (isCalm() && type !== 'beast')) return;
+    const x = at.x + facing(player) * Math.sign(at.size) * (feet[foot] ?? 0);
+    this.#effects.stepDust({ x, y: at.y + 4 }, isCalm() ? 1 : dust);
   }
 
   #heightOf(key: string): number {
@@ -193,6 +263,10 @@ export class BattleEffects {
     }
     for (const [key, { at, ms }] of this.#leaps) {
       if (this.#now - at > ms) this.#leaps.delete(key);
+    }
+
+    for (const [key, { at }] of this.#flinches) {
+      if (this.#now - at > FLINCH.ms) this.#flinches.delete(key);
     }
 
     for (const [key, at] of this.#rises) if (this.#now - at > RISE.up) this.#rises.delete(key);
@@ -236,7 +310,9 @@ export class BattleEffects {
           this.#effects.strike({ type, mix, from: spot, to, others, flight: FLIGHT_MS.late });
         }
         if (atCastle) this.#effects.siege(to);
+        else if (type === 'beast' || type === 'champion') this.#flinch(type, to, spots);
       } else if (moment.kind === 'death') {
+        this.#steps.delete(`${player}-${id}`);
         this.#falls.add(type, moment.copy, this.#bodyOf(moment, spot, castles[player]));
       }
     }

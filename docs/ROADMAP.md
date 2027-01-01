@@ -102,7 +102,7 @@ The owner wants to try a picture that gets slightly darker and moves slightly cl
 
 ### Combat feel
 
-**Hits and kills are built.** Weight follows. It only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
+**All of it is built,** and the last part waits for a verdict from playing. It only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
 
 ### Battle numbers
 

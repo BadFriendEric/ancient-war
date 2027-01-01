@@ -1,6 +1,6 @@
 # Combat feel
 
-Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Parts 1 and 2 are built.** The owner likes part 1, the first two falls, the burst and the cheer. The other falls wait for a verdict. Part 3 is not built yet.
+Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **All three parts are built.** Parts 1 and 2 are merged. Part 3 waits for a verdict from playing.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -90,10 +90,11 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 
 ## Part 3: Weight
 
-- **Beasts:** dust rises with every step. When one hits, small units nearby flinch.
+- **Beasts:** dust rises with every step. When one hits, small units nearby flinch, whoever they fight for.
 - **Champions** do the same, only less.
 - **Castles** tremble when they are hit. At 75, 50 and 25% health they crack visibly, with smoke and fallen stones. The damage stays visible for the rest of the match.
-- **The last blow:** when a castle falls, the picture slows down for about two seconds, comes a little closer and shows it collapse. Only then does the result appear. A tap skips it.
+  - **Each stage adds to the one before:** cracks and a few stones, then a hole and a fire, then cracks through the skull and more of everything.
+- **The last blow:** when a castle falls, the picture slows down for about two seconds, comes a little closer and shows it collapse. Only then does the result appear. A tap skips it. If both castles fall at once, the picture doesn't come closer, because it couldn't show both. The calm version neither slows down nor comes closer.
 
 ## Not too much at once
 

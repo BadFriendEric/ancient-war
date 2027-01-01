@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New creatures</title>
+  <style>
+    body {
+      margin: 0;
+      background: #17131f;
+      color: #f3ead8;
+      font:
+        17px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1360px;
+      margin: auto;
+      padding: 20px 16px 60px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 30px;
+    }
+    h2 {
+      margin: 44px 0 6px;
+      font-size: 24px;
+      color: #ffcf6e;
+    }
+    h3 {
+      margin: 30px 0 4px;
+      font-size: 20px;
+    }
+    p,
+    ul,
+    ol {
+      margin: 4px 0 12px;
+      max-width: 72ch;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 10px 0;
+      background: #17131f;
+    }
+    nav,
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .row {
+      margin: 8px 0 12px;
+    }
+    button {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 2px solid #5a4d70;
+      border-radius: 10px;
+      background: #2a2338;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: #ffcf6e;
+      background: #4a3a22;
+    }
+    canvas {
+      display: block;
+      border-radius: 10px;
+    }
+    .scroll {
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    table {
+      border-collapse: collapse;
+    }
+    th,
+    td {
+      padding: 6px 14px 6px 0;
+      border-bottom: 1px solid #463b5a;
+      text-align: left;
+      vertical-align: top;
+    }
+    small {
+      color: #c9bddb;
+      font-size: 15px;
+    }
+  </style>
+  <main>
+    <h1>New creatures</h1>
+    <p>
+      Step 3 of 3: <strong>two champion forms, the Magma Golem and the Thunderbird.</strong> Nothing
+      here is in the game. Today's units, castles and land are drawn by the game itself, in Beast
+      Cloaks 2.
+    </p>
+    <p>
+      A champion grows in three steps: first a weapon, then armor, then a full transformation. It
+      always keeps its skull, its antlers and the light of its tribe, so you never lose sight of who
+      it is.
+    </p>
+    <nav id="nav" aria-label="For everything on this page"></nav>
+
+    <h2>3. Magma Golem</h2>
+    <h3>Step 1: Burning Fists</h3>
+    <p>
+      It drops its staff and fights with fists of burning rock. Every punch leaves a bow of fire,
+      and whoever it hits keeps burning.
+    </p>
+    <div id="stage-golem1"></div>
+    <h3>Step 2: Black Rock</h3>
+    <p>
+      Plates of rock cover its body, and its mane turns to stone. It walks more heavily and hits the
+      ground with both fists. When it is hit, it raises its arms, and the blows break on them.
+    </p>
+    <div id="stage-golem2"></div>
+    <h3>Step 3: The Golem</h3>
+    <p>
+      It strikes the ground, a mountain closes around it, and a giant breaks out. It walks on its
+      knuckles and leaves burning steps behind. Its slam sends a burning crack through the ground.
+      <strong>When it falls, it breaks into three small golems that fight on.</strong> Each carries
+      a piece of its skull: one antler, the jaw, or the other antler.
+    </p>
+    <div id="stage-golem3"></div>
+    <h3>All three steps, next to today's champion and a beast</h3>
+    <div class="scroll"><canvas data-order="golems" data-lineup="0"></canvas></div>
+    <div class="scroll"><canvas data-order="golems" data-lineup="1"></canvas></div>
+    <div class="scroll"><canvas data-order="golems" data-lineup="0" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-order="golems" data-lineup="0" data-scale="0.5"></canvas></div>
+    <div class="scroll">
+      <canvas data-order="golems" data-lineup="0" data-shape data-scale="0.5"></canvas>
+    </div>
+    <h2>3. Thunderbird</h2>
+    <h3>Step 1: Spears of Lightning</h3>
+    <p>
+      It stands in the middle line and throws lightning over the heads of its friends. After each
+      throw, a new spear grows in its hand.
+    </p>
+    <div id="stage-bird1"></div>
+    <h3>Step 2: Cloak of Feathers</h3>
+    <p>
+      Its four strips of cloth become a cloak of dark feathers. When it leaps over the front line,
+      the cloak opens into wings. It lands behind the enemy and stabs down from above.
+    </p>
+    <div id="stage-bird2"></div>
+    <h3>Step 3: The Thunderbird</h3>
+    <p>
+      It leaps up into a whirl of its own feathers, lightning strikes it, and a giant bird opens its
+      wings. From then on it never touches the ground, except when it dives. First comes the
+      lightning, which shows where it will strike, and then the claws.
+    </p>
+    <div id="stage-bird3"></div>
+    <h3>All three steps, next to today's champion, a Hawk Rider and a beast</h3>
+    <div class="scroll"><canvas data-order="birds" data-lineup="0"></canvas></div>
+    <div class="scroll"><canvas data-order="birds" data-lineup="1"></canvas></div>
+    <div class="scroll"><canvas data-order="birds" data-lineup="0" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-order="birds" data-lineup="0" data-scale="0.5"></canvas></div>
+    <div class="scroll">
+      <canvas data-order="birds" data-lineup="0" data-shape data-scale="0.5"></canvas>
+    </div>
+    <h2>Both champions in one battle</h2>
+    <p>
+      You have the Magma Golem in your front line. The enemy has the Thunderbird, which flies over
+      it to your back line. Later the golem falls, and its three pieces fight on.
+    </p>
+    <div class="row" id="third-row"></div>
+    <div class="scroll"><canvas id="third"></canvas></div>
+    <h3>Notes on the champion forms</h3>
+    <table>
+      <tr>
+        <th></th>
+        <th>Good</th>
+        <th>Weak</th>
+      </tr>
+      <tr>
+        <td><strong>Magma Golem</strong></td>
+        <td>
+          Black rock with glowing lava. No other unit looks like this. The small golems are clearly
+          pieces of the large one.
+        </td>
+        <td>
+          Steps 1 and 2 have almost the same outline, and differ mostly in colour and in how heavily
+          they move. On a phone, the small golems are hard to find in a crowd.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Thunderbird</strong></td>
+        <td>
+          The largest thing in the sky. Its antlers, its dark blue feathers and its white and violet
+          lightning set it apart from a Hawk Rider.
+        </td>
+        <td>
+          It is so large that it covers part of your back line while it hovers there, even with its
+          wings raised.
+        </td>
+      </tr>
+    </table>
+    <ul>
+      <li>
+        <strong>Whose it is:</strong> by the colour of its eyes, its war paint and the cloth that
+        streams behind it, and by the ring on the ground.
+      </li>
+      <li><strong>Lightning:</strong> white and violet, because the Stormcaller's is orange.</li>
+      <li>
+        <strong>Calm version:</strong> no white flashes, and no flickering or shaking. There are
+        fewer sparks, rocks and feathers.
+      </li>
+      <li>
+        <strong>Transforming</strong> takes about 3 seconds here. The light bursts once, when the
+        new form appears, without a white flash over the screen.
+      </li>
+    </ul>
+    <h3>What these looks ask of the rules (proposed)</h3>
+    <ul>
+      <li>
+        <strong>Transforming:</strong> nobody should be able to hurt the champion while it changes,
+        or it could fall before you see its new form.
+      </li>
+      <li>
+        <strong>Small golems:</strong> they are smaller than any unit, so they should feel weak but
+        quick.
+      </li>
+      <li>
+        <strong>Who can reach the Thunderbird:</strong> here, units on the ground can only hit it
+        while it dives. Units that shoot could always hit it.
+      </li>
+    </ul>
+    <h3>Decided</h3>
+    <p>Both champions stay as shown here, in all three steps.</p>
+
+    <h2>2. Ash Hounds</h2>
+    <p><strong>Your favourite of the three.</strong> Nothing has changed here.</p>
+    <p>
+      Three lean, ash-grey dogs with a long skull and a burning mane. They gallop, and leave every
+      other unit behind. They slide the last bit, leap in, bite, shake, and are away again before
+      anyone can hit back. When one falls, it crumbles to ash, and its skull is the last to go.
+    </p>
+    <div id="stage-hound"></div>
+
+    <h2>2. Spirit Healer, second draft</h2>
+    <p>
+      <strong>What stayed:</strong> the robe of water, the drop, the gliding, and the water lily
+      when it falls.
+    </p>
+    <p>
+      <strong>What is new:</strong> it is slender and stands upright like a person, with a hood, two
+      arms and a long cloak of leaves. It wears the skull of a doe, with leaves for ears and young
+      ferns for a crown. The drop now hangs from a tall crook.
+    </p>
+    <p>
+      It plants its crook, the drop swells, and with one swing it flies to a wounded friend. When
+      the healer falls, it sinks into its own spring. Only the crook still stands for a moment.
+    </p>
+    <div id="stage-healer"></div>
+
+    <h2>2. Moss Ram, second draft</h2>
+    <p>
+      <strong>Now a living animal,</strong> and nobody carries anything. It is a giant ram with a
+      fleece of curled moss, stones growing on its back and Fire in the cracks of its horns. It was
+      called Ram Bearers before.
+    </p>
+    <p>
+      It walks slowly and looks at nobody. In a crowd it lowers its head and pushes through like a
+      plough, and the units close their line again behind it. At the castle it rears up on its hind
+      legs and comes down with its whole weight. When it falls, it turns to stone, and flowers grow
+      on it.
+    </p>
+    <div id="stage-ram"></div>
+
+    <h3>Next to today's units, a Hawk Rider and a beast</h3>
+    <p>At the size of the road. First yours, then the enemy's, then only their outlines.</p>
+    <div class="scroll"><canvas data-lineup="0" data-order="others"></canvas></div>
+    <div class="scroll"><canvas data-lineup="1" data-order="others"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-order="others" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-lineup="0" data-order="others" data-scale="0.5"></canvas></div>
+    <div class="scroll">
+      <canvas data-lineup="0" data-order="others" data-shape data-scale="0.5"></canvas>
+    </div>
+
+    <h3>First and second drafts</h3>
+    <p>The first draft is on the left each time.</p>
+    <div class="scroll"><canvas data-lineup="0" data-order="drafts"></canvas></div>
+    <h3>All four new units in one battle</h3>
+    <p>
+      Both sides have Ash Hounds in front, then Stone Bearers, a Tide Spear in the middle, and a
+      Wind Slinger and a Spirit Healer at the back. You also have a Moss Ram, which pushes through
+      to the enemy's castle, and a Hawk Rider.
+    </p>
+    <div class="row" id="second-row"></div>
+    <div class="scroll"><canvas id="second"></canvas></div>
+
+    <h3>Notes</h3>
+    <table>
+      <tr>
+        <th></th>
+        <th>Elements you can see</th>
+        <th>Only it does this</th>
+        <th>Weak</th>
+      </tr>
+      <tr>
+        <td><strong>Ash Hounds</strong></td>
+        <td>Ash-grey instead of red, with Fire in the mane, tail and ribs</td>
+        <td>Gallops, and never stands still in a fight</td>
+        <td>
+          On a phone, a pack of three flows together into one burning shape. Its mane and glowing
+          cracks are a little like the beast's.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Spirit Healer</strong></td>
+        <td>A robe of Water, with a cloak, ears and a crown of Earth's leaves</td>
+        <td>Glides without steps, and never strikes anyone</td>
+        <td>
+          It is closer to today's units than the first draft, because it is a person in a cloak
+          again. The crook, the drop and the long cloak set it apart.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Moss Ram</strong></td>
+        <td>Moss and stones of Earth, with Fire in the horns, hooves and eyes</td>
+        <td>Looks at nobody, pushes units aside, and rears up at the castle</td>
+        <td>
+          It walks on four legs like a beast. It is much smaller, and green and round where a beast
+          is not.
+        </td>
+      </tr>
+    </table>
+
+    <h3>Can you tell them apart on a phone?</h3>
+    <ul>
+      <li>
+        <strong>By their outlines:</strong> yes. The hounds are low and long-legged, the healer is
+        slender with a tall crook, and the ram is a heavy, woolly body with a big horned head in
+        front. The curl of its horn only shows in colour.
+      </li>
+      <li>
+        <strong>The middle and the back:</strong> yes. The healer's drop and its stream of water are
+        easy to find, even among others.
+      </li>
+      <li>
+        <strong>The front:</strong> only if there is room. Two packs and four Stone Bearers on the
+        bridge are too much as soon as the ram pushes through as well. A pack should count as more
+        than one unit when we decide how many stand on the road.
+      </li>
+    </ul>
+
+    <h3>What these looks ask of the rules (proposed)</h3>
+    <ul>
+      <li>
+        <strong>Ash Hounds</strong> are drawn as three units, each with its own ring and its own
+        fall. One lodge would send out all three together.
+      </li>
+      <li>
+        <strong>Spirit Healer:</strong> the plan says "a little every second". Here it heals in one
+        gulp every 2 seconds, because you can see who gets it.
+      </li>
+      <li>
+        <strong>Moss Ram:</strong> units only step aside in the picture. In the rules, nobody has to
+        move.
+      </li>
+    </ul>
+
+    <h3>Decided</h3>
+    <p>All three stay as shown here. The ram is called Moss Ram.</p>
+    <p>
+      <small>Not shown yet: their lodges, levels 2 and 3, and their cards.</small>
+    </p>
+
+    <h2>1. Hawk Riders</h2>
+    <p><strong>You chose A, the Great Hawk.</strong> The other two stay here to compare.</p>
+    <p>
+      All three are mostly Air, with the glow of Fire at the tips of their wings. All three have a
+      short skull with a hooked beak, which nobody else wears. They differ in
+      <strong>who flies</strong>, and so in how everything moves.
+    </p>
+
+    <h3>A · The Great Hawk</h3>
+    <p>
+      A small hunter rides a hawk as large as a horse. It stalks along the road with its head held
+      still, like a real bird of prey. One mighty leap takes it over the front line. Then it rears
+      up and brings its claws down.
+    </p>
+    <div id="stage-hawk"></div>
+
+    <h3>B · The Wing Cloak</h3>
+    <p>
+      A hunter who wears the wings. It never walks: it bounds along the road in long, low glides.
+      Over the front line it lies flat in the air, drops onto one knee and fights with kicks. When
+      it falls, it spins down like the seed of a maple.
+    </p>
+    <div id="stage-cloak"></div>
+
+    <h3>C · The Carried</h3>
+    <p>
+      A hawk carries its hunter by one hand, and never touches the ground. Behind the enemy's lines
+      the hunter lets go. From then on they fight as two: claws from above and a hooked blade from
+      below. When the hunter falls, the hawk flies away alone.
+    </p>
+    <div id="stage-carried"></div>
+
+    <h2>Next to today's units and a beast</h2>
+    <p>At the size of the road. First yours, then the enemy's, then only their outlines.</p>
+    <div class="scroll"><canvas data-lineup="0"></canvas></div>
+    <div class="scroll"><canvas data-lineup="1"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-lineup="0" data-scale="0.5"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-shape data-scale="0.5"></canvas></div>
+
+    <h2>A small battle</h2>
+    <p>
+      Front: Stone Bearers and an Ember Dancer. Middle: Tide Spears. Back: Wind Slingers. Two of
+      your Hawk Riders fly to the enemy's back line, and later one of theirs flies to yours.
+    </p>
+    <div class="row" id="battle-row"></div>
+    <div class="scroll"><canvas id="battle"></canvas></div>
+
+    <h2>Notes</h2>
+    <table>
+      <tr>
+        <th></th>
+        <th>Good</th>
+        <th>Weak</th>
+      </tr>
+      <tr>
+        <td><strong>A · Great Hawk</strong></td>
+        <td>
+          Wider than any unit except a beast, and the only one with two heads in a row. Feels the
+          most like a special unit. Its leap and its landing are the heaviest.
+        </td>
+        <td>
+          On the ground it takes the place of almost two units. The hunter on its back gets small on
+          a phone.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>B · Wing Cloak</strong></td>
+        <td>
+          Needs the least room, and its kicks and glides are quick. Several of them next to each
+          other still read well.
+        </td>
+        <td>
+          Closest to today's units: one person in a cloak and a skull. Between attacks, only its
+          wings set it apart from a Wind Slinger.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>C · The Carried</strong></td>
+        <td>
+          Behaves like nothing else in the game, because two of them fight together. Its fall is the
+          saddest and the clearest.
+        </td>
+        <td>
+          Nearly twice as tall as the others, so it covers units and buildings behind it. It always
+          flies a little, so flying over the front line is less of a surprise.
+        </td>
+      </tr>
+    </table>
+
+    <h3>Can you tell them apart on a phone?</h3>
+    <ul>
+      <li>
+        <strong>The three lines:</strong> yes, as long as the gaps between them stay this wide.
+      </li>
+      <li><strong>In the air:</strong> yes, all three. Nothing else is up there.</li>
+      <li>
+        <strong>After landing:</strong> this is the hard part, because they stand right among the
+        enemy. B is the clearest, with its wings held high. A is low and blends in until it rears up
+        to attack. C covers others with its hawk.
+      </li>
+    </ul>
+
+    <h3>My recommendation was A</h3>
+    <p>
+      You asked for units that feel less alike, and A is the clearest step away from a person in a
+      cloak. It also changes the most when it takes off: from a slow, careful walk to a huge leap.
+      That makes its one special moment easy to notice. The best part of C can move over to it:
+      <strong>when the hunter falls, the hawk could fly away alone.</strong>
+      From B, it could take the raised wings while it fights, so that it stands out after landing.
+    </p>
+
+    <h3>The same for all three</h3>
+    <ul>
+      <li>
+        <strong>Whose it is:</strong> the ring stays on the ground below while they fly. A strip of
+        cloth shows it up in the air too: blue with a round end for you, red and torn for the enemy.
+        Only champions and beasts have had something like this until now.
+      </li>
+      <li>
+        <strong>Colour:</strong> a darker Air than the Wind Slinger's, with Fire at the tips of
+        their feathers.
+      </li>
+      <li>
+        <strong>Height:</strong> about 100 game pixels above the road, so they pass clearly over any
+        front line. For that moment they cover the plots above the road.
+      </li>
+      <li>
+        <strong>Time in the air:</strong> 1.6 to 1.8 seconds here. Less than that, and the leap and
+        the dive run into each other.
+      </li>
+      <li>
+        <strong>Calm version:</strong> no white flashes, sparks or jolts, less dust and fewer
+        feathers. The movements stay the same, because they show what happens. B doesn't spin when
+        it falls.
+      </li>
+      <li>
+        <strong>Flashes:</strong> this page uses the limit of the game itself, three in a second for
+        everything together.
+      </li>
+    </ul>
+
+    <h3>Decided</h3>
+    <p>
+      A, as shown here. Its size and the strip of cloth stay. The two ideas above, from B and C, are
+      not drawn.
+    </p>
+    <p>
+      <small>Not shown yet: their lodge, levels 2 and 3, and how they look on a card.</small>
+    </p>
+  </main>
+  <script type="module" src="./fine/creatures/main.js"></script>
+</html>
