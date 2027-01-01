@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                   | What it needs                                                                                                                                                                                                           |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build           | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md) that defend, help the village or do something strange. Still to do: show their art in the game, and decide what plots should become |
-| **0.7**  | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                                                                          |
-| **0.8**  | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                                                                         |
-| **0.9**  | Playing against people  | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                    |
-| **0.10** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                                             |
-| **1.0**  | Public beta             | Fixes from people who have never seen the game                                                                                                                                                                          |
+| Version  | Theme                   | What it needs                                                                                                                                                                                                              |
+| -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build           | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md) that defend, help the village or do something strange. Their art shows in Beast Cloaks 2. Still to do: decide what plots should become |
+| **0.7**  | A style that is settled | Choose the art style, now that five previews exist, and move the game to it. New art for buildings waits until this is decided                                                                                             |
+| **0.8**  | Powers and paths        | Step 2 of [POWERS.md](experiments/POWERS.md), more mixed evolutions, and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md)                                                                            |
+| **0.9**  | Playing against people  | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                       |
+| **0.10** | Ready for strangers     | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                                                |
+| **1.0**  | Public beta             | Fixes from people who have never seen the game                                                                                                                                                                             |
 
 **1.0 is ready when (proposed):**
 

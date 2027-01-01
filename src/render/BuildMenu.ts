@@ -3,11 +3,13 @@ import {
   type Command,
   type DeepReadonly,
   type ElementType,
+  type HutType,
   type PlayerView,
   type Rules,
 } from '../sim';
 import { BUILD_TABS, type BuildCard, buildCards, type BuildTab, TAB_NAMES } from './buildTabs';
 import { HUT_ART } from './hutArt';
+import { addHutPicture } from './HutPictures';
 import type { Preview } from './HutView';
 import { addIcon, addTabIcon } from './landArt';
 import { COLORS, textStyle } from './style';
@@ -21,6 +23,8 @@ const TAB_HEIGHT = 88;
 /** How much room the symbol of a tab takes beside its name. */
 const TAB_SYMBOL = 70;
 const CARD_HEIGHT = PANEL.height - TAB_HEIGHT - 2 * PADDING - GAP;
+/** The most room for the picture of a hut on its card. Most of its width stays empty. */
+const HUT_PICTURE = { tall: 62, wide: 88 };
 const FAINT = '#b8bfcc';
 
 /** Stays the same until you choose another one, also in the next match. */
@@ -134,13 +138,21 @@ export class BuildMenu {
         ...this.#versus(middle, 130, 'weak to', about.weakTo),
       );
     } else {
-      const picture = scene.add.graphics({ lineJoin: 'round' });
-      const look = { x: width - 44, y: 58, size: 0.52, time: 0, ready: 0, pulse: 0, stage: 2 };
-      HUT_ART[about.hut](picture, look);
-      parts.push(picture, ...about.lines.map((line, i) => text(102 + i * 27, line, FAINT)));
+      parts.push(
+        this.#hutPicture(about.hut, width - 44, 58),
+        ...about.lines.map((line, i) => text(102 + i * 27, line, FAINT)),
+      );
     }
     // Still easy to read, because you plan the next one while you save for it.
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : 0.7);
+  }
+
+  #hutPicture(hut: HutType, x: number, y: number): GameObjects.GameObject {
+    const picture = addHutPicture(this.#scene, hut, HUT_PICTURE.tall, HUT_PICTURE.wide);
+    if (picture !== null) return picture.setPosition(x, y);
+    const standIn = this.#scene.add.graphics({ lineJoin: 'round' });
+    HUT_ART[hut](standIn, { x, y, size: 0.52, time: 0, ready: 0, pulse: 0, stage: 2 });
+    return standIn;
   }
 
   /** Beside the large symbol. More than one element, such as for the Stormcaller, goes below. */

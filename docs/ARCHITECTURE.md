@@ -152,6 +152,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
 | `BuildMenu.ts`, `buildTabs.ts`          | The menu for an empty plot, and what its tabs offer                |
 | `HutView.ts`, `hutArt.ts`, `hutInfo.ts` | Huts: their reach and effects, stand-in pictures, and texts        |
+| `HutPictures.ts`, `hutMoves.ts`         | Huts in styles that have pictures of them, and how they move       |
 | `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
 | `StatusBar.ts`                          | Elements, the front line and the clock                             |
 | `OrderPanel.ts`, `AscensionChoice.ts`   | The buttons of Commands, and choosing cards during an Ascension    |
