@@ -659,8 +659,8 @@ function recentEnemies(
   rules: DeepReadonly<Rules>,
   sightings: Map<number, Sighting>,
 ): Elements {
-  for (const { id, type } of enemy.units) {
-    if (!isGiant(type) && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
+  for (const { id, type, copy } of enemy.units) {
+    if (!isGiant(type) && !copy && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
   }
   const counts = eachElement(() => 0);
   for (const sighting of sightings.values()) {

@@ -58,6 +58,8 @@ export interface Unit {
   attacks: number;
   /** The damage comes once a second. `null` unless it burns. */
   burning: { damage: number; ticksLeft: number } | null;
+  /** Whether it climbed out of a Mirror Pool. It fights like any other. */
+  copy: boolean;
 }
 
 /** A power that can be used again and again. */

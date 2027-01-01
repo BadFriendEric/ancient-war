@@ -20,6 +20,7 @@ const unit = {
   ticksUntilAttack: 0,
   attacks: 0,
   burning: null,
+  copy: false,
 } as const;
 const STRIDE = 1000;
 

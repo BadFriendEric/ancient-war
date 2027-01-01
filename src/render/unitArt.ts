@@ -30,6 +30,8 @@ export const IDLE_SECONDS = 2;
 const CLOUD_SECONDS = 2;
 
 /** A stand-in: a beast borrows the champion's pictures, but it is larger and glows like embers. */
+/** Copies out of a Mirror Pool look like water. */
+const COPY_TINT = 0x62bcff;
 const BEAST = { size: 1.4, tint: 0xff8a4a };
 
 /** Those with pictures of their own. */
@@ -225,7 +227,8 @@ export function showUnit(
 }
 
 /** The colour that a unit's picture is multiplied by. */
-export function tintOf(type: CombatantType): number {
+export function tintOf(type: CombatantType, copy: boolean): number {
+  if (copy) return COPY_TINT;
   return type === 'beast' ? BEAST.tint : 0xffffff;
 }
 

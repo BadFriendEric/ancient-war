@@ -2,12 +2,18 @@ import { type UnitKind, unitStats } from './combat';
 import type { Rules } from './data/rules';
 import type { DeepReadonly, PlayerState } from './state';
 
-/** Puts a new unit on the road, at its castle unless `progress` says otherwise. */
+export interface Arrival {
+  /** Where it enters the road. At its castle by default. */
+  progress?: number;
+  copy?: boolean;
+}
+
+/** Puts a new unit on the road. */
 export function spawnUnit(
   player: PlayerState,
   { type, level, infusion }: UnitKind,
   rules: DeepReadonly<Rules>,
-  progress = 0,
+  { progress = 0, copy = false }: Arrival = {},
 ): void {
   const { health } = unitStats({ type, level, infusion }, player, rules);
   const id = player.nextUnitId;
@@ -21,6 +27,7 @@ export function spawnUnit(
     ticksUntilAttack: 0,
     attacks: 0,
     burning: null,
+    copy,
   });
   player.nextUnitId += 1;
 }

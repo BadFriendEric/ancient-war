@@ -216,6 +216,7 @@ export function groupFight(
       ticksUntilAttack: 0,
       attacks: 0,
       burning: null,
+      copy: false,
     }));
   });
   const [a, b] = state.players;

@@ -22,6 +22,11 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
     lines: ['Wakes and hits all', 'enemies nearby'],
     waits: 'for an enemy',
   },
+  mirrorPool: {
+    name: 'Mirror Pool',
+    lines: ['Copies the strongest', 'enemy nearby'],
+    waits: 'for an enemy',
+  },
   windMarket: {
     name: 'Wind Market',
     lines: ['Turns your most', 'into your least'],

@@ -38,6 +38,7 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     ticksUntilAttack: 0,
     attacks: 0,
     burning: null,
+    copy: false,
     ...overrides,
   };
 }

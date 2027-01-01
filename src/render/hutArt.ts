@@ -183,6 +183,23 @@ export const HUT_ART: Record<HutType, Draw> = {
     p.oval(0xffd35a, 0, -48, 16, 14);
     p.line(DARK, 4, [-12, -24], [12, -24]);
   },
+  /** A tall mirror of water in a frame of stone. When it is ready, someone looks out of it. */
+  mirrorPool: (g, look) => {
+    const p = pen(g, look);
+    const { time, ready, pulse } = look;
+    p.oval(COLORS.water, 0, -6, 96, 30, 0.8);
+    p.oval(STONE, 0, -40, 62, 84);
+    p.oval(0x14324f, 0, -40, 48, 70);
+    p.oval(COLORS.water, 0, -40, 48, 70, 0.35 + 0.4 * ready + 0.25 * pulse);
+    if (ready === 1) {
+      const bob = Math.sin(time * 2) * 2;
+      p.oval(0xdff3ff, 0, -52 + bob, 16, 18, 0.85);
+      p.oval(0xdff3ff, 0, -28 + bob, 26, 28, 0.85);
+    }
+    const gleam = ((time * 0.4) % 1) * 40 - 20;
+    p.line(0xffffff, 4, [gleam - 5, -30], [gleam + 5, -52]);
+    for (const dx of [-36, 36]) p.triangle(STONE, [dx - 9, 2], [dx + 9, 2], [dx, -30]);
+  },
 };
 
 export const colorFor = (element: ElementType): number => COLORS[element];

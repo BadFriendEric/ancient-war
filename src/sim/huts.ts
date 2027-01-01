@@ -6,6 +6,7 @@ import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
 import { eggStage, type HutType } from './data/huts';
+import { spawnUnit } from './spawn';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -38,10 +39,15 @@ export function runHuts(
   const turns = [...turnsOf(a, b, isSecond, rules), ...turnsOf(b, a, isSecond, rules)];
   if (turns.length === 0) return;
 
+  const arrivals: (() => void)[] = [];
   const blows: { unit: Unit; damage: number; enemy: PlayerState }[] = [];
   for (const { turn, enemy } of turns) {
     const { hut } = turn;
     turn.hurt = (unit, damage) => blows.push({ unit, damage, enemy });
+    turn.send = (unit, arrival) =>
+      arrivals.push(() => {
+        spawnUnit(turn.owner, unit, rules, arrival);
+      });
     const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
     if (isSecond) everySecond?.(turn);
     if (hut.awakeTicks > 0) hut.awakeTicks -= 1;
@@ -54,6 +60,7 @@ export function runHuts(
     }
   }
 
+  for (const arrive of arrivals) arrive();
   const damages = blows.map(({ unit, damage, enemy }) =>
     reduceByToughness(damage, unit, enemy, rules),
   );
@@ -86,6 +93,7 @@ function turnsOf(
       power: 100 + (helped ? rules.evolving.fortifyPercent : 0),
       rules,
       hurt: () => undefined,
+      send: () => undefined,
     };
     return [{ turn, enemy }];
   });

@@ -4,6 +4,7 @@ import {
   type Command,
   canApply,
   championStats,
+  combatStats,
   createGatherer,
   DEFAULT_RULES,
   eachElement,
@@ -24,6 +25,7 @@ import {
   viewFor,
   withStats,
 } from '../../src/sim';
+import { runHuts } from '../../src/sim/huts';
 import { makeUnit, withUnits } from './helpers';
 
 const { huts, evolving, counterPercent } = DEFAULT_RULES;
@@ -379,6 +381,53 @@ describe('a Sleeping Giant', () => {
     const state = withHut('sleepingGiant', [], [enemyAt(at + 3 * reach)]);
     run(state, 1);
     expect(stage(state)).toBe(0);
+  });
+});
+
+describe('a Mirror Pool', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { interval, gap } = huts.mirrorPool;
+  /** What climbs out of the pool on the first tick. */
+  const copied = (enemies: Unit[]) => {
+    const state = withHut('mirrorPool', [], enemies);
+    // Before anyone moves, so that the place is exact.
+    const [player] = state.players;
+    runHuts(state, DEFAULT_RULES);
+    return { copies: player.units, timer: player.buildings[MIDDLE]?.ticksUntilDone };
+  };
+
+  it('copies the strongest enemy nearby, with its level and infusion, at full health', () => {
+    const strong = { ...enemyAt(at + 2_000, 'armored', 1), level: 2, infusion: 'fire' as const };
+    const { copies, timer } = copied([
+      enemyAt(at, 'ranged', 0),
+      { ...strong, health: 1 },
+      enemyAt(at + 90_000, 'armored', 2),
+    ]);
+    const kind = { type: 'armored', level: 2, infusion: 'fire' } as const;
+    const { health } = combatStats(kind, { growth: 0, powers: [] }, DEFAULT_RULES);
+    expect(copies).toMatchObject([{ ...kind, health, copy: true }]);
+    expect(timer).toBe((interval ?? 0) - 1);
+  });
+
+  it('puts the copy beside the pool, or in front of enemies who have passed it', () => {
+    expect(copied([enemyAt(at + 8_000)]).copies[0]?.progress).toBe(at);
+    expect(copied([enemyAt(at - 8_000)]).copies[0]?.progress).toBe(at - 8_000 - gap);
+    expect(copied([enemyAt(at), enemyAt(500, 'melee', 1)]).copies[0]?.progress).toBe(0);
+  });
+
+  it('waits for an enemy that it can copy, which champions and beasts are not', () => {
+    for (const enemies of [[], [enemyAt(at, 'champion')], [enemyAt(at, 'beast')]]) {
+      expect(copied(enemies)).toEqual({ copies: [], timer: 0 });
+    }
+  });
+
+  it('treats two pools on the same tick the same', () => {
+    const state = withHut('mirrorPool', [enemyAt(at)], [enemyAt(at)]);
+    state.players[1].buildings[MIDDLE] = hut('mirrorPool');
+    runHuts(state, DEFAULT_RULES);
+    const [a, b] = state.players;
+    expect(a.units).toHaveLength(2);
+    expect(a.units).toEqual(b.units);
   });
 });
 

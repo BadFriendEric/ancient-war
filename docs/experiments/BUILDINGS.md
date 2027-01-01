@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox, the four easy buildings, the Beast Nest and the Sleeping Giant are built.**
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox, the four easy buildings, the Beast Nest, the Sleeping Giant and the Mirror Pool are built.**
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -90,7 +90,7 @@ First answers, so that nobody has to guess. Change them if another one is more f
 - **Fortified,** a Watchfire, Healing Pool or Sleeping Giant has 50% more effect. War Drums, a Wind Market, a Beast Nest or a Mirror Pool work 50% faster. A Sky Sling can't be fortified.
 - **Champions and beasts** only take a fifth of the damage of a Watchfire or a Sleeping Giant, because they have so much health.
 - **The beast** has the health and damage your champion has when it hatches, without any powers, and stays that strong. It walks and fights like a champion, but doesn't return when it falls.
-- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
+- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes. A copy can be copied too.
 - **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked. The enemy sees whether it is awake.
 - **War Drums** wait until there is a lodge beside them. The extra units don't change the lodge's own timer.
 - **Timers** start full when a building is finished, and stop during an Ascension like the rest of the match.

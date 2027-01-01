@@ -151,6 +151,12 @@ export const TUNABLES: readonly Tunable[] = [
     percent: { label: 'Damage each second (% of health)', ...SHARE },
     giantPercent: GIANT,
   }),
+  ...group('Mirror Pool', 'huts.mirrorPool.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    reach: REACH,
+    gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
+  }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },

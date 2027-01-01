@@ -1,11 +1,12 @@
-import { counterFactor, unitStats } from './combat';
+import { counterFactor, type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import { ELEMENTS, type ElementType, type Elements } from './data/elements';
 import type { HutType } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
-import { spawnUnit } from './spawn';
+import type { Arrival } from './spawn';
+import { LANE_LENGTH } from './constants';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
 /** What a hut knows when it acts, and how it changes the match. */
@@ -28,6 +29,8 @@ export interface HutTurn {
    * order never matters. Never change the enemy directly.
    */
   hurt: (unit: Unit, damage: number) => void;
+  /** Sends a unit of yours onto the road, also once every hut has had its turn. */
+  send: (unit: UnitKind, arrival?: Arrival) => void;
 }
 
 export interface HutBehaviour {
@@ -61,13 +64,13 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   warDrums: {
-    act: ({ slot, owner, rules }) => {
+    act: ({ slot, owner, rules, send }) => {
       const lodges = neighboursOf(slot).flatMap((other) => {
         const building = owner.buildings[other] ?? null;
         return building !== null && isLodge(building) ? [building] : [];
       });
       for (const lodge of lodges) {
-        for (let i = 0; i < rules.huts.warDrums.units; i++) spawnUnit(owner, lodge, rules);
+        for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge);
       }
       // Without a lodge beside them, they wait.
       return lodges.length > 0;
@@ -85,8 +88,26 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   beastNest: {
-    act: ({ owner, rules }) => {
-      spawnUnit(owner, { type: 'beast', level: owner.champion.growth + 1, infusion: null }, rules);
+    act: ({ owner, send }) => {
+      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null });
+      return true;
+    },
+  },
+
+  mirrorPool: {
+    act: ({ at, near, enemy, rules, send }) => {
+      const health = (unit: Unit) => unitStats(unit, enemy, rules).health;
+      const [first, ...others] = near.filter(({ type }) => !isGiant(type));
+      if (first === undefined) return false;
+      // The closest of the strongest.
+      const { type, level, infusion } = others.reduce(
+        (best, unit) => (health(unit) > health(best) ? unit : best),
+        first,
+      );
+      // Never behind an enemy, because those who have passed each other can't fight.
+      const front = Math.max(0, ...enemy.units.map(({ progress }) => progress));
+      const free = LANE_LENGTH - front - rules.huts.mirrorPool.gap;
+      send({ type, level, infusion }, { progress: Math.max(0, Math.min(at, free)), copy: true });
       return true;
     },
   },

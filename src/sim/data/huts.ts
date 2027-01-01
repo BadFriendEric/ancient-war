@@ -14,6 +14,7 @@ export const HUT_TYPES = [
   'windMarket',
   'beastNest',
   'sleepingGiant',
+  'mirrorPool',
 ] as const;
 
 export type HutType = (typeof HUT_TYPES)[number];
@@ -66,6 +67,10 @@ export interface HutRules {
     percent: number;
     /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
+  };
+  mirrorPool: HutStats & {
+    /** How far in front of the foremost enemy a copy climbs out, if they have passed the pool. */
+    gap: number;
   };
 }
 
@@ -142,5 +147,15 @@ export const HUTS: HutRules = {
     awakeTicks: 300,
     percent: 8,
     giantPercent: 20,
+  },
+  mirrorPool: {
+    kind: 'defence',
+    element: 'water',
+    price: 100,
+    interval: 600,
+    reach: 12_000,
+    fortify: 'pace',
+    seen: true,
+    gap: 3_000,
   },
 };
