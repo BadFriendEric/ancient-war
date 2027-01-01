@@ -162,6 +162,14 @@ const soul = (tribe: 0 | 1): Paint => (g) => {
   pen.fill(disc(-2, -2, 6.5), hot, lit);
 };
 
+/** A broken stone, without the moss of the element Earth. */
+function rubble(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  pen.fill(poly([[-10, 4], [-7, -7], [4, -9], [12, -1], [6, 8], [-5, 8]]), '#8d7a6c', lit);
+  pen.fill(poly([[-7, -7], [4, -9], [12, -1], [1, -2]]), '#c9b49c', lit);
+  pen.fill(poly([[-10, 4], [1, -2], [6, 8], [-5, 8]]), '#5d4c48', lit);
+}
+
 /** One of three blades that spin around 0,0. */
 function blade(element: ElementType): Paint {
   const { deep, glow } = PALETTES[element];
@@ -253,6 +261,14 @@ function rock(i: number): Paint {
 const cloud = (color: string): Paint => (g) => {
   g.fillStyle = color;
   for (const [x, y, r] of [[-11, 5, 13], [4, 7, 14], [-3, -7, 13], [12, -2, 10]] as const) g.fill(disc(x, y, r));
+};
+
+/** Lighter than the road, with a dark side, so that it stands out from it. */
+const stepDust: Paint = (g) => {
+  g.translate(0, 3);
+  cloud('#a5835a')(g);
+  g.translate(-1, -4);
+  cloud('#f4e7c8')(g);
 };
 
 const chip = (color: string, points: readonly Point[]): Paint => (g) => {
@@ -375,8 +391,10 @@ export const PICTURES: readonly Picture[] = [
   { name: 'puddle', width: 104, height: 32, paint: puddle },
   { name: 'soul0', width: 62, height: 62, paint: soul(0) },
   { name: 'soul1', width: 62, height: 62, paint: soul(1) },
+  { name: 'rubble', width: 30, height: 26, paint: rubble },
   { name: 'ash', width: 20, height: 16, paint: ash },
   { name: 'dust', width: 56, height: 56, paint: cloud('#c9b48c') },
+  { name: 'step-dust', width: 60, height: 62, paint: stepDust },
   { name: 'smoke', width: 56, height: 56, paint: cloud('#4a3d52') },
   { name: 'wood', width: 34, height: 18, paint: chip(WOOD, [[-14, -4], [13, -6], [15, 3], [-12, 6]]) },
   { name: 'bone', width: 34, height: 22, paint: chip(BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },

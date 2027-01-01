@@ -22,6 +22,9 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
 - **Units fall in their own way.** Ember Dancers burn up, Stone Bearers crumble, Tide Spears burst into water, Wind Slingers scatter like leaves, and the cloud of a Stormcaller collapses with a last bolt. Beasts crash to the ground and make it shake. Champions fall to their knees, and a light flies home, because they will return. Everyone you defeat goes with a burst, and several at once share a larger one.
 - **Your units cheer after a won fight,** while they walk on. So do the enemy's, but less.
+- **Castles show their wounds.** They tremble when they are hit, and crack, smoke and burn more at 75, 50 and 25% of their health.
+- **The last blow is worth watching.** When a castle falls, time slows down and the picture comes closer while it collapses. Tap to skip it.
+- **Beasts and champions are heavier.** Dust rises with their steps, and small units shrink back when they strike nearby.
 - **Every wounded unit has a health bar,** on both sides. What was just lost stays pale for a moment before it drains away.
 - **Strong blows knock enemies back further,** and the blades of Wind Slingers now arrive exactly when they hurt.
 

@@ -94,6 +94,8 @@ export class LandView {
     trail: HealthTrail | null;
     health: GameObjects.Text;
   }[];
+  /** The pictures of both castles, yours first. */
+  readonly castles: readonly GameObjects.Sprite[];
   readonly #selection: GameObjects.Rectangle;
   /** Around the sites to which a selected gatherer can go. */
   readonly #destinations: Record<ElementType, GameObjects.Rectangle>;
@@ -119,10 +121,11 @@ export class LandView {
       .setRounded(12)
       .setStrokeStyle(3, COLORS.highlight);
 
+    this.castles = CASTLES.map(({ x, y }, player) =>
+      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, y + 50),
+    );
     this.#castles = CASTLES.map(({ x, y }, player) => {
       const color = PLAYER_COLORS[player] ?? COLORS.neutral;
-      const doorstep = { x, y: y + 50 };
-      addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, doorstep.y);
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
         pale: scene.add.rectangle(x - 50, y + 64, 100, 12, COLORS.lost).setOrigin(0, 0.5),

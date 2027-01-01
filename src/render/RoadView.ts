@@ -293,11 +293,14 @@ export class RoadView {
         const { tint } = reaction;
         const spot = { x, y: y + FEET };
         const cheer = this.effects.cheers.poseOf(player, unit.id, isCalm());
-        const { tilt: sway, tint: usual, worn } = this.#animate(picture, side, unit, alpha, cheer);
+        const motionNow = this.#animate(picture, side, unit, alpha, cheer);
+        const { tilt: sway, tint: usual, worn, walked } = motionNow;
         const { name: frame } = picture.frame;
         const size = picture.scaleX;
         const high = flightHeight(unit, this.#rules, alpha);
-        const standsAt = { ...spot, shown: true, wide: heavy, frame, size, high };
+        const giant = isGiant(type);
+        const standsAt = { ...spot, shown: true, wide: heavy, giant, frame, size, high };
+        if (giant) this.effects.step(player, unit.id, type, walked, standsAt);
         side.spots.set(unit.id, standsAt);
         drawn.push(standsAt);
         wearsGift = worn;
@@ -388,7 +391,7 @@ export class RoadView {
     unit: MovingUnit,
     alpha: number,
     cheer: CheerPose | null,
-  ): { tilt: number; tint: number; worn: boolean } {
+  ): { tilt: number; tint: number; worn: boolean; walked: number | null } {
     const { id, type, level } = unit;
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE) * beastSize(unit));
@@ -409,7 +412,8 @@ export class RoadView {
     const facing = side.turned.has(id) ? -1 : 1;
     picture.setScale(facing * size * wide, size * tall * (isCalm() ? 1 : stretch));
     const heat = heatOf(unit, this.#owners[side.player], this.#rules);
-    return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn };
+    const walked = action === 'walk' ? phase : null;
+    return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn, walked };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
