@@ -27,6 +27,7 @@ import { addCalmSwitch } from './effects/CalmSwitch';
 import { lastBlowAt } from './effects/castleHarm';
 import { Castles } from './effects/Castles';
 import { FlashLimiter } from './effects/FlashLimiter';
+import { HintView } from './hints/HintView';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { gathererInfo } from './gathererInfo';
@@ -51,6 +52,7 @@ import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
+import { changeSettings } from './settings';
 import { addResult } from './start/result';
 import type { StartChoice } from './start/StartScene';
 import { addTerrain } from './Terrain';
@@ -115,6 +117,7 @@ export class MatchScene extends Scene {
   private counting = false;
   private countdown!: Countdown;
   private news!: ChapterNews;
+  private hints!: HintView;
   private pauseButton!: PauseButton;
 
   constructor() {
@@ -203,6 +206,7 @@ export class MatchScene extends Scene {
     this.choice = new AscensionChoice(this, send);
     this.countdown = new Countdown(this);
     this.news = new ChapterNews(this);
+    this.hints = new HintView(this, this.manner.hints);
     addCalmSwitch(this);
     const togglePause = () => {
       this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
@@ -284,6 +288,16 @@ export class MatchScene extends Scene {
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);
     this.news.update(view, rules, this.selected === null && view.result === null);
+    this.hints.update(
+      view,
+      rules,
+      elapsed,
+      {
+        gatherer: (id) => this.land.standing.find((one) => one.id === id),
+        enemy: (id) => this.road.spots[1].get(id),
+      },
+      this.selected?.kind !== 'place' && view.choice === null,
+    );
     this.pauseButton.update(this.canPause, this.pausedByPlayer);
   }
 
@@ -473,6 +487,8 @@ export class MatchScene extends Scene {
   /** The match is over. If a castle fell, you see that before the result. */
   private finish(result: NonNullable<PlayerView['result']>): void {
     this.phase = 'over';
+    // They are only for one match. The start screen can turn them on again.
+    if (this.manner.hints) changeSettings({ hints: false });
     if (result.reason !== 'base') {
       this.showResult(result);
       return;
