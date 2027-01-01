@@ -1,10 +1,11 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Folder } from './artSets';
-import { bakeStill, RANKS } from './bake';
+import { RANKS } from './bake';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
 import type { Point } from './map';
 import { FLAGS, FLOWERS, GOATS, hopper, HOPPERS, LEAP } from './villagePlan';
+import { bakeStill } from './sheets';
 import { villageSheet } from './villageSheet';
 
 const FOLDERS = [
@@ -35,8 +36,7 @@ const SKY = 0.009;
 
 export function createLifeArt(scene: Scene): void {
   for (const folder of FOLDERS) {
-    const { key, frame, scale, movements } = villageSheet(folder);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.later);
+    bakeStill(scene, villageSheet(folder), RANKS.later);
   }
 }
 

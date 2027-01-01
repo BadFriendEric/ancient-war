@@ -1,7 +1,6 @@
 import { Scene } from 'phaser';
 import { createOpponent, type Opponent, type Preferences } from '../../ai/opponents';
 import { isLodge, type PlayerView, SimRunner, TICK_RATE, viewFor } from '../../sim';
-import { bakeWaiting } from '../bake';
 import { isCalm, setCalm } from '../effects/calm';
 import { Castles } from '../effects/Castles';
 import { FlashLimiter } from '../effects/FlashLimiter';
@@ -10,6 +9,7 @@ import { RoadView } from '../RoadView';
 import { changeSettings, settings } from '../settings';
 import { COLORS, textStyle } from '../style';
 import { addTerrain } from '../Terrain';
+import { bakeWaiting } from '../sheets';
 import { prepareUnitArt } from '../unitArt';
 import { sounds } from '../sound/SoundEngine';
 import { Button, switchLook } from './button';

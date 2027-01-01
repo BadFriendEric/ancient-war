@@ -1,9 +1,10 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { ChampionStrength, DeepReadonly, ElementType } from '../sim';
-import { bakeLater, frameAround, frameKey } from './bake';
+import { frameAround, frameKey, type Movement } from './bake';
 import { drawSacredGround } from './drawings/sacred';
 import { isCalm } from './effects/calm';
 import type { Point } from './map';
+import { bakeLater, isBaked } from './sheets';
 
 /** The size of units on the road, and texture pixels per game pixel. */
 const SIZE = 0.455;
@@ -49,16 +50,16 @@ export class SacredGround {
     const key = keyOf(element);
     const scene = this.#scene;
     // Nobody pays for the pictures before someone chooses a Devotion.
-    bakeLater(scene, key, FRAME, SCALE, () =>
+    const movements = (): Movement[] =>
       Array.from({ length: MOST }, (_, i) => ({
         name: `rings${i + 1}-`,
         count: LOOP.count,
         paint: (g, phase) => {
           drawSacredGround(g, element, i + 1, phase);
         },
-      })),
-    );
-    if (!scene.textures.exists(key)) return;
+      }));
+    bakeLater(scene, { key, frame: FRAME, scale: SCALE, movements });
+    if (!isBaked(key)) return;
     const phase = isCalm() ? 0.45 : (scene.time.now / 1000 / LOOP.seconds + unit * 0.37) % 1;
     const frame = frameKey(`rings${Math.min(MOST, devotions)}-`, Math.floor(phase * LOOP.count));
     const picture = (this.#pictures[this.#used] ??= scene.add

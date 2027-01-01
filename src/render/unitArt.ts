@@ -10,17 +10,7 @@ import {
   type UnitType,
 } from '../sim';
 import type { Folder } from './artSets';
-import {
-  bake,
-  bakeLater,
-  bakeStill,
-  type Extent,
-  type Frame,
-  frameAround,
-  frameKey,
-  type Movement,
-  RANKS,
-} from './bake';
+import { type Extent, frameAround, frameKey, type Movement, RANKS, type Recipe } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
 import { FINE } from './drawings/fine/set';
@@ -28,6 +18,7 @@ import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
 import { watery } from './drawings/watery';
+import { bakeLater, bakeStill, CARD_PICTURE, cardOf, isBaked } from './sheets';
 import type { SpecialMove } from './specialMoves';
 import { fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
 
@@ -147,12 +138,7 @@ const ENEMY: Partial<Record<CombatantType, Folder>> = {
   ramBearer: 'ram-bearer-enemy',
 };
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  /** Texture pixels per unit of the drawing, or per pixel of a file. */
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends Recipe {
   /** What a picture is scaled by on the road. */
   size: number;
   /** How far one round of the walk goes on the road, in game pixels. */
@@ -285,24 +271,10 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   });
 }
 
-/**
- * A single picture of someone whose sheet doesn't exist yet: for cards, and until the sheet is drawn.
- * Most matches never need the sheets of most special units, and each takes much memory.
- */
-function cardOf(scene: Scene, { key, frame, scale, movements }: Sheet): string {
-  const card = `${key}-card`;
-  const [idle] = movements();
-  if (idle !== undefined && !scene.textures.exists(card)) {
-    bake(scene, card, frame, scale, [{ ...idle, count: 1 }]);
-  }
-  return card;
-}
-
 /** Draws the basic units at level 1, and the champions. They stay for the whole session. */
 export function createUnitArt(scene: Scene): void {
   const draw = (type: CombatantType, player: PlayerId) => {
-    const { key, frame, scale, movements } = sheetOf(type, 1, player);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
+    bakeStill(scene, sheetOf(type, 1, player), RANKS.figures);
   };
   for (const type of UNIT_TYPES) if (isBasic(type)) draw(type, 0);
   draw('champion', 0);
@@ -324,9 +296,8 @@ export function prepareUnitArt(
   }: { player?: PlayerId; copy?: boolean; infusion?: ElementType | null } = {},
 ): void {
   const sheet = sheetOf(type, lookOf(level), player, infusion);
-  for (const { key, frame, scale, movements } of copy ? [sheet, copyOf(sheet)] : [sheet]) {
-    bakeLater(scene, key, frame, scale, movements);
-  }
+  bakeLater(scene, sheet);
+  if (copy) bakeLater(scene, copyOf(sheet));
 }
 
 /** Positioned by its feet, whatever its size. At scale 1 most units are about 70 game pixels tall. */
@@ -340,8 +311,10 @@ export function addUnitArt(
 ): GameObjects.Image {
   const sheet = sheetOf(type, 1, player);
   const { frame } = sheet;
-  const key = scene.textures.exists(sheet.key) ? sheet.key : cardOf(scene, sheet);
-  const picture = scene.add.image(0, 0, key, frameKey('idle', 0)).setFlipX(player === 1);
+  const [key, name] = isBaked(sheet.key)
+    ? [sheet.key, frameKey('idle', 0)]
+    : [cardOf(scene, sheet), CARD_PICTURE];
+  const picture = scene.add.image(0, 0, key, name).setFlipX(player === 1);
   standOnFeet(picture, frame);
   const { size, tint } = showUnit(picture, { type, level, infusion }, 'idle', 0);
   return picture.setTint(tint).setScale((size * scale) / UNIT_SCALE);
@@ -365,29 +338,28 @@ export function showUnit(
   action: Action | 'cheer' | SpecialMove,
   phase: number,
 ): { size: number; tint: number; worn: boolean } {
-  const { textures } = picture.scene;
   const player = picture.flipX ? 1 : 0;
   let look = lookOf(level);
   let sheet = sheetOf(type, look, player, infusion);
-  while (look > 1 && !textures.exists(sheet.key)) {
+  while (look > 1 && !isBaked(sheet.key)) {
     look = lookOf(look - 1);
     sheet = sheetOf(type, look, player, look > 1 ? infusion : null);
   }
   // Those with one look wear nothing until the pictures with their gift are ready.
-  if (infusion !== null && !textures.exists(sheet.key)) {
+  if (infusion !== null && !isBaked(sheet.key)) {
     const plain = sheetOf(type, look, player);
-    if (textures.exists(plain.key)) sheet = plain;
+    if (isBaked(plain.key)) sheet = plain;
   }
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
-  if (type === 'beast' && !textures.exists(sheet.key)) sheet = borrowedBeast(player);
-  if (!textures.exists(sheet.key)) {
+  if (type === 'beast' && !isBaked(sheet.key)) sheet = borrowedBeast(player);
+  if (!isBaked(sheet.key)) {
     const key = cardOf(picture.scene, sheet);
-    sheet = { ...sheet, key, pictureOf: () => frameKey('idle', 0) };
+    sheet = { ...sheet, key, pictureOf: () => CARD_PICTURE };
   }
-  const isReady = copy && textures.exists(copyOf(sheet).key);
+  const isReady = copy && isBaked(copyOf(sheet).key);
   const { key, frame, size, pictureOf, tint = 0xffffff } = isReady ? copyOf(sheet) : sheet;
   if (picture.texture.key !== key) {
-    picture.setTexture(key, frameKey('idle', 0));
+    picture.setTexture(key, pictureOf('idle', 0));
     standOnFeet(picture, frame);
   }
   const isCheering = action === 'cheer' && sheet.has?.('cheer') !== true;

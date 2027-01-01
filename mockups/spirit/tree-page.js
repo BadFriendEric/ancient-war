@@ -2,7 +2,7 @@
 // The Spirit Tree of the game at every height, with its buds, planting and fruit.
 // It runs the real classes from src/render, on the real land.
 import { Game, Input, Scene } from 'phaser';
-import { bakeWaiting } from '../../src/render/bake';
+import { bakeWaiting } from '../../src/render/sheets';
 import { createGameConfig } from '../../src/render/config';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { isCalm, setCalm } from '../../src/render/effects/calm';

@@ -20,7 +20,6 @@ import {
 } from '../sim';
 import { AscensionChoice } from './AscensionChoice';
 import { cinematicMoment } from './ascensionTiming';
-import { bakeWaiting } from './bake';
 import { AscensionCinematic } from './effects/AscensionCinematic';
 import { isCalm } from './effects/calm';
 import { addCalmSwitch } from './effects/CalmSwitch';
@@ -52,6 +51,7 @@ import { MendView } from './MendView';
 import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
+import { bakeWaiting } from './sheets';
 import { StatusBar } from './StatusBar';
 import { changeSettings } from './settings';
 import { MatchSounds, NOT_POSSIBLE } from './sound/MatchSounds';

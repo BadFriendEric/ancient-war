@@ -1,4 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
+import { type Content, contentOf, pack, type Place } from './packing';
 
 /** Size of one picture, in texture pixels, and where 0,0 of the drawing is in it. */
 export interface Frame {
@@ -26,8 +27,6 @@ export interface Extent {
   down: number;
 }
 
-/** The widest texture that every phone supports. */
-const WIDEST = 4096;
 /** Texture pixels that stay empty around a drawing, so that nothing is cut off. */
 const MARGIN = 3;
 
@@ -44,158 +43,105 @@ export function frameAround({ left, up, right, down }: Extent, scale: number): F
   };
 }
 
-/** Draws movements into one texture, so that showing them costs no more than any other picture. */
-export function bake(
-  scene: Scene,
-  key: string,
-  frame: Frame,
-  scale: number,
-  movements: readonly Movement[],
-): void {
-  const steps = baking(scene, key, frame, scale, movements);
-  while (steps.next().done !== true);
+/** Everything that is needed to draw a sheet, whenever that happens. */
+export interface Recipe {
+  /** The name of its texture. */
+  key: string;
+  /** The size of every picture before it is cut. */
+  frame: Frame;
+  /** Texture pixels per unit of the drawing. */
+  scale: number;
+  movements: () => readonly Movement[];
 }
 
-/** One canvas with room for every picture. Null if the browser has no memory left for it. */
-function layOut(
-  { width, height, x, y }: Frame,
-  scale: number,
-  movements: readonly Movement[],
-): {
+/** The names of all pictures in a sheet, in the order in which they are drawn. */
+export const picturesOf = (movements: readonly Movement[]): string[] =>
+  movements.flatMap(({ name, count }) =>
+    Array.from({ length: count }, (_, i) => frameKey(name, i)),
+  );
+
+export interface Painted {
   canvas: HTMLCanvasElement;
-  pictures: { name: string; left: number; top: number; draw: () => void }[];
-} | null {
-  const all = movements.flatMap(({ name, count, paint }) =>
-    Array.from({ length: count }, (_, i) => ({ name: frameKey(name, i), paint, phase: i / count })),
-  );
-  const columns = Math.min(all.length, Math.floor(WIDEST / width));
+  /** In the order of `picturesOf`. */
+  places: Place[];
+}
+
+/** Draws into memory, where reading pixels is cheap. Null if the browser has none left. */
+function createPage(width: number, height: number): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas');
-  canvas.width = columns * width;
-  canvas.height = Math.ceil(all.length / columns) * height;
-  // Drawn by the processor, so that reading a pixel below is cheap.
-  const g = canvas.getContext('2d', { willReadFrequently: true });
+  canvas.width = width;
+  canvas.height = height;
+  return canvas.getContext('2d', { willReadFrequently: true });
+}
+
+/** Every picture is drawn here first. As large as the largest one so far. */
+let desk: CanvasRenderingContext2D | null = null;
+
+/** One picture without anything empty around it. */
+interface Cutout {
+  pixels: ImageData;
+  content: Content;
+}
+
+/** Draws one picture, and cuts off everything empty around it. */
+function cutOut(
+  { frame: { width, height, x, y }, scale }: Recipe,
+  paint: Movement['paint'],
+  phase: number,
+): Cutout | null {
+  if (desk === null || desk.canvas.width < width || desk.canvas.height < height) {
+    desk = createPage(
+      Math.max(width, desk?.canvas.width ?? 0),
+      Math.max(height, desk?.canvas.height ?? 0),
+    );
+  }
+  const g = desk;
   if (g === null) return null;
-  const pictures = all.map(({ name, paint, phase }, i) => {
-    const [left, top] = [(i % columns) * width, Math.floor(i / columns) * height];
-    const draw = () => {
-      g.save();
-      // Nothing may spill into the next picture.
-      g.beginPath();
-      g.rect(left + 1, top + 1, width - 2, height - 2);
-      g.clip();
-      g.translate(left + x, top + y);
-      g.scale(scale, scale);
-      paint(g, phase);
-      g.restore();
-      // Browsers put off drawing until someone looks. This way it really happens now, and
-      // `bakeWaiting` knows how long it took.
-      g.getImageData(left, top, 1, 1);
-    };
-    return { name, left, top, draw };
+  g.clearRect(0, 0, width, height);
+  g.save();
+  // Its edge stays empty, or it would end in a hard line.
+  g.beginPath();
+  g.rect(1, 1, width - 2, height - 2);
+  g.clip();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  paint(g, phase);
+  g.restore();
+  const content = contentOf(g.getImageData(0, 0, width, height).data, width, height);
+  const pixels = g.getImageData(content.left, content.top, content.width, content.height);
+  return { pixels, content };
+}
+
+function arrange(cutouts: readonly Cutout[]): Painted | null {
+  const { width, height, places } = pack(cutouts.map(({ content }) => content));
+  const g = createPage(width, height);
+  if (g === null) return null;
+  cutouts.forEach(({ pixels }, i) => {
+    const place = places[i];
+    if (place) g.putImageData(pixels, place.x, place.y);
   });
-  return { canvas, pictures };
+  return { canvas: g.canvas, places };
 }
 
-/** The same, one picture at a time. The texture only exists once all of them are drawn. */
-function* baking(
-  scene: Scene,
-  key: string,
-  frame: Frame,
-  scale: number,
-  movements: readonly Movement[],
-): Generator<undefined, void> {
-  const { textures } = scene;
-  if (textures.exists(key)) return;
-  const sheet = layOut(frame, scale, movements);
-  if (sheet === null) return;
-  for (const { draw } of sheet.pictures) {
-    draw();
-    yield;
-  }
-  // Not a CanvasTexture, which would keep a second copy of every pixel.
-  const texture = textures.create(key, sheet.canvas);
-  for (const { name, left, top } of sheet.pictures) {
-    texture?.add(name, 0, left, top, frame.width, frame.height);
-  }
+/** Only the first picture of a sheet. */
+export function paintStill(recipe: Recipe): Painted | null {
+  const [first] = recipe.movements();
+  const cutout = first && cutOut(recipe, first.paint, 0);
+  return cutout ? arrange([cutout]) : null;
 }
 
-interface Job {
-  steps: Generator<undefined, void>;
-  onDone: () => void;
-}
-
-/** Textures stay for the whole session, so this does too. A new match goes on where it was. */
-const requested = new Set<string>();
-const jobs: Job[] = [];
-/** Those that are on screen as still pictures. They wait until nothing else does. */
-const moving: (Job & { rank: number })[] = [];
-
-/** Draws a texture during the next frames. Asking for it again does nothing. */
-export function bakeLater(
-  scene: Scene,
-  key: string,
-  frame: Frame,
-  scale: number,
-  movements: () => readonly Movement[],
-  onDone: () => void = () => undefined,
-): void {
-  if (requested.has(key)) return;
-  requested.add(key);
-  if (scene.textures.exists(key)) return;
-  jobs.push({ steps: baking(scene, key, frame, scale, movements()), onDone });
-}
-
-/**
- * Draws only the first picture now, and shows it for all the others until they are drawn during the
- * next frames. So the game starts quickly, and everything begins to move soon after. A lower `rank`
- * has its turn earlier.
- */
-export function bakeStill(
-  scene: Scene,
-  key: string,
-  frame: Frame,
-  scale: number,
-  movements: readonly Movement[],
-  rank: number,
-): void {
-  if (scene.textures.exists(key)) return;
-  const sheet = layOut(frame, scale, movements);
-  const first = sheet?.pictures[0];
-  if (sheet === null || first === undefined) return;
-  const { canvas, pictures } = sheet;
-  first.draw();
-  const texture = scene.textures.create(key, canvas);
-  if (texture === null) return;
-  const frames = pictures.map(({ name }) =>
-    texture.add(name, 0, first.left, first.top, frame.width, frame.height),
-  );
-  function* others(): Generator<undefined, void> {
-    for (const { draw } of pictures.slice(1)) {
-      draw();
+/** Draws a whole sheet, one picture at a time. Null if the browser has no memory left for it. */
+export function* paintSheet(recipe: Recipe): Generator<undefined, Painted | null> {
+  const cutouts: Cutout[] = [];
+  for (const { count, paint } of recipe.movements()) {
+    for (let i = 0; i < count; i++) {
+      const cutout = cutOut(recipe, paint, i / count);
+      if (cutout === null) return null;
+      cutouts.push(cutout);
       yield;
     }
-    texture?.source[0]?.update();
-    pictures.forEach(({ left, top }, i) => frames[i]?.setCutPosition(left, top));
   }
-  requested.add(key);
-  moving.push({ steps: others(), onDone: () => undefined, rank });
-  moving.sort((one, other) => one.rank - other.rank);
-}
-
-/** Call every frame. Draws at least one waiting picture, and stops after about this long. */
-export function bakeWaiting(ms: number): void {
-  const until = performance.now() + ms;
-  do {
-    const queue = jobs.length > 0 ? jobs : moving;
-    const [job] = queue;
-    if (job === undefined) return;
-    if (job.steps.next().done === true) {
-      queue.shift();
-      job.onDone();
-      // Handing over a texture takes a while too, so that is enough for this frame.
-      return;
-    }
-  } while (performance.now() < until);
+  return arrange(cutouts);
 }
 
 /** One drawing of a sheet where every drawing has its own size. */

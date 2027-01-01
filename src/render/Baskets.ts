@@ -1,12 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type DeepReadonly, ELEMENTS, type PlayerView, type Rules } from '../sim';
-import { bake } from './bake';
 import { isCalm } from './effects/calm';
 import { type FileSheet, standOnFeet } from './fileArt';
 import { sheetOf } from './GathererView';
 import { type Point, TREE } from './map';
 import { offering } from './offering';
 import { COLORS } from './style';
+import { bake } from './sheets';
 import { villageSheet } from './villageSheet';
 
 /** In front of the Spirit Tree, from the left. */
@@ -40,9 +40,9 @@ export class Baskets {
       .setDepth(DEPTH - 0.0001);
     this.#baskets = ELEMENTS.map((element, i) => {
       const sheet = villageSheet(`${element}-basket`);
-      const { key, frame, scale, size, movements, pictureOf } = sheet;
+      const { key, frame, size, pictureOf } = sheet;
       // All at once: until then, they would say that you have nothing.
-      if (!scene.textures.exists(key)) bake(scene, key, frame, scale, movements());
+      bake(scene, sheet);
       const image = scene.add.image(FIRST.x + i * APART, FIRST.y, key, pictureOf('idle', 0));
       standOnFeet(image.setScale(size).setDepth(DEPTH), frame);
       return { sheet, image, since: null };

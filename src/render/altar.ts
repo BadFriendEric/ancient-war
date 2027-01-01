@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { bake, bakeStill, frameAround, frameKey, RANKS } from './bake';
+import { frameAround, frameKey, RANKS } from './bake';
 import { drawAltar } from './drawings/sacred';
 import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
@@ -8,6 +8,7 @@ import { rush } from './effects/rush';
 import { type FileSheet, fileSheet } from './fileArt';
 import { LODGE_SCALE } from './landArt';
 import type { Point } from './map';
+import { bake, bakeStill } from './sheets';
 
 const KEY = 'altar';
 const EMPTY = 'empty';
@@ -26,14 +27,14 @@ const filed = (): FileSheet | null => fileSheet(['altar']);
 export function createAltarArt(scene: Scene): void {
   const files = filed();
   if (files !== null) {
-    bakeStill(scene, files.key, files.frame, files.scale, files.movements(), RANKS.land);
+    bakeStill(scene, files, RANKS.land);
     return;
   }
-  bake(scene, KEY, FRAME, SCALE, [
+  const movements = () => [
     {
       name: EMPTY,
       count: 1,
-      paint: (g) => {
+      paint: (g: CanvasRenderingContext2D) => {
         drawAltar(g, null, 0);
       },
     },
@@ -44,7 +45,8 @@ export function createAltarArt(scene: Scene): void {
         drawAltar(g, element, phase);
       },
     })),
-  ]);
+  ];
+  bake(scene, { key: KEY, frame: FRAME, scale: SCALE, movements });
 }
 
 /** Your element, alive in a bowl of stone. It flares when another element takes the lead. */

@@ -11,15 +11,13 @@ import {
 import type { Folder } from './artSets';
 import { BUILD_TABS, type BuildTab } from './buildTabs';
 import {
-  bake,
-  bakeLater,
-  bakeStill,
   type Extent,
   type Frame,
   frameAround,
   frameKey,
   type Movement,
   RANKS,
+  type Recipe,
 } from './bake';
 import {
   drawChampionLodge,
@@ -36,6 +34,7 @@ import type { LevelledUnit } from './drawings/levelUnits';
 import { FINE } from './drawings/fine/set';
 import { drawSite } from './drawings/sites';
 import { fileSheet, sheetIn } from './fileArt';
+import { bake, bakeLater, bakeStill, isBaked } from './sheets';
 
 type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller' | SpecialType;
 export type LandPicture =
@@ -128,11 +127,7 @@ const LODGE_FILES: Record<UnitType, Folder> = {
   ramBearer: 'ram-bearer-lodge',
 };
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends Recipe {
   count: number;
   /** What the picture is scaled by in the game. */
   size: number;
@@ -218,9 +213,9 @@ function sourceOf(picture: LandPicture): Source {
 
 /** Draws only the first picture now, and the others during the next frames. */
 function prepare(scene: Scene, picture: LandPicture): void {
-  const { key, frame, scale, movements, count } = sheetOf(picture);
-  bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-  addLoop(scene, key, count);
+  const sheet = sheetOf(picture);
+  bakeStill(scene, sheet, RANKS.land);
+  addLoop(scene, sheet.key, sheet.count);
 }
 
 /**
@@ -235,22 +230,19 @@ export function createLandArt(scene: Scene): void {
   ];
   for (const picture of pictures) prepare(scene, picture);
   for (const icon of ELEMENTS) {
-    bake(scene, iconKey(icon), ICON, ICON_SHARPNESS, [
-      {
-        name: LOOP,
-        count: 1,
-        paint: (g) => {
-          drawIcon(g, icon);
-        },
-      },
-    ]);
+    addSymbol(scene, iconKey(icon), ICON, (g) => {
+      drawIcon(g, icon);
+    });
   }
   for (const tab of BUILD_TABS) {
-    const paint = (g: CanvasRenderingContext2D) => {
+    addSymbol(scene, tabKey(tab), TAB_ICON, (g) => {
       drawTabIcon(g, tab);
-    };
-    bake(scene, tabKey(tab), TAB_ICON, ICON_SHARPNESS, [{ name: LOOP, count: 1, paint }]);
+    });
   }
+}
+
+function addSymbol(scene: Scene, key: string, frame: Frame, paint: Paint): void {
+  bake(scene, { key, frame, scale: ICON_SHARPNESS, movements: () => loop(paint, 1) });
 }
 
 function lodgePaint(type: UnitType, look: Look): Paint {
@@ -262,10 +254,9 @@ function lodgePaint(type: UnitType, look: Look): Paint {
 
 /** Starts to draw how a lodge looks at this level, if that hasn't happened yet. */
 export function prepareLodge(scene: Scene, type: UnitType, level: number): void {
-  const { key, frame, scale, movements, count } = sheetOf(lodgePicture(type, lookOf(level)));
-  bakeLater(scene, key, frame, scale, movements, () => {
-    addLoop(scene, key, count);
-  });
+  const sheet = sheetOf(lodgePicture(type, lookOf(level)));
+  bakeLater(scene, sheet);
+  addLoop(scene, sheet.key, sheet.count);
 }
 
 /** Lodges without levels always look the same. */
@@ -274,10 +265,9 @@ function lodgePicture(type: UnitType, look: Look): LodgePicture {
 }
 
 /** The picture of a lodge at this level, or of a lower level while this one is still being drawn. */
-export function lodgeLook(scene: Scene, type: UnitType, level: number): LandPicture {
+export function lodgeLook(type: UnitType, level: number): LandPicture {
   let look = lookOf(level);
-  while (look > 1 && !scene.anims.exists(sheetOf(lodgePicture(type, look)).key))
-    look = lookOf(look - 1);
+  while (look > 1 && !isBaked(sheetOf(lodgePicture(type, look)).key)) look = lookOf(look - 1);
   return lodgePicture(type, look);
 }
 

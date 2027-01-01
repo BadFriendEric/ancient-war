@@ -1,12 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType, LANE_LENGTH, neighboursOf } from '../sim';
 import type { Folder } from './artSets';
-import { bake, type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
+import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
 import { drawNeighbour, drawNeighbourLink, drawReachEnd, drawReachMark } from './drawings/marks';
 import { isCalm } from './effects/calm';
 import { fileSheet } from './fileArt';
 import { PLACE_AREA, placePosition, ROAD_WIDTH, roadPosition } from './map';
 import { layReaches, type Reach } from './reachLayout';
+import { bake } from './sheets';
 
 const SHARPNESS = 2;
 /** From the middle of the road to the marks at its edge. Theirs lie further out, so both show. */
@@ -106,7 +107,7 @@ export class LandMarks {
     this.#depth = depth;
     const sheet = (name: KindName): Sheet => {
       const made = sheetOf(name);
-      bake(scene, made.key, made.frame, made.scale, made.movements());
+      bake(scene, made);
       return made;
     };
     this.#sheets = {
