@@ -2,11 +2,15 @@ import type { Scene } from 'phaser';
 import type { CombatantType } from '../../sim';
 import { isCalm } from './calm';
 import type { Effects } from './Effects';
+import { turnToAsh } from './falls/ashHound';
 import { crash } from './falls/beast';
 import type { Body, Fall, Way } from './falls/body';
 import { flyHome } from './falls/champion';
 import { runOff } from './falls/copy';
 import { burnOut } from './falls/emberDancer';
+import { crashDown } from './falls/hawkRider';
+import { turnToStone } from './falls/mossRam';
+import { sinkAway } from './falls/spiritHealer';
 import { crumble } from './falls/stoneBearer';
 import { collapse } from './falls/stormcaller';
 import { splash } from './falls/tideSpear';
@@ -22,10 +26,10 @@ const WAYS: Record<CombatantType, Way> = {
   antiArmor: splash,
   ranged: blowAway,
   stormcaller: collapse,
-  ashHound: burnOut,
-  spiritHealer: splash,
-  hawkRider: blowAway,
-  ramBearer: crumble,
+  ashHound: turnToAsh,
+  spiritHealer: sinkAway,
+  hawkRider: crashDown,
+  ramBearer: turnToStone,
   champion: flyHome,
   beast: crash,
 };
