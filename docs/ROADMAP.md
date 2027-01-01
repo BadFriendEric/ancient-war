@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                      | What it needs                                                                                                                                                                                     |
-| -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). Still to do: the [round of clarity](experiments/CLARITY.md)                                                  |
-| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Then a [second round of buildings](experiments/BUILDINGS.md#second-round), with a new layout of plots |
-| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays     |
-| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                              |
-| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                       |
-| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                    |
+| Version  | Theme                      | What it needs                                                                                                                                                                                 |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). Still to do: the [round of clarity](experiments/CLARITY.md)                                              |
+| **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Before and after it, the [second round of buildings](experiments/BUILDINGS.md#second-round)       |
+| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                          |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                   |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                |
 
 **1.0 is ready when (proposed):**
 
@@ -46,14 +46,15 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 ### What to do next
 
-After full playtests by the owner and a friend. The owner chose the tree and the order of the first two. The rest is **(proposed)**.
+After full playtests by the owner and a friend. The owner chose the round of clarity first, and the tree as the next experiment. The rest is **(proposed)**.
 
 1. **The round of clarity,** without new mechanics.
-2. **The Spirit Tree,** as an experiment.
-3. **The second round of buildings,** with a new layout of plots.
-4. Balance and polish.
+2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). It is small, and the Mountain and the Storm need it.
+3. **The Spirit Tree,** as an experiment.
+4. **More buildings that build up to something,** and a look at the layout of the plots.
+5. Balance and polish.
 
-Until the third is done, avoid more art for the land, because its layout may change.
+Until the fourth is done, avoid more art for the land, because its layout may change.
 
 ## Known problems
 
