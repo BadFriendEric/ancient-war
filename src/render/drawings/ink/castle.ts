@@ -1,6 +1,6 @@
 // The stronghold: a hall under the skull of something that was larger than anything alive. You walk in between its jaws.
 import { ink, light, M, part } from './kit';
-import { banner, bed, bone, bound, brazier, doorway, fang, GOLD, hem, hides, MOONLIT, type Lamp, type Now, nowAt, post, sign, stake, TRIBE, type Tribe } from './home';
+import { banner, bed, bone, bound, brazier, doorway, fang, GOLD, hem, hides, MOONLIT, type Lamp, nowAt, post, sign, stake, TRIBE, type Tribe } from './home';
 import { at, brushed, type Corner, css, curve, form, type G, halo, luck, oval, type Point, shine, sprite, stroke } from './paint';
 import { onStage } from './stage';
 
