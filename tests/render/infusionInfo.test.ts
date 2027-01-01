@@ -50,6 +50,20 @@ describe('every infusion of every building', () => {
 });
 
 describe('what a gift does', () => {
+  it('follows the rules, also when testing mode changes them', () => {
+    const { huts, tricks } = DEFAULT_RULES;
+    const changed = infusionNumbers({
+      ...DEFAULT_RULES,
+      tricks: { ...tricks, gustPercent: 150, rootedSteps: 5, emberTicks: 100 },
+      huts: { ...huts, thunderhead: { ...huts.thunderhead, embers: 2 } },
+    });
+    expect(infusionLine('ranged', 'earth', changed)).toContain('Wind Slingers');
+    expect(giftDetails('air', changed)).toContain('1.5 times as fast');
+    expect(giftDetails('earth', changed)).toContain('up to 40%');
+    expect(giftDetails('fire', changed)).toContain('5 s after');
+    expect(infusionLine('thunderhead', 'fire', changed)).toContain('2 embers');
+  });
+
   it('names how embers ramp up, and how little a beast heals', () => {
     expect(giftDetails('fire', numbers)).toContain('2, 5, 9, 14 or 20');
     expect(giftDetails('water', numbers)).toContain('3%');

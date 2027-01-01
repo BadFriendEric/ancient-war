@@ -1,8 +1,9 @@
-import { type DeepReadonly, type Rules, TICK_RATE } from '../sim';
+import { type DeepReadonly, LANE_LENGTH, type Rules, TICK_RATE } from '../sim';
 import type { InfusionNumbers } from './infusionInfo';
 
 /** The numbers that the texts about infusions name. */
-export function infusionNumbers({ tricks }: DeepReadonly<Rules>): InfusionNumbers {
+export function infusionNumbers({ tricks, huts }: DeepReadonly<Rules>): InfusionNumbers {
+  const { watchfire, sleepingGiant, thunderhead, skySling } = huts;
   return {
     embers: tricks.emberDamage,
     emberSeconds: tricks.emberTicks / TICK_RATE,
@@ -14,9 +15,28 @@ export function infusionNumbers({ tricks }: DeepReadonly<Rules>): InfusionNumber
     rootedSeconds: tricks.rootedTicks / TICK_RATE,
     rootedMost: Math.min(100, tricks.rootedPercent * tricks.rootedSteps),
     giantPercent: tricks.wellspringGiantPercent,
-    lent: { healingPool: 1, skySling: 10, spiritHealer: 4 },
-    watchfire: { heal: 1, slow: 40, gustEvery: 5, push: 3 },
-    sleepingGiant: { embers: 3, heal: 10, pushTimes: 2 },
-    thunderhead: { embers: 3, heal: 20, slow: 50, slowSeconds: 6 },
+    lent: {
+      // It lends again every second.
+      healingPool: 1,
+      skySling: skySling.lentTicks / TICK_RATE,
+      spiritHealer: tricks.passedTicks / TICK_RATE,
+    },
+    watchfire: {
+      heal: watchfire.healPercent,
+      slow: watchfire.slowPercent,
+      gustEvery: watchfire.gustInterval / TICK_RATE,
+      push: (100 * watchfire.gustPush) / LANE_LENGTH,
+    },
+    sleepingGiant: {
+      embers: sleepingGiant.embers,
+      heal: sleepingGiant.healPercent,
+      pushTimes: sleepingGiant.airPushPercent / 100,
+    },
+    thunderhead: {
+      embers: thunderhead.embers,
+      heal: thunderhead.healPercent,
+      slow: thunderhead.slowPercent,
+      slowSeconds: thunderhead.slowTicks / TICK_RATE,
+    },
   };
 }

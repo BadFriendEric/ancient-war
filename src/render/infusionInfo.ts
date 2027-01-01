@@ -194,10 +194,11 @@ const embersHurt = ({ embers }: InfusionNumbers) =>
 function strikeDetails(type: Striker, element: ElementType, numbers: InfusionNumbers): string {
   const { watchfire, sleepingGiant, thunderhead, emberSeconds } = numbers;
   const embers = `${embersHurt(numbers)} They go out after ${emberSeconds} s without a new one.`;
+  const less = 'Champions and beasts get less of it.';
   const spared = 'Champions and beasts are not slowed.';
   const details: Record<Striker, Partial<Record<ElementType, string>>> = {
     watchfire: {
-      water: `Heals your units nearby by ${watchfire.heal}% of full health each second.`,
+      water: `Heals your units nearby by ${watchfire.heal}% of full health each second. ${less}`,
       earth: `Enemies it burns walk ${watchfire.slow}% slower. ${spared}`,
       air:
         `Every ${watchfire.gustEvery} s, it throws enemies nearby back by ${watchfire.push}% ` +
@@ -205,12 +206,12 @@ function strikeDetails(type: Striker, element: ElementType, numbers: InfusionNum
     },
     sleepingGiant: {
       fire: `Each blow leaves ${sleepingGiant.embers} embers on everyone it hits. ${embers}`,
-      water: `Each blow heals your units nearby by ${sleepingGiant.heal}% of full health.`,
+      water: `Each blow heals your units nearby by ${sleepingGiant.heal}% of full health. ${less}`,
       air: `Each blow throws enemies ${times(sleepingGiant.pushTimes)} as far back.`,
     },
     thunderhead: {
       fire: `Its lightning leaves ${thunderhead.embers} embers on everyone it strikes. ${embers}`,
-      water: `Heals each of your units once, by ${thunderhead.heal}% of full health.`,
+      water: `Heals each of your units once, by ${thunderhead.heal}% of full health. ${less}`,
       earth:
         `Enemies it strikes walk ${thunderhead.slow}% slower for ${thunderhead.slowSeconds} s. ` +
         spared,
