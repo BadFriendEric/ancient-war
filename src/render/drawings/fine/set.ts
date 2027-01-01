@@ -8,6 +8,8 @@ import type { Look } from '../levels';
 import { type LevelledUnit, strideOfUnit } from '../levelUnits';
 import type { Action } from '../poses';
 import { clamp, lerp } from '../draw';
+import { type Bud, BUDS, budFolder } from '../../treePlan';
+import { drawBud, drawFruit, type FruitElement } from './buds';
 import { EXTENTS } from './extents';
 import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figures';
 import { paintFineLand } from './land';
@@ -15,16 +17,16 @@ import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
 import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
-import { drawFineTree, SLEEPING } from './tree';
+import { drawBough, drawTreeFace, drawTrunk } from './tree';
 import { drawFineUnit } from './units';
 import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
-const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0.33, tree: 0.4, enemyTree: 0.25, castle: 0.4, site: 0.52, giant: 0.37, beast: 0.5 };
+const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0.33, tree: 0.4, castle: 0.4, site: 0.52, giant: 0.37, beast: 0.5 };
 /** Texture pixels per game pixel. Units have the most pictures, so they are a little less sharp. */
-const SHARP = { unit: 1.3, place: 1.5, creature: 2 };
+const SHARP = { unit: 1.3, place: 1.5, creature: 2, bough: 1.25, bud: 2 };
 /** Pictures in one round of each movement. */
-const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, tree: 16 };
+const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14 };
 const LOOP_SECONDS = 2;
 
 type G = CanvasRenderingContext2D;
@@ -56,8 +58,15 @@ const gatherer = (element: ElementType) => (): Made => ({
 });
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
-/** Asleep. `spiritTree.ts` adds the light when it wakes up. */
-const tree = (tribe: Tribe) => (): Made => ({ scale: tribe === 0 ? SCALES.tree : SCALES.enemyTree, movements: [move('idle', COUNT.tree, (g, phase) => { drawFineTree(g, SLEEPING, tribe, phase * LOOP_SECONDS); })] });
+/** The enemy's tree uses the same pictures, only smaller. `spiritTree.ts` adds the light when yours wakes up. */
+const face = (tribe: Tribe) => (): Made => ({ scale: SCALES.tree, movements: [move('idle', COUNT.bough, (g, phase) => { drawTreeFace(g, tribe, phase * LOOP_SECONDS); })] });
+const bough = (element: ElementType) => (): Made => ({
+  scale: SCALES.tree, sharpness: SHARP.bough,
+  movements: HEIGHTS.map((name, height) => move(name, height === 0 ? COUNT.sleepingBough : COUNT.bough, (g, phase) => { drawBough(g, element, height, phase * LOOP_SECONDS); })),
+});
+const HEIGHTS = ['idle', 'one', 'two', 'three', 'four'];
+const bud = (one: Bud) => (): Made => ({ scale: 1, sharpness: SHARP.bud, movements: [move('idle', 1, (g) => { drawBud(g, one, 0, true); }), move('opening', COUNT.opening, (g, phase) => { drawBud(g, one, (phase * COUNT.opening) / (COUNT.opening - 1), false); })] });
+const fruit = (element: FruitElement) => (): Made => ({ scale: 1, sharpness: SHARP.bud, movements: [move('idle', 20, (g, phase) => { drawFruit(g, element, phase, 0); }), loop('ripe', (g, time) => { drawFruit(g, element, 1, time); })] });
 const creature = (...movements: Movement[]) => (): Made => ({ scale: 1, sharpness: SHARP.creature, movements });
 
 // Buildings that both players see come once for each of them.
@@ -103,8 +112,17 @@ const MAKERS: Partial<Record<Folder, (look: Look) => Made>> = {
   'water-gatherer': gatherer('water'),
   'earth-gatherer': gatherer('earth'),
   'air-gatherer': gatherer('air'),
-  'spirit-tree': tree(0),
-  'spirit-tree-enemy': tree(1),
+  'spirit-tree': () => ({ scale: SCALES.tree, movements: [move('idle', 1, drawTrunk)] }),
+  'spirit-face': face(0),
+  'spirit-face-enemy': face(1),
+  'fire-bough': bough('fire'),
+  'water-bough': bough('water'),
+  'earth-bough': bough('earth'),
+  'air-bough': bough('air'),
+  ...Object.fromEntries(BUDS.map((one) => [budFolder(one), bud(one)])),
+  'fire-fruit': fruit('fire'),
+  'water-fruit': fruit('water'),
+  'earth-fruit': fruit('earth'),
   'village-flags': creature(move('idle', 16, (g, phase) => { drawFlags(g, phase * LOOP_SECONDS); })),
   'leaf-ear': creature(move('idle', 24, (g, phase) => { drawLeafEar(g, 0, phase > 0.95); }), move('hop', 10, (g, phase) => { drawLeafEar(g, Math.sin(phase * Math.PI) * 7, false); })),
   'moss-goat': creature(move('idle', 48, drawMossGoat)),

@@ -22,6 +22,11 @@ const NEST = {
   movements: ['idle', 'warm', 'cracked', 'opening', 'hatch'],
 } as const;
 const MIRROR = { levels: ONE_LEVEL, movements: ['idle', 'ready', 'copy'] } as const;
+const BOUGH = { levels: ONE_LEVEL, movements: ['idle', 'one', 'two', 'three', 'four'] } as const;
+/** Closed, then once from closed to open. The last picture stays. */
+const BUD = { levels: ONE_LEVEL, movements: ['idle', 'opening'] } as const;
+/** `idle` is how it ripens, from the first picture to the last. */
+const FRUIT = { levels: ONE_LEVEL, movements: ['idle', 'ripe'] } as const;
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -53,9 +58,36 @@ export const FOLDERS = {
   'water-gatherer': GATHERER,
   'earth-gatherer': GATHERER,
   'air-gatherer': GATHERER,
-  /** Yours wakes up while someone evolves inside. Nothing ever happens in the enemy's. */
-  'spirit-tree': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
-  'spirit-tree-enemy': PLACE,
+  /** The trunk, for both players. All layers of the tree share the point where it stands. */
+  'spirit-tree': PLACE,
+  /** In front of the crown. Yours wakes up while someone evolves inside. */
+  'spirit-face': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  'spirit-face-enemy': PLACE,
+  /** A quarter of the crown each, asleep and after one to four open buds. */
+  'fire-bough': BOUGH,
+  'water-bough': BOUGH,
+  'earth-bough': BOUGH,
+  'air-bough': BOUGH,
+  // Two small buds and two great ones on each bough.
+  'fire-army-bud': BUD,
+  'fire-army-great-bud': BUD,
+  'fire-village-bud': BUD,
+  'fire-village-great-bud': BUD,
+  'water-army-bud': BUD,
+  'water-army-great-bud': BUD,
+  'water-village-bud': BUD,
+  'water-village-great-bud': BUD,
+  'earth-army-bud': BUD,
+  'earth-army-great-bud': BUD,
+  'earth-village-bud': BUD,
+  'earth-village-great-bud': BUD,
+  'air-army-bud': BUD,
+  'air-army-great-bud': BUD,
+  'air-village-bud': BUD,
+  'air-village-great-bud': BUD,
+  'fire-fruit': FRUIT,
+  'water-fruit': FRUIT,
+  'earth-fruit': FRUIT,
   /** What makes the village look lived in. All look to the right. */
   'village-flags': PLACE,
   'leaf-ear': { levels: ONE_LEVEL, movements: ['idle', 'hop'] },

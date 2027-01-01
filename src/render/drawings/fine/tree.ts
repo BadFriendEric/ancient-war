@@ -1,5 +1,6 @@
 // The Spirit Tree, the heart of a village. Its crown is there from the start, asleep, and each quarter wakes in the
-// colours of its element. It stands on 0,0, about 680 high and 860 wide. Repeats every two seconds.
+// colours of its element. It stands on 0,0, about 680 high and 860 wide. Repeats every two seconds. It comes in layers,
+// from the back to the front: the trunk, a bough for each element, and the face. So any heights fit together.
 import type { ElementType } from '../../../sim';
 import type { Tribe } from '../drawFigure';
 import { blob, BONE, both, Brush, CLOTHS, curve, cycle, DARK, disc, luck, mix, OLD_BONE, type Point, poly, TAU, tube, wave } from './brush';
@@ -9,9 +10,6 @@ import { boulder } from './parts';
 const { earth: EARTH } = CLOTHS;
 type Asleep = 'asleep';
 type Tuft = readonly [x: number, y: number, r: number];
-/** How many buds are open on each bough, from 0 to 4. In between while one opens. */
-export type Grown = Readonly<Record<ElementType, number>>;
-export const SLEEPING: Grown = { fire: 0, water: 0, earth: 0, air: 0 };
 
 /** From light to dark. Dusky violet means asleep, so nobody takes it for the green of Earth. */
 const LEAVES: Record<ElementType | Asleep, readonly [string, string, string, string]> = {
@@ -91,21 +89,19 @@ const ALIVE: Record<ElementType, (brush: Brush, x: number, y: number, r: number,
     if (i % 3 === 0) brush.gust([[x - r * 0.8, y - r * 0.7], [x + r * 0.4, y - r * 1.1 + s], [x + r * 1.4, y - r * 0.7 - s], [x + r * 2.1, y - r * 1.05 + s]], r * 0.17);
   },
 };
-function crown(brush: Brush, element: ElementType, open: number, time: number): void {
-  const n = Math.min(4, Math.max(0, open));
-  const [low, high] = [AWAKE[Math.floor(n)] ?? 0, AWAKE[Math.ceil(n)] ?? 0];
+/** A quarter of the crown after 0 to 4 open buds. */
+export function drawBough(g: CanvasRenderingContext2D, element: ElementType, height: number, time: number): void {
+  const brush = new Brush(g);
+  const awakened = AWAKE[height] ?? 0;
   const paint = ([x, y, r]: Tuft, i: number) => {
     const draw = (kind: ElementType | Asleep, size: number, dx: number) => {
       const made = tuftOf(kind, r, i + element.length * 7);
       const half = (made.width / 2) * size;
       brush.g.drawImage(made, x + dx - half, y - half, half * 2, half * 2);
     };
-    // While a bud opens, the new tufts grow over the sleeping ones.
-    const waking = i >= low && i < high ? n % 1 : 0;
-    const awake = i < low || waking > 0;
-    const size = awake ? (0.98 + n * 0.04) * (waking > 0 ? 0.3 + 0.7 * waking : 1) : 0.8;
+    const awake = i < awakened;
+    const size = awake ? 0.98 + height * 0.04 : 0.8;
     const dx = wave(time, i * 1.3 + x / 200) * 2.4;
-    if (waking > 0) draw('asleep', 0.8, 0);
     draw(awake ? element : 'asleep', size, dx);
     if (awake) ALIVE[element](brush, x + dx, y, r * size, time, i);
   };
@@ -153,8 +149,8 @@ const TREE_WOOD = { light: '#b08062', main: '#855a48', dark: '#4b3038', deep: '#
 const LOW_ANTLER = [[-44, -206], [-142, -262], [-226, -318], [-322, -350]] as const;
 const HIGH_ANTLER = [[-30, -226], [-92, -344], [-132, -452], [-160, -548]] as const;
 
-/** The whole tree, as far as it has grown, for the player `tribe`. */
-export function drawFineTree(g: CanvasRenderingContext2D, grown: Grown, tribe: Tribe, time: number): void {
+/** Trunk, roots and antlers, and the leaves behind them. The same for both players. */
+export function drawTrunk(g: CanvasRenderingContext2D): void {
   const brush = new Brush(g);
   brush.light(disc(0, 14, 190, 34), '#1a1626');
   brush.faint(0.55, () => { brush.light(disc(0, 22, 250, 40), '#2a2238'); });
@@ -193,7 +189,11 @@ export function drawFineTree(g: CanvasRenderingContext2D, grown: Grown, tribe: T
     // Young wood winds around the antlers.
     brush.fill(tube([[side * 92, -236], [side * 130, -262], [side * 128, -300], [side * 176, -306]], [30, 24, 16, 3]), TREE_WOOD.main, { to: TREE_WOOD.light, axis: [side * 90, 0, side * 180, 0], size: 0.7 });
   });
-  for (const element of ['water', 'fire', 'earth', 'air'] as const) crown(brush, element, grown[element], time);
+}
+
+/** What stands in front of the crown, for the player `tribe`: the skull, and moss over its chin. */
+export function drawTreeFace(g: CanvasRenderingContext2D, tribe: Tribe, time: number): void {
+  const brush = new Brush(g);
   brush.at([0, -52], 0, () => { brush.faint(0.5, () => { brush.light(disc(4, -104, 86, 116), '#1a1020'); }); skull(brush, tribe, time); }, 1.16);
   // Moss and roots grow over the chin.
   brush.fill(blob([[-104, 34], [-84, 8], [-52, 2], [-34, -26], [-12, -34], [14, -28], [30, -36], [48, -6], [80, 6], [104, 34], [0, 46]], 7), EARTH.main, { to: EARTH.dark, axis: [0, -36, 0, 42], size: 0.7 });

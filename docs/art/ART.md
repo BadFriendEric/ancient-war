@@ -53,7 +53,7 @@ A first pass. Expect more rounds, so keep it easy to replace.
 - **Strongholds** are in the player's colour, with a round mark for you and a jagged one for the enemy.
 - **Gatherers** wear small hoods with round ears and no bone, because they don't fight. Their cloak is the colour of the element they gather. A **seed** floats above whoever can evolve, and those who have evolved carry the **sign** of their upgrade's element on their back. That can differ from the cloak.
 - **Each gathering site is a sleeping giant of its element,** with the same half-closed, glowing eyes: a burning mountain with lava in its jaws, a beast of stone with crystal fins that pours out the spring, a mossy head crowned with crystals, and a spirit of the wind between two horns. Gatherers stand in front of them, so faces and outlines are high up. `mockups/sites.html` shows them large and at game size.
-- **The Spirit Tree** is the middle of the village, about 270 game pixels high. Two trunks have grown around an old skull, and its antlers carry the crown. Violet leaves are asleep. Each quarter of the crown belongs to an element, above the place where it is gathered, and wakes in its colours.
+- **The Spirit Tree** is the middle of the village, about 270 game pixels high. Two trunks have grown around an old skull, and its antlers carry the crown. Violet leaves are asleep. Each quarter of the crown belongs to an element, above the place where it is gathered, and wakes in its colours: bright leaves with flames, falling water, moss with stones, or long white plumes. The middle of the crown stays violet.
 - **What only makes the village look lived in** has dull colours, never glows, has no sign on it, and never stands where you tap. Nothing burns there, because fire always means the element. `villagePlan.ts` says where everything stands.
 - **The land** is calmer than the characters, so that they stand out. It is daylight for now. The colours at the top of `land.ts` change the time of day.
 
@@ -113,6 +113,7 @@ The game draws everything in code when it starts, so there are no picture files.
 | `drawings/pieces.ts`                  | Puts the pictures of effects into other drawings                |
 | `gathererMarks.ts`, `spiritTree.ts`   | When seeds and signs show, and when the tree wakes up           |
 | `drawings/fine/tree.ts`, `village.ts` | The Spirit Tree, and the details of the village for every style |
+| `drawings/fine/buds.ts`               | Buds, petals, lights and fruit of the tree                      |
 
 To see the units large, at game size and as black shapes, run `npm run dev` and open <http://localhost:5173/ancient-war/mockups/units.html>.
 

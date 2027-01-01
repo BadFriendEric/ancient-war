@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Spirit Tree at every height</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 12px;
+        background: #1d212b;
+        color: #f3ead7;
+        font:
+          17px/1.4 system-ui,
+          sans-serif;
+      }
+      #game {
+        width: min(100%, 1280px);
+        aspect-ratio: 16 / 9;
+        margin: auto;
+      }
+      #controls,
+      p {
+        max-width: 1280px;
+        margin: 10px auto;
+      }
+      #controls div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      #controls b {
+        width: 140px;
+      }
+      button {
+        min-width: 84px;
+        min-height: 44px;
+        border: 2px solid #6d6478;
+        border-radius: 10px;
+        background: #33303d;
+        color: inherit;
+        font: inherit;
+      }
+      button.on {
+        border-color: #ffe08a;
+      }
+      button:disabled {
+        opacity: 0.4;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <p>
+      Choose an element to plant, then tap one of the glowing buds. The ring around the roots shows
+      when the tree can take the next seed. Tap a ripe fruit to use it. Times are shorter than in
+      the game.
+    </p>
+    <div id="controls"></div>
+    <script type="module" src="./spirit/tree-page.js"></script>
+  </body>
+</html>

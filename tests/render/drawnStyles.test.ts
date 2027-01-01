@@ -38,8 +38,8 @@ describe('Beast Cloaks 2', () => {
   it('has everything that a set can replace, at every level', () => {
     for (const { folder, level, movements } of everything) {
       const names = FINE.artOf(folder, level)?.movements.map(({ name }) => name) ?? [];
-      // Only light wakes the Spirit Tree, so it needs no other pictures.
-      const needed = folder === 'spirit-tree' ? ['idle'] : movements;
+      // Only light wakes the face of the Spirit Tree, so it needs no other pictures.
+      const needed = folder === 'spirit-face' ? ['idle'] : movements;
       expect([folder, level, names]).toEqual([folder, level, expect.arrayContaining(needed)]);
     }
   });
@@ -82,7 +82,7 @@ describe('Beast Cloaks 2', () => {
 
   it('lends the tree and the creatures to every other style', () => {
     useDrawnStyle(null);
-    for (const folder of ['spirit-tree', 'spirit-tree-enemy', 'moss-goat'] as const) {
+    for (const folder of ['spirit-tree', 'spirit-face-enemy', 'moss-goat'] as const) {
       expect(villageSheet(folder).pictureOf('idle', 0)).toBe('idle0');
     }
   });
