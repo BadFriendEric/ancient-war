@@ -1,7 +1,7 @@
 import { counterFactor, type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import { ELEMENTS, type ElementType, type Elements } from './data/elements';
-import type { HutType } from './data/huts';
+import { beastSize, type HutType, LARGEST_BEAST } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
@@ -16,7 +16,8 @@ export interface HutTurn {
   /** Where it stands, as distance from its owner's castle. */
   at: number;
   owner: PlayerState;
-  enemy: DeepReadonly<PlayerState>;
+  /** Never change it directly. Use `hurt` and `push`. */
+  enemy: PlayerState;
   /** Enemies on its stretch of road, closest to the hut first. Empty for a village hut. */
   near: readonly Unit[];
   /** Your own units there, but no champion or beast. */
@@ -31,6 +32,8 @@ export interface HutTurn {
   hurt: (unit: Unit, damage: number) => void;
   /** Sends a unit of yours onto the road, also once every hut has had its turn. */
   send: (unit: UnitKind, arrival?: Arrival) => void;
+  /** Throws an enemy back along the road, after all damage. Never moves champions and beasts. */
+  push: (unit: Unit, distance: number) => void;
 }
 
 export interface HutBehaviour {
@@ -38,6 +41,8 @@ export interface HutBehaviour {
   everySecond?: (turn: HutTurn) => void;
   /** When its timer has run out. It starts again if this returns `true`, and waits otherwise. */
   act?: (turn: HutTurn) => boolean;
+  /** Whether its owner can also let it act now. Without this, it only acts by itself. */
+  isReady?: (hut: DeepReadonly<Hut>) => boolean;
 }
 
 /** What each hut does. Everything else about huts is in `huts.ts`. */
@@ -93,10 +98,16 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   beastNest: {
-    act: ({ owner, send }) => {
-      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null });
+    act: ({ hut, owner, enemy, rules, send, push }) => {
+      const size = hut.ticksUntilDone === 0 ? LARGEST_BEAST : beastSize(hut.stage);
+      if (size === 0) return false;
+      const beast = { size };
+      send({ type: 'beast', level: owner.champion.growth + 1, infusion: null, beast });
+      for (const unit of enemy.units) push(unit, rules.huts.beastNest.roarPush);
+      hut.done += 1;
       return true;
     },
+    isReady: ({ stage }) => beastSize(stage) > 0,
   },
 
   mirrorPool: {

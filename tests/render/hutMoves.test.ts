@@ -50,10 +50,10 @@ describe('movements of huts', () => {
   });
 
   it('crack an egg step by step', () => {
-    const shown = [0, 1, 2, 3, 4].map(
+    const shown = [0, 1, 2, 3, 4, 5].map(
       (stage) => hutMove({ ...quiet, type: 'beastNest', stage }).movement,
     );
-    expect(shown).toEqual(['idle', 'warm', 'cracked', 'opening', 'opening']);
+    expect(shown).toEqual(['idle', 'warm', 'cracked', 'cracked', 'opening', 'opening']);
   });
 
   it('show whether a pool waits for an enemy', () => {

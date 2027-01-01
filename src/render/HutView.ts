@@ -7,7 +7,6 @@ import {
   type ElementType,
   foesNear,
   friendsNear,
-  hutStage,
   type HutType,
   isFortified,
   isHeld,
@@ -39,6 +38,8 @@ const FOOT = 32;
 const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
 /** From the foot of a hut up to where what it does comes from. */
 const TOP = { standIn: 52, picture: 80 };
+/** By stage: two cracks, and then as a Beast, a Great Beast, and just before the Ancient One. */
+const EGG_SIZES = [0.8, 0.87, 0.94, 1.04, 1.18, 1.28];
 const PULSE_MS = 700;
 /** From the feet of a unit up to where a number about it rises. */
 const NUMBER_UP = 84;
@@ -201,7 +202,7 @@ export class HutView {
     view.own.buildings.forEach((building, slot) => {
       if (building === null || isLodge(building)) return;
       const { type, done } = building;
-      const hut: Standing = { player: 0, type, slot, stage: hutStage(building) };
+      const hut: Standing = { player: 0, type, slot, stage: building.stage };
       const life = this.#lifeOf(hut);
       const amount = done - life.done;
       life.done = done;
@@ -214,7 +215,7 @@ export class HutView {
       if ((view.clock + 1) % TICK_RATE === 0) life.aim = workplace(type, slot, view, rules);
     });
     for (const { type, amount, at } of sums.values()) {
-      const text = HUT_WORK[type]?.rises(amount);
+      const text = HUT_WORK[type]?.rises?.(amount);
       const color = WORK_COLORS[type];
       if (text) {
         this.#rising.show(text, at, color ?? COLORS.highlightText, color ? 'number' : 'word');
@@ -490,12 +491,12 @@ function standing({ own, enemy }: PlayerView): Standing[] {
   const yours = own.buildings.flatMap((building, slot) =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot, stage: hutStage(building) } as const],
+      : [{ player: 0, type: building.type, slot, stage: building.stage } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
 }
 
-function footOf({ player, slot }: Standing): Point {
+function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {
   if (player === 0) {
     const { x, y } = placePosition(slot);
     return { x, y: y + FOOT };
@@ -505,7 +506,16 @@ function footOf({ player, slot }: Standing): Point {
   return { x, y: y + (isUpper ? -ENEMY.off + 14 : ENEMY.off + 14) };
 }
 
-const sizeOf = ({ player }: Standing): number => (player === 0 ? 1 : ENEMY.size);
+/** The foot of a hut, for what comes out of it. */
+export function hutFoot(player: PlayerId, slot: number): Point {
+  return footOf({ player, slot });
+}
+
+/** The enemy's are smaller, and a nest grows with its egg, which warns both players. */
+function sizeOf({ player, type, stage }: Standing): number {
+  const grown = type === 'beastNest' ? (EGG_SIZES[stage] ?? 1) : 1;
+  return (player === 0 ? 1 : ENEMY.size) * grown;
+}
 
 const keyOf = ({ player, slot }: Standing): string => `${player}-${slot}`;
 

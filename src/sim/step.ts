@@ -1,4 +1,5 @@
 import { advanceChoice, startAscension } from './ascension';
+import { breatheFire } from './beasts';
 import { burnUnits, fight, march } from './combat';
 import type { ScheduledCommand } from './commands';
 import { buildingStats, isFortified, isLodge } from './buildings';
@@ -64,6 +65,7 @@ export function step(
   }
   runHuts(state, rules);
   resolveOrders(state, rules);
+  breatheFire(state, rules);
   burnUnits(state, rules);
   fight(state, rules);
   march(state.players, rules);

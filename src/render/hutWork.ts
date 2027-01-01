@@ -4,8 +4,8 @@ interface HutWork {
   /** Starts the sentence on its card, such as "Healed 1,240 health so far". */
   verb: string;
   noun: (count: number) => string;
-  /** What rises on the land when it did this much. */
-  rises: (amount: number) => string;
+  /** What rises on the land when it did this much. Without it, the land already shows enough. */
+  rises?: (amount: number) => string;
 }
 
 const plural = (one: string) => (count: number) => (count === 1 ? one : `${one}s`);
@@ -28,6 +28,7 @@ export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
     noun: plural('extra unit'),
     rises: (amount) => `+${amount} ${plural('unit')(amount)}`,
   },
+  beastNest: { verb: 'Hatched', noun: plural('beast') },
   mirrorPool: { verb: 'Copied', noun: plural('unit'), rises: () => 'Copied!' },
 };
 

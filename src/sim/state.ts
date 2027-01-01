@@ -33,6 +33,10 @@ export interface Hut {
   paid: Elements;
   /** Until it acts next. Always 0 for one without a timer. */
   ticksUntilDone: number;
+  /** What everyone can see of it: how far an egg has grown, and 1 for a giant that is awake. */
+  stage: number;
+  /** Its owner tapped it, and it acts on this tick. */
+  unleashed: boolean;
   /** How long a Sleeping Giant stays awake. Always 0 for the others. */
   awakeTicks: number;
   /**
@@ -65,6 +69,8 @@ export interface Unit {
   burning: { damage: number; ticksLeft: number } | null;
   /** Whether it climbed out of a Mirror Pool. It fights like any other. */
   copy: boolean;
+  /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
+  beast: { size: number; ticksUntilBreath: number } | null;
 }
 
 /** A power that can be used again and again. */

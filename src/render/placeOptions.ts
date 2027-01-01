@@ -1,5 +1,7 @@
 import {
+  beastSize,
   BEATS,
+  buildingStats,
   canApply,
   canBeFortified,
   championStats,
@@ -38,7 +40,7 @@ import {
   UPGRADES,
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
-import { HUT_INFO } from './hutInfo';
+import { BEAST_NAMES, HUT_INFO } from './hutInfo';
 import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
@@ -373,6 +375,7 @@ function hutOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
+  if (hut.type === 'beastNest') return nestOptions(slot, hut, view, rules);
   const { lines, waits } = HUT_INFO[hut.type];
   const { interval } = rules.huts[hut.type];
   const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
@@ -407,6 +410,51 @@ function hutOptions(
     ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
     sellOption(slot, hut, view, rules),
+  ];
+}
+
+/** What hatches now, and what it would become if you wait. */
+function nestOptions(
+  slot: number,
+  nest: OwnHut,
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  const { grownPercents, healthPercents } = rules.huts.beastNest;
+  const strength = (size: number) => {
+    const percent = healthPercents[size - 1] ?? 0;
+    return `${Math.round(percent / 10) / 10}× champion`;
+  };
+  const size = beastSize(nest.stage);
+  const { interval } = buildingStats(nest.type, view.own, rules, isFortified(view.own, slot));
+  const grown = [...grownPercents, 100][size] ?? 100;
+  const left = nest.ticksUntilDone - (interval * (100 - grown)) / 100;
+  const seconds = Math.max(1, Math.ceil(left / TICK_RATE));
+  const work = workCard(nest.type, nest.done);
+  return [
+    ...(size === 0
+      ? [{ ...EMPTY, name: 'What it does', lines: [...HUT_INFO.beastNest.lines] }]
+      : [
+          option(
+            view,
+            rules,
+            { type: 'unleash', slot },
+            {
+              name: 'Hatch now!',
+              lines: [`${BEAST_NAMES[size - 1] ?? ''}:`, strength(size)],
+              closes: true,
+              ready: true,
+            },
+          ),
+        ]),
+    {
+      ...EMPTY,
+      name: BEAST_NAMES[size] ?? 'Ancient One',
+      lines: [`in ${seconds} s`, strength(size + 1)],
+    },
+    ...(work === null || nest.done === 0 ? [] : [{ ...EMPTY, ...work }]),
+    ...helpOptions(slot, view, rules),
+    sellOption(slot, nest, view, rules),
   ];
 }
 

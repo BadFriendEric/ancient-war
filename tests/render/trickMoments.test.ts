@@ -39,6 +39,7 @@ function look(sides: Sides) {
       attacks: 0,
       burning: null,
       copy: false,
+      beast: null,
       ...unit,
       id: Number(id),
     }));

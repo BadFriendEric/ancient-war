@@ -15,6 +15,8 @@ export type Command =
    * `infusion` must be `null` for every other level.
    */
   | { type: 'levelUp'; slot: number; infusion: ElementType | null }
+  /** Lets a building that is ready act now, such as an egg that can hatch. */
+  | { type: 'unleash'; slot: number }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
   /** Calls a new gatherer with an offering of every element. They wait to be sent somewhere. */

@@ -32,11 +32,13 @@ export interface HutStats {
   interval: number | null;
   /** How far it reaches along the road, both ways, or `null` for a village hut. */
   reach: number | null;
+  /** Whether it only helps the plots beside it. The screen then marks them. */
+  neighbours?: true;
   /** What a helper improves: how much it does, how often it acts, or `null` for nothing. */
   fortify: 'power' | 'pace' | null;
   /** Whether the enemy sees it. */
   seen: boolean;
-  /** In the sandbox, ticks until it acts for the first time. Otherwise, it does at once. */
+  /** Its interval in the sandbox. Without one, it only acts at once the first time. */
   sandboxTicks?: number;
 }
 
@@ -61,7 +63,26 @@ export interface HutRules {
     /** Of the one you have least of. */
     gets: number;
   };
-  beastNest: HutStats & { sandboxTicks: number };
+  /** `interval` is how long an egg grows until it hatches by itself, as the largest beast. */
+  beastNest: HutStats & {
+    sandboxTicks: number;
+    /** How far an egg has grown, in percent, when it can hatch as the first and second size. */
+    grownPercents: readonly [number, number];
+    /** For each size, compared with the champion at that moment, in percent. */
+    healthPercents: readonly [number, number, number];
+    attackPercents: readonly [number, number, number];
+    /** From how far away it bites. Each bite hits everyone within this distance. */
+    biteReach: number;
+    /** How far its roar throws all enemies back when it hatches. */
+    roarPush: number;
+    /** The largest one breathes fire this often, this far ahead. */
+    breathInterval: number;
+    breathReach: number;
+    /** Damage of its fire, as a percentage of full health. */
+    breathPercent: number;
+    /** How much of that champions and beasts take, as a percentage. */
+    giantPercent: number;
+  };
   sleepingGiant: HutStats & {
     awakeTicks: number;
     /** Damage each second to every enemy nearby, as a percentage of its full health. */
@@ -76,12 +97,26 @@ export interface HutRules {
   skySling: HutStats;
 }
 
-/** Ticks left at which an egg shows the next crack, which everyone can see. */
-const EGG_CRACKS = [1_800, 1_200, 600, 200] as const;
+/** A beast hatches in one of three sizes, from 1 up. */
+export const LARGEST_BEAST = 3;
 
-/** From 0, a quiet egg, to 4, when it is about to hatch. */
-export function eggStage(ticksLeft: number): number {
-  return EGG_CRACKS.filter((crack) => ticksLeft <= crack).length;
+/**
+ * What everyone can see of an egg: two cracks on the way to its first size, then 3 for a Beast and 4
+ * for a Great Beast, and 5 when it is about to hatch by itself.
+ */
+export function eggStage(
+  ticksLeft: number,
+  interval: number,
+  [first, second]: readonly [number, number],
+): number {
+  const grown = interval === 0 ? 100 : (100 * (interval - ticksLeft)) / interval;
+  return [first / 2, (first * 4) / 5, first, second, 95].filter((percent) => grown >= percent)
+    .length;
+}
+
+/** How large a beast would hatch from an egg at this stage. 0 if none would yet. */
+export function beastSize(stage: number): number {
+  return Math.max(0, Math.min(stage, 4) - 2);
 }
 
 export const HUTS: HutRules = {
@@ -112,6 +147,7 @@ export const HUTS: HutRules = {
     price: 100,
     interval: 600,
     reach: null,
+    neighbours: true,
     fortify: 'pace',
     seen: false,
     units: 1,
@@ -131,11 +167,20 @@ export const HUTS: HutRules = {
     kind: 'village',
     element: 'fire',
     price: 100,
-    interval: 2_400,
+    interval: 4_800,
     reach: null,
     fortify: 'pace',
     seen: true,
-    sandboxTicks: 200,
+    sandboxTicks: 600,
+    grownPercents: [50, 75],
+    healthPercents: [200, 300, 400],
+    attackPercents: [100, 150, 200],
+    biteReach: 8_000,
+    roarPush: 5_000,
+    breathInterval: 120,
+    breathReach: 10_000,
+    breathPercent: 30,
+    giantPercent: 20,
   },
   sleepingGiant: {
     kind: 'defence',
@@ -166,6 +211,7 @@ export const HUTS: HutRules = {
     price: 100,
     interval: null,
     reach: null,
+    neighbours: true,
     fortify: null,
     seen: false,
   },

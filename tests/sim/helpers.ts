@@ -27,18 +27,19 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
 const NEW = { growth: 0, powers: [] };
 
 export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Unit {
-  const { level = 1, infusion = null } = overrides;
+  const { level = 1, infusion = null, beast = null } = overrides;
   return {
     id: 0,
     type,
     level,
     infusion,
-    health: combatStats({ type, level, infusion }, NEW, DEFAULT_RULES).health,
+    health: combatStats({ type, level, infusion, beast }, NEW, DEFAULT_RULES).health,
     progress: 0,
     ticksUntilAttack: 0,
     attacks: 0,
     burning: null,
     copy: false,
+    beast: null,
     ...overrides,
   };
 }

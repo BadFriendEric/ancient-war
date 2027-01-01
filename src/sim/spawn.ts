@@ -21,11 +21,11 @@ export interface Arrival {
 /** Puts a new unit on the road. */
 export function spawnUnit(
   player: PlayerState,
-  { type, level, infusion }: UnitKind,
+  { type, level, infusion, beast = null }: UnitKind,
   rules: DeepReadonly<Rules>,
   { progress = 0, copy = false }: Arrival = {},
 ): void {
-  const { health } = unitStats({ type, level, infusion }, player, rules);
+  const { health } = unitStats({ type, level, infusion, beast }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,
@@ -38,6 +38,7 @@ export function spawnUnit(
     attacks: 0,
     burning: null,
     copy,
+    beast: beast && { size: beast.size, ticksUntilBreath: 0 },
   });
   player.nextUnitId += 1;
 }

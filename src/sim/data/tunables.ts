@@ -62,6 +62,8 @@ const HUT_INTERVAL = {
   unit: 'ticks',
 } as const;
 const PERCENT = { min: 0, max: 300, step: 5 };
+/** At least 10, so that a beast always has some health. */
+const BEAST = { min: 10, max: 1_000, step: 10 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
@@ -140,8 +142,23 @@ export const TUNABLES: readonly Tunable[] = [
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
+    interval: { ...HUT_INTERVAL, label: 'An egg hatches by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    // These two must not overlap.
+    'grownPercents.0': { label: 'Beast: from % grown', min: 10, max: 60, step: 5 },
+    'grownPercents.1': { label: 'Great Beast: from % grown', min: 65, max: 90, step: 5 },
+    ...Object.fromEntries(
+      ['Beast', 'Great Beast', 'Ancient One'].flatMap((name, i) => [
+        [`healthPercents.${i}`, { ...BEAST, label: `${name}: % of champion's health` }],
+        [`attackPercents.${i}`, { ...BEAST, label: `${name}: % of champion's damage` }],
+      ]),
+    ),
+    biteReach: { label: 'How far it bites', ...RANGE },
+    roarPush: { label: 'Roar: push back', min: 0, max: 50_000, step: 500 },
+    breathInterval: { ...HUT_INTERVAL, label: 'Ancient One: time between fire' },
+    breathReach: { ...REACH, label: 'Ancient One: reach of its fire' },
+    breathPercent: { label: 'Ancient One: fire (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Sleeping Giant', 'huts.sleepingGiant.', {
     price: { label: 'Price', ...COST },

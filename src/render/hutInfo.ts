@@ -8,6 +8,12 @@ interface HutInfo {
   waits?: string;
 }
 
+/** By size, from 1 up. */
+export const BEAST_NAMES = ['Beast', 'Great Beast', 'Ancient One'] as const;
+
+/** What stands below a building that acts when you tap it. */
+export const READY_WORDS: Partial<Record<HutType, string>> = { beastNest: 'Hatch!' };
+
 export const HUT_INFO: Record<HutType, HutInfo> = {
   watchfire: { name: 'Watchfire', lines: ['Burns the closest', 'enemy nearby'] },
   healingPool: { name: 'Healing Pool', lines: ['Heals your units', 'nearby'] },
@@ -16,7 +22,7 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
     lines: ['Neighbours send', 'an extra unit'],
     waits: 'for a lodge',
   },
-  beastNest: { name: 'Beast Nest', lines: ['An egg hatches', 'a giant beast'] },
+  beastNest: { name: 'Beast Nest', lines: ['The longer it grows,', 'the larger the beast'] },
   sleepingGiant: {
     name: 'Sleeping Giant',
     lines: ['Wakes and hits all', 'enemies nearby'],

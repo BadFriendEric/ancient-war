@@ -249,7 +249,7 @@ What each one needs to show, besides the building itself:
 
 ## Second round
 
-From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**, and nothing here is built yet.
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest of step 1, which the owner hasn't played yet.
 
 ### What we learned
 
@@ -276,13 +276,16 @@ Agreed, from the owner:
 
 - **What hatches is a real giant:** twice the champion's health of that moment, and drawn twice as large. Each bite hits every enemy nearby.
 - **Hatching is an event.** The valley shakes, and its roar throws every enemy unit on the road back by 5%.
-- **You decide when.** From 2 minutes on, a tap hatches the egg. Left alone, it keeps growing and hatches by itself after 4 minutes:
+- **You decide when.** From 2 minutes on, you can hatch the egg: one tap opens its panel, and a second one hatches it. Left alone, it keeps growing and hatches by itself after 4 minutes:
 
-| Egg   | Hatches as      | Health, compared with the champion |
-| ----- | --------------- | ---------------------------------- |
-| 2 min | **Beast**       | 2 times                            |
-| 3 min | **Great Beast** | 3 times                            |
-| 4 min | **Ancient One** | 4 times, and it breathes fire      |
+| Egg   | Hatches as      | Health, compared with the champion | Damage    |
+| ----- | --------------- | ---------------------------------- | --------- |
+| 2 min | **Beast**       | 2 times                            | The same  |
+| 3 min | **Great Beast** | 3 times                            | 1.5 times |
+| 4 min | **Ancient One** | 4 times, and it breathes fire      | 2 times   |
+
+- The roar doesn't throw champions or beasts back.
+- In the sandbox, an egg grows for 30 seconds instead of 4 minutes: a Beast after 15, a Great Beast after 23, an Ancient One after 30.
 
 - Breathing fire: every 6 seconds, it burns all enemies in the next 10% of the road for 30% of their full health. Champions and beasts take a fifth.
 - The enemy sees how large the egg is. That is their warning, and their time to prepare.

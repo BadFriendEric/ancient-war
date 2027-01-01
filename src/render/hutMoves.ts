@@ -30,7 +30,8 @@ export const WAKE_MS = 1_500;
 const LOOP_SECONDS = 2;
 /** The fists land after 20% and 70% of a round, so once each second. */
 const FIRST_BLOW = 0.2;
-const EGG = ['idle', 'warm', 'cracked', 'opening'] as const;
+/** From stage 3 on it can hatch, and from 5 on it soon does by itself. */
+const EGG = ['idle', 'warm', 'cracked', 'cracked', 'opening', 'opening'] as const;
 
 /** How many ticks before something happens its wind-up starts. */
 export function windUpTicks(type: HutType, more = 0): number {
@@ -39,7 +40,7 @@ export function windUpTicks(type: HutType, more = 0): number {
 
 export interface HutMoment {
   type: HutType;
-  /** From `hutStage`, and for how many milliseconds of play it has been like this. */
+  /** As in `Hut`, and for how many milliseconds of play it has been like this. */
   stage: number;
   stageAge: number;
   /** Whether it only waits for something to act on. */
@@ -72,7 +73,7 @@ export function hutMove(moment: HutMoment): HutMove {
   }
   if (type === 'beastNest') {
     // In its last seconds, it trembles faster.
-    return loop(EGG[Math.min(stage, EGG.length - 1)] ?? 'idle', stage >= EGG.length ? 2 : 1);
+    return loop(EGG[stage] ?? 'idle', stage === EGG.length - 1 ? 2 : 1);
   }
   return loop(type === 'mirrorPool' && ready ? 'ready' : 'idle');
 }

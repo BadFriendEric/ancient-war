@@ -135,16 +135,26 @@ Eight buildings don't send out units of their own. The owner played them and kee
 | **Sleeping Giant** | Earth   | Defence | Wakes when an enemy comes near. For 15 seconds it hits every enemy nearby for 8% of their full health each second. Then it sleeps for a minute |
 | **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
 | **Wind Market**    | Air     | Village | Every 10 seconds, turns 30 of the element you have most of into 25 of the one you have least of                                               |
-| **Beast Nest**     | Fire    | Village | Every 2 minutes, an egg hatches into a beast as strong as your champion is then                                                               |
+| **Beast Nest**     | Fire    | Village | An egg grows for 4 minutes and hatches into a giant beast. From 2 minutes on, you can hatch it earlier, but smaller                           |
 | **Sky Sling**      | Air     | Village | Units from neighbouring lodges fly to your foremost unit instead of walking                                                                   |
 
 - Several of the same add up.
 - **Champions and beasts** take only a fifth of the damage of a Watchfire or Sleeping Giant. Healing Pools don't heal them, and Mirror Pools don't copy them.
-- **A beast** has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
+- **An egg hatches in one of three sizes.** From 2 minutes on, the nest glows, and you can hatch it with two taps. Otherwise it hatches by itself after 4 minutes, and a new egg begins. Compared with your champion at that moment:
+
+  | Egg   | Hatches as  | Health  | Damage    |
+  | ----- | ----------- | ------- | --------- |
+  | 2 min | Beast       | 2 times | The same  |
+  | 3 min | Great Beast | 3 times | 1.5 times |
+  | 4 min | Ancient One | 4 times | 2 times   |
+
+- **When it hatches, its roar** throws every enemy unit on the road back by 5%, but no champions or beasts.
+- **A beast** walks like a champion and bites from 8% of the road away. Each bite hits everyone within that distance. It has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
+- **An Ancient One breathes fire** every 6 seconds: all enemies in the next 10% of the road lose 30% of their full health. Champions and beasts take a fifth.
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
 - **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
 - **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
-- **The Watchfire, Healing Pool, War Drums and Mirror Pool count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
+- **The Watchfire, Healing Pool, War Drums, Mirror Pool and Beast Nest count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
 - Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers
@@ -284,7 +294,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or lodges.
 
-You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake and how far the egg of their Beast Nest has cracked, but not their other village buildings.
+You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake and how large the egg of their Beast Nest is, but not their other village buildings.
 
 **(proposed)** Later, players can invest to see more, at the cost of economy or army.
 
