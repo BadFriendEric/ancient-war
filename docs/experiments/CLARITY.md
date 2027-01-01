@@ -1,6 +1,6 @@
 # A round of clarity
 
-Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Everything except the lodges is built,** and the owner liked it. The part about lodges is still open. Damage numbers for everything that fights come [later](../ROADMAP.md#battle-numbers).
+Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Everything except the lodges is built,** and the owner liked it. The part about lodges is still open. Damage numbers for everything that fights are planned in [COMBAT-FEEL.md](COMBAT-FEEL.md).
 
 It comes before the [Spirit Tree](SPIRIT-TREE.md), so that new things are added to a game that is already clear. Everything except the findings is **(proposed)**.
 
