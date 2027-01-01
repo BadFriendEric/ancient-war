@@ -9,6 +9,7 @@ import {
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
+import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { EVOLVING, type EvolvingRules } from './upgrades';
 import { LEVELS, type LevelRules } from './levels';
@@ -17,6 +18,8 @@ import { UNITS, type UnitStats, type UnitType } from './units';
 
 export interface Rules {
   units: Record<UnitType, UnitStats>;
+  /** Buildings that don't send out units. */
+  huts: HutRules;
   champion: ChampionRules;
   ascensions: AscensionRules;
   devotions: DevotionRules;
@@ -57,10 +60,13 @@ export interface Rules {
   /** Share of what was paid for a building that is returned when it is sold. */
   refundPercent: number;
   buildingSlots: number;
+  /** 1 in the sandbox of testing mode: for both players, everything is free and works at once. */
+  sandbox: number;
 }
 
 export const DEFAULT_RULES: Rules = {
   units: UNITS,
+  huts: HUTS,
   champion: CHAMPION,
   ascensions: ASCENSION_RULES,
   devotions: DEVOTIONS,
@@ -85,4 +91,5 @@ export const DEFAULT_RULES: Rules = {
   gathererPriceIncrease: 15,
   refundPercent: 50,
   buildingSlots: 8,
+  sandbox: 0,
 };

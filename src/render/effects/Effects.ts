@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { CombatantType, ElementType } from '../../sim';
+import { type CombatantType, type ElementType, isGiant } from '../../sim';
 import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
 import type { Point } from '../map';
 import type { AbilityShow } from './abilityShows';
@@ -129,7 +129,7 @@ export class Effects {
       this.#burst({ x: middle, y: to.y - 12 }, mix, 10, 1);
       return;
     }
-    if (type === 'champion') {
+    if (isGiant(type)) {
       // All four at once, one after another.
       mix.forEach(({ element }, i) => {
         this.bloom(element, { x: to.x + (i - 1.5) * 26, y: to.y + (i % 2) * 7 }, 1.15, i * 40);

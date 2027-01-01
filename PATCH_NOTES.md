@@ -4,6 +4,17 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: buildings that do something else**
+
+- **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.
+- **Defences** guard the road beside them: the Watchfire burns enemies, the Healing Pool heals your units, the Mirror Pool copies the strongest enemy, and the Sleeping Giant wakes up when they come near.
+- **Village buildings** help at home: War Drums make the lodges beside them send extra units, the Wind Market trades what you have most of for what you lack, the Beast Nest hatches a giant beast every 2 minutes, and the Sky Sling throws units from the lodges beside it to the front.
+- **Where you build now matters.** Defences only reach their part of the road, and some village buildings only help the plots next to them.
+- **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
+- **You see the enemy's defences,** and the egg in their Beast Nest as it cracks.
+- Evolved gatherers can help in most of the new buildings too.
+- Their pictures are still simple. Better ones will follow.
+
 **Changed**
 
 - Gatherers walk faster: 2 seconds instead of 5, wherever they go.
@@ -12,6 +23,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **Behind the scenes**
 
+- Testing mode has a sandbox, where everything is free and works at once, and the opponent can sleep or favour one of the new buildings.
 - Testing mode can switch between art styles: today's, and others made of picture files.
 - The first complete one is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
 - The second one is Beast Cloaks 2: today's style with more care and detail, for every unit, building and the land. Try it at `?dev&art=beast-cloaks-2`.

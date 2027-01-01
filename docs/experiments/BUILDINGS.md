@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. It builds on the new powers ([POWERS.md](POWERS.md)), which are finished, so it can start. **Nothing is built yet.**
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Still to come are their art in the game, the plots and balance.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -31,10 +31,10 @@ Everything below is **(proposed)**.
 
 ## Two kinds
 
-| Kind        | Helps                                | Where it stands matters because                   |
-| ----------- | ------------------------------------ | ------------------------------------------------- |
-| **Defence** | On the stretch of road beside it     | It only reaches 8% of the road in both directions |
-| **Village** | The whole village, or its neighbours | Neighbours are the next plots in the same row     |
+| Kind        | Helps                                | Where it stands matters because                    |
+| ----------- | ------------------------------------ | -------------------------------------------------- |
+| **Defence** | On the stretch of road beside it     | It only reaches 12% of the road in both directions |
+| **Village** | The whole village, or its neighbours | Neighbours are the next plots in the same row      |
 
 - Each building costs a plot, so it takes the place of a lodge.
 - Each costs **100 of its element**, for now. Selling returns half.
@@ -49,12 +49,12 @@ Two for each element: one that is easy to understand, and one that is a little m
 
 ### Easy to understand
 
-| Element   | Building         | Kind    | Effect                                                                                          |
-| --------- | ---------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| **Fire**  | **Watchfire**    | Defence | Throws fire at the closest enemy nearby: 5% of its full health each second. Double against Air  |
-| **Water** | **Healing Pool** | Defence | Your units nearby heal 2% of their full health each second                                      |
-| **Earth** | **War Drums**    | Village | Neighbouring lodges send out units 25% faster                                                   |
-| **Air**   | **Wind Market**  | Village | Every 10 seconds, turns 15 of the element you have most of into 12 of the one you have least of |
+| Element   | Building         | Kind    | Effect                                                                                                                                               |
+| --------- | ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fire**  | **Watchfire**    | Defence | Throws fire at the closest enemy nearby: 5% of its full health each second. Double against Air                                                       |
+| **Water** | **Healing Pool** | Defence | Your units nearby heal 5% of their full health each second, but not champions or beasts                                                              |
+| **Earth** | **War Drums**    | Village | Every 30 seconds, a drumbeat: each neighbouring lodge sends out an extra unit at once                                                                |
+| **Air**   | **Wind Market**  | Village | Every 10 seconds, turns 30 of the element you have most of into 25 of the one you have least of. It waits while you have about as much of everything |
 
 ### A little mad
 
@@ -67,6 +67,7 @@ Two for each element: one that is easy to understand, and one that is a little m
 **Mirror Pool** (Water, defence)
 
 - Every 30 seconds, it copies the strongest enemy unit nearby. The copy climbs out of the water and fights for you, with the same level and infusion.
+- If enemies have already passed the pool, the copy climbs out in front of the foremost one.
 - **The fun:** the better your enemy's army, the better your copy. It never copies champions or beasts.
 
 **Sleeping Giant** (Earth, defence)
@@ -85,13 +86,16 @@ Two for each element: one that is easy to understand, and one that is a little m
 First answers, so that nobody has to guess. Change them if another one is more fun.
 
 - **Neighbours** are the plots next to each other in the same row, also across the river. Each row has four plots.
-- **Several of the same add up.** Two Healing Pools in reach of each other heal 4%, and a lodge between two War Drums is 50% faster. Each Watchfire, nest, pool and giant works on its own.
-- **Fortified,** a Watchfire, Healing Pool, War Drums or Sleeping Giant has 50% more effect. A Wind Market, Beast Nest or Mirror Pool works 50% faster. A Sky Sling can't be fortified.
+- **Several of the same add up.** Two Healing Pools in reach of each other heal 10%, and a lodge between two War Drums sends out two extra units. Each Watchfire, nest, pool and giant works on its own.
+- **Fortified,** a Watchfire, Healing Pool or Sleeping Giant has 50% more effect. War Drums, a Wind Market, a Beast Nest or a Mirror Pool work 50% faster. A Sky Sling can't be fortified.
 - **Champions and beasts** only take a fifth of the damage of a Watchfire or a Sleeping Giant, because they have so much health.
-- **The beast** has the health and damage your champion has when it hatches, without any powers. It walks and fights like a champion, but doesn't return when it falls.
-- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
-- **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked.
-- **Sky Sling:** your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
+- **The beast** has the health and damage your champion has when it hatches, without any powers, and stays that strong. It walks and fights like a champion, but doesn't return when it falls.
+- **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes. A copy can be copied too.
+- **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked. The enemy sees whether it is awake.
+- **War Drums** wait until there is a lodge beside them. The extra units don't change the lodge's own timer.
+- **Timers** start full when a building is finished, and stop during an Ascension like the rest of the match.
+- **Tapping a finished building** shows what it does, its reach or neighbours, the time until it acts next, and the buttons to sell and fortify it.
+- **Sky Sling:** it also throws the extra units of War Drums, but not your champion or beasts, which start at the castle. Your foremost unit can also be your champion or a beast. Units arrive at once. The flight is only for show.
 
 ## More ideas to draw from
 
@@ -130,7 +134,7 @@ So the plots must be easy to move: their places are numbers in one file.
 
 ## The new menu
 
-Tapping an empty plot opens three tabs:
+Tapping an empty plot opens three tabs at the bottom of the screen, where they never hide the road:
 
 | Tab         | Shows                                                    |
 | ----------- | -------------------------------------------------------- |
@@ -145,14 +149,16 @@ Tapping an empty plot opens three tabs:
 
 ## What the enemy sees
 
-- Defences by their effect: their reach on the road is marked, in their element and with your sign.
+- Defences by their effect: their reach on the road is marked in the colour of their element, with jagged edges. Yours are smooth. The building itself stands small at the edge of the road.
 - Anything big that builds up, such as the egg of a Beast Nest. Seeing it come is half the fun.
+- The enemy only sees how far an egg has cracked: in five stages, with 90, 60, 30 and 10 seconds left.
 - Not your other village buildings, just as they don't see your lodges.
 
 ## How we test it
 
 - Build the easy ones first, then the mad ones one by one. Each can be played as soon as it is ready.
-- **A sandbox in testing mode:** everything is free and unlocked, and a building works at once instead of building up. Anything with a timer starts ready. This way, one short match is enough to try an idea.
+- **A sandbox in testing mode:** everything is free and unlocked, and a building works at once instead of building up. Anything with a timer starts ready. The first egg of a Beast Nest takes 10 seconds. This way, one short match is enough to try an idea.
+- **The opponent in testing mode** plays as usual, sleeps, or keeps building one kind of these buildings. In the sandbox, it builds or buys only one thing every 10 seconds.
 - The balance report only has to run without errors. Its numbers are for later.
 - After playing, note a verdict for each:
 
@@ -181,6 +187,15 @@ Tapping an empty plot opens three tabs:
 - **Devotion** strengthens units and lodges of an element, also copies, but not these buildings. Your element still comes from what you gather.
 - **Reforge** and **Beyond the Limit** only work on lodges.
 
+## Order of work
+
+Each step can be played, has tests and passes CI.
+
+1. **Make room in the code** for buildings that don't send out units. The game plays exactly as before.
+2. **The menu, the sandbox and the four easy buildings.** Then the owner plays it.
+3. **The four mad ones,** one at a time: Beast Nest, Sleeping Giant, Mirror Pool, Sky Sling. Then the owner plays it and fills in the verdicts.
+4. **Art** for the buildings that stay, see below.
+
 ## Notes for building it
 
 - `Building.type` is a `UnitType` today, and much depends on that: levels, infusions, prices, art and the scripted opponents. Decide first how a building without units fits in, and keep that change separate.
@@ -190,7 +205,31 @@ Tapping an empty plot opens three tabs:
 - Units can now appear away from the castle, through Mirror Pool and Sky Sling. Check that nothing assumes otherwise, such as the walk animation.
 - The scripted opponents only need to build each of them now and then, so that you also meet them as an enemy.
 - Put every number in `src/sim/data` and in testing mode.
-- Simple stand-ins are enough. Real art only for buildings that stay.
+- Simple stand-ins are enough, and they must also work when an art set such as `moonlit-ink` is chosen.
+
+## Art
+
+**Stand-ins first.** The gameplay session makes them, in files of their own. A stand-in shows the element by its colour and symbol, has a shape unlike any lodge, and makes it clear when the building does something.
+
+**Mockups can start** when the art session has time, as a page in `mockups`. They don't depend on the code. **Art for the game waits** until the owner has played the buildings and the style is chosen, so that nothing is drawn twice or for a building that is dropped.
+
+What each one needs to show, besides the building itself:
+
+| Building           | Moments to show                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Watchfire**      | A flame that flies at its target. A stronger hit against Air                                                   |
+| **Healing Pool**   | Calm ripples on its stretch of road, and units that heal                                                       |
+| **War Drums**      | A beat that travels to the neighbouring lodges                                                                 |
+| **Wind Market**    | One element goes in, another comes out                                                                         |
+| **Beast Nest**     | The egg in about four stages, from quiet to nearly open. The hatching. The beast, unlike any champion          |
+| **Mirror Pool**    | Still water, a reflection when it is ready, and the copy that climbs out. Copies look like water at any moment |
+| **Sleeping Giant** | A hill that breathes, wakes, stands up, strikes, and lies down again                                           |
+| **Sky Sling**      | The throw, the flight and the landing, for every kind of unit                                                  |
+
+- Also the three tabs, the marks for reach and neighbours, and a small picture of each building for its card.
+- **Both players may own any of them.** Defences and the egg must show whose they are.
+- **The gathering sites already look like sleeping giants.** The new one must look clearly different, or become another creature.
+- The rules in [VISUALS.md](../art/VISUALS.md) count as always: readable at game size, a calm version, and never more than three flashes in a second.
 
 ## Known problems we accept for now
 
@@ -203,6 +242,7 @@ Tapping an empty plot opens three tabs:
 
 1. Decide which buildings stay, about two or three for each element.
 2. Move the plots to suit them.
-3. Balance them: prices, limits on how many, and how long matches last.
-4. Decide whether some can be destroyed or overrun.
-5. Give them levels, or a choice between two improvements.
+3. Describe the rules in [DESIGN.md](../DESIGN.md), and make the art.
+4. Balance them: prices, limits on how many, and how long matches last.
+5. Decide whether some can be destroyed or overrun.
+6. Give them levels, or a choice between two improvements.

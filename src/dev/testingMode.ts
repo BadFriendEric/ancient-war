@@ -1,9 +1,11 @@
 import type { MatchScene } from '../render/MatchScene';
+import { HUT_INFO } from '../render/hutInfo';
 import { formatClock } from '../render/format';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
+  HUT_TYPES,
   type Tunable,
   TUNABLES,
   TICK_RATE,
@@ -17,6 +19,7 @@ import { changedValues, defaultOf, exportJson, parseSaved } from './values';
 
 // GitHub Pages shares its storage between all projects of the same owner.
 const STORAGE_KEY = 'ancient-war:tuning';
+const SANDBOX = 'sandbox';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
@@ -54,8 +57,16 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     tab.textContent = count === 0 ? 'Testing mode' : `Testing mode (${count} changed)`;
     tab.classList.toggle('changed', count > 0);
     for (const button of [resetAll, copy, download]) button.disabled = count === 0;
+    const isOn = values[SANDBOX] === 1;
+    sandbox.textContent = isOn ? 'Sandbox is on' : 'Sandbox';
+    sandbox.setAttribute('aria-pressed', String(isOn));
   };
 
+  // Everything is free and works at once, to try buildings quickly.
+  const sandbox = createButton('Sandbox', () => {
+    const tunable = TUNABLES.find(({ path }) => path === SANDBOX);
+    if (tunable) setValue(tunable, values[SANDBOX] === 1 ? 0 : 1);
+  });
   const pause = createButton('Pause', () => {
     match.paused = !match.paused;
     refresh();
@@ -136,6 +147,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
         match.restart();
       }),
     ),
+    createLine(sandbox, createOpponentChoice(match)),
     createLine(resetAll, copy, download),
     copied,
     ...(await createArtChoice()),
@@ -146,6 +158,23 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   showChanges();
   refresh();
   setInterval(refresh, REFRESH_MS);
+}
+
+/** How the opponent plays, from now on. */
+function createOpponentChoice(match: MatchScene): HTMLElement {
+  const select = document.createElement('select');
+  select.append(
+    new Option('plays as usual', ''),
+    new Option('sleeps', 'asleep'),
+    ...HUT_TYPES.map((type) => new Option(`loves ${HUT_INFO[type].name}`, type)),
+  );
+  select.addEventListener('change', () => {
+    const favourite = HUT_TYPES.find((type) => type === select.value);
+    match.setOpponent({ asleep: select.value === 'asleep', favourite });
+  });
+  const label = document.createElement('label');
+  label.append('Opponent ', select);
+  return label;
 }
 
 /** Shows the art style named in the address, and lets you choose another one. */

@@ -50,6 +50,17 @@ const ATTACK_INTERVAL = {
   unit: 'ticks',
 } as const;
 const COST = { min: 0, max: 600, step: 5 };
+/** How far a defence reaches, and how much it does each second. */
+const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
+const SHARE = { min: 0, max: 100, step: 1 };
+const GIANT = { label: 'How much of it champions and beasts take (%)', min: 0, max: 100, step: 5 };
+const HUT_INTERVAL = {
+  label: 'Time between two times',
+  min: 20,
+  max: 6_000,
+  step: 20,
+  unit: 'ticks',
+} as const;
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
@@ -105,6 +116,48 @@ export const TUNABLES: readonly Tunable[] = [
     lodgePrice: { label: 'Price of level 1', ...COST },
     refundPercent: { label: 'Refund when selling (%)', min: 0, max: 100, step: 5 },
   }),
+  ...group('Watchfire', 'huts.watchfire.', {
+    price: { label: 'Price', ...COST },
+    reach: REACH,
+    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    giantPercent: GIANT,
+  }),
+  ...group('Healing Pool', 'huts.healingPool.', {
+    price: { label: 'Price', ...COST },
+    reach: REACH,
+    percent: { label: 'Healing each second (% of health)', ...SHARE },
+  }),
+  ...group('War Drums', 'huts.warDrums.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
+  }),
+  ...group('Wind Market', 'huts.windMarket.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
+    gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
+  }),
+  ...group('Beast Nest', 'huts.beastNest.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
+  }),
+  ...group('Sleeping Giant', 'huts.sleepingGiant.', {
+    price: { label: 'Price', ...COST },
+    interval: { ...HUT_INTERVAL, label: 'From one waking to the next' },
+    reach: REACH,
+    awakeTicks: { ...HUT_INTERVAL, label: 'Stays awake' },
+    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    giantPercent: GIANT,
+  }),
+  ...group('Mirror Pool', 'huts.mirrorPool.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    reach: REACH,
+    gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
+  }),
+  ...group('Sky Sling', 'huts.skySling.', { price: { label: 'Price', ...COST } }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
@@ -201,6 +254,7 @@ export const TUNABLES: readonly Tunable[] = [
     'times.2': { label: 'Third', min: 6_020, max: 12_000, ...ASCENSION_TIME },
   }),
   ...group('Match', '', {
+    sandbox: { label: 'Sandbox (1 is on)', min: 0, max: 1, step: 1 },
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
     countdownTicks: {
       label: 'Countdown before the start',

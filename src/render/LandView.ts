@@ -9,6 +9,7 @@ import {
   type ElementType,
   fortifierOf,
   isFortified,
+  isLodge,
   leadingElements,
   learningShare,
   lodgeGuest,
@@ -305,19 +306,29 @@ export class LandView {
     rules: DeepReadonly<Rules>,
   ): void {
     const building = own.buildings[slot] ?? null;
-    this.#showBuilding(plot, slot, building);
+    this.#showBuilding(plot, slot, building !== null && isLodge(building) ? building : null);
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
-    if (building === null) {
+    if (building !== null) {
+      // `HutView` draws huts on top of the empty plot.
+      const isTimed = isLodge(building) || rules.huts[building.type].interval !== null;
+      plot.plus.setVisible(false);
+      plot.bar.setVisible(isTimed);
+      plot.progress.setVisible(isTimed);
+    } else {
+      plot.plus.setVisible(true);
+      plot.bar.setVisible(false);
+      plot.progress.setVisible(false);
       plot.mark.hide();
       return;
     }
     const { x, y } = placePosition(slot);
-    const { element } = rules.units[building.type];
-    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, building.infusion);
+    const lodge = isLodge(building) ? building : null;
+    const { element } = isLodge(building) ? rules.units[building.type] : rules.huts[building.type];
+    plot.mark.show({ x: x + MARK.x, y: y + MARK.y }, element, lodge?.infusion ?? null);
     const { interval } = buildingStats(building.type, own, rules, fortified);
-    plot.progress.setScale(1 - building.ticksUntilDone / interval, 1);
+    plot.progress.setScale(1 - building.ticksUntilDone / Math.max(1, interval), 1);
   }
 
   /** Draws the building again when its type or level changed, and celebrates a new level. */
@@ -345,12 +356,8 @@ export class LandView {
 
   #redrawPlot(plot: PlotView, slot: number, picture: LandPicture): void {
     const position = placePosition(slot);
-    const isEmpty = picture === 'emptyPlot';
     plot.shown = picture;
     plot.art?.destroy();
-    plot.plus.setVisible(isEmpty);
-    plot.bar.setVisible(!isEmpty);
-    plot.progress.setVisible(!isEmpty);
     plot.art = addLandArt(this.#scene, picture).setPosition(position.x, position.y + DOORSTEP);
     // New objects are drawn on top, so move this one down to the labels of its plot.
     this.#scene.children.moveBelow(plot.art, plot.plus);

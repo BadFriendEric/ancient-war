@@ -1,6 +1,7 @@
 import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
 import { GIFTS, type Trick } from './data/tricks';
+import { isGiant } from './data/units';
 import { isDevoted } from './powers';
 import type { ChampionStrength, DeepReadonly, Unit } from './state';
 
@@ -17,7 +18,7 @@ export function hasTrick(
   trick: Trick,
   rules: ReadonlyRules,
 ): boolean {
-  if (type === 'champion') return false;
+  if (isGiant(type)) return false;
   if (infusion !== null && GIFTS[infusion] === trick) return true;
   const { element, greatTrick } = rules.units[type];
   if (GIFTS[element] === trick && isDevoted(strength, 'trueNature', element)) return true;
@@ -26,9 +27,7 @@ export function hasTrick(
 
 /** Depends only on its level, so nothing about its owner matters. */
 function isWall({ type, level }: DeepReadonly<Unit>, rules: ReadonlyRules): boolean {
-  return (
-    type !== 'champion' && level >= GREAT_LEVEL && rules.units[type].greatTrick === 'livingWall'
-  );
+  return !isGiant(type) && level >= GREAT_LEVEL && rules.units[type].greatTrick === 'livingWall';
 }
 
 /** Whether another of these units stands close enough to protect this one. */

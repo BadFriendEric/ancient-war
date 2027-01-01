@@ -22,8 +22,9 @@ export interface Stack<Unit extends Placed = Placed> {
   progress: number;
 }
 
-/** How many rows of units deep a group is. A champion needs more room. */
+/** How many rows of units deep a group is. Giants need more room. */
 export function depth({ type, count }: Pick<Stack, 'type' | 'count'>): number {
+  if (type === 'beast') return 3;
   return type === 'champion' ? 2 : Math.ceil(Math.min(count, MOST_SHOWN) / ROWS);
 }
 

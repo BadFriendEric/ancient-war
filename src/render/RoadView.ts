@@ -4,10 +4,12 @@ import {
   type CombatantType,
   combatStats,
   type DeepReadonly,
+  isGiant,
   type PlayerId,
   type PlayerView,
   type Rules,
 } from '../sim';
+import { type Arrival, arrivalOf, arrivalPose, isOver } from './arrivals';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
 import { Beasts } from './effects/Beasts';
@@ -23,6 +25,7 @@ import {
   IDLE_SECONDS,
   prepareUnitArt,
   showUnit,
+  tintOf,
   UNIT_SCALE,
   walkLength,
 } from './unitArt';
@@ -48,6 +51,8 @@ const RING = { width: 24, height: 9 };
 const WIDE = 1.5;
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
+/** Where someone lands on the road. */
+const DUST = 0xfff0cc;
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
 
@@ -55,7 +60,7 @@ const LEAN = 26;
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'infusion' | 'progress'>;
+type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'infusion' | 'progress' | 'copy'>;
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface HealthBar {
@@ -72,6 +77,8 @@ interface Side {
   championHealth: HealthBar;
   /** What each unit did on the last two ticks, for smooth movement. */
   motions: Map<number, Motion>;
+  /** Those who just appeared away from their castle. */
+  arrivals: Map<number, Arrival>;
   /** Where each unit is drawn in its group, so that it can step to a new place. */
   places: Places;
   /** The middle of each group in the last frame. */
@@ -107,6 +114,10 @@ export class RoadView {
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     this.effects.recordTick(view, rules);
     for (const [side, { units }] of this.#withUnits(view)) {
+      for (const unit of units) {
+        const kind = side.motions.has(unit.id) ? null : arrivalOf(unit);
+        if (kind !== null) side.arrivals.set(unit.id, { kind, age: 0 });
+      }
       side.motions = new Map(
         units.map((unit) => [unit.id, recordMotion(unit, side.motions.get(unit.id))]),
       );
@@ -130,17 +141,21 @@ export class RoadView {
     this.#sacred.start();
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
-      const moving = units.map(({ id, type, level, infusion, progress }) => {
+      const moving = units.map(({ id, type, level, infusion, progress, copy }) => {
         const motion = side.motions.get(id);
-        if (motion === undefined) return { id, type, level, infusion, progress };
+        if (motion === undefined) return { id, type, level, infusion, progress, copy };
         const { previous, current } = motion;
         const { ahead } = slideOf(motion, alpha);
         const between = previous + (current - previous) * alpha + ahead;
-        return { id, type, level, infusion, progress: between };
+        return { id, type, level, infusion, progress: between, copy };
       });
       // Where their feet are drawn: half a row behind their front.
       for (const unit of moving) progress[side.player].set(unit.id, unit.progress - ROW / 2);
       const stacks = stackUnits(moving, ROW);
+      for (const [id, arrival] of side.arrivals) {
+        arrival.age += elapsed;
+        if (isOver(arrival)) side.arrivals.delete(id);
+      }
       const isOwn = side.player === 0;
       const { champion } = isOwn ? view.own : view.enemy;
 
@@ -179,6 +194,7 @@ export class RoadView {
       frontHealth: createHealth(36),
       championHealth: createHealth(60),
       motions: new Map(),
+      arrivals: new Map(),
       places: new Map(),
       centres: [],
       spots: new Map(),
@@ -207,7 +223,7 @@ export class RoadView {
     for (const stack of stacks) {
       const { type, level, infusion, count, progress, units } = stack;
       const drawn: Point[] = [];
-      const element = type === 'champion' ? null : this.#rules.units[type].element;
+      const element = isGiant(type) ? null : this.#rules.units[type].element;
       const devotions = element === null ? 0 : devotionsTo(element, strength);
       const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
@@ -236,11 +252,13 @@ export class RoadView {
         drawn.push(spot);
         side.spots.set(unit.id, { ...spot, shown: true, wide: heavy });
         const sway = this.#animate(picture, side, unit, alpha);
+        const arrival = this.#arrive(side, unit.id, spot);
         picture
-          .setPosition(x + reaction.x, y + FEET + reaction.y)
+          .setAlpha(arrival.alpha)
+          .setPosition(x + reaction.x + arrival.x, y + FEET + reaction.y + arrival.y)
           .setDepth(y / 10_000)
-          .setAngle(reaction.tilt + (isCalm() ? 0 : lean + sway))
-          .setTint(tint ?? 0xffffff)
+          .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
+          .setTint(tint ?? tintOf(type, unit.copy))
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
@@ -271,6 +289,22 @@ export class RoadView {
     for (const mark of marks.slice(marked)) mark.hide();
   }
 
+  /** How a unit that just appeared is drawn, with a ring where it comes out or lands. */
+  #arrive({ player, arrivals }: Side, id: number, { x, y }: Point) {
+    const arrival = arrivals.get(id);
+    if (arrival === undefined) return { x: 0, y: 0, tilt: 0, alpha: 1 };
+    const pose = arrivalPose(arrival, player);
+    const { splash } = pose;
+    if (splash > 0 && splash < 1) {
+      const color = arrival.kind === 'climb' ? COLORS.water : DUST;
+      this.#rings
+        .lineStyle(14 * (1 - splash), color, 1 - splash)
+        .strokeEllipse(x, y, 40 + 150 * splash, 16 + 56 * splash);
+    }
+    // The calm version only fades in.
+    return isCalm() ? { ...pose, x: 0, y: 0, tilt: 0 } : pose;
+  }
+
   /** Shows the right movement, and returns how far the unit sways, in degrees. */
   #animate(
     picture: GameObjects.Image,
@@ -280,8 +314,7 @@ export class RoadView {
   ): number {
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE));
-    const { attackInterval } =
-      type === 'champion' ? this.#rules.champion.stats : this.#rules.units[type];
+    const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
@@ -294,7 +327,7 @@ export class RoadView {
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
-    const wide = type === 'champion' || type === 'armored' ? WIDE : 1;
+    const wide = type === 'beast' ? WIDE * WIDE : isGiant(type) || type === 'armored' ? WIDE : 1;
     const [width, height] = [RING.width * wide, RING.height * wide];
     const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
     if (player === 0) {

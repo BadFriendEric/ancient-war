@@ -1,11 +1,17 @@
 import { type GameObjects, Input, Scene } from 'phaser';
-import { createOpponent, type EvolvingPlan, type Opponent } from '../ai/opponents';
+import {
+  createOpponent,
+  type EvolvingPlan,
+  type Opponent,
+  type Preferences,
+} from '../ai/opponents';
 import {
   canApply,
   type Command,
   DEFAULT_RULES,
   type DeepReadonly,
   fortifierOf,
+  isLodge,
   type PlayerView,
   type Rules,
   SimRunner,
@@ -25,6 +31,8 @@ import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
 import { OrderPanel } from './OrderPanel';
+import { BuildMenu } from './BuildMenu';
+import { HutView, type Preview } from './HutView';
 import { PlacePopup } from './PlacePopup';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
@@ -48,6 +56,7 @@ export class MatchScene extends Scene {
   startRules: DeepReadonly<Rules> = DEFAULT_RULES;
   speed = 1;
   paused = false;
+  private preferences: Preferences = {};
 
   private seed = 0;
   private runner = new SimRunner(0);
@@ -57,6 +66,8 @@ export class MatchScene extends Scene {
 
   private land!: LandView;
   private road!: RoadView;
+  private huts!: HutView;
+  private menu!: BuildMenu;
   private popup!: PlacePopup;
   private status!: StatusBar;
   private orders!: OrderPanel;
@@ -79,8 +90,7 @@ export class MatchScene extends Scene {
     const seed = data.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
     this.seed = seed;
     this.runner = new SimRunner(seed, this.startRules);
-    const evolving = OPPONENT_PLANS[seed % OPPONENT_PLANS.length];
-    this.opponent = createOpponent('adapter', seed, { evolving });
+    this.opponent = this.createOpponent();
     this.phase = 'ready';
     this.selected = null;
     this.lastTap = null;
@@ -113,6 +123,11 @@ export class MatchScene extends Scene {
     this.placer = new SpotPlacer(this, (at) => {
       this.send({ type: 'placeSpot', at });
     });
+    this.huts = new HutView(this);
+    this.menu = new BuildMenu(this, (command) => {
+      this.send(command);
+      this.selected = null;
+    });
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
     });
@@ -144,6 +159,9 @@ export class MatchScene extends Scene {
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
     this.land.update(view, rules, place, gatherer, elapsed, between);
+    const empty = typeof place === 'number' && view.own.buildings[place] === null ? place : null;
+    this.menu.update(empty, view, rules);
+    this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.popup.update(view, rules, this.selected, units);
     this.orders.update(view, rules, this.phase === 'playing');
     this.placer.update(view, rules, this.phase === 'playing');
@@ -163,6 +181,12 @@ export class MatchScene extends Scene {
     if (this.phase !== 'over') this.runner.tune(stat, value);
   }
 
+  /** Changes how the opponent plays, now and in later matches. For testing mode. */
+  setOpponent(preferences: Preferences): void {
+    this.preferences = preferences;
+    this.opponent = this.createOpponent();
+  }
+
   /** Runs a single tick, for testing mode while paused. */
   stepOnce(): void {
     if (this.phase === 'playing') this.runner.stepOnce(this.afterTick);
@@ -175,8 +199,28 @@ export class MatchScene extends Scene {
 
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
+    this.huts.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
+
+  /** What the selected plot reaches: its hut, or what the open tab of the menu offers. */
+  private preview(
+    place: PlaceId | null,
+    { own }: PlayerView,
+    rules: DeepReadonly<Rules>,
+  ): Preview | null {
+    if (typeof place !== 'number') return null;
+    const building = own.buildings[place] ?? null;
+    if (building === null) return this.menu.preview(place, rules);
+    if (isLodge(building)) return null;
+    const { kind, reach, element } = rules.huts[building.type];
+    return { slot: place, kind, reach: reach ?? 0, element };
+  }
+
+  private createOpponent(): Opponent {
+    const evolving = OPPONENT_PLANS[this.seed % OPPONENT_PLANS.length];
+    return createOpponent('adapter', this.seed, { evolving, ...this.preferences });
+  }
 
   private view(): PlayerView {
     return viewFor(this.runner.state, YOU);
@@ -252,7 +296,8 @@ export class MatchScene extends Scene {
     const view = viewFor(this.runner.state, OPPONENT);
     // Only gets their pictures ready. You still don't learn what the enemy has built.
     for (const building of view.own.buildings) {
-      if (building !== null) prepareUnitArt(this, building.type, building.level);
+      if (building !== null && isLodge(building))
+        prepareUnitArt(this, building.type, building.level);
     }
     const command = this.opponent(view, this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);

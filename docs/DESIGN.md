@@ -2,7 +2,7 @@
 
 This describes the game as it is today, in version 0.5. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
-The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md) and [powers](experiments/POWERS.md).
+The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -84,7 +84,7 @@ There are four elements. They pay for everything, and they decide which units be
 - A lodge costs 100 of its own element, the same for all four. **(proposed)** So where your gatherers work decides which army you can afford.
 - The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
-- Each player has eight plots and chooses which one to build on. Plots don't differ yet.
+- Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
 
 ### Levels
@@ -117,6 +117,34 @@ There are four elements. They pay for everything, and they decide which units be
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
 - Selling returns half of everything paid, and the Earth upgrade that makes buildings cheaper also applies to levels.
 - Both players see the level of every unit, but not of the enemy's buildings.
+
+### Other buildings
+
+Eight buildings don't send out units of their own. The owner played them and keeps them all. Their numbers are first guesses, and balancing them comes later. **(proposed)**
+
+- Each costs a plot and 100 of its element. You can build as many of each as you like.
+- They have no levels and can't be destroyed.
+- **Defences** reach 12% of the road in both directions. On your half they always work. Across the river, they only work while one of your units is further forward.
+- **Village buildings** help the whole village, or their **neighbours**: the next plots in the same row, also across the river.
+
+| Building           | Element | Kind    | Effect                                                                                                                                        |
+| ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Watchfire**      | Fire    | Defence | Burns the closest enemy nearby for 5% of its full health each second, or 10% if it is Air                                                     |
+| **Healing Pool**   | Water   | Defence | Heals your units nearby by 5% of their full health each second                                                                                |
+| **Mirror Pool**    | Water   | Defence | Every 30 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
+| **Sleeping Giant** | Earth   | Defence | Wakes when an enemy comes near. For 15 seconds it hits every enemy nearby for 8% of their full health each second. Then it sleeps for a minute |
+| **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
+| **Wind Market**    | Air     | Village | Every 10 seconds, turns 30 of the element you have most of into 25 of the one you have least of                                               |
+| **Beast Nest**     | Fire    | Village | Every 2 minutes, an egg hatches into a beast as strong as your champion is then                                                               |
+| **Sky Sling**      | Air     | Village | Units from neighbouring lodges fly to your foremost unit instead of walking                                                                   |
+
+- Several of the same add up.
+- **Champions and beasts** take only a fifth of the damage of a Watchfire or Sleeping Giant. Healing Pools don't heal them, and Mirror Pools don't copy them.
+- **A beast** has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
+- **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
+- **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
+- **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
+- Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers
 
@@ -155,7 +183,8 @@ Numbers in this section are first guesses. **(proposed)**
 ### Fortifying
 
 - Someone who has evolved can help in one of your buildings instead of gathering. They walk there for the usual 2 seconds.
-- The building works 50% faster. **(proposed)** The unit it is working on keeps its progress.
+- The building works 50% faster. **(proposed)** What it is working on keeps its progress.
+- A Watchfire, Healing Pool or Sleeping Giant has 50% more effect instead. A Sky Sling can't be helped.
 - Each building has room for one. They gather and learn nothing there.
 - You can call them back or send them to another building at any time. If the building is sold, they walk back to their last site.
 
@@ -236,6 +265,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - You call a new gatherer by tapping the great lodge. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
+- Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
@@ -246,7 +276,9 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Information
 
-You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or buildings.
+You see the enemy's units on the road, the health of their base, their pennants and their powers, but not their elements, gatherers or lodges.
+
+You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake and how far the egg of their Beast Nest has cracked, but not their other village buildings.
 
 **(proposed)** Later, players can invest to see more, at the cost of economy or army.
 
@@ -255,7 +287,7 @@ You see the enemy's units on the road, the health of their base, their pennants 
 - Call gatherers, or move them between sites
 - Send a gatherer who is ready to evolve
 - Send an evolved gatherer to help in a building
-- Build or sell production buildings, on a plot of your choice
+- Build or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension
 - Use a Command and place its spots (cooldown)
