@@ -62,6 +62,8 @@ const HUT_INTERVAL = {
   unit: 'ticks',
 } as const;
 const PERCENT = { min: 0, max: 300, step: 5 };
+/** At least 10, so that a beast always has some health. */
+const BEAST = { min: 10, max: 1_000, step: 10 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
@@ -132,23 +134,45 @@ export const TUNABLES: readonly Tunable[] = [
     interval: HUT_INTERVAL,
     units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
   }),
-  ...group('Wind Market', 'huts.windMarket.', {
+  ...group('Thunderhead', 'huts.thunderhead.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
-    gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
+    interval: { ...HUT_INTERVAL, label: 'A storm breaks loose by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    readyPercent: { label: 'Can be released: from % grown', min: 10, max: 100, step: 5 },
+    crossTicks: { ...HUT_INTERVAL, label: 'Time to cross the valley', max: 400, step: 5 },
+    percent: { label: 'Lightning (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
-    interval: HUT_INTERVAL,
-    sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
+    interval: { ...HUT_INTERVAL, label: 'An egg hatches by itself after' },
+    sandboxTicks: { ...HUT_INTERVAL, label: 'The same in the sandbox' },
+    // These two must not overlap.
+    'grownPercents.0': { label: 'Beast: from % grown', min: 10, max: 60, step: 5 },
+    'grownPercents.1': { label: 'Great Beast: from % grown', min: 65, max: 90, step: 5 },
+    ...Object.fromEntries(
+      ['Beast', 'Great Beast', 'Ancient One'].flatMap((name, i) => [
+        [`healthPercents.${i}`, { ...BEAST, label: `${name}: % of champion's health` }],
+        [`attackPercents.${i}`, { ...BEAST, label: `${name}: % of champion's damage` }],
+      ]),
+    ),
+    biteReach: { label: 'How far it bites', ...RANGE },
+    roarPush: { label: 'Roar: push back', min: 0, max: 50_000, step: 500 },
+    breathInterval: { ...HUT_INTERVAL, label: 'Ancient One: time between fire' },
+    breathReach: { ...REACH, label: 'Ancient One: reach of its fire' },
+    breathPercent: { label: 'Ancient One: fire (% of health)', ...SHARE },
+    giantPercent: GIANT,
   }),
   ...group('Sleeping Giant', 'huts.sleepingGiant.', {
     price: { label: 'Price', ...COST },
     interval: { ...HUT_INTERVAL, label: 'From one waking to the next' },
     reach: REACH,
-    awakeTicks: { ...HUT_INTERVAL, label: 'Stays awake' },
-    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    wakesFor: { label: 'Wakes for this many enemies', min: 1, max: 20, step: 1 },
+    firstBlowTicks: { ...HUT_INTERVAL, label: 'First blow after', max: 200, step: 5 },
+    blowInterval: { ...HUT_INTERVAL, label: 'Time between blows', max: 400, step: 5 },
+    blows: { label: 'Blows', min: 1, max: 10, step: 1 },
+    percent: { label: 'Damage of a blow (% of health)', ...SHARE },
+    push: { label: 'A blow pushes back', min: 0, max: 20_000, step: 500 },
     giantPercent: GIANT,
   }),
   ...group('Mirror Pool', 'huts.mirrorPool.', {
@@ -157,7 +181,12 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     gap: { label: 'In front of enemies who passed', min: 1_000, max: 20_000, step: 1_000 },
   }),
-  ...group('Sky Sling', 'huts.skySling.', { price: { label: 'Price', ...COST } }),
+  ...group('Sky Sling', 'huts.skySling.', {
+    price: { label: 'Price', ...COST },
+    flightTicks: { label: 'Time in the air', min: 1, max: 40, step: 1, unit: 'ticks' },
+    landReach: { ...REACH, label: 'Landing: reach, both ways' },
+    landPercent: { label: 'Landing: % of own damage', ...PERCENT, max: 1_000 },
+  }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },

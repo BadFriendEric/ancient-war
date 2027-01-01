@@ -29,6 +29,21 @@ describe('opponents and huts', () => {
     expect(built({ favourite: 'warDrums' })).toEqual(['warDrums']);
   });
 
+  it('hatch their eggs at different sizes', () => {
+    const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
+    const sizes = new Set<number>();
+    for (let seed = 0; seed < 8; seed++) {
+      const preferences = { favourite: 'beastNest' } as const;
+      const [first, second] = createPlayers(['adapter', 'adapter'], seed, [preferences, {}]);
+      const watched: typeof first = (view, now) => {
+        for (const { beast } of view.own.units) if (beast !== null) sizes.add(beast.size);
+        return first(view, now);
+      };
+      playMatch(createSim(seed, rules), [watched, second], rules);
+    }
+    expect([...sizes].sort()).toEqual([1, 2, 3]);
+  });
+
   it('build one thing at a time in the sandbox, and nothing while asleep', () => {
     const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
     const purchases = (preferences: Preferences) => {

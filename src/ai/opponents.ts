@@ -1,4 +1,6 @@
 import {
+  beastSize,
+  foesNear,
   BEATS,
   buildingStats,
   canBeFortified,
@@ -181,6 +183,14 @@ const HUTS_AFTER = 3;
 const HUT_CHANCE = 4;
 /** Any number, so that these rolls are unlike the others. */
 const HUT_SEED = 0x2b7e1516;
+/** Any number, so that how long it waits doesn't depend on its other choices. */
+const PATIENCE_SEED = 0x1f83d9ab;
+/** It wakes a giant for this many enemies, and doesn't wait for more. */
+const WORTH_WAKING = 3;
+/** It releases a storm for this many on the whole road. */
+const WORTH_A_STORM = 5;
+/** Once an enemy has come this far, it no longer waits for a larger egg. */
+const THREAT_AT = 60_000;
 /** Defences go as close to here as possible, where most fights happen. */
 const DEFENCE_AT = 0.45 * LANE_LENGTH;
 /** In the sandbox, where everything is free, it buys only one thing in this time. */
@@ -240,6 +250,8 @@ export function createOpponent(
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
+  /** The size of beast it waits for. */
+  const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
@@ -291,6 +303,8 @@ export function createOpponent(
     if (own.freeGatherers > 0 && canApply(view, { type: 'buyGatherer' }, rules)) {
       return { type: 'buyGatherer' };
     }
+    const unleashed = nextUnleash(view, patience, rules);
+    if (unleashed !== null) return unleashed;
     const reforged = nextReforge(view, enemies, rules);
     if (reforged !== null) return reforged;
 
@@ -374,6 +388,28 @@ export function createOpponent(
 }
 
 const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'sell'];
+
+/** A building that is ready, if now is a good moment. */
+function nextUnleash(
+  view: PlayerView,
+  patience: number,
+  rules: DeepReadonly<Rules>,
+): Command | null {
+  const isThreatened = view.enemy.units.some(({ progress }) => progress >= THREAT_AT);
+  for (const [slot, building] of view.own.buildings.entries()) {
+    const command = { type: 'unleash', slot } as const;
+    if (building === null || isLodge(building) || !canApply(view, command, rules)) continue;
+    const isGood =
+      building.type === 'beastNest'
+        ? beastSize(building.stage) >= patience
+        : building.type === 'thunderhead'
+          ? view.enemy.units.length >= WORTH_A_STORM
+          : foesNear(building.type, slot, view.own.units, view.enemy.units, rules).length >=
+            WORTH_WAKING;
+    if (isThreatened || isGood) return command;
+  }
+  return null;
+}
 
 /** The free slot where a hut does most. */
 function hutSlot(own: PlayerView['own'], hut: HutType, rules: DeepReadonly<Rules>): number {

@@ -31,6 +31,11 @@ const FRUIT = { levels: ONE_LEVEL, movements: ['idle', 'ripe'] } as const;
 const BASKET = { levels: ONE_LEVEL, movements: ['idle', 'full'] } as const;
 /** What follows once `idle` has reached its end. Without pictures, they hold its last one. */
 const HELD = ['ripe', 'full'];
+/** How far a storm cloud has grown, and `gone` while it crosses the valley. */
+const CLOUD = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'growing', 'dark', 'ready', 'gone'],
+} as const;
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -124,6 +129,8 @@ export const FOLDERS = {
   'mirror-pool-enemy': MIRROR,
   'sleeping-giant': GIANT,
   'sleeping-giant-enemy': GIANT,
+  thunderhead: CLOUD,
+  'thunderhead-enemy': CLOUD,
   'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
   /** How far a defence reaches: along the edge of the road, and across it at both ends. */
   'reach-mark': MARK,

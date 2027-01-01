@@ -33,8 +33,17 @@ export interface Hut {
   paid: Elements;
   /** Until it acts next. Always 0 for one without a timer. */
   ticksUntilDone: number;
-  /** How long a Sleeping Giant stays awake. Always 0 for the others. */
+  /**
+   * What everyone can see of it: how far an egg or a cloud has grown. A giant that is awake has 1,
+   * and 1 more after each of its blows.
+   */
+  stage: number;
+  /** Its owner tapped it, and it acts on this tick. */
+  unleashed: boolean;
+  /** How long a giant stays awake, or a storm still crosses the valley. Always 0 for the others. */
   awakeTicks: number;
+  /** IDs of the enemies that the latest storm of a Thunderhead has struck. */
+  struck: number[];
   /**
    * What it has done so far: damage, health healed, or units. Only for its owner to see, and no rule
    * uses it. Always 0 for those that don't count yet.
@@ -65,6 +74,10 @@ export interface Unit {
   burning: { damage: number; ticksLeft: number } | null;
   /** Whether it climbed out of a Mirror Pool. It fights like any other. */
   copy: boolean;
+  /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
+  landsIn: number | null;
+  /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
+  beast: { size: number; ticksUntilBreath: number } | null;
 }
 
 /** A power that can be used again and again. */

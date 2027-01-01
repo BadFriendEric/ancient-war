@@ -52,6 +52,8 @@ const RING = { width: 24, height: 9 };
 const WIDE = 1.5;
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
+/** A beast is drawn this much larger than its picture, by its size. */
+const BEAST_SIZES = [1.2, 1.45, 1.7];
 /** Where someone lands on the road. */
 const DUST = 0xfff0cc;
 /** How far a unit leans back while it is driven back, in degrees. */
@@ -61,7 +63,10 @@ const LEAN = 26;
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Pick<Units[number], 'id' | 'type' | 'level' | 'infusion' | 'progress' | 'copy'>;
+type MovingUnit = Pick<
+  Units[number],
+  'id' | 'type' | 'level' | 'infusion' | 'progress' | 'copy' | 'beast'
+>;
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface HealthBar {
@@ -143,13 +148,14 @@ export class RoadView {
     this.#sacred.start();
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
-      const moving = units.map(({ id, type, level, infusion, progress, copy }) => {
+      const moving = units.map((unit) => {
+        const { id } = unit;
         const motion = side.motions.get(id);
-        if (motion === undefined) return { id, type, level, infusion, progress, copy };
+        if (motion === undefined) return unit;
         const { previous, current } = motion;
         const { ahead } = slideOf(motion, alpha);
         const between = previous + (current - previous) * alpha + ahead;
-        return { id, type, level, infusion, progress: between, copy };
+        return { ...unit, progress: between };
       });
       // Where their feet are drawn: half a row behind their front.
       for (const unit of moving) progress[side.player].set(unit.id, unit.progress - ROW / 2);
@@ -270,7 +276,7 @@ export class RoadView {
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
-        this.#drawRing(player, spot, type);
+        this.#drawRing(player, spot, type, beastSize(unit));
       }
       // The rest of a large group shares the spots of those who are drawn.
       units.slice(drawn.length).forEach(({ id }, i) => {
@@ -346,21 +352,23 @@ export class RoadView {
   ): { tilt: number; tint: number; worn: boolean } {
     const { id, type, level } = unit;
     const motion = side.motions.get(id);
-    const stride = toLane(walkLength(type, level, UNIT_SCALE));
+    const stride = toLane(walkLength(type, level, UNIT_SCALE) * beastSize(unit));
     const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] = [movement?.action ?? 'idle', movement?.phase ?? breath] as const;
-    const { size, tint, worn } = showUnit(picture, unit, action, phase);
+    const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
+    const size = usual * beastSize(unit);
     const { stretch, tilt } = swayOf(action, phase);
     picture.setScale(size, size * (isCalm() ? 1 : stretch));
     return { tilt, tint, worn };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
-  #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
-    const wide = type === 'beast' ? WIDE * WIDE : isGiant(type) || type === 'armored' ? WIDE : 1;
+  #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType, size: number): void {
+    const usual = type === 'beast' ? WIDE * WIDE : isGiant(type) || type === 'armored' ? WIDE : 1;
+    const wide = usual * size;
     const [width, height] = [RING.width * wide, RING.height * wide];
     const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
     if (player === 0) {
@@ -429,6 +437,10 @@ export class RoadView {
     // Hidden upgrades can give units more health than anyone may know.
     fill.setScale(Math.min(1, unit.health / health), 1);
   }
+}
+
+function beastSize({ beast }: Pick<MovingUnit, 'beast'>): number {
+  return beast === null ? 1 : (BEAST_SIZES[beast.size - 1] ?? 1);
 }
 
 function gate(player: PlayerId): Point {

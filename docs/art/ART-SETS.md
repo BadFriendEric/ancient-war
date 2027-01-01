@@ -74,21 +74,22 @@ What grows on the Spirit Tree. Ordinary matches don't show it yet, but [mockups/
 
 Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
 
-| Folders                                  | Movements                                      |
-| ---------------------------------------- | ---------------------------------------------- |
-| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                                |
-| `watchfire-bolt`                         | `idle`, flying to the right                    |
-| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                 |
-| `war-drums`                              | `idle`, `beat`                                 |
-| `wind-market`                            | `idle`, `trade`                                |
-| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch`  |
-| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                       |
-| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                        |
-| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)   |
-| `sky-sling`                              | `idle`, `throw`                                |
-| `reach-mark`, `reach-mark-enemy`         | `idle` (gold), `fire`, `water`, `earth`, `air` |
-| `reach-end`, `reach-end-enemy`           | the same                                       |
-| `neighbour-mark`, `neighbour-link`       | the same                                       |
+| Folders                                  | Movements                                                  |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                                            |
+| `watchfire-bolt`                         | `idle`, flying to the right                                |
+| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                             |
+| `war-drums`                              | `idle`, `beat`                                             |
+| `wind-market`                            | `idle`, `trade`                                            |
+| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch`              |
+| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                                   |
+| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                                    |
+| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)               |
+| `sky-sling`                              | `idle`, `throw`                                            |
+| `thunderhead`, `thunderhead-enemy`       | `idle` (a small cloud), `growing`, `dark`, `ready`, `gone` |
+| `reach-mark`, `reach-mark-enemy`         | `idle` (gold), `fire`, `water`, `earth`, `air`             |
+| `reach-end`, `reach-end-enemy`           | the same                                                   |
+| `neighbour-mark`, `neighbour-link`       | the same                                                   |
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar` in `spirit-face`, light wakes the tree.
@@ -178,7 +179,7 @@ With all units at all levels on the road, its textures take about 460 MB. All un
 
 ## The new buildings
 
-The game shows a building with its pictures if the style has them. All eight are drawn in Beast Cloaks 2, and the other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
+The game shows a building with its pictures if the style has them. Beast Cloaks 2 has pictures of all but the `thunderhead`, which still shows its stand-in. The game no longer uses `wind-market`. The other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
 
 | Folder           | When each one plays                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -190,6 +191,7 @@ The game shows a building with its pictures if the style has them. All eight are
 | `beast`          | Like a unit. It is wider than a champion, and its blow lands at the usual moment                                             |
 | `mirror-pool`    | `ready` while it waits for an enemy, `copy` for 1.5 seconds                                                                  |
 | `sleeping-giant` | `wake` once in 1.5 seconds, and backwards to fall asleep. `awake` repeats: the fists land after 20% and 70%                  |
+| `thunderhead`    | By how far the cloud has grown. `gone` while its storm crosses the valley, so only what held the cloud is left               |
 | `sky-sling`      | `throw` about 1.2 seconds. Whoever it throws leaves after 46%                                                                |
 
 - Every `idle`, and the stages of the egg, take 2 seconds and repeat.

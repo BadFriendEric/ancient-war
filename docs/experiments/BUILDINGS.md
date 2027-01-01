@@ -249,7 +249,7 @@ What each one needs to show, besides the building itself:
 
 ## Second round
 
-From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**, and nothing here is built yet.
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Step 1 is built:** the Beast Nest, the Sleeping Giant, the Sky Sling and the Thunderhead, which replaces the Wind Market. The owner has only played the Beast Nest so far. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
 
 ### What we learned
 
@@ -276,13 +276,16 @@ Agreed, from the owner:
 
 - **What hatches is a real giant:** twice the champion's health of that moment, and drawn twice as large. Each bite hits every enemy nearby.
 - **Hatching is an event.** The valley shakes, and its roar throws every enemy unit on the road back by 5%.
-- **You decide when.** From 2 minutes on, a tap hatches the egg. Left alone, it keeps growing and hatches by itself after 4 minutes:
+- **You decide when.** From 2 minutes on, you can hatch the egg: one tap opens its panel, and a second one hatches it. Left alone, it keeps growing and hatches by itself after 4 minutes:
 
-| Egg   | Hatches as      | Health, compared with the champion |
-| ----- | --------------- | ---------------------------------- |
-| 2 min | **Beast**       | 2 times                            |
-| 3 min | **Great Beast** | 3 times                            |
-| 4 min | **Ancient One** | 4 times, and it breathes fire      |
+| Egg   | Hatches as      | Health, compared with the champion | Damage    |
+| ----- | --------------- | ---------------------------------- | --------- |
+| 2 min | **Beast**       | 2 times                            | The same  |
+| 3 min | **Great Beast** | 3 times                            | 1.5 times |
+| 4 min | **Ancient One** | 4 times, and it breathes fire      | 2 times   |
+
+- The roar doesn't throw champions or beasts back.
+- In the sandbox, an egg grows for 30 seconds instead of 4 minutes: a Beast after 15, a Great Beast after 23, an Ancient One after 30.
 
 - Breathing fire: every 6 seconds, it burns all enemies in the next 10% of the road for 30% of their full health. Champions and beasts take a fifth.
 - The enemy sees how large the egg is. That is their warning, and their time to prepare.
@@ -292,12 +295,14 @@ Agreed, from the owner:
 - **Ready as soon as it is built,** without the first wait.
 - **It wakes for something worth waking up for:** at least four enemies nearby, or a champion or beast. Or you wake it yourself with a tap. It snores through single enemies.
 - **Three great blows,** one every 3 seconds. Each does 35% of their full health to every enemy nearby, and throws them back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
+- The first blow lands 1.5 seconds after it wakes, so that there is time to see it stand up.
+- It can't be woken while no enemy is nearby, so a tap is never wasted.
 - Then it sleeps for 60 seconds.
 
 **Sky Sling** (Air, works anywhere)
 
 - **It throws the units of all your lodges,** not only of its neighbours.
-- **They land like a blow:** each hits every enemy nearby once, for its own damage.
+- **They land like a blow:** each hits every enemy within 8% of the road once, for three times its own damage. Its own damage alone would be too little to notice, because a Stone Bearer only does 12.
 - This makes it the heart of a rush. The price is that nobody walks the road behind them, so your castle is open.
 - A second one changes nothing, and the menu says so.
 
@@ -305,6 +310,8 @@ Agreed, from the owner:
 
 - A storm cloud grows over your village for 90 seconds. Then it drifts along the whole road, and lightning strikes **every** enemy unit once, for 40% of its full health. Champions and beasts take a fifth.
 - From 90 seconds on, a tap sends it. Left alone for 30 more, it goes by itself. It waits while no enemy is on the road.
+- It starts at your castle and crosses in 4 seconds. A new cloud starts growing at once. Fortified, it grows 50% faster.
+- In the sandbox, a cloud grows for 20 seconds: it is ready after 15.
 - The enemy sees the cloud grow.
 
 Watchfire, Healing Pool, War Drums and Mirror Pool stay as they are.

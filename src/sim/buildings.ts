@@ -86,7 +86,8 @@ export function buildingStats(
   const helped = (ticks: number) =>
     fortified ? Math.floor((ticks * 100) / (100 + rules.evolving.fortifyPercent)) : ticks;
   if (isHutType(type)) {
-    const { element, price, interval, fortify } = rules.huts[type];
+    const { element, price, interval: usual, fortify, sandboxTicks } = rules.huts[type];
+    const interval = isSandbox(rules) ? (sandboxTicks ?? usual) : usual;
     const cost = eachElement((one) => (one === element ? price : 0));
     const ticks = interval ?? 0;
     return {
