@@ -3,6 +3,7 @@ import { blowsOf } from '../../src/render/effects/blows';
 import { battleMoments, type Snapshot, snapshot } from '../../src/render/effects/moments';
 import { throwsAhead } from '../../src/render/effects/trickMoments';
 import {
+  createEffects,
   type CombatantType,
   createSim,
   DEFAULT_RULES,
@@ -32,6 +33,7 @@ function battle(own: Placed[], enemy: Placed[], change: { clock?: number; base?:
       ticksUntilAttack: 0,
       attacks: 0,
       burning: null,
+      ...createEffects(),
       copy: false,
       mountain: false,
       risen: false,
@@ -147,7 +149,17 @@ describe('blows', () => {
   it('notices whom a storm has struck', () => {
     const scene = (health: number, struck: number[], clock: number) => {
       const state = battle([], [{ type: 'melee', health }], { clock });
-      state[0].huts = [{ type: 'thunderhead', slot: 0, stage: 4, struck, longArms: false }];
+      state[0].huts = [
+        {
+          type: 'thunderhead',
+          slot: 0,
+          stage: 4,
+          struck,
+          infusion: null,
+          rained: [],
+          longArms: false,
+        },
+      ];
       return state;
     };
     expect(blows(scene(100, [], 1), scene(50, [0], 2))).toMatchObject([{ size: 'huge' }]);

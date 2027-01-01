@@ -1,7 +1,7 @@
 import type { ElementType } from './elements';
 
-/** What units get from the element their lodge was infused with at level 2. */
-export type Gift = 'kindle' | 'wellspring' | 'stoneSkin' | 'twinBlades';
+/** What an element always gives, whichever building was infused with it. */
+export type Gift = 'embers' | 'wellspring' | 'gust' | 'rooted';
 
 /** What units learn at level 3. `data/units.ts` says who learns which. */
 export type GreatTrick = 'lastBlaze' | 'whirlwind' | 'livingWall' | 'riptide';
@@ -10,10 +10,10 @@ export type Trick = Gift | GreatTrick;
 
 /** The same for every unit. */
 export const GIFTS: Readonly<Record<ElementType, Gift>> = {
-  fire: 'kindle',
+  fire: 'embers',
   water: 'wellspring',
-  earth: 'stoneSkin',
-  air: 'twinBlades',
+  earth: 'rooted',
+  air: 'gust',
 };
 
 export interface TrickRules {
@@ -27,6 +27,8 @@ export interface TrickRules {
   lastBlazePercent: number;
   /** Healing each second, as a percentage of full health. */
   wellspringPercent: number;
+  /** A new fight begins once nobody has been within reach for this long. */
+  gustRestTicks: number;
   /** How many more enemies each attack hits. */
   twinBladesExtra: number;
   /** The most enemies hit at once, before Twin Blades. */
@@ -46,6 +48,7 @@ export const TRICKS: TrickRules = {
   kindleTicks: 60,
   lastBlazePercent: 150,
   wellspringPercent: 3,
+  gustRestTicks: 60,
   twinBladesExtra: 1,
   riptideTargets: 3,
   whirlwindEvery: 4,

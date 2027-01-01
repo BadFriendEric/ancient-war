@@ -52,7 +52,7 @@ const PALE = '#e4e1cf';
 
 export const WORN: Record<Gift, { behind?: (c: Wearer) => void; front?: (c: Wearer) => void }> = {
   /** The weapon burns, and embers fall from it. */
-  kindle: {
+  embers: {
     front(c) {
       const { brush, type, level, time } = c;
       const big = (type === 'ranged' || type === 'armored' ? 0.9 : 1.1) * (level === 3 ? 1.25 : 1);
@@ -65,7 +65,7 @@ export const WORN: Record<Gift, { behind?: (c: Wearer) => void; front?: (c: Wear
   /** A band of water runs around the hips. */
   wellspring: { behind: (c) => { band(c, false); }, front: (c) => { band(c, true); } },
   /** One plate over the chest, and mossy slabs on the shoulders and the back. */
-  stoneSkin: {
+  rooted: {
     behind({ brush, local, b, lean, level }) {
       const [s, h] = [b.shoulders, b.torso];
       const big = level === 3 ? 1.35 : 1;
@@ -86,7 +86,7 @@ export const WORN: Record<Gift, { behind?: (c: Wearer) => void; front?: (c: Wear
     },
   },
   /** A second pair of blades, made of wind, floats behind and follows every step. */
-  twinBlades: {
+  gust: {
     front({ brush, local, b, type, level, time }) {
       const bob = Math.sin(time * TAU) * 4;
       const [x, y] = local(0, -b.torso);

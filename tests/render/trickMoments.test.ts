@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { battleMoments, snapshot } from '../../src/render/effects/moments';
 import { wallSpans, withTricks } from '../../src/render/effects/trickMoments';
 import {
+  createEffects,
   type CombatantType,
   createSim,
   DEFAULT_RULES as rules,
@@ -38,6 +39,7 @@ function look(sides: Sides) {
       ticksUntilAttack: 0,
       attacks: 0,
       burning: null,
+      ...createEffects(),
       copy: false,
       mountain: false,
       risen: false,

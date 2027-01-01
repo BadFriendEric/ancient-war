@@ -30,6 +30,8 @@ describe('the moment in which something goes off', () => {
         unleashed: false,
         awakeTicks: 0,
         struck: [],
+        infusion: null,
+        rained: [],
         done: 0,
       };
     }
@@ -51,6 +53,8 @@ describe('the moment in which something goes off', () => {
       unleashed: false,
       awakeTicks: 0,
       struck: [],
+      infusion: null,
+      rained: [],
       done: 0,
     };
     const place = LANE_LENGTH - (PLOT_PLACES[2] ?? 0);
@@ -74,6 +78,8 @@ describe('the moment in which something goes off', () => {
       unleashed: false,
       awakeTicks: 0,
       struck: [],
+      infusion: null,
+      rained: [],
       done: 0,
     };
     expect(after(state)).toEqual([{ kind: 'storm', player: 0, slot: 2 }]);

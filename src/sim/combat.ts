@@ -19,6 +19,8 @@ type ReadonlyRules = DeepReadonly<Rules>;
 export type UnitKind = DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>> & {
   /** Only for a beast. Without it, one counts as the smallest. */
   readonly beast?: { readonly size: number } | null;
+  /** A second gift that lasts. */
+  readonly second?: ElementType | null;
   /** Buds don't help copies. */
   readonly copy?: boolean;
   /** A giant of Walking Mountain. Everyone can see that, so it needs no bud. */
@@ -83,7 +85,7 @@ function unitCombatStats(
   const { twinBladesExtra, riptideTargets } = rules.tricks;
   let { health, attack, targets } = stats;
   if (hasTrick(unit, strength, 'riptide', rules)) targets = Math.max(targets, riptideTargets);
-  if (hasTrick(unit, strength, 'twinBlades', rules)) targets += twinBladesExtra;
+  if (hasTrick(unit, strength, 'gust', rules)) targets += twinBladesExtra;
   for (let reached = 1; reached < unit.level; reached++) {
     health = Math.floor((health * rules.levels.strengthPercent) / 100);
     attack = Math.floor((attack * rules.levels.strengthPercent) / 100);
@@ -211,7 +213,7 @@ function attack(
           addDamage(hits, one, damage);
           struck.push(one.id);
         }
-        if (hasTrick(unit, attacker.champion, 'kindle', rules)) {
+        if (hasTrick(unit, attacker.champion, 'embers', rules)) {
           hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
         }
         if (pushes && !isGiant(target.type)) {
@@ -309,9 +311,7 @@ export function reduceByToughness(
 ): number {
   const { stoneSkinPercent, livingWallPercent } = rules.tricks;
   const less = (amount: number, percent: number) => Math.ceil((amount * (100 - percent)) / 100);
-  const own = hasTrick(unit, champion, 'stoneSkin', rules)
-    ? less(damage, stoneSkinPercent)
-    : damage;
+  const own = hasTrick(unit, champion, 'rooted', rules) ? less(damage, stoneSkinPercent) : damage;
   return isWalled(unit, units, rules) ? less(own, livingWallPercent) : own;
 }
 

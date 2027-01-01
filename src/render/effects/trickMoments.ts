@@ -63,12 +63,10 @@ export function withTricks(
     // Tricks only work against units, not against the castle.
     if (targets.length === 0 || isGiant(type)) return [moment];
     const struck = before[other].units.filter((one) => targets.includes(one.id));
-    const shielded = struck.filter((one) =>
-      hasTrick(one, before[other].strength, 'stoneSkin', rules),
-    );
+    const shielded = struck.filter((one) => hasTrick(one, before[other].strength, 'rooted', rules));
     // Without the gift, an attack hits this many.
     const usual = combatStats({ ...unit, infusion: null }, NOBODY, rules).targets;
-    const added = hasTrick(unit, strength, 'twinBlades', rules) ? targets.slice(usual) : [];
+    const added = hasTrick(unit, strength, 'gust', rules) ? targets.slice(usual) : [];
     const attacks = after[player].units.find((one) => one.id === id)?.attacks ?? 0;
     const whirls =
       hasTrick(unit, strength, 'whirlwind', rules) && attacks % rules.tricks.whirlwindEvery === 0;
