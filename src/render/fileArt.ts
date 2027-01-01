@@ -84,9 +84,14 @@ export function giftedSheet(folder: Folder, look: Look, gift: Gift): FileSheet |
 }
 
 /** Something in this style, whichever one was chosen. */
-export function sheetIn({ artOf }: DrawnStyle, folder: Folder): FileSheet | null {
-  const art = artOf(folder, 1);
-  return art === null ? null : drawnSheet(`${folder}/1`, art);
+export function sheetIn(
+  { artOf }: DrawnStyle,
+  folder: Folder,
+  gift: Gift | null = null,
+): FileSheet | null {
+  const art = artOf(folder, 1, gift);
+  const id = gift === null ? `${folder}/1` : `${folder}/1/${gift}`;
+  return art === null ? null : drawnSheet(id, art);
 }
 
 function drawnSheet(

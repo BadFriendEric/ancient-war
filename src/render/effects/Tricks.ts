@@ -18,8 +18,6 @@ const FRONT = 18;
 const MOSS = { color: 0x5f9c2c, alpha: 0.42, depth: -0.4 };
 /** The standing stones of a Living Wall: pixels between them, and rows from the middle of the road. */
 const STONES = { every: 40, back: -ROAD_WIDTH / 2, front: ROAD_WIDTH / 2 + 8, scale: 0.8 };
-/** Flames shrink during this time before they go out. */
-const GOES_OUT_MS = 400;
 
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
@@ -28,10 +26,6 @@ export interface Standing extends Point {
   key: string;
   /** Stone Bearers are wide. */
   big: boolean;
-}
-
-export interface Burning extends Standing {
-  ms: number;
 }
 
 /**
@@ -47,8 +41,6 @@ export class Tricks {
   readonly #flashes: FlashLimiter;
   readonly #moss: GameObjects.Graphics;
   readonly #stones: GameObjects.Image[] = [];
-  readonly #burning = new Map<string, { flames: GameObjects.Image; start: number }>();
-  readonly #free: GameObjects.Image[] = [];
   /** Until when each trick is still showing somewhere. */
   readonly #busy = new Map<string, number>();
   #now = 0;
@@ -102,35 +94,6 @@ export class Tricks {
 
   // ---------- Ember Dancer ----------
 
-  /** Kindle: flames cling to everyone on fire until they go out. Call every frame. */
-  kindle(units: readonly Burning[]): void {
-    const calm = isCalm();
-    const left = new Set(this.#burning.keys());
-    for (const { key, x, y, ms, big } of units) {
-      left.delete(key);
-      let fire = this.#burning.get(key);
-      if (fire === undefined) {
-        const flames = this.#free.pop() ?? this.#scene.add.image(0, 0, EFFECTS);
-        // Neighbours flicker at different moments.
-        fire = { flames: flames.setVisible(true), start: random(0, TRICK_FRAMES) };
-        this.#burning.set(key, fire);
-        this.#bits('fire-shard', { x, y: y - CHEST }, 4, { gravity: 100 });
-      }
-      const frame = Math.floor(this.#now / (calm ? 260 : 90) + fire.start) % TRICK_FRAMES;
-      fire.flames
-        .setFrame(`kindle${frame}`)
-        .setPosition(x, y - 40)
-        .setDepth(y / 10_000 + 0.00001)
-        .setAlpha((calm ? 0.65 : 1) * Math.min(1, ms / GOES_OUT_MS))
-        .setScale((big ? 1.05 : 0.82) / SHARPNESS);
-    }
-    for (const key of left) {
-      const fire = this.#burning.get(key);
-      this.#burning.delete(key);
-      if (fire !== undefined) this.#free.push(fire.flames.setVisible(false));
-    }
-  }
-
   /** Last Blaze: its burning skull rears up, and fire runs along the ground as far as it hurts. */
   lastBlaze({ x, y }: Point, forward: number, reached: readonly Point[], nearby: number): void {
     const calm = isCalm();
@@ -180,63 +143,6 @@ export class Tricks {
 
   // ---------- Wind Slinger ----------
 
-  /** Twin Blades: a blade flies to the enemy it adds, and leaves a cut. */
-  twinBlades(
-    player: PlayerId,
-    from: Point,
-    targets: readonly Point[],
-    forward: number,
-    /** How long it is in the air, in milliseconds. */
-    flight: number,
-  ): void {
-    if (!this.#turn('twinBlades', player, 330)) {
-      for (const { x, y } of targets) {
-        this.#bits('air-shard', { x, y: y - CHEST }, 2, { forward });
-      }
-      return;
-    }
-    const seconds = flight / 1000;
-    targets.slice(0, 2).forEach((to, i) => {
-      const fiery = i === 1;
-      const element = fiery ? 'fire' : 'air';
-      const start = { x: from.x + forward * 26, y: from.y - CHEST - 12 };
-      const end = { x: to.x, y: to.y - CHEST };
-      const gravity = (fiery ? -600 : 600) / seconds;
-      const cut = () => {
-        this.#add({
-          picture: fiery ? 'cut-fire' : 'cut',
-          ...end,
-          vx: forward * 40,
-          life: 230,
-          from: 0.7,
-          to: 1.25,
-          angle: (fiery ? 32 : -32) * forward,
-          flip: forward < 0,
-          alpha: isCalm() ? 0.7 : 1,
-          vital: true,
-        });
-        this.#bits(`${element}-shard`, end, 4, { forward });
-      };
-      for (let k = 0; k < 3; k++) {
-        this.#add({
-          picture: `${element}-blade`,
-          ...start,
-          vx: (end.x - start.x) / seconds,
-          vy: (end.y - start.y) / seconds - (gravity * seconds) / 2,
-          gravity,
-          life: seconds * 1000,
-          from: 0.72,
-          to: 0.8,
-          angle: k * 120,
-          spin: fiery ? -1700 : 1700,
-          fadesAfter: 1,
-          vital: true,
-          ...(k === 0 ? { onEnd: cut } : {}),
-        });
-      }
-    });
-  }
-
   /** Whirlwind: a tall twister runs through its targets, and carries them back. */
   whirlwind(player: PlayerId, from: Point, targets: readonly Point[], forward: number): void {
     const last = targets.at(-1);
@@ -278,25 +184,6 @@ export class Tricks {
   }
 
   // ---------- Stone Bearer ----------
-
-  /** Stone Skin: slabs slam together where the shot lands, and it breaks on them. */
-  stoneSkin({ key, x, y }: Standing, forward: number): void {
-    if (!this.#turn('stoneSkin', key, 420)) return;
-    const at = { x: x + forward * 30, y: y - CHEST - 2 };
-    this.#add({
-      picture: 'slab',
-      ...at,
-      life: 420,
-      from: 0.72,
-      to: 0.86,
-      flip: forward < 0,
-      alpha: isCalm() ? 0.8 : 1,
-      fadesAfter: 0.7,
-      vital: true,
-    });
-    this.#bits('earth-shard', at, 3, { forward });
-    this.#bits('air-streak', at, 4, { forward: forward * 1.6, force: 1.2 });
-  }
 
   /** Living Wall: moss between two rows of standing stones, as far as it protects. Call every frame. */
   walls(spans: readonly (Span & { player: PlayerId })[]): void {

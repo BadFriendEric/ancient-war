@@ -19,6 +19,8 @@ import type {
   Rules,
 } from '../../sim';
 
+import { wornElement } from './giftMarks';
+
 /** Something in the battle that deserves an effect. Units are named by their id. */
 export type Moment =
   | {
@@ -36,6 +38,7 @@ export type Moment =
       id: number;
       type: CombatantType;
       level: number;
+      /** Of the gift that it wears. */
       infusion: ElementType | null;
       /** From a Mirror Pool. */
       copy: boolean;
@@ -122,7 +125,9 @@ export function battleMoments(
       const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
-    for (const { id, type, level, infusion, copy } of known.values()) {
+    for (const unit of known.values()) {
+      const { id, type, level, copy } = unit;
+      const infusion = wornElement(unit);
       deaths.push({ kind: 'death', player, id, type, level, infusion, copy });
     }
   }
