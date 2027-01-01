@@ -5,14 +5,33 @@ import { type Blow, BLOW_SIZES, type BlowSize, type BlowTone } from './blows';
 export const MOST_NUMBERS = 12;
 /** Everything one enemy takes within this time after the first hit becomes one number. */
 const TOGETHER_MS = 500;
-/** Height of the digits in game pixels, how long a number stays after its last hit, and its blow. */
+/** How hard a number lands. */
+interface Force {
+  /** Its size at the moment of the hit, compared with its real size. */
+  impact: number;
+  /** How far it shakes, in game pixels, and how much its size swings. */
+  shake: number;
+  swing: number;
+  /** Until it has settled. */
+  settles: number;
+}
+/** Height of the digits in game pixels, and how long a number stays after its last hit. */
 const LOOKS: Record<
   BlowSize,
-  { height: number; ms: number; impact: number; far: number; up: number; tilt: number }
+  Force & { height: number; ms: number; far: number; up: number; tilt: number }
 > = {
-  normal: { height: 34, ms: 700, impact: 1.8, far: 40, up: 32, tilt: 6 },
-  double: { height: 54, ms: 850, impact: 2.3, far: 56, up: 44, tilt: 18 },
-  huge: { height: 86, ms: 1_400, impact: 2.8, far: 60, up: 60, tilt: 10 },
+  normal: {
+    ...{ height: 34, ms: 700, far: 40, up: 32, tilt: 6 },
+    ...{ impact: 1.8, shake: 3, swing: 0.2, settles: 170 },
+  },
+  double: {
+    ...{ height: 54, ms: 900, far: 56, up: 44, tilt: 14 },
+    ...{ impact: 2.4, shake: 8, swing: 0.32, settles: 320 },
+  },
+  huge: {
+    ...{ height: 86, ms: 1_400, far: 60, up: 60, tilt: 8 },
+    ...{ impact: 3, shake: 13, swing: 0.4, settles: 480 },
+  },
 };
 /**
  * When one blow hits many, each has its own huge number. They are smaller, rise above everyone's
@@ -22,19 +41,18 @@ const CROWDS = [
   { from: 7, height: 42 },
   { from: 3, height: 58 },
 ];
-const CROWD = { ms: 800, above: 24, impact: 1.7 };
+const CROWD = { ms: 800, above: 24, impact: 1.7, shake: 4, swing: 0.18, settles: 260 };
 /** Each further hit makes a number this much larger, up to a limit, and so does a last blow. */
 const GROWS = { hit: 0.08, most: 1.4, fatal: 1.25 };
-/** It shrinks a little too far, like something heavy that lands, and springs back. */
-const DIP = { ms: 130, by: 0.16 };
+/** While it settles, its size swings this often: too small, too large, and so on. */
+const SWINGS = 1.5;
+/** Each shaken pixel also tilts it by this many degrees. */
+const SHAKE_TILT = 0.9;
 /** How high it flies above a straight line. */
 const ARC = 20;
-/** How long the burst behind a strong blow can be seen. */
-const BURST_MS = 260;
-/** Until it has shrunk to its real size, stopped moving, and stopped shaking. */
+/** Until it has shrunk to its real size, and until it has stopped moving. */
 const SNAP_MS = 110;
 const THROW_MS = 260;
-const SHAKE = { ms: 260, by: 8 };
 /** After this share of its time it sinks and fades. */
 const SINKS_AFTER = 0.55;
 const SINKS = 16;
@@ -187,8 +205,6 @@ export interface NumberPose extends Point {
   /** In degrees. */
   angle: number;
   alpha: number;
-  /** How far the burst behind it has spread, from 0 to 1. 1 is over. */
-  burst: number;
 }
 
 /** How a number is drawn now. It is largest at the moment of the hit, and never fades in. */
@@ -196,7 +212,7 @@ export function poseOf(number: DamageNumber, calm: boolean): NumberPose {
   const { size, ms, from, to, side, age, sinceHit, grown } = number;
   const { tilt, height } = LOOKS[size];
   const inCrowd = size === 'huge' && number.height < height;
-  const { impact } = inCrowd ? CROWD : LOOKS[size];
+  const { impact, shake, swing, settles }: Force = inCrowd ? CROWD : LOOKS[size];
   const share = sinceHit / ms;
   const late = Math.max(0, (share - SINKS_AFTER) / (1 - SINKS_AFTER));
   const alpha = 1 - late * late;
@@ -208,27 +224,27 @@ export function poseOf(number: DamageNumber, calm: boolean): NumberPose {
       scale: grown,
       angle: 0,
       alpha,
-      burst: 1,
     };
   }
   const left = Math.max(0, 1 - age / THROW_MS);
   const thrown = 1 - left * left * left;
   const snap = Math.max(0, 1 - sinceHit / SNAP_MS);
-  const dipped = Math.min(1, Math.max(0, (sinceHit - SNAP_MS) / DIP.ms));
-  const dip = Math.sin(dipped * Math.PI) * DIP.by;
+  // Both start strong and die down, like something heavy that lands.
+  const settled = Math.min(1, Math.max(0, (sinceHit - SNAP_MS) / settles));
+  const unrest = (1 - settled) * (1 - settled);
+  const swung = -Math.sin(settled * Math.PI * 2 * SWINGS) * swing * unrest;
+  const shaken = shake * unrest;
   const arc = Math.sin(thrown * Math.PI) * ARC;
-  const shaking = size === 'huge' ? Math.max(0, 1 - sinceHit / SHAKE.ms) * SHAKE.by : 0;
   return {
-    x: from.x + (to.x - from.x) * thrown + Math.sin(sinceHit / 9) * shaking,
+    x: from.x + (to.x - from.x) * thrown + Math.sin(sinceHit / 9) * shaken,
     y:
       from.y +
       (to.y - from.y) * thrown +
-      Math.cos(sinceHit / 7) * shaking -
+      Math.sin(sinceHit / 7) * shaken * 0.7 -
       arc +
       SINKS * late * late,
-    scale: grown * (1 + (impact - 1) * snap * snap - dip),
-    angle: side * tilt * (0.35 + 0.65 * snap),
+    scale: grown * (1 + (impact - 1) * snap * snap + swung),
+    angle: side * tilt * (0.35 + 0.65 * snap) + Math.sin(sinceHit / 11) * shaken * SHAKE_TILT,
     alpha,
-    burst: size === 'normal' || inCrowd ? 1 : Math.min(1, sinceHit / BURST_MS),
   };
 }

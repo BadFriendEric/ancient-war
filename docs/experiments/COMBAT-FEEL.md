@@ -38,13 +38,13 @@ Numbers stay readable without colour, because their size already tells them apar
 
 It must feel like a blow, and not like a label that fades in.
 
-1. **Impact:** it appears at the moment of the hit, at about 180% of its size, and snaps to 100% in a tenth of a second. It shrinks a little too far and springs back, like something heavy. The owner wanted this more dramatic than the first version, so the numbers also became larger, and splinters burst out behind double and huge ones.
+1. **Impact:** it appears at the moment of the hit, at about 180% of its size, and snaps to 100% in a tenth of a second. Then it shakes, and its size swings between too small and too large, until it has settled. Stronger blows shake harder and longer: 0.2 seconds for a normal hit, 0.3 for a double and half a second for a huge one. The owner wanted this more dramatic than the first version, so the numbers also became larger. Splinters behind strong numbers were tried and removed, because they looked like sun rays.
 2. **Direction:** it is knocked away from the attacker and a little upwards, as if the blow had thrown it. Each one goes a slightly different way, so that they don't form a column.
 3. **Fall:** it slows down, sinks a little and fades. All of it takes about 0.7 seconds.
 
 - **Double** also tilts on impact, and the enemy jolts back a little further.
 - **Each further hit** in the same number makes it 8% larger, and a last blow 25%.
-- **Huge** starts at 280%, shakes for a moment and stays twice as long. The picture may stop for a twentieth of a second.
+- **Huge** starts at 300% and stays twice as long. The picture may stop for a twentieth of a second.
 - **The hit, the white flash, the jolt and the number all happen at the same moment.** This matters more than any single effect.
 - **White flashes** are limited to three a second, so the strongest hits come first. The jolt and the number always come.
 - **Blades of a Wind Slinger** leave 0.15 seconds before the damage, so that they arrive together with it. The first at a new target can't be foreseen, so it flies faster.

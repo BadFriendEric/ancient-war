@@ -73,9 +73,32 @@ describe('damage numbers', () => {
   it('start at their largest and are gone in the end', () => {
     const [number] = addBlows([], [blow('1-0', 50, 'huge')], middle);
     if (number === undefined) throw new Error('No number');
-    expect(poseOf(number, false)).toMatchObject({ scale: 2.8, alpha: 1 });
+    expect(poseOf(number, false)).toMatchObject({ scale: 3, alpha: 1 });
     expect(ageNumbers([number], 1_300)).toHaveLength(1);
     expect(ageNumbers([number], 1_400)).toHaveLength(0);
+  });
+
+  it('shake and change size harder for stronger blows, and then hold still', () => {
+    const unrest = (size: BlowSize, from: number, to: number) => {
+      const numbers = addBlows([], [blow('1-0', 50, size)], middle);
+      const poses = Array.from({ length: 30 }, (_, i) =>
+        ageNumbers(numbers, from + ((to - from) * i) / 30).map((one) => poseOf(one, false)),
+      ).flat();
+      const range = (values: number[]) => Math.max(...values) - Math.min(...values);
+      return {
+        tilt: range(poses.map(({ angle }) => angle)),
+        scale: range(poses.map(({ scale }) => scale)),
+      };
+    };
+    const [normal, double, huge] = (['normal', 'double', 'huge'] as const).map((size) =>
+      unrest(size, 110, 300),
+    );
+    if (!normal || !double || !huge) throw new Error('No number');
+    for (const of of ['tilt', 'scale'] as const) {
+      expect(double[of]).toBeGreaterThan(normal[of]);
+      expect(huge[of]).toBeGreaterThan(double[of]);
+    }
+    expect(unrest('huge', 600, 750)).toEqual({ tilt: 0, scale: 0 });
   });
 
   it('only rise and fade in the calm version', () => {
