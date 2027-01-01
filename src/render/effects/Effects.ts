@@ -407,6 +407,26 @@ export class Effects {
     }
   }
 
+  /** Low dust that a heavy foot presses out to both sides. */
+  stepDust({ x, y }: Point, count: number): void {
+    for (let i = 0; i < count * 2; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      this.pieces.add({
+        picture: 'step-dust',
+        x: x + side * 8,
+        y: y - random(0, 6),
+        vx: side * random(25, 75),
+        vy: random(-32, -8),
+        life: random(420, 720),
+        from: 0.22,
+        to: random(0.45, 0.75),
+        alpha: 0.85,
+        fadesAfter: 0.25,
+        angle: random(0, 360),
+      });
+    }
+  }
+
   ring(
     { x, y }: Point,
     element: ElementType,

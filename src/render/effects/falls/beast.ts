@@ -24,7 +24,7 @@ export function crash(
     for (let i = 0; i < (calm ? 0 : 14); i++) {
       const across = random(-1, 1);
       effects.pieces.add({
-        picture: 'earth-shard',
+        picture: 'rubble',
         x: feet.x + across * 80,
         y: feet.y + random(-4, 8),
         vx: across * 170,
