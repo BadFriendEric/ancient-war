@@ -169,7 +169,7 @@ export class GiftView {
 
   /** Whoever walks or is thrown back leaves the stone behind in pieces. */
   #break({ x, y }: Point, stone: number): void {
-    const count = isCalm() ? 2 : 3 + stone * 2;
+    const count = isCalm() ? 2 : 2 + stone * 2;
     for (let i = 0; i < count; i++) {
       const side = i % 2 === 0 ? 1 : -1;
       this.#effects.pieces.add({
@@ -180,8 +180,8 @@ export class GiftView {
         vy: -70 - Math.random() * 90,
         gravity: 560,
         life: 380 + Math.random() * 200,
-        from: 1.5,
-        to: 0.8,
+        from: 0.95,
+        to: 0.55,
         aims: true,
       });
     }

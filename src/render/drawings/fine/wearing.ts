@@ -75,12 +75,18 @@ function stoneBack(brush: Brush, { back, lean, size, time }: Places): void {
 
 /** What is painted before the body, and what after it. */
 export const WEARING: Record<Gift, { behind?: (brush: Brush, places: Places) => void; front?: (brush: Brush, places: Places) => void }> = {
-  /** What it hits with burns, and embers fall from it. */
+  /** A coal glows on what it hits with. Small and dark, because large flames mean that someone burns. */
   embers: {
     front(brush, { tips, time, size }) {
       tips.forEach(([x, y], i) => {
-        brush.fire(x, y + 16 * size, 44 * size, 74 * size, time + i * 0.4, -16, { light: 0.25 });
-        for (let k = 0; k < 3; k++) { const fall = cycle(time, k / 3 + i * 0.2); brush.light(disc(x - 14 + k * 12 - fall * 16, y + 14 + fall * 60, 5 * (1 - fall * 0.95)), fall < 0.5 ? FIRE.glow[1] : '#ff6a24'); }
+        brush.at([x, y], 0, () => {
+          brush.halo(0, 0, 46, 0.5, '#ff5a1c');
+          brush.fire(0, -6, 24, 40, time + i * 0.4, -8, { sparks: 0, light: 0 });
+          brush.fill(poly([[-19, 4], [-16, -11], [-3, -18], [13, -14], [20, 1], [13, 15], [-8, 17]]), '#43232a', { to: '#1d0f18', axis: [-10, -18, 12, 16], size: 0.5 });
+          brush.light(tube([[-12, -7], [-2, 2], [3, 12]], [3, 6, 2]), FIRE.glow[1]);
+          brush.light(tube([[-2, 2], [8, -4], [13, -10]], [5, 5, 2]), FIRE.glow[1]);
+          for (let k = 0; k < 2; k++) { const fall = cycle(time, k / 2 + i * 0.2); brush.light(disc(-8 + k * 14 - fall * 10, 14 + fall * 46, 4.5 * (1 - fall * 0.95)), fall < 0.5 ? FIRE.glow[1] : '#ff6a24'); }
+        }, size);
       });
     },
   },
