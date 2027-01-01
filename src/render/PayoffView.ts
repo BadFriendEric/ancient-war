@@ -14,6 +14,7 @@ import type { FlashLimiter } from './effects/FlashLimiter';
 import { hutFoot } from './HutView';
 import { BEAST_NAMES } from './hutInfo';
 import { type Point, roadPosition } from './map';
+import { SHAKE } from './screenShake';
 import { StormView } from './StormView';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 
@@ -194,7 +195,7 @@ export class PayoffView {
   }
 
   #shake(ms: number, strength: number): void {
-    if (!isCalm()) this.#scene.cameras.main.shake(ms, strength, true);
+    if (!isCalm()) this.#scene.cameras.main.shake(ms, strength * SHAKE, true);
   }
 
   #freeze(): void {

@@ -60,6 +60,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **Changed**
 
+- **The screen shakes half as much,** also when the champions clash.
 - **The whole game is drawn with more care and detail:** units at every level, lodges, champions, gatherers, castles and the land. It is still the same style, and many movements are smoother.
 - Gatherers walk faster: 2 seconds instead of 5, wherever they go.
 - The element symbols of a lodge moved to the top of its roof, so they no longer cover the totem of the gatherer who helps there.

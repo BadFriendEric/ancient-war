@@ -4,6 +4,7 @@ import { boltPoints } from './drawings/evolving';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { type Point, roadPosition } from './map';
+import { SHAKE } from './screenShake';
 import { PLAYER_COLORS } from './style';
 
 /** Above the units: the dark, then the cloud, then its lightning. All below the texts that rise. */
@@ -134,7 +135,8 @@ export class StormView {
     });
     if (isCalm()) return;
     if (this.#flashes.allow(this.#scene.time.now, false)) this.#light = 1;
-    this.#scene.cameras.main.shake(240, 0.006 + Math.min(4, strikes.length) * 0.0015, true);
+    const strength = 0.006 + Math.min(4, strikes.length) * 0.0015;
+    this.#scene.cameras.main.shake(240, strength * SHAKE, true);
   }
 
   /** Small lightning along the cloud, so that it lives even while it passes over nobody. */

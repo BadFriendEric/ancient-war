@@ -165,6 +165,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `BuildMenu.ts`, `buildTabs.ts`          | The menu for an empty plot, and what its tabs offer                                                      |
 | `HutView.ts`, `hutArt.ts`, `hutInfo.ts` | Huts: their reach and effects, stand-in pictures, and texts                                              |
 | `hutWork.ts`, `RisingText.ts`           | What a building has done so far, and short texts that rise on the land                                   |
+| `screenShake.ts`                        | How strong all shaking of the screen is                                                                  |
 | `StormView.ts`                          | The storm of a Thunderhead, which crosses the valley                                                     |
 | `payoffs.ts`, `PayoffView.ts`           | Big moments: noticing them, and the shaking, the short stop of the picture, the large name and stand-ins |
 | `ReadyMarks.ts`                         | The glow and the word at a building that you can tap now                                                 |
