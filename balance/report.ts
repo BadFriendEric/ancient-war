@@ -1,5 +1,5 @@
 import {
-  EVOLVING_PLANS,
+  PLAYSTYLES,
   OPPONENT_NAMES,
   type OpponentName,
   type Preferences,
@@ -305,11 +305,11 @@ function cards(played: readonly Played[]): string[] {
   ];
 }
 
-function evolvingPlans(matches: number): string[] {
+function playstyles(matches: number): string[] {
   return [
-    `EVOLVING: adapter against adapter, win rate of the row's favourite kind of upgrade (${2 * matches} matches per pair)`,
-    '"none" never evolves a gatherer, and "storm" trains one for the Stormcaller.',
-    ...comparePreferences(EVOLVING_PLANS, (evolving) => ({ evolving }), matches),
+    `PLAYSTYLES: adapter against adapter, win rate of the row's bough of the Spirit Tree (${2 * matches} matches per pair)`,
+    '"none" never plants a seed.',
+    ...comparePreferences(PLAYSTYLES, (playstyle) => ({ playstyle }), matches),
   ];
 }
 
@@ -441,7 +441,7 @@ function endings(played: readonly Played[]): string[] {
       ELEMENTS.reduce((sum, element) => sum + resources[element], 0),
     ),
   );
-  const evolved = results.flatMap(({ evolvedAt }) => evolvedAt);
+  const planted = results.flatMap(({ plantedAt }) => plantedAt);
   const levels = results.flatMap(({ state }) =>
     state.players.flatMap(({ buildings }) =>
       buildings.flatMap((one) => (one !== null && isLodge(one) ? one.level : [])),
@@ -488,8 +488,8 @@ function endings(played: readonly Played[]): string[] {
     ...levelRows,
     `Most units on the road   median ${median(mostUnits)}, at most ${Math.max(...mostUnits)}`,
     `Unspent at the end       median ${median(unspent)} elements`,
-    `Evolved gatherers        median ${median(evolved.map((times) => times.length))} per player, the first at ${seconds(
-      median(evolved.flatMap(([first]) => (first === undefined ? [] : [first]))),
+    `Open buds                median ${median(planted.map((times) => times.length))} per player, the first at ${seconds(
+      median(planted.flatMap(([first]) => (first === undefined ? [] : [first]))),
     )}`,
     `Champion deaths          ${(deaths / total).toFixed(1)} per match, both sides together`,
   ];
@@ -548,7 +548,7 @@ export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = 
     ];
   },
   powers: (matches) => [cardPlans(Math.ceil(matches / 5))],
-  evolving: (matches) => [evolvingPlans(Math.ceil(matches / 5))],
+  playstyles: (matches) => [playstyles(Math.ceil(matches / 5))],
   fortifying: (matches) => [fortifying(Math.ceil(matches / 5))],
   levels: (matches) => [levelPlans(Math.ceil(matches / 5))],
   leads: (matches) => [earlyLeads(matches)],

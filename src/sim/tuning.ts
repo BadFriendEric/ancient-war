@@ -105,7 +105,7 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
     for (const [slot, building] of buildings.entries()) {
       if (building === null) continue;
       const fortified = isFortified(player, slot);
-      const { interval } = buildingStats(building.type, player, after, fortified);
+      const { interval } = buildingStats(building.type, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
       if (!isLodge(building)) {
         const { thunderhead, sleepingGiant } = after.huts;

@@ -7,6 +7,7 @@ import { isGiant } from './data/units';
 import { giantBlows, HUT_BEHAVIOUR, type HutTurn } from './hutRules';
 import { CLOUD, cloudStage, eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
+import { hasBud, type Owner } from './tree';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -36,13 +37,14 @@ function stageOf(hut: DeepReadonly<Hut>, interval: number, rules: ReadonlyRules)
 export function canUnleash(
   hut: DeepReadonly<Hut>,
   slot: number,
-  own: readonly DeepReadonly<Unit>[],
+  owner: Owner & { readonly units: readonly DeepReadonly<Unit>[] },
   enemies: readonly DeepReadonly<Unit>[],
   rules: ReadonlyRules,
 ): boolean {
   const { isReady } = HUT_BEHAVIOUR[hut.type];
+  const reach = hutReach(hut.type, hasBud(owner, 'longArms'), rules);
   if (hut.unleashed || isReady === undefined) return false;
-  return isReady(hut, foesNear(hut.type, slot, own, enemies, rules), enemies);
+  return isReady(hut, foesNear(reach, slot, owner.units, enemies), enemies);
 }
 
 /** One tick of every hut of both players. */
@@ -70,7 +72,7 @@ export function runHuts(
     };
     const { act, everySecond, whileAwake } = HUT_BEHAVIOUR[hut.type];
     const fortified = isFortified(turn.owner, turn.slot);
-    const { interval } = buildingStats(hut.type, turn.owner, rules, fortified);
+    const { interval } = buildingStats(hut.type, rules, fortified);
     if (isSecond) everySecond?.(turn);
     if (hut.awakeTicks > 0) {
       hut.awakeTicks -= 1;
@@ -115,15 +117,16 @@ function turnsOf(
       hut.awakeTicks > 0 ||
       (acts !== undefined && (isSecond || hut.unleashed || hut.ticksUntilDone === 0));
     const helped = fortify === 'power' && isFortified(owner, slot);
+    const reach = hutReach(hut.type, hasBud(owner, 'longArms'), rules);
     const turn: HutTurn = {
       hut,
       slot,
       at: PLOT_PLACES[slot] ?? 0,
       owner,
       enemy,
-      near: looks ? foesNear(hut.type, slot, owner.units, enemy.units, rules) : [],
-      friends: looks ? friendsNear(hut.type, slot, owner.units, rules) : [],
-      power: 100 + (helped ? rules.evolving.fortifyPercent : 0),
+      near: looks ? foesNear(reach, slot, owner.units, enemy.units) : [],
+      friends: looks ? friendsNear(reach, slot, owner.units) : [],
+      power: 100 + (helped ? rules.fortifyPercent : 0),
       rules,
       hurt: () => undefined,
       send: () => undefined,
@@ -133,15 +136,21 @@ function turnsOf(
   });
 }
 
+/** How far a defence reaches both ways, or `null` for huts that don't work on the road. */
+export function hutReach(type: HutType, longArms: boolean, rules: ReadonlyRules): number | null {
+  const { reach } = rules.huts[type];
+  const more = longArms ? rules.tree.longArmsPercent : 0;
+  return reach === null ? null : Math.floor((reach * (100 + more)) / 100);
+}
+
 /** Enemies that a defence reaches now, closest to it first. The screen uses this too. */
 export function foesNear<U extends DeepReadonly<Unit>>(
-  type: HutType,
+  /** From `hutReach`. */
+  reach: number | null,
   slot: number,
   own: readonly DeepReadonly<Unit>[],
   enemies: readonly U[],
-  rules: ReadonlyRules,
 ): U[] {
-  const { reach } = rules.huts[type];
   if (reach === null || !isHeld(slot, own)) return [];
   const at = PLOT_PLACES[slot] ?? 0;
   const away = ({ progress }: U) => Math.abs(LANE_LENGTH - progress - at);
@@ -150,12 +159,10 @@ export function foesNear<U extends DeepReadonly<Unit>>(
 
 /** Units of its owner that a defence reaches now, but no champion or beast. */
 export function friendsNear<U extends DeepReadonly<Unit>>(
-  type: HutType,
+  reach: number | null,
   slot: number,
   own: readonly U[],
-  rules: ReadonlyRules,
 ): U[] {
-  const { reach } = rules.huts[type];
   if (reach === null || !isHeld(slot, own)) return [];
   const at = PLOT_PLACES[slot] ?? 0;
   return own.filter(

@@ -23,7 +23,7 @@ import {
 const { startingAmount, startingGatherers, lodgePrice } = DEFAULT_RULES;
 const { gatherInterval, gathererWalkTicks, freeIncomePercent } = DEFAULT_RULES;
 const ONE_EACH = eachElement(() => 1);
-const { cost: melee } = buildingStats('melee', { upgrades: [] }, DEFAULT_RULES);
+const { cost: melee } = buildingStats('melee', DEFAULT_RULES);
 
 function send(state: SimState, commands: Command[], player: PlayerId = 0): void {
   step(
@@ -170,16 +170,16 @@ describe('buildings', () => {
   it('cost the same in their own element, except for the Stormcaller', () => {
     for (const type of UNIT_TYPES) {
       const { element, specialCost } = DEFAULT_RULES.units[type];
-      const { cost } = buildingStats(type, { upgrades: [] }, DEFAULT_RULES);
+      const { cost } = buildingStats(type, DEFAULT_RULES);
       if (type === 'stormcaller') expect(cost).toEqual(specialCost);
       else expect(cost).toEqual({ ...eachElement(() => 0), [element]: lodgePrice });
     }
   });
 
   it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
-    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
+    const { cost } = buildingStats(building, DEFAULT_RULES);
     const state = rich(cost);
-    state.players[0].upgrades = ['stormcaller'];
+    state.players[0].tree.grown = ['stormcaller'];
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));
     expect(state.players[0].buildings[0]?.type).toBe(building);
@@ -205,11 +205,10 @@ describe('buildings', () => {
 });
 
 describe('gatherers', () => {
-  it('cost the same of every element, and more each time, whatever the upgrades', () => {
+  it('cost the same of every element, and more each time', () => {
     const state = rich();
     const [player] = state.players;
     player.gatherers = createGatherers({ ...ONE_EACH, water: 0 });
-    player.upgrades = ['building'];
     send(state, [{ type: 'buyGatherer' }, { type: 'buyGatherer' }]);
     const { gathererPrice: price, gathererPriceIncrease: increase } = DEFAULT_RULES;
     expect(player.resources).toEqual(eachElement(() => 1000 - 2 * price - increase));
@@ -346,7 +345,7 @@ describe('impossible commands', () => {
   });
 
   it.each(UNIT_TYPES)('ignores a %s building if any one element is short', (building) => {
-    const { cost } = buildingStats(building, { upgrades: [] }, DEFAULT_RULES);
+    const { cost } = buildingStats(building, DEFAULT_RULES);
     for (const element of ELEMENTS.filter((used) => cost[used] > 0)) {
       const state = rich({ [element]: cost[element] - 1 });
       const before = economy(state);

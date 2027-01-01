@@ -44,8 +44,8 @@ export interface Match {
   calledAt: [number[], number[]];
   /** For each of those, how many ticks before it only one element was missing. */
   heldUpBy: [number[], number[]];
-  /** Match time at which each upgrade arrived, for each player. */
-  evolvedAt: [number[], number[]];
+  /** Match time at which each bud opened, for each player. */
+  plantedAt: [number[], number[]];
   /** Match time when each player's first lodge reached level 2, and then level 3. */
   levelsAt: [(number | null)[], (number | null)[]];
   /** The most units on the road at once, of both players together. */
@@ -72,7 +72,7 @@ export function playMatch(
     firstBuildingAt: [null, null],
     calledAt: [[], []],
     heldUpBy: [[], []],
-    evolvedAt: [[], []],
+    plantedAt: [[], []],
     levelsAt: [
       [null, null],
       [null, null],
@@ -111,7 +111,7 @@ export function playMatch(
     }
     for (const player of [0, 1] as const) {
       const own = state.players[player];
-      const { buildings, gatherers, upgrades, resources, gatherersBought } = own;
+      const { buildings, gatherers, tree, resources, gatherersBought } = own;
       if (gatherersBought > match.calledAt[player].length) {
         match.calledAt[player].push(state.clock);
         match.heldUpBy[player].push(heldUp[player]);
@@ -122,8 +122,8 @@ export function playMatch(
       if (missing.length === 1 && state.choice === null && state.countdown === 0) {
         heldUp[player] += 1;
       }
-      if (upgrades.length > match.evolvedAt[player].length) {
-        match.evolvedAt[player].push(state.clock);
+      if (tree.grown.length > match.plantedAt[player].length) {
+        match.plantedAt[player].push(state.clock);
       }
       const highest = Math.max(
         ...buildings.map((one) => (one !== null && isLodge(one) ? one.level : 0)),

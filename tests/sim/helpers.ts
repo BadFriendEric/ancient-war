@@ -1,5 +1,8 @@
 import {
   BEATS,
+  type Building,
+  eachElement,
+  type HutType,
   type CombatantType,
   combatStats,
   createGatherer,
@@ -43,6 +46,12 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     beast: null,
     ...overrides,
   };
+}
+
+export function hut(type: HutType, ticksUntilDone = 0): Building {
+  const paid = eachElement(() => 0);
+  const rest = { stage: 0, unleashed: false, awakeTicks: 0, struck: [], done: 0 };
+  return { type, paid, ticksUntilDone, ...rest };
 }
 
 /** One gatherer for each of these numbers, already at work. */

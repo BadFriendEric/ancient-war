@@ -1,5 +1,12 @@
 export { inBreath } from './beasts';
-export { championStats, closestFirst, combatStats, targetsOf, unitStats } from './combat';
+export {
+  championStats,
+  closestFirst,
+  combatStats,
+  marchSpeed,
+  targetsOf,
+  unitStats,
+} from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
@@ -34,7 +41,7 @@ export {
   topLevel,
 } from './buildings';
 export { beastSize, CLOUD, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
-export { foesNear, friendsNear, isHeld } from './huts';
+export { foesNear, friendsNear, hutReach, isHeld } from './huts';
 export { stormFront } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
 export { DEFAULT_RULES, type Rules } from './data/rules';
@@ -51,18 +58,17 @@ export {
 export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
 export { type CombatantType, isGiant, UNIT_TYPES, type UnitType } from './data/units';
-export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
+export { type Bud, BUD_IDS, type BudId, BUDS, type Growth } from './data/tree';
 export { canApply, gathererCost, refund } from './economy';
 export {
   createGatherer,
   experienceIn,
   gatherPercent,
   incomePerSecond,
-  learningShare,
   mostGatherers,
+  skillPercent,
   waiting,
   walkersTo,
-  walkTicks,
   workersAt,
 } from './gatherers';
 export { createRng, nextInt, nextUint32, type RngState } from './rng';
@@ -82,10 +88,26 @@ export {
   type Placing,
   type SimState,
   type Spot,
+  type Tree,
   type Unit,
 } from './state';
 export { step } from './step';
 export { hasTrick, isWalled } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
-export { isReady, isTaken, lodgeGuest, offeredUpgrades } from './upgrades';
-export { type PlayerView, type SeenHut, viewFor } from './view';
+export {
+  budsOn,
+  canPlant,
+  frenzyOf,
+  hasBud,
+  isCalmBlooded,
+  isCarried,
+  isFollower,
+  isRingFull,
+  nextSeed,
+  openBuds,
+  planterOf,
+  ringOf,
+  ringShare,
+  seedOf,
+} from './tree';
+export { type PlayerView, type SeenHut, type SeenLodge, viewFor } from './view';

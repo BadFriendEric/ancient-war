@@ -5,7 +5,7 @@ import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
-import type { UpgradeId } from './data/upgrades';
+import type { BudId, Growth } from './data/tree';
 import { createGatherer } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
@@ -120,22 +120,30 @@ export interface Gatherer {
   /** Unique per player, and never changes. */
   id: number;
   /**
-   * Where it works or is going, or where it will go after the great lodge or a building. `null`
-   * until it is sent somewhere for the first time.
+   * Where it works or is going, or where it will go after the tree or a building. `null` until it is
+   * sent to a site for the first time.
    */
   at: ElementType | null;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
-  walking: { from: ElementType | 'lodge' | 'building'; ticksLeft: number } | null;
-  /** In hundredths, so that it can grow at any speed. Read it with `experienceIn`. */
+  walking: { from: ElementType | 'tree' | 'building'; ticksLeft: number } | null;
+  /**
+   * Its ring: what it learned from each element, in hundredths, so that it can grow at any speed. All
+   * together never more than a full ring. `seedOf` says which seed that is.
+   */
   experience: Elements;
-  /** Elements it has full experience in, in the order it learned them. */
-  learned: ElementType[];
-  /** First it walks to the great lodge, and then it stays there. `null` otherwise. */
-  evolving: { upgrade: UpgradeId; walkTicksLeft: number; ticksLeft: number } | null;
-  /** The building it helps in or is walking to. `null` otherwise. Only after evolving. */
+  /** Decides between equal parts. */
+  lastLearned: ElementType | null;
+  /** The bud to which it carries its seed. `null` otherwise. */
+  planting: { bud: BudId; ticksLeft: number } | null;
+  /** The building it helps in or is walking to. `null` otherwise. */
   fortifying: { slot: number; walkTicksLeft: number; arrived: boolean } | null;
-  /** The upgrade it brought. Each gatherer evolves only once. */
-  evolved: UpgradeId | null;
+}
+
+export interface Tree {
+  /** In the order in which it opened. It lasts for the whole match. */
+  grown: Growth[];
+  /** It takes the next seed once this is 0. */
+  ticksUntilReady: number;
 }
 
 /** What a player owns besides units. */
@@ -148,13 +156,8 @@ export interface Economy {
   freeGatherers: number;
   /** What gatherers brought in since the start, in hundredths. Decides which element is yours. */
   gathered: Elements;
-  /** Brought by evolved gatherers, in that order. They last for the whole match. */
-  upgrades: UpgradeId[];
-  /**
-   * What each evolved gatherer had learned when it finished, in the same order. The enemy may know
-   * this, but not the upgrades.
-   */
-  evolutions: ElementType[][];
+  /** What the seeds of gatherers brought to the whole village. */
+  tree: Tree;
   /** A fixed number of slots. `null` is empty. */
   buildings: (Building | null)[];
   /** How many of them were turned into another type. */
@@ -235,8 +238,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     gatherersBought: 0,
     freeGatherers: 0,
     gathered: eachElement(() => 0),
-    upgrades: [],
-    evolutions: [],
+    tree: { grown: [], ticksUntilReady: 0 },
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     reforged: 0,
     orders: [],

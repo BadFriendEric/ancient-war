@@ -28,7 +28,7 @@ export function spawnUnit(
   rules: DeepReadonly<Rules>,
   { progress = 0, copy = false, thrown = false }: Arrival = {},
 ): void {
-  const { health } = unitStats({ type, level, infusion, beast }, player, rules);
+  const { health } = unitStats({ type, level, infusion, beast, copy }, player, rules);
   const id = player.nextUnitId;
   player.units.push({
     id,

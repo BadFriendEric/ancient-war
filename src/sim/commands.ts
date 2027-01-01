@@ -2,7 +2,7 @@ import type { PowerKind } from './data/ascensions';
 import type { ElementType } from './data/elements';
 import type { BuildingType } from './buildings';
 import type { UnitType } from './data/units';
-import type { UpgradeId } from './data/upgrades';
+import type { BudId } from './data/tree';
 
 export type PlayerId = 0 | 1;
 
@@ -23,13 +23,13 @@ export type Command =
   | { type: 'buyGatherer' }
   /**
    * Sends one gatherer walking to another element, even if it is already on its way. While it
-   * evolves, this decides where it goes afterwards. Whoever was never sent anywhere begins to work
+   * plants a seed, this decides where it goes afterwards. Whoever was never sent anywhere begins to work
    * at once. During the countdown, this only chooses where to start.
    */
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
-  /** Sends a gatherer to the great lodge for good. It brings back this upgrade. */
-  | { type: 'evolve'; gatherer: number; upgrade: UpgradeId }
-  /** Sends an evolved gatherer to help in a building. `moveGatherer` calls it back. */
+  /** Sends a gatherer with a seed to the Spirit Tree, to open this bud. */
+  | { type: 'plant'; gatherer: number; bud: BudId }
+  /** Sends any gatherer to help in a building. `moveGatherer` calls it back. */
   | { type: 'fortify'; gatherer: number; slot: number }
   /** Picks one of the offered powers during an Ascension. Can be changed until time runs out. */
   | { type: 'choosePower'; kind: PowerKind }
