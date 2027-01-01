@@ -34,7 +34,7 @@ const MIDDLE = 2;
 const FAR = 3;
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
-  return { type, paid: eachElement(() => 0), ticksUntilDone };
+  return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0 };
 }
 
 /** An enemy that never moves, at this distance from your castle. */
@@ -336,6 +336,49 @@ describe('a Beast Nest', () => {
     const command = { type: 'build', building: 'beastNest', slot: 0 } as const;
     step(state, [{ tick: 0, player: 0, command }], rules);
     expect(state.players[0].buildings[0]?.ticksUntilDone).toBe(huts.beastNest.sandboxTicks - 1);
+  });
+});
+
+describe('a Sleeping Giant', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { interval, awakeTicks, percent } = huts.sleepingGiant;
+  const giant = ({ players: [player] }: SimState) => player.buildings[MIDDLE];
+  const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+
+  it('sleeps until an enemy comes near, and everyone sees it wake', () => {
+    const state = withHut('sleepingGiant', [], []);
+    run(state, 5);
+    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([0, 0]);
+    state.players[1].units.push(enemyAt(at));
+    run(state, 1);
+    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([1, (interval ?? 0) - 1]);
+    expect(giant(state)).toMatchObject({ awakeTicks });
+  });
+
+  it('hits everyone nearby while it is awake, and then sleeps again', () => {
+    const enemies = [enemyAt(at, 'armored', 0), enemyAt(at + 500, 'armored', 1)];
+    const state = withHut('sleepingGiant', [], enemies);
+    const full = enemies.map(({ health }) => health);
+    run(state, TICK_RATE);
+    enemies.forEach(({ health }, i) => {
+      const lost = (((full[i] ?? 0) - health) * 100) / (full[i] ?? 1);
+      expect(lost).toBeCloseTo(percent, 0);
+    });
+    state.players[1].units = [];
+    run(state, awakeTicks);
+    expect(stage(state)).toBe(0);
+    const late = enemyAt(at, 'armored', 2);
+    state.players[1].units = [late];
+    const { health } = late;
+    run(state, 2 * TICK_RATE);
+    expect(late.health).toBe(health);
+  });
+
+  it('wakes only for enemies in reach', () => {
+    const reach = huts.sleepingGiant.reach ?? 0;
+    const state = withHut('sleepingGiant', [], [enemyAt(at + 3 * reach)]);
+    run(state, 1);
+    expect(stage(state)).toBe(0);
   });
 });
 

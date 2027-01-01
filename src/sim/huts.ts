@@ -5,8 +5,8 @@ import { PLOT_PLACES } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
 import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
-import type { HutType } from './data/huts';
-import type { DeepReadonly, PlayerState, SimState, Unit } from './state';
+import { eggStage, type HutType } from './data/huts';
+import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -19,22 +19,32 @@ export function isHeld(slot: number, own: readonly DeepReadonly<Unit>[]): boolea
   return 2 * at <= LANE_LENGTH || own.some(({ progress }) => progress > at);
 }
 
+/**
+ * What everyone can see happen to a hut: how far an egg has cracked, and 1 for a giant that is
+ * awake. Otherwise 0.
+ */
+export function hutStage({ type, ticksUntilDone, awakeTicks }: DeepReadonly<Hut>): number {
+  if (type === 'beastNest') return eggStage(ticksUntilDone);
+  return awakeTicks > 0 ? 1 : 0;
+}
+
 /** One tick of every hut of both players. */
 export function runHuts(
   { players, clock }: DeepReadonly<Pick<SimState, 'clock'>> & Pick<SimState, 'players'>,
   rules: ReadonlyRules,
 ): void {
   const [a, b] = players;
-  const turns = [...turnsOf(a, b, rules), ...turnsOf(b, a, rules)];
+  const isSecond = (clock + 1) % TICK_RATE === 0;
+  const turns = [...turnsOf(a, b, isSecond, rules), ...turnsOf(b, a, isSecond, rules)];
   if (turns.length === 0) return;
 
-  const isSecond = (clock + 1) % TICK_RATE === 0;
   const blows: { unit: Unit; damage: number; enemy: PlayerState }[] = [];
   for (const { turn, enemy } of turns) {
     const { hut } = turn;
     turn.hurt = (unit, damage) => blows.push({ unit, damage, enemy });
     const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
     if (isSecond) everySecond?.(turn);
+    if (hut.awakeTicks > 0) hut.awakeTicks -= 1;
     if (hut.ticksUntilDone > 0) hut.ticksUntilDone -= 1;
     else if (act?.(turn) === true) {
       const fortified = isFortified(turn.owner, turn.slot);
@@ -54,11 +64,16 @@ export function runHuts(
 function turnsOf(
   owner: PlayerState,
   enemy: PlayerState,
+  isSecond: boolean,
   rules: ReadonlyRules,
 ): { turn: HutTurn; enemy: PlayerState }[] {
   return owner.buildings.flatMap((hut, slot) => {
     if (hut === null || isLodge(hut)) return [];
     const { fortify } = rules.huts[hut.type];
+    // Looking around takes time, and most huts have nothing to do on most ticks.
+    const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
+    const acts = isSecond ? (everySecond ?? act) : act;
+    const looks = acts !== undefined && (isSecond || hut.ticksUntilDone === 0);
     const helped = fortify === 'power' && isFortified(owner, slot);
     const turn: HutTurn = {
       hut,
@@ -66,8 +81,8 @@ function turnsOf(
       at: PLOT_PLACES[slot] ?? 0,
       owner,
       enemy,
-      near: foesNear(hut.type, slot, owner.units, enemy.units, rules),
-      friends: friendsNear(hut.type, slot, owner.units, rules),
+      near: looks ? foesNear(hut.type, slot, owner.units, enemy.units, rules) : [],
+      friends: looks ? friendsNear(hut.type, slot, owner.units, rules) : [],
       power: 100 + (helped ? rules.evolving.fortifyPercent : 0),
       rules,
       hurt: () => undefined,

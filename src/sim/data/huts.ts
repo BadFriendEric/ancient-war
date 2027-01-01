@@ -13,6 +13,7 @@ export const HUT_TYPES = [
   'warDrums',
   'windMarket',
   'beastNest',
+  'sleepingGiant',
 ] as const;
 
 export type HutType = (typeof HUT_TYPES)[number];
@@ -41,7 +42,7 @@ export interface HutRules {
   watchfire: HutStats & {
     /** Damage each second, as a percentage of the target's full health. */
     percent: number;
-    /** How much of that a champion takes, as a percentage. */
+    /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
   };
   healingPool: HutStats & {
@@ -59,6 +60,13 @@ export interface HutRules {
     gets: number;
   };
   beastNest: HutStats & { sandboxTicks: number };
+  sleepingGiant: HutStats & {
+    awakeTicks: number;
+    /** Damage each second to every enemy nearby, as a percentage of its full health. */
+    percent: number;
+    /** How much of that champions and beasts take, as a percentage. */
+    giantPercent: number;
+  };
 }
 
 /** Ticks left at which an egg shows the next crack, which everyone can see. */
@@ -121,5 +129,18 @@ export const HUTS: HutRules = {
     fortify: 'pace',
     seen: true,
     sandboxTicks: 200,
+  },
+  sleepingGiant: {
+    kind: 'defence',
+    element: 'earth',
+    price: 100,
+    // From one waking to the next: 15 seconds awake, then a minute of sleep.
+    interval: 1_500,
+    reach: 12_000,
+    fortify: 'power',
+    seen: true,
+    awakeTicks: 300,
+    percent: 8,
+    giantPercent: 20,
   },
 };

@@ -33,6 +33,8 @@ export interface Hut {
   paid: Elements;
   /** Until it acts next. Always 0 for one without a timer. */
   ticksUntilDone: number;
+  /** How long a Sleeping Giant stays awake. Always 0 for the others. */
+  awakeTicks: number;
 }
 
 /** Tell them apart with `isLodge`. */

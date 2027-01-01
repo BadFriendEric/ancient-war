@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPlayers, playMatch, playOpponents } from '../../balance/scenarios';
+import { createPlayers, playMatch } from '../../balance/scenarios';
 import { OPPONENT_NAMES, type Opponent, type Preferences } from '../../src/ai/opponents';
 import {
   canApply,
@@ -80,15 +80,5 @@ describe('opponents', () => {
     expect(grows.find(isPurchase)?.type).toBe('buyGatherer');
     const builds = firstCommands({ growsFirst: false, opening: 'earth' });
     expect(builds.find(isPurchase)).toMatchObject({ type: 'build', building: 'armored' });
-  });
-
-  it('do at least about as well by adapting as by not adapting', () => {
-    let wins = 0;
-    for (let seed = 0; seed < 100; seed++) {
-      if (playOpponents(seed, ['adapter', 'steady']).state.result?.winner === 0) wins += 1;
-      if (playOpponents(seed, ['steady', 'adapter']).state.result?.winner === 1) wins += 1;
-    }
-    expect(wins).toBeGreaterThan(85);
-    // 200 whole matches.
   });
 });

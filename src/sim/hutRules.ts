@@ -90,6 +90,20 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       return true;
     },
   },
+
+  sleepingGiant: {
+    everySecond: (turn) => {
+      const { hut, near, rules, hurt } = turn;
+      if (hut.awakeTicks === 0) return;
+      const { percent, giantPercent } = rules.huts.sleepingGiant;
+      for (const unit of near) hurt(unit, share(turn, unit, percent, giantPercent));
+    },
+    act: ({ hut, near, rules }) => {
+      if (near.length === 0) return false;
+      hut.awakeTicks = rules.huts.sleepingGiant.awakeTicks;
+      return true;
+    },
+  },
 };
 
 /** What a Wind Market would trade now, or `null` if you have about as much of everything. */

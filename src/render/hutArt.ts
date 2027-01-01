@@ -158,6 +158,31 @@ export const HUT_ART: Record<HutType, Draw> = {
       });
     }
   },
+  /** A mossy hill that breathes. Awake, it stands up with two fists and one burning eye. */
+  sleepingGiant: (g, look) => {
+    const p = pen(g, look);
+    const { stage, time } = look;
+    const body = 0x5d5a4e;
+    const moss = 0x6fa03c;
+    if (stage === 0) {
+      const breath = Math.sin(time * 1.6) * 3;
+      p.oval(body, 0, -14, 100, 46 + breath);
+      p.oval(moss, 0, -24 - breath / 2, 82, 28 + breath);
+      p.line(DARK, 4, [-14, -14], [14, -14]);
+      p.triangle(moss, [-30, -32], [-18, -36], [-28, -48 - breath]);
+      return;
+    }
+    const swing = Math.sin(time * 6.3) * 12;
+    p.line(body, 18, [-22, -46], [-46, -40 - swing]);
+    p.line(body, 18, [22, -46], [46, -40 + swing]);
+    p.oval(STONE, -46, -40 - swing, 30, 28);
+    p.oval(STONE, 46, -40 + swing, 30, 28);
+    p.oval(body, 0, -32, 62, 70);
+    p.oval(moss, 0, -66, 54, 16);
+    p.oval(DARK, 0, -48, 30, 20);
+    p.oval(0xffd35a, 0, -48, 16, 14);
+    p.line(DARK, 4, [-12, -24], [12, -24]);
+  },
 };
 
 export const colorFor = (element: ElementType): number => COLORS[element];

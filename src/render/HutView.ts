@@ -2,13 +2,12 @@ import type { GameObjects, Scene } from 'phaser';
 import {
   buildingStats,
   type DeepReadonly,
-  eggStage,
   ELEMENTS,
   type Elements,
   type ElementType,
   foesNear,
   friendsNear,
-  type Hut,
+  hutStage,
   type HutType,
   isFortified,
   isHeld,
@@ -56,7 +55,7 @@ interface Standing {
 
 /** Something short that a hut does, moving from one point to another. */
 interface Show {
-  kind: 'flame' | 'heal' | 'beat' | 'burst';
+  kind: 'flame' | 'heal' | 'beat' | 'burst' | 'fist';
   from: Point;
   to: Point;
   age: number;
@@ -111,6 +110,12 @@ export class HutView {
         for (const { progress } of friendsNear(hut.type, hut.slot, own.units, rules)) {
           const { x, y } = roadPosition(hut.player, progress);
           this.#show('heal', { x, y: y - 20 }, { x, y: y - 74 }, 800);
+        }
+      }
+      if (hut.type === 'sleepingGiant' && isSecond && hut.stage > 0) {
+        for (const { progress } of foesNear(hut.type, hut.slot, own.units, foes.units, rules)) {
+          const { x, y } = roadPosition(hut.player === 0 ? 1 : 0, progress);
+          this.#show('fist', { x, y: y - 120 }, { x, y: y + 8 }, 420);
         }
       }
       if (hut.player === 0) this.#recordTimer(key, hut, view, rules);
@@ -274,6 +279,16 @@ export class HutView {
         g.fillStyle(0x9dffb0, 1 - t)
           .fillRect(x - 10, y - 3, 20, 6)
           .fillRect(x - 3, y - 10, 6, 20);
+      } else if (kind === 'fist') {
+        // A fist of stone comes down, and the ground shakes in a ring.
+        const fall = Math.min(1, t * 2.5);
+        const fade = 1 - Math.max(0, t - 0.4) / 0.6;
+        const top = from.y + (to.y - from.y) * fall * fall;
+        g.fillStyle(0x6d6a5c, fade).fillRoundedRect(x - 20, top - 40, 40, 36, 10);
+        g.fillStyle(COLORS.earth, fade).fillRect(x - 20, top - 22, 40, 5);
+        if (fall === 1) {
+          g.lineStyle(5, 0xe6cfa0, fade).strokeEllipse(x, to.y, 130 * t, 50 * t);
+        }
       } else if (kind === 'burst') {
         // Pieces of the shell fly off, and a ring of fire spreads.
         g.lineStyle(10 * (1 - t), COLORS.fire, 1 - t).strokeEllipse(x, y + 20, 240 * t, 130 * t);
@@ -308,13 +323,9 @@ function standing({ own, enemy }: PlayerView): Standing[] {
   const yours = own.buildings.flatMap((building, slot) =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot, stage: stageOf(building) } as const],
+      : [{ player: 0, type: building.type, slot, stage: hutStage(building) } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
-}
-
-function stageOf({ type, ticksUntilDone }: DeepReadonly<Hut>): number {
-  return type === 'beastNest' ? eggStage(ticksUntilDone) : 0;
 }
 
 function footOf({ player, slot }: Standing): Point {

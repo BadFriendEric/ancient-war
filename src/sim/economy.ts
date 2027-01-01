@@ -170,7 +170,7 @@ export function applyCommand(
           ? (rules.huts[type].sandboxTicks ?? 0)
           : 0;
       buildings[command.slot] = isHutType(type)
-        ? { type, paid, ticksUntilDone }
+        ? { type, paid, ticksUntilDone, awakeTicks: 0 }
         : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
       break;
     }

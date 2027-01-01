@@ -390,7 +390,7 @@ function hutOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  const { lines } = HUT_INFO[hut.type];
+  const { lines, waits } = HUT_INFO[hut.type];
   const { interval } = rules.huts[hut.type];
   const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
   const trade = hut.type === 'windMarket' ? nextTrade(view.own.resources, rules) : null;
@@ -406,8 +406,7 @@ function hutOptions(
     if (seconds > 0) {
       return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`], amounts: swap }];
     }
-    const waits = hut.type === 'warDrums' ? 'for a lodge' : 'for a difference';
-    return [{ ...EMPTY, name: 'Waits', lines: [waits] }];
+    return waits === undefined ? [] : [{ ...EMPTY, name: 'Waits', lines: [waits] }];
   };
   const isAcross = 2 * (PLOT_PLACES[slot] ?? 0) > LANE_LENGTH;
   const held = isHeld(slot, view.own.units);

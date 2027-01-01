@@ -143,6 +143,14 @@ export const TUNABLES: readonly Tunable[] = [
     interval: HUT_INTERVAL,
     sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
   }),
+  ...group('Sleeping Giant', 'huts.sleepingGiant.', {
+    price: { label: 'Price', ...COST },
+    interval: { ...HUT_INTERVAL, label: 'From one waking to the next' },
+    reach: REACH,
+    awakeTicks: { ...HUT_INTERVAL, label: 'Stays awake' },
+    percent: { label: 'Damage each second (% of health)', ...SHARE },
+    giantPercent: GIANT,
+  }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
     gatherInterval: { label: 'Time to gather 1', min: 5, max: 100, step: 1, unit: 'ticks' },
