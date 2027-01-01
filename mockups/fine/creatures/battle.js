@@ -1,11 +1,13 @@
 /* global document */
 // A small battle with three lines on each side, on the land of the game and at its size.
+import { Brush } from '../../../src/render/drawings/fine/brush.ts';
 import { paintFineLand } from '../../../src/render/drawings/fine/land.ts';
 import { drawFineStronghold } from '../../../src/render/drawings/fine/places.ts';
 import { CASTLES, roadPosition } from '../../../src/render/map.ts';
 import { landShape } from '../../../src/render/Terrain.ts';
 import { LANE_LENGTH } from '../../../src/sim/index.ts';
 import { put, ring, ringOf, riderOf, secondsOf, SCALE } from './figures.js';
+import { burning, PIECES } from './golem.js';
 import { stream } from './scenes.js';
 import { calm, clamp, lerp, smooth, span } from './parts.js';
 import { STRIKE } from './riders.js';
@@ -201,5 +203,71 @@ export function drawSecond(g, { time, limiter, now, memory, shape }) {
     put(g, { ...one, tint: shape ? ['#17131f', 1] : flash ? ['#ffffff', 0.8] : null });
   }
   for (const paint of after) paint();
+  g.restore();
+}
+
+// ---------- Two champions in their full forms ----------
+
+export const THIRD_SECONDS = 21;
+const GOLEM = { from: 0.16, at: 0.418, falls: 12.4 };
+const BIRD = { from: 0.08, waits: 0.22, at: 0.685, leaves: 5.2, falls: 17.4 };
+/** Your golem leads the front line. The enemy's bird flies over it to your back line. */
+const THIRD = [
+  { id: 'stone-bearer', tribe: 0, across: -26, at: 0.386, from: 0.16 }, { id: 'ember-dancer', tribe: 0, across: 30, at: 0.392, from: 0.165 },
+  { id: 'tide-spear', tribe: 0, across: -2, at: 0.316, from: 0.09 },
+  { id: 'wind-slinger', tribe: 0, across: -18, at: 0.256, from: 0.04, falls: 11.2 }, { id: 'healer', tribe: 0, across: 20, at: 0.2, from: 0.0 },
+  { id: 'stone-bearer', tribe: 1, across: -16, at: 0.462, from: 0.24, falls: 10.9 }, { id: 'stone-bearer', tribe: 1, across: 20, at: 0.455, from: 0.235 },
+  { id: 'tide-spear', tribe: 1, across: -12, at: 0.372, from: 0.15 }, { id: 'ember-dancer', tribe: 1, across: 20, at: 0.38, from: 0.155, falls: 16.3 },
+  { id: 'wind-slinger', tribe: 1, across: 2, at: 0.28, from: 0.06 },
+];
+
+export function drawThird(g, { time, limiter, now, memory, shape }) {
+  const t = time % THIRD_SECONDS;
+  const round = Math.floor(time / THIRD_SECONDS);
+  g.save();
+  g.drawImage(landPicture(), 0, 0, VIEW.w, VIEW.h);
+  g.translate(-VIEW.x, -VIEW.y);
+  memory.hits ??= new Map();
+  const strike = (name, target) => { const key = `${round} ${name}`; if (memory.hits.has(key)) return; memory.hits.set(key, true); if (limiter.allow(now, calm.on)) memory[target] = now; };
+  const list = [];
+  g.globalAlpha = Math.min(1 - span(t, THIRD_SECONDS - 0.7, THIRD_SECONDS), span(t, 0, 0.5));
+  THIRD.forEach((unit, i) => {
+    const { id, tribe, falls = 99 } = unit;
+    const marching = t < MEET;
+    const at = lerp(unit.from, unit.at, clamp(t / MEET));
+    const { x, y } = point(tribe, at, unit.across);
+    let [move, k] = marching ? ['walk', ((at - unit.from) * 1020) / walkOf(id)] : ['attack', (t - MEET + i * 0.37) / secondsOf(id, 'attack')];
+    const s = riderOf(id)?.seconds;
+    if (!marching && s?.settle && t < MEET + s.settle) [move, k] = ['settle', (t - MEET) / s.settle];
+    if (t > falls + 0.5) return;
+    list.push({ id, tribe, move, t: (k % 1 + 1) % 1, x, y, wide: ringOf(id), alpha: 1 - span(t, falls, falls + 0.5), key: `t${i}` });
+  });
+  {
+    const { seconds: s, stride } = riderOf('golem3');
+    const at = lerp(GOLEM.from, GOLEM.at, clamp(t / 4.4));
+    const { x, y } = point(0, at, 2);
+    // Its steps burn for a while.
+    for (let i = 0; i < 9; i++) { const when = 0.4 + i * 0.46; const age = t - when; if (age < 0 || age > 3.2) continue; const spot = point(0, lerp(GOLEM.from, GOLEM.at, when / 4.4) - 0.02, i % 2 ? 12 : -6); g.save(); g.translate(spot.x, spot.y); g.scale(SCALE, SCALE); burning(new Brush(g), 0, Math.min(1, age / 0.2) * (1 - span(age, 1.6, 3.2)) * 0.9, t, i); g.restore(); }
+    const n = (t - 4.4) / s.attack;
+    if (t < 4.4) list.push({ id: 'golem3', tribe: 0, move: 'walk', t: (((at - GOLEM.from) * 1020) / (stride * SCALE)) % 1, x, y, wide: 2.4, alpha: 1, key: 'golem' });
+    else if (t < GOLEM.falls) { list.push({ id: 'golem3', tribe: 0, move: 'attack', t: n % 1, x, y, wide: 2.4, alpha: 1, key: 'golem' }); if (n % 1 > STRIKE && n % 1 < STRIKE + 0.15) strike(`golem ${Math.floor(n)}`, Math.floor(n) % 2 ? 't6' : 't5'); } else if (t < GOLEM.falls + s.fall) list.push({ id: 'golem3', tribe: 0, move: 'fall', t: (t - GOLEM.falls) / s.fall, x, y, wide: 2.4, alpha: 1, key: 'golem' });
+    else PIECES.forEach((dx, i) => { const since = t - GOLEM.falls - s.fall; const to = [26, 48, 66][i]; const from = dx * SCALE; const way = (to - from) / 50; const across = [16, -12, 4][i]; const spot = point(0, GOLEM.at + lerp(from, to, clamp(since / way)) / 1020, 2 + across * clamp(since / 0.6)); list.push({ id: `small${i}`, tribe: 0, move: since < way ? 'walk' : 'attack', t: since < way ? (since / 0.7) % 1 : (since - way + i * 0.3) % 1, x: spot.x, y: spot.y, wide: 1, alpha: 1, key: `small${i}` }); });
+  }
+  {
+    const { seconds: s } = riderOf('bird3');
+    const arrives = BIRD.leaves + 2.6;
+    const at = t < BIRD.leaves ? lerp(BIRD.from, BIRD.waits, smooth(clamp(t / 4))) : lerp(BIRD.waits, BIRD.at, smooth(span(t, BIRD.leaves, arrives)));
+    const { x, y } = point(1, at, 0);
+    const n = (t - arrives) / s.attack;
+    const last = BIRD.falls;
+    let [move, k] = [t < 4 || t >= BIRD.leaves ? 'walk' : 'idle', t < 4 || t >= BIRD.leaves ? (t / s.walk) % 1 : ((t - 4) / 2) % 1];
+    if (t >= arrives) [move, k] = ['attack', n % 1];
+    if (t >= last) [move, k] = ['fall', Math.min(0.9999, (t - last) / s.fall)];
+    if (move === 'attack' && k > STRIKE && k < STRIKE + 0.15) strike(`bird ${Math.floor(n)}`, t < 11.2 ? 't3' : 't4');
+    if (t < last + s.fall) { list.push({ id: 'bird3', tribe: 1, move, t: k, x, y, wide: 2, alpha: 1, key: 'bird', aloft: true }); g.fillStyle = 'rgba(20, 16, 32, 0.28)'; g.beginPath(); g.ellipse(x, y, 70, 14, 0, 0, 7); g.fill(); }
+  }
+  for (const one of list) ring(g, one.x, one.y, one.wide, one.tribe, one.move === 'fall' ? 1 - span(one.t, 0.4, 0.8) : one.alpha);
+  list.sort((a, b) => (a.aloft === true) - (b.aloft === true) || a.y - b.y);
+  for (const one of list) { const flash = now - (memory[one.key] ?? -1e9) < HIT_MS; put(g, { ...one, tint: shape ? ['#17131f', 1] : flash ? ['#ffffff', 0.8] : null }); }
   g.restore();
 }

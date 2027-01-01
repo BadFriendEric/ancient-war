@@ -2,6 +2,7 @@
 import { Brush } from '../../../src/render/drawings/fine/brush.ts';
 import { drawFineStronghold } from '../../../src/render/drawings/fine/places.ts';
 import { put, putLarge, ring, ringOf, riderOf, SCALE, secondsOf } from './figures.js';
+import { FORM_SCENES } from './formscenes.js';
 import { healing } from './others.js';
 import { calm, clamp, lerp, smooth, span } from './parts.js';
 import { STRIKE } from './riders.js';
@@ -122,12 +123,13 @@ export function stream(g, from, to, t, time, face = 1) {
 }
 
 export function drawScene(g, w, h, { id, tribe, time, only, shape, limiter, now, memory }) {
-  const one = SCENES[id];
+  const one = SCENES[id] ?? FORM_SCENES[id];
   const t = only === null ? time % one.seconds : time;
-  const k = Math.min(1.9, h / 255);
+  const k = Math.min(1.9, h / (one.tall ?? 255));
   const wide = w / k;
   const ground = h / k - (one.low ?? 42);
   const after = [];
+  const below = [];
   const hit = (phase, name, target) => {
     if (phase < STRIKE || phase > STRIKE + 0.15) return;
     const key = `${name} ${Math.floor(time / riderOf(id).seconds.attack)}`;
@@ -136,9 +138,9 @@ export function drawScene(g, w, h, { id, tribe, time, only, shape, limiter, now,
     memory.hits[name] = key;
     if (limiter.allow(now, calm.on)) memory[target] = now;
   };
-  const list = one.cast(t, only, hit, (paint) => after.push(paint));
+  const list = one.cast(t, only, hit, (paint) => after.push(paint), (paint) => below.push(paint));
   const mine = list.find((unit) => unit.mine);
-  if (mine) memory.seen = only === 'walk' && id !== 'healer' ? 330 : mine.x;
+  if (mine) memory.seen = FORM_SCENES[id] ? mine.x + 70 : only === 'walk' && id !== 'healer' ? 330 : mine.x;
   const camera = wide >= one.wide ? (one.wide - wide) / 2 : clamp((memory.seen ?? 200) - wide * 0.42, 0, one.wide - wide);
   const place = (v) => (tribe === 0 ? v - camera : wide - (v - camera));
   const face = tribe === 0 ? 1 : -1;
@@ -159,20 +161,22 @@ export function drawScene(g, w, h, { id, tribe, time, only, shape, limiter, now,
     drawFineStronghold(g, 1 - tribe, t % 2);
     g.restore();
   }
+  const both = (paints) => { if (tribe === 0) for (const paint of paints) paint(g, place, ground); else for (const paint of paints) { g.save(); g.translate(wide, 0); g.scale(-1, 1); paint(g, (v) => v - camera, ground); g.restore(); } };
+  both(below);
   list.sort((a, b) => a.y - b.y);
+  for (const unit of list) if (unit.up > 0 || unit.shadow) { g.fillStyle = 'rgba(20, 16, 32, 0.28)'; g.beginPath(); g.ellipse(place(unit.x), ground + unit.y, unit.shadow ? 74 : 34, unit.shadow ? 15 : 11, 0, 0, 7); g.fill(); }
   for (const unit of list) ring(g, place(unit.x), ground + unit.y, ringOf(unit.id), unit.side === 0 ? tribe : 1 - tribe, unit.move === 'fall' ? 1 - span(unit.t, 0.5, 0.9) : 1);
   for (const unit of list) {
     const flash = unit.key && now - (memory[unit.key] ?? -1e9) < HIT_MS && id !== 'healer';
     const way = (unit.side === 0 ? 1 : -1) * (unit.back ? -1 : 1) * face;
     const side = unit.side === 0 ? tribe : 1 - tribe;
     g.save();
-    g.translate(place(unit.x), ground + unit.y);
+    g.translate(place(unit.x), ground + unit.y - (unit.up ?? 0));
     g.rotate((unit.lean ?? 0) * face);
     (shape || !unit.mine ? put : putLarge)(g, { id: unit.id, move: unit.move, t: unit.t, tribe: side, x: 0, y: 0, face: way, tint: shape ? ['#17131f', 1] : flash ? ['#ffffff', 0.8] : null });
     g.restore();
     if (unit.health !== undefined) health(g, place(unit.x) - (unit.y > 0 ? 24 : -18) * face, ground + unit.y - 116, unit.health);
   }
-  if (tribe === 0) for (const paint of after) paint(g, place, ground);
-  else for (const paint of after) { g.save(); g.translate(wide, 0); g.scale(-1, 1); paint(g, (v) => v - camera, ground); g.restore(); }
+  both(after);
   g.restore();
 }

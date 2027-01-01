@@ -5,8 +5,7 @@ import { between, blob, BONE, CLOTHS, curve, DARK, disc, LEATHER, mix, OLD_BONE,
 
 const { fire: FIRE, air: AIR } = CLOTHS;
 /** Air, but darker than a Wind Slinger, with tips that glow like coals. */
-export const PLUME = { light: '#cdf0e6', main: '#74bfc0', mid: '#3a8494', dark: '#215365', deep: '#122d3c', tip: '#ff8434', hot: '#ffc44a' };
-const TALON = '#ffc13d';
+export const PLUME = { light: '#cdf0e6', main: '#74bfc0', mid: '#3a8494', dark: '#215365', deep: '#122d3c', tip: '#ff8434', hot: '#ffc44a', coal: '#f2602a', leg: '#e59a34', talon: '#ffc13d' };
 /** The cloth that shows whose it is, even high above its ring. */
 export const TRIBE = [['#8fd4f2', '#3b7fb0', '#1f4a70'], ['#ff8a6a', '#c33a2c', '#701f26']];
 
@@ -52,7 +51,7 @@ export function wing(brush, s, span_, back, { far = false, count = 9, wide = 20,
     const torn = 1 - ragged * luck(i) * 0.6;
     const tip = [x + (cx * trail + vx * out * 0.52) * torn, y + (cy * trail + vy * out * 0.52) * torn];
     const burning = u > 0.3;
-    brush.feather([x, y], tip, wide * (1 - out * 0.12), faded(far, i % 2 ? PLUME.dark : mix(PLUME.dark, PLUME.mid, 0.3)), faded(far, PLUME.deep), burning ? faded(far, i % 2 ? PLUME.tip : '#f2602a') : undefined);
+    brush.feather([x, y], tip, wide * (1 - out * 0.12), faded(far, i % 2 ? PLUME.dark : mix(PLUME.dark, PLUME.mid, 0.3)), faded(far, PLUME.deep), burning ? faded(far, i % 2 ? PLUME.tip : PLUME.coal) : undefined);
   }
   if (!far && length > 80) brush.halo(...on(1.2, 0.3), 46, glow * 0.45, FIRE.halo);
   // A shorter row over them, in two light colours.
@@ -115,7 +114,7 @@ function talons(brush, [x, y], turn, open, far, size = 1) {
   brush.at([x, y], turn, () => {
     for (const [a, long] of [[Math.PI - 0.5, 13], [0.5 + open * 0.5, 17], [-0.05, 22], [-0.4 - open * 0.5, 18]]) {
       const end = [Math.cos(a) * long, Math.sin(a) * long * (open > 0.3 ? 1 : 0.5)];
-      brush.fill(tube([[0, 0], end], [9, 6]), faded(far, TALON), { size: 0.35 });
+      brush.fill(tube([[0, 0], end], [9, 6]), faded(far, PLUME.talon), { size: 0.35 });
       brush.at(end, a + 0.5, () => { brush.fill(poly([[-3, -4], [13, 2], [-2, 4]]), faded(far, '#3a2430'), { size: 0.2 }); });
     }
   }, size);
@@ -125,16 +124,16 @@ function talons(brush, [x, y], turn, open, far, size = 1) {
  * `p`: at, pitch, beat, open, feet (each x, y and open), turn and shift of the head, gape, tail. `rider` is painted
  * between the back and the closer wing.
  */
-export function hawk(brush, p, { time, size = 1, rider, ragged = 0, crested = true }) {
+export function hawk(brush, p, { time, size = 1, rider, ragged = 0, crested = true, face, wings = 1, feathers = 10 }) {
   const { at, pitch, beat, open, gape = 0, tail = 0 } = p;
   const sway = (k) => Math.sin(time * TAU + k) * 3;
   const on = (x, y) => [at[0] + (x * Math.cos(pitch) - y * Math.sin(pitch)) * size, at[1] + (x * Math.sin(pitch) + y * Math.cos(pitch)) * size];
   const turned = ([x, y]) => [(x * Math.cos(pitch) - y * Math.sin(pitch)) * size, (x * Math.sin(pitch) + y * Math.cos(pitch)) * size];
-  const { near, far } = wingsOf(beat, open);
-  wing(brush, on(26, -22), turned(far.span), turned(far.back), { far: true, wide: 23 * size, ragged, count: 10 });
+  const { near, far } = wingsOf(beat, open, wings);
+  wing(brush, on(26, -22), turned(far.span), turned(far.back), { far: true, wide: 23 * size * wings ** 0.6, ragged, count: feathers });
   const leg = ([x, y, grip], isFar) => {
     const limb = reach(on(isFar ? 22 : 2, 16), [x, y - 7], 39 * size, 1);
-    brush.fill(tube([limb.joint, limb.end], [11 * size, 9 * size]), faded(isFar, '#e59a34'), { size: 0.35 });
+    brush.fill(tube([limb.joint, limb.end], [11 * size, 9 * size]), faded(isFar, PLUME.leg), { size: 0.35 });
     talons(brush, limb.end, grip > 0.3 ? 0.9 - grip * 0.9 : 0, grip, isFar, size);
     brush.fill(tube([limb.from, between(limb.from, limb.joint, 0.55), limb.joint], [40 * size, 30 * size, 13 * size]), faded(isFar, PLUME.main), { to: faded(isFar, PLUME.mid), axis: [...limb.from, ...limb.joint], size: 0.6 });
   };
@@ -166,9 +165,10 @@ export function hawk(brush, p, { time, size = 1, rider, ragged = 0, crested = tr
     for (const k of [-1, -0.5, 0, 0.5, 1]) { const a = Math.atan2(head[1] - c[1], head[0] - c[0]) + Math.PI + k * 0.8; const r = [c[0] - Math.sin(a) * k * 20 * size, c[1] + Math.cos(a) * k * -20 * size]; brush.feather(r, [r[0] + Math.cos(a) * 36 * size, r[1] + Math.sin(a) * 36 * size + sway(k) * 0.5], wide_ * 0.72 * size, color, PLUME.mid); }
   }
   brush.at(head, pitch * 0.25 + (p.turn ?? 0), () => {
+    if (face) { face(); return; }
     brush.at([-8, 50], 0, () => { if (crested) crest(brush, sway, 0.9 + (p.drag ?? 0) * 0.4, 0.72, [-10, -58]); hookedSkull(brush, { gape }); });
   }, size * 1.06);
-  return () => { wing(brush, on(-2, -20), turned(near.span), turned(near.back), { wide: 25 * size, ragged, count: 10 }); };
+  return () => { wing(brush, on(-2, -20), turned(near.span), turned(near.back), { wide: 25 * size * wings ** 0.6, ragged, count: feathers }); };
 }
 
 // ---------- A small hunter ----------
