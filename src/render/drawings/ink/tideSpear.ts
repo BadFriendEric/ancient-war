@@ -2,11 +2,11 @@
 import { clamp } from '../draw';
 import { STRIKE } from '../poses';
 import { surge } from './blows';
-import { arm, belt, capeLine, crestOf, eyes, type Face, fist, type Glow, hide, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { arm, belt, capeLine, crestOf, eyes, type Face, fist, type Glow, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { ink, lashing, light, M, part, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, type Grip, type Pose, posed, type Tracks, STRIDE, walking } from './motion';
 import { angle, at, between, blendOf, brushed, crescent, css, curve, form, type G, halo, inside, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, TAU, turned } from './paint';
-import type { Character, Moment } from './record';
+import type { Character, Moment, Worn } from './record';
 import { onStage } from './stage';
 
 const BUILD: Build = { leg: 98, foot: 20, ankle: 9, torso: 60, shoulders: 48, hips: 31, arm: 84, neck: 6, head: 0.98, shaft: true };
@@ -112,12 +112,12 @@ function fins(g: G, lag: Point): void {
   });
 }
 
-function head(g: G, now: Moment): void {
+export function spearHead(g: G, now: Worn, empty = false): void {
   const { joints: j } = now;
   const lag = lagOf(now, BUILD.head);
   at(g, j.neck, j.head, () => {
     fins(g, lag);
-    sprite(g, 'spear-hood', [-60, -100, 60, 34], (s) => { hood(s, M.TIDE, { ...M.DEEP, hi: '#7fe4ee' }); });
+    if (!empty) sprite(g, 'spear-hood', [-60, -100, 60, 34], (s) => { hood(s, M.TIDE, { ...M.DEEP, hi: '#7fe4ee' }); });
     sprite(g, 'spear-skull', [-40, -200, 116, 20], (s) => {
       const spine: Point[] = [[10, -62], [48, -76], [84, -104], [101, -146], [99, -186]];
       part(s, ribbon(spine, [23, 20, 14, 7.5, 0.6], 14), M.BONE, { drop: 0, size: 0.8, turn: -0.8, paint: () => {
@@ -132,7 +132,7 @@ function head(g: G, now: Moment): void {
       } });
       skull(s, FACE);
     });
-    eyes(g, now, WET);
+    eyes(g, now, empty ? hollow(WET) : WET);
   }, BUILD.head);
 }
 
@@ -206,7 +206,7 @@ export const tideSpear: Character = {
       strip(body, lines['skirt1'] ?? [], M.DEEP, 17, [[2, '#dff8ff'], [2.8, '#ff6a50'], [3.6, '#dff8ff']]);
       torso(body, j, 'spear', dress);
       scarf(body, lines['scarf1'] ?? [], 13, true); scarf(body, lines['scarf0'] ?? [], 16, false);
-      head(body, now);
+      spearHead(body, now);
       part(body, ribbon([chestAt(j, -18, -11), chestAt(j, -2, -2), chestAt(j, 17, -10)], [13, 16, 11]), M.RED, { drop: 4, size: 0.5 });
       shaft(body, j.nearGrip, now);
       fist(body, j.farGrip, true);

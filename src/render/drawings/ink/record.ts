@@ -26,6 +26,11 @@ export interface Moment {
   cycle: (perSecond: number, offset: number) => readonly [t: number, which: number];
 }
 
+/** What a head needs to know, on a body or over the door of a lodge. */
+export type Worn = Pick<Moment, 'lines' | 'wave' | 'action' | 'phase'> & { joints: Pick<Joints, 'neck' | 'head'> };
+/** What a fire needs to know. */
+export type Air = Pick<Moment, 'tick' | 'wave' | 'ground' | 'cycle'>;
+
 export interface Character {
   build: Build;
   chains: Readonly<Record<string, ChainPlan>>;

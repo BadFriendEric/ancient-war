@@ -1,5 +1,5 @@
 // Puts a character together: itself on a layer of its own, then a line of ink and the light of the moon around its outline.
-import { canvas, type G, type Point, TAU } from './paint';
+import { canvas, type Color, css, type G, type Point, TAU } from './paint';
 
 /** How far a layer reaches from the feet, in the units of the drawing: left, up, right, down. */
 type Area = readonly [number, number, number, number];
@@ -18,8 +18,31 @@ function layer(name: string, width: number, height: number): G | null {
   return made;
 }
 
-/** Paints a character with its feet at 0,0 of `g`. */
-export function onStage(g: G, paint: (body: G) => void, area = AREA): void {
+/** What falls on buildings at night: the blue of the moon everywhere, and round lights of their own. */
+export interface Night { ambient: readonly [top: Color, bottom: Color]; lights: readonly (readonly [x: number, y: number, r: number, color: Color, strength: number])[] }
+/** Multiplies what has been painted with the light that reaches it. */
+function fall(body: G, copy: G, map: G, { ambient, lights }: Night, [left, up]: Point, sharp: number): void {
+  const { width: w, height: h } = body.canvas;
+  copy.drawImage(body.canvas, 0, 0);
+  const sky = map.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, css(ambient[0])); sky.addColorStop(1, css(ambient[1]));
+  map.fillStyle = sky; map.fillRect(0, 0, w, h);
+  map.globalCompositeOperation = 'lighter';
+  for (const [x, y, r, color, strength] of lights) {
+    const [px, py] = [left + x * sharp, up + y * sharp];
+    const one = map.createRadialGradient(px, py, 0, px, py, r * sharp);
+    for (const [k, a] of [[0, 1], [0.3, 0.72], [0.65, 0.24], [1, 0]] as const) one.addColorStop(k, css(color, a * strength));
+    map.fillStyle = one; map.fillRect(0, 0, w, h);
+  }
+  body.globalCompositeOperation = 'multiply'; body.drawImage(map.canvas, 0, 0);
+  body.globalCompositeOperation = 'destination-in'; body.drawImage(copy.canvas, 0, 0);
+  body.globalCompositeOperation = 'source-over';
+  copy.clearRect(0, 0, w, h);
+  map.globalCompositeOperation = 'source-over'; map.clearRect(0, 0, w, h);
+}
+
+/** Paints a character or a building with its feet at 0,0 of `g`. */
+export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Night): void {
   const sharp = g.getTransform().a;
   // Whole pixels, so that nothing blurs when the layers are put together.
   const [left, up] = [Math.ceil(area[0] * sharp), Math.ceil(area[1] * sharp)];
@@ -31,6 +54,7 @@ export function onStage(g: G, paint: (body: G) => void, area = AREA): void {
   body.translate(left, up); body.scale(sharp, sharp);
   paint(body);
   body.restore();
+  if (night !== undefined) fall(body, copy, tinted, night, [left, up], sharp);
   // Lines follow solid things only, not the glow around them. Multiplied by itself, only what is solid is left.
   solid.drawImage(body.canvas, 0, 0);
   solid.globalCompositeOperation = 'destination-in';

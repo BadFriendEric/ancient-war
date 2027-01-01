@@ -1,11 +1,11 @@
 // The Ember Dancer: the hide and skull of a great hound, and two torches that come down one after the other.
 import { clamp } from '../draw';
-import { arm, belt, capeLine, crestOf, ear, eyes, type Face, fist, hide, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { burning, burst } from './fire';
 import { FIRE, furry, ink, lashing, light, M, part, turnedAway } from './kit';
 import { type Build, gripAt, type Grip, hipAt, type Pose, posed, step, STRIDE, type Tracks } from './motion';
 import { angle, at, between, brushed, css, curve, form, type G, halo, luck, mix, nth, oval, plus, type Point, ribbon, sprite, stroke, TAU } from './paint';
-import { type Character, type FirePlan, type Moment } from './record';
+import { type Character, type FirePlan, type Moment, type Worn } from './record';
 import { onStage } from './stage';
 import { STRIKE } from '../poses';
 
@@ -124,7 +124,7 @@ function dress(s: G): void {
 }
 
 /** A mane of coarse hair whose ends have caught fire. */
-function mane(g: G, now: Moment, lag: Point): void {
+function mane(g: G, now: Worn, lag: Point): void {
   for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) {
     const a = -2.95 + i * 0.2 + row * 0.08;
     const r = (38 - row * 9) * (0.85 + luck(i + row * 9) * 0.34) + 8;
@@ -137,16 +137,17 @@ function mane(g: G, now: Moment, lag: Point): void {
   }
 }
 
-function head(g: G, now: Moment): void {
+/** `empty` is the headwear alone, as it hangs over the door of the lodge. */
+export function dancerHead(g: G, now: Worn, empty = false): void {
   const lag = lagOf(now, BUILD.head);
   const some = (k: number): Point => [lag[0] * k, lag[1] * k];
   at(g, now.joints.neck, now.joints.head, () => {
     mane(g, now, lag);
     ear(g, 'dancer-ear-far', [9, -66], [19, -112], 11, -3, turnedAway(M.HIDE, true), turnedAway(M.LINING, true), some(0.4));
-    sprite(g, 'dancer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.HIDE, RUFF); });
+    if (!empty) sprite(g, 'dancer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.HIDE, RUFF); });
     ear(g, 'dancer-ear', [-7, -64], [-13, -118], 13, -4, M.HIDE, M.LINING, some(0.5));
     sprite(g, 'dancer-skull', [-40, -100, 110, 20], (s) => { skull(s, FACE); });
-    eyes(g, now);
+    eyes(g, now, empty ? hollow(EMBERS) : EMBERS);
   }, BUILD.head);
 }
 
@@ -173,7 +174,7 @@ export const emberDancer: Character = {
       strip(body, lines['skirt0'] ?? [], M.LINING, 14); strip(body, lines['skirt2'] ?? [], M.LINING, 13);
       strip(body, lines['skirt1'] ?? [], M.LEAF, 16, [[2.2, '#ffd98a'], [2.9, '#6b1420'], [3.6, '#ffd98a']]);
       torso(body, j, 'dancer', dress);
-      head(body, now);
+      dancerHead(body, now);
       torch(body, j.nearGrip, false);
       arm(body, j.near, false, 'dancer', guard(false)); fist(body, j.nearGrip, false);
       // The fire lights whoever carries it.

@@ -3,8 +3,8 @@
 import { TREE } from '../../map';
 import { FURNITURE, type Furniture, WAYS } from '../../villagePlan';
 import { ink, light, M, type Material, type Part, part as painted } from './kit';
-import { evening } from './land';
-import { at, blendOf, brushed, css, curve, form, type G, halo, inside, luck, mix, nth, oval, type Point, ribbon, type Shape, stroke, TAU } from './paint';
+import { moonlight } from './land';
+import { at, blendOf, brushed, canvas, css, curve, form, type G, halo, inside, luck, mix, nth, oval, type Point, ribbon, type Shape, stroke, TAU } from './paint';
 import { shadow, stone } from './wild';
 
 /** With a soft edge instead of a line of ink, so that nobody takes it for something to tap. */
@@ -112,9 +112,23 @@ const THINGS: Record<Furniture, (g: G, kind: number) => void> = {
   stones(g) { stone(g, [-7, -1], 0.85, 2, true); stone(g, [6, 2], 0.6, 5, false); },
 };
 
+/** Paints things in the colours they have by day, and lets the night fall on them. */
+function atNight(g: G, paint: (layer: G) => void): void {
+  const { width, height } = g.canvas;
+  const [day, night] = [canvas(width, height), canvas(width, height)];
+  if (day === null || night === null) { paint(g); return; }
+  day.setTransform(g.getTransform()); day.lineCap = day.lineJoin = 'round';
+  paint(day);
+  night.drawImage(day.canvas, 0, 0);
+  night.globalCompositeOperation = 'color'; night.globalAlpha = 0.45; night.fillStyle = '#4a6cc0'; night.fillRect(0, 0, width, height); night.globalAlpha = 1;
+  night.globalCompositeOperation = 'multiply'; night.fillStyle = '#5f86e0'; night.fillRect(0, 0, width, height);
+  night.globalCompositeOperation = 'destination-in'; night.drawImage(day.canvas, 0, 0);
+  g.save(); g.resetTransform(); g.drawImage(night.canvas, 0, 0); g.restore();
+}
+
 /** The square around the tree, the ways that lead there, and what stands around. */
 export function paintInkVillage(g: G): void {
-  light.color = '#ffcf94';
+  light.color = '#a8d4ff';
   g.lineCap = g.lineJoin = 'round';
   const square = (grow: number, seed: number) => form(Array.from({ length: 26 }, (_, i): Point => { const a = (i / 26) * TAU; const d = 1 + (luck(i + seed) - 0.5) * 0.06; return [TREE.x + Math.cos(a) * (132 + grow) * d, TREE.y + 26 + Math.sin(a) * (66 + grow * 0.75) * d]; }));
   const ways = WAYS.map((way) => curve(way, 9));
@@ -123,9 +137,9 @@ export function paintInkVillage(g: G): void {
     for (const way of ways) g.fill(ribbon(way, way.map((_, i) => 21 + grow * 2 + (luck(i * 3 + seed) - 0.5) * 5), 2).path);
     g.fill(square(grow, seed).path);
   };
-  all(5, '#45604a', 1); all(2, '#6b5040', 2); all(-0.5, '#a88762', 3);
+  all(5, '#0a1232', 1); all(2, '#1d2758', 2); all(-0.5, '#58699f', 3);
   // Strokes of dust: along the ways, and round the square.
-  const DUST = ['#8f6c50', '#b8976c', '#cfb284', '#dfc594'] as const;
+  const DUST = ['#46568e', '#6576ab', '#8193c6', '#a4b7e2'] as const;
   for (const [w, way] of ways.entries()) way.forEach(([x, y], i) => {
     const [ax, ay] = nth(way, i + 1);
     for (let n = 0; n < 3; n++) { const k = luck(w * 90 + i * 5 + n); const off = (luck(w * 40 + i * 3 + n * 7) - 0.5) * 14; brushed(g, [[x - (ax - x), y + off - (ay - y)], [x, y + off], [ax + (ax - x) * 0.5, ay + off]], css(nth(DUST, Math.floor(k * 3.99)), 0.6), 3.4, 0.7); }
@@ -139,18 +153,18 @@ export function paintInkVillage(g: G): void {
       brushed(g, [spot(a - 0.09), spot(a), spot(a + 0.09)], css(nth(DUST, Math.floor(k * 3.99)), 0.55), 3 + luck(i) * 4, 0.8);
     }
   });
-  halo(g, TREE.x, TREE.y + 8, 110, '#1a1428', 0.45);
+  halo(g, TREE.x, TREE.y + 8, 110, '#050718', 0.5);
   // Flat stones in half a circle, as in front of something sacred.
   for (let i = 0; i < 15; i++) {
     const a = (i / 14) * Math.PI;
     const [x, y, r] = [TREE.x + Math.cos(a) * 112, TREE.y + 32 + Math.sin(a) * 50, 9.5 + luck(i) * 3];
     const slab = form(Array.from({ length: 6 }, (_, n): readonly [number, number, boolean] => { const b = (n / 6) * TAU + luck(i) * 2; const d = 0.88 + luck(i * 7 + n) * 0.24; return [x + Math.cos(b) * r * d, y + Math.sin(b) * r * 0.5 * d, true]; }));
-    at(g, [0.8, 2.6], 0, () => { g.fillStyle = '#2b2430'; g.fill(slab.path); });
-    g.fillStyle = blendOf(g, [x - r, y - r * 0.5, x + r, y + r * 0.5], [mix('#d9ccb2', '#b9ada0', luck(i)), '#8d857f', '#625c66']); g.fill(slab.path);
-    inside(g, slab, () => { stroke(g, [[x - r, y - 2], [x - 1, y + luck(i) * 2], [x + r, y - 1]], css('#3a3340', 0.5), 0.9, false); });
+    at(g, [0.8, 2.6], 0, () => { g.fillStyle = '#070a1e'; g.fill(slab.path); });
+    g.fillStyle = blendOf(g, [x - r, y - r * 0.5, x + r, y + r * 0.5], [mix('#c8dcfa', '#9db2dc', luck(i)), '#6678ac', '#36427a']); g.fill(slab.path);
+    inside(g, slab, () => { stroke(g, [[x - r, y - 2], [x - 1, y + luck(i) * 2], [x + r, y - 1]], css('#10163c', 0.6), 0.9, false); });
   }
   // Grass grows over the edges.
-  for (const way of ways) way.forEach(([x, y], i) => { if (i % 2 === 0 && Math.hypot((x - TREE.x) / 146, (y - TREE.y - 26) / 82) > 1) for (const side of [-1, 1]) { const k = luck(i * 5 + side + 3); const [gx, gy] = [x + side * (i % 3) * 3, y + side * 12 + 2]; brushed(g, [[gx, gy], [gx + 1, gy - 4], [gx + 2 + k * 3, gy - 7 - k * 3]], css(nth(['#3e6a4c', '#54804f', '#87a055'], i % 3), 0.9), 2.3, 0.7); } });
-  for (const { what, x, y, size, kind } of [...FURNITURE].sort((a, b) => a.y - b.y)) at(g, [x, y], 0, () => { THINGS[what](g, kind); }, size);
-  evening(g);
+  for (const way of ways) way.forEach(([x, y], i) => { if (i % 2 === 0 && Math.hypot((x - TREE.x) / 146, (y - TREE.y - 26) / 82) > 1) for (const side of [-1, 1]) { const k = luck(i * 5 + side + 3); const [gx, gy] = [x + side * (i % 3) * 3, y + side * 12 + 2]; brushed(g, [[gx, gy], [gx + 1, gy - 4], [gx + 2 + k * 3, gy - 7 - k * 3]], css(nth(['#152c58', '#1b3f6c', '#4a93bb'], i % 3), 0.9), 2.3, 0.7); } });
+  moonlight(g);
+  atNight(g, (layer) => { for (const { what, x, y, size, kind } of [...FURNITURE].sort((a, b) => a.y - b.y)) at(layer, [x, y], 0, () => { THINGS[what](layer, kind); }, size); });
 }

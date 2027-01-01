@@ -4,7 +4,7 @@ import { clamp, lerp } from '../draw';
 import { FIRE } from './kit';
 import { ease } from './motion';
 import { brushed, css, type G, halo, luck, nth, oval, type Point, ribbon } from './paint';
-import type { Moment, Trail } from './record';
+import type { Air, Trail } from './record';
 
 /** From the outside in: colour, width and how long it lives. */
 const FLAME = [[css('#0d0610', 0.9), 1.16, 1.12], [FIRE.dark, 0.92, 1], [FIRE.main, 0.66, 0.84], [FIRE.light, 0.4, 0.62], [FIRE.white, 0.2, 0.42]] as const;
@@ -12,7 +12,7 @@ const SMEAR = [[css('#0d0610', 0.9), 1], ['#c21a1c', 0.74], ['#ff6a1c', 0.46], [
 const [SPARK, CORE] = ['#ff4a14', '#ffd98a'];
 
 /** Where something is that left the flame `age` seconds ago. */
-function drift({ tick, wave, ground }: Moment, { past, size }: Trail, age: number, seed: number, loose = 1): Point {
+function drift({ tick, wave, ground }: Air, { past, size }: Trail, age: number, seed: number, loose = 1): Point {
   const k = Math.min(age / tick, past.length - 1);
   const p = nth(past, Math.floor(k)).tip;
   const q = nth(past, Math.floor(k) + 1).tip;
@@ -24,7 +24,7 @@ function drift({ tick, wave, ground }: Moment, { past, size }: Trail, age: numbe
 const speedOf = ({ past }: Trail, tick: number): number => { const [a, b] = [nth(past, 0).tip, nth(past, 3).tip]; return Math.hypot(a[0] - b[0], a[1] - b[1]) / tick / 3; };
 
 /** Several tongues that share a root. */
-function tongues(g: G, now: Moment, trail: Trail): void {
+function tongues(g: G, now: Air, trail: Trail): void {
   const { size, seed } = trail;
   // A fast flame draws itself together, so that it has a round head.
   const tight = 1 / (1 + (speedOf(trail, now.tick) / 520) ** 2);
@@ -44,7 +44,7 @@ function tongues(g: G, now: Moment, trail: Trail): void {
 }
 
 /** Pieces that come loose, and glowing ash. */
-function embers(g: G, now: Moment, trail: Trail): void {
+function embers(g: G, now: Air, trail: Trail): void {
   const { size, seed } = trail;
   for (let i = 0; i < 4; i++) {
     const [t, n] = now.cycle(1.5, i / 4);
@@ -83,7 +83,7 @@ export function smear(g: G, trail: Trail, tick: number, colors: readonly (readon
   }
 }
 
-export function burning(g: G, now: Moment, trail: Trail): void {
+export function burning(g: G, now: Air, trail: Trail): void {
   const [x, y] = nth(trail.past, 0).tip;
   halo(g, x, y - 12 * trail.size, 60 * trail.size, FIRE.glow, 0.45);
   smear(g, trail, now.tick);

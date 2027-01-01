@@ -1,12 +1,12 @@
 // The Wind Slinger: as light as the crane whose long beak it wears. Its arms are wings, and its blade comes flying.
 import { STRIKE } from '../poses';
 import { gust } from './blows';
-import { arm, belt, crestOf, eyes, type Face, fist, type Glow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
+import { arm, belt, crestOf, eyes, type Face, fist, type Glow, hollow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
 import { smear } from './fire';
 import { ink, lashing, light, M, type Material, part, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, ease, gripAt, hipAt, type Limb, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
 import { angle, at, between, brushed, css, form, type G, halo, luck, nth, oval, plus, type Point, sprite, stroke, TAU } from './paint';
-import type { Character, Moment } from './record';
+import type { Character, Moment, Worn } from './record';
 import { onStage } from './stage';
 
 const BUILD: Build = { leg: 102, foot: 19, ankle: 9, torso: 52, shoulders: 42, hips: 26, arm: 82, neck: 9, head: 0.96, thick: 0.86 };
@@ -63,7 +63,7 @@ function poseAt(action: string, phase: number): Pose {
 // ---------- Feathers ----------
 
 /** One feather along x, painted once for each colour and length. */
-function feather(g: G, place: Point, turn: number, long: number, wide: number, m: Material, tip: Material | null, far = false): void {
+export function feather(g: G, place: Point, turn: number, long: number, wide: number, m: Material, tip: Material | null, far = false): void {
   const whole = Math.round(long / 4) * 4;
   at(g, place, turn, () => { sprite(g, `feather-${whole}-${wide}-${css(m.base)}-${css(tip?.base ?? '#000')}-${far}`, [-4, -wide, whole + 4, wide], (s) => {
     const shape = form([[0, -wide * 0.16], [whole * 0.35, -wide * 0.52], [whole * 0.8, -wide * 0.44], [whole, 0, true], [whole * 0.84, wide * 0.4], [whole * 0.64, wide * 0.5], [whole * 0.58, wide * 0.28, true], [whole * 0.52, wide * 0.52], [whole * 0.25, wide * 0.42], [0, wide * 0.16]]);
@@ -102,7 +102,7 @@ function cloak(g: G, now: Moment): void {
 // ---------- The blade ----------
 
 /** Three wings of bone around a ring. A third of a turn looks the same again. */
-function blade(g: G, place: Point, turn: number, size = 1): void {
+export function blade(g: G, place: Point, turn: number, size = 1): void {
   halo(g, place[0], place[1], 40, '#7df2e0', 0.5);
   at(g, place, turn, () => { sprite(g, 'slinger-blade', [-36, -36, 36, 36], (s) => {
     for (let i = 0; i < 3; i++) at(s, [0, 0], (i * TAU) / 3, () => {
@@ -126,7 +126,7 @@ const FACE: Face = {
 };
 const TIPPED = { ...M.PLUME, hi: '#ffffff' };
 
-function head(g: G, now: Moment): void {
+export function slingerHead(g: G, now: Worn, empty = false): void {
   const { joints: j } = now;
   const lag = lagOf(now, BUILD.head);
   at(g, j.neck, j.head, () => {
@@ -136,7 +136,7 @@ function head(g: G, now: Moment): void {
       const end = plus(tip, [lag[0] * 1.1, lag[1] * 1.1 + now.wave(1, i * 0.8) * 1.8]);
       feather(g, root, angle(root, end), Math.hypot(end[0] - root[0], end[1] - root[1]), wide, m, m === M.PLUME ? M.TIP : null);
     });
-    sprite(g, 'slinger-hood', [-60, -100, 60, 34], (s) => { hood(s, M.CLOUD, TIPPED); });
+    if (!empty) sprite(g, 'slinger-hood', [-60, -100, 60, 34], (s) => { hood(s, M.CLOUD, TIPPED); });
     sprite(g, 'slinger-skull', [-40, -100, 150, 30], (s) => {
       // The lower half hangs open in front of the face.
       part(s, form([[26, -38], [48, -39], [74, -32], [104, -14, true], [72, -25], [46, -32], [28, -31]]), M.BEAK, { drop: 2, size: 0.4, turn: 0.4 });
@@ -147,7 +147,7 @@ function head(g: G, now: Moment): void {
       } });
       skull(s, FACE);
     });
-    eyes(g, now, GOLD);
+    eyes(g, now, empty ? hollow(GOLD) : GOLD);
   }, BUILD.head);
 }
 
@@ -197,7 +197,7 @@ export const windSlinger: Character = {
       strip(body, lines['skirt1'] ?? [], M.TIP, 15, [[2, '#fff4d0'], [3.2, '#1f8a8a']]);
       torso(body, j, 'slinger', dress);
       at(body, hipAt(j, -14, 0), j.hipLean, () => { blade(body, [0, 0], 0.4); }, 0.62);
-      head(body, now);
+      slingerHead(body, now);
       if (isHeld) blade(body, gripAt(j.nearGrip, ...HELD), j.nearGrip.turn + spin, 1.3);
       wing(body, j.near, lines['sleeveNear'] ?? [], false);
       arm(body, j.near, false, 'slinger', guard(false), BUILD.thick);

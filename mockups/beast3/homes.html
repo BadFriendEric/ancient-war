@@ -1,0 +1,27 @@
+<!doctype html>
+<body style="margin: 0; background: #17264f">
+  <script type="module">
+    // Buildings next to each other on night ground: ?only=castle/1,ember-dancer-lodge/1&s=3&phase=0.3&move=idle
+    import { INK } from '/src/render/drawings/ink/set.ts';
+    const q = new URLSearchParams(location.search);
+    const size = Number(q.get('s') ?? 3);
+    for (const id of (q.get('only') ?? 'castle/1').split(',')) {
+      const [folder, level] = id.split('/');
+      const art = INK.artOf(folder, Number(level ?? 1));
+      const { left, up, right, down } = art.extent;
+      const k = art.scale * size;
+      const canvas = document.createElement('canvas');
+      canvas.width = (left + right) * k;
+      canvas.height = (up + down) * k;
+      const g = canvas.getContext('2d');
+      g.scale(k, k);
+      g.translate(left, up);
+      const move = art.movements.find(({ name }) => name === q.get('move')) ?? art.movements[0];
+      const start = performance.now();
+      move.paint(g, Number(q.get('phase') ?? 0.3));
+      console.log(id, Math.round(performance.now() - start), 'ms');
+      document.body.append(canvas);
+    }
+    document.title = 'done';
+  </script>
+</body>

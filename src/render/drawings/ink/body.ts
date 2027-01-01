@@ -3,7 +3,7 @@ import { clamp } from '../draw';
 import { cast, curve, between, angle, at, blendOf, brushed, type Corner, css, form, type G, halo, last, luck, mix, muscle, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, turned } from './paint';
 import { furry, ink, light, M, type Material, part, tatters, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, ease, type Grip, headAt, hipAt, type Joints, type Leg, type Limb } from './motion';
-import type { Moment } from './record';
+import type { Moment, Worn } from './record';
 
 const DOWN = Math.PI / 2;
 
@@ -138,10 +138,12 @@ export function skull(s: G, { skull: outline, teeth, seams, paint, nose }: Face)
 
 /** Colours from the edge to the middle, the light in the skull, and eyes as x, y, half the width and tilt. */
 export interface Glow { glow: string; hot: string; core: string; sockets: readonly Point[]; eyes: readonly (readonly [number, number, number, number])[] }
-const EMBERS: Glow = { glow: '#ff6a14', hot: '#ff9a24', core: '#fff6cf', sockets: [[22, -50]], eyes: [[1, -22, 8.4, 0.3], [19, -22, 7.4, -0.26]] };
+export const EMBERS: Glow = { glow: '#ff6a14', hot: '#ff9a24', core: '#fff6cf', sockets: [[22, -50]], eyes: [[1, -22, 8.4, 0.3], [19, -22, 7.4, -0.26]] };
 
 /** Two eyes in the dark, and a light in the skull. */
-export function eyes(g: G, { action, phase }: Moment, { glow, hot, core, sockets, eyes: places }: Glow = EMBERS): void {
+/** Only the light in the skull, for one that nobody wears. */
+export const hollow = (glow: Glow): Glow => ({ ...glow, eyes: [] });
+export function eyes(g: G, { action, phase }: Pick<Moment, 'action' | 'phase'>, { glow, hot, core, sockets, eyes: places }: Glow = EMBERS): void {
   const angry = action === 'attack' ? ease((phase - 0.08) / 0.2) * (1 - ease((phase - 0.7) / 0.2)) : 0;
   for (const [x, y] of sockets) { halo(g, x, y, 15, glow, 0.8); shine(g, oval(x, y, 2.8), core, glow, 7); }
   for (const [x, y, w, tilt] of places) at(g, [x, y], tilt, () => {
@@ -164,7 +166,7 @@ export function ear(g: G, name: string, root: Point, tip: Point, wide: number, b
 
 /** How far the chain `crest` stays behind the head, in the space of the head. Hair and ears follow it. */
 export const crestOf = (size: number): ChainPlan => ({ count: 4, long: 60, stiff: 260, drag: 11, weight: 0, wind: 0.4, bend: 0.14, at: (j) => headAt(j, size, -14, -50), turn: (j) => -2.4 + j.head });
-export function lagOf({ lines, joints: { head } }: Moment, size: number): Point {
+export function lagOf({ lines, joints: { head } }: Worn, size: number): Point {
   const line = lines['crest'] ?? [[0, 0]];
   const aim = plus(nth(line, 0), turned([60, 0], -2.4 + head));
   const [x, y] = turned([last(line)[0] - aim[0], last(line)[1] - aim[1]], -head);

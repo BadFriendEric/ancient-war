@@ -1,16 +1,19 @@
-// The valley in the last light of the day. Your side still has the sun, and over the enemy's the moon has risen. The ground
-// is of middle brightness everywhere, so that dark figures and glowing things stand out from it.
+// The island at night. A huge moon stands over the sea behind it, and everything on the land is blue and ink, so that fire,
+// bone and glowing eyes are the only warm things. The road is pale sand, because dark figures fight on it.
 import { clamp, lerp } from '../draw';
 import type { Land } from '../land';
-import { angle, at, blendOf, bristles, brushed, type Color, css, curve, form, type G, halo, inside, luck, mix, nth, oval, plus, type Point, ribbon, stroke, TAU } from './paint';
+import { angle, at, blendOf, bristles, brushed, css, curve, form, type G, halo, inside, luck, mix, nth, oval, plus, type Point, ribbon, stroke, TAU } from './paint';
 import { bush, ribs, stone, tree } from './wild';
 
-/** From the shade to the sun. */
-const GRASS = ['#233f3e', '#2f5447', '#3e6a4c', '#54804f', '#6f9550', '#93a957', '#b9bb66'] as const;
-const DIRT = { edge: '#4b3634', wall: '#6e4e3f', low: '#a07a57', base: '#c2a076', high: '#dcc093', sun: '#f2dcae' } as const;
-const WATER = ['#0e2a45', '#17486b', '#236f92', '#4ea3b6', '#c9f0ea'] as const;
-/** Where trees of the night begin, and how wide the dusk between the two is. */
-const DUSK = { from: 620, wide: 560 };
+/** From the shade to the moon. */
+const GRASS = ['#121d4a', '#182c60', '#1e3f74', '#255687', '#2e6f99', '#3d8cae', '#62b0cc'] as const;
+/** A single blade here and there catches the moon. */
+const BLADE = '#7cc4f4';
+const DIRT = { edge: '#0c1233', wall: '#222c5e', low: '#46558c', base: '#6878ad', high: '#8a9bcb', sun: '#bccdf0' } as const;
+const WATER = ['#081a44', '#0f356f', '#1c5c9f', '#62aee0', '#e4f6ff'] as const;
+const MOON = { light: '#f4fbff', glow: '#cfeaff', spot: '#b9d6ec' } as const;
+/** The moon stands where the river meets the sea. `sea` is the horizon, and `shore` where the land begins. */
+const SKY = { moon: 752, sea: 56, shore: 92 } as const;
 
 /** In the woods of the enemy, where nothing else stands. */
 const BONES: Point = [1064, 628];
@@ -23,7 +26,6 @@ function noise(x: number, y: number): number {
   const point = (a: number, b: number) => luck(a * 57 + b * 131 + 11);
   return lerp(lerp(point(i, j), point(i + 1, j), u), lerp(point(i, j + 1), point(i + 1, j + 1), u), v);
 }
-const nightAt = (x: number): number => clamp((x - DUSK.from) / DUSK.wide);
 
 /** A line beside another one. `off` is how far, to the right of its direction. */
 function beside(line: readonly Point[], off: (i: number) => number): Point[] {
@@ -76,6 +78,14 @@ function grass(g: G, { width, height }: Land, bare: (x: number, y: number) => nu
       }
     }
     paths.forEach((path, i) => { g.fillStyle = css(nth(GRASS, i), 0.82); g.fill(path); });
+    for (let i = 0; i < width / 62; i++) {
+      const s = row * 331 + i * 13 + 5;
+      const [x, y] = [i * 62 + luck(s) * 62, row * ROW + luck(s + 1) * ROW];
+      if (bare(clamp(x, 0, width - 1), clamp(y, 0, height - 1)) > 0.05 || luck(s + 2) > noise(x / 90 + 60, y / 50) * 1.1 - 0.12) continue;
+      const tall = 8 + luck(s + 3) * 8;
+      const lit = Math.floor(luck(s + 4) * 6);
+      for (let n = 0; n < 6; n++) { const dx = (n - 2.5) * 1.9; brushed(g, [[x + dx, y + 1], [x + dx * 1.25, y - tall * 0.5], [x + dx * 2.3 + (luck(s + n) - 0.5) * 5, y - tall * (0.65 + luck(s * 3 + n) * 0.45)]], n === lit ? css(BLADE, 0.8) : '#070b22', 2.2, 0.75); }
+    }
   }
 }
 
@@ -95,7 +105,7 @@ function fringe(g: G, edge: readonly Point[], every: number, tall: number, seed:
 function path(g: G, points: readonly Point[], wide: number, seed: number): void {
   const way = curve(points, 10);
   const width = (grow: number) => way.map((_, i) => wide + grow + torn(seed, 3.4)(i * 1.7));
-  g.fillStyle = css('#1d3236', 0.4); g.fill(ribbon(way, width(9), 2).path);
+  g.fillStyle = css('#060a20', 0.5); g.fill(ribbon(way, width(9), 2).path);
   g.fillStyle = css(DIRT.wall, 0.95); g.fill(ribbon(way, width(3), 2).path);
   const top = ribbon(way, width(-2), 2);
   g.fillStyle = css(mix(DIRT.low, DIRT.base, 0.6)); g.fill(top.path);
@@ -114,7 +124,7 @@ function path(g: G, points: readonly Point[], wide: number, seed: number): void 
 function river(g: G, { river: points }: Land): void {
   const way = points.map(({ x, y }): Point => [x, y]);
   const wave = (k: number, size: number) => (i: number) => Math.sin(i * 0.21 + k) * size + torn(k, 1.6)(i);
-  line(g, beside(way, wave(1, 2)), 78, css('#1b3236', 0.45));
+  line(g, beside(way, wave(1, 2)), 78, css('#060a20', 0.5));
   line(g, beside(way, wave(2, 2)), 68, DIRT.edge);
   // The bank in the sun, and then the shadow that the other one throws on the water.
   line(g, beside(way, (i) => -3 + wave(3, 1.5)(i)), 60, DIRT.low);
@@ -132,6 +142,13 @@ function river(g: G, { river: points }: Land): void {
     const k = n % 6;
     brushed(g, flow, css(nth([WATER[0], WATER[2], WATER[1], WATER[3], WATER[2], WATER[4]], k), k === 5 ? 0.8 : 0.55), k === 5 ? 1.5 : 2 + luck(n) * 3, 0.8);
   }
+  // The moon on the water, most of it near the sea.
+  for (let n = 0; n < 120; n++) {
+    const [x, y] = nth(way, Math.floor(luck(n * 3 + 1) ** 3.2 * 0.9 * way.length));
+    const long = 4 + luck(n * 5) * 9;
+    const mid = x + (luck(n * 7 + 2) + luck(n * 11) - 1) * 24;
+    brushed(g, [[mid - long, y], [mid, y - 0.8], [mid + long, y]], css(MOON.light, 0.75), 1.9, 0.8);
+  }
   // Foam where it touches the land.
   for (const side of [-1, 1]) way.forEach((_, i) => {
     if (i % 5 !== 0 || luck(i + side) < 0.4) return;
@@ -142,7 +159,7 @@ function river(g: G, { river: points }: Land): void {
 
 function riverside(g: G, { river: points, road, roadWidth }: Land): void {
   points.forEach(({ x, y }, i) => {
-    if (road.some((p) => Math.hypot(p.x - x, p.y - y) < roadWidth * 0.5 + 24)) return;
+    if (y < SKY.shore + 16 || road.some((p) => Math.hypot(p.x - x, p.y - y) < roadWidth * 0.5 + 24)) return;
     const side = i % 2 === 0 ? -1 : 1;
     if (i % 9 === 0) stone(g, [x + side * (28 + luck(i) * 9), y + 4], 0.55 + luck(i * 3) * 0.75, i);
     if (i % 23 === 7) for (let n = 0; n < 9; n++) {
@@ -150,7 +167,7 @@ function riverside(g: G, { river: points, road, roadWidth }: Land): void {
       const [rx, lean, h] = [x - side * 33 + (luck(i + n) - 0.5) * 17, (luck(n * 3 + i) - 0.3) * 10, 17 + luck(n + i * 3) * 15];
       const reed: Point[] = [[rx, y + 5], [rx + lean * 0.3, y - h * 0.5], [rx + lean, y - h]];
       brushed(g, reed, nth(GRASS, 1 + (n % 5)), 2.4, 0.5);
-      if (n % 3 === 0) { brushed(g, [[rx + lean * 0.82, y - h * 0.8], [rx + lean * 0.95, y - h * 0.96], [rx + lean * 1.1, y - h * 1.15]], '#4a2b2a', 5, 0.3); brushed(g, [[rx + lean * 0.8 - 0.8, y - h * 0.82], [rx + lean * 0.95 - 0.8, y - h], [rx + lean * 1.08 - 0.8, y - h * 1.12]], '#b77a4c', 1.8, 0.4); }
+      if (n % 3 === 0) { brushed(g, [[rx + lean * 0.82, y - h * 0.8], [rx + lean * 0.95, y - h * 0.96], [rx + lean * 1.1, y - h * 1.15]], '#05060f', 5, 0.3); brushed(g, [[rx + lean * 0.8 - 0.8, y - h * 0.82], [rx + lean * 0.95 - 0.8, y - h], [rx + lean * 1.08 - 0.8, y - h * 1.12]], '#5f8fc8', 1.8, 0.4); }
     }
   });
 }
@@ -166,7 +183,7 @@ function road(g: G, land: Land): void {
     return shape;
   };
   // It lies a little lower than the grass, after so many battles.
-  g.fillStyle = css('#16292e', 0.35); g.fill(strip(12, 1));
+  g.fillStyle = css('#060a20', 0.45); g.fill(strip(12, 1));
   g.fillStyle = DIRT.edge; g.fill(strip(6, 2));
   g.fillStyle = DIRT.wall; g.fill(strip(3, 3));
   const floor = strip(0, 4);
@@ -199,7 +216,7 @@ function road(g: G, land: Land): void {
     const [px, py] = [x + (luck(i) - 0.5) * 8, y + off];
     if (i % 7 === 0) { const a = luck(i) * TAU; const crack: Point[] = [[px, py], [px + Math.cos(a) * 7, py + Math.sin(a) * 3], [px + Math.cos(a + 0.5) * 13, py + Math.sin(a + 0.5) * 6]]; stroke(g, crack, css(DIRT.wall, 0.75), 1.2, false); }
     if (i % 11 === 3) for (const [dx, dy, r] of [[0, 0, 3.6], [4.6, -2.6, 1.5], [5.6, 0, 1.6], [4.6, 2.6, 1.5]] as const) { g.fillStyle = css(DIRT.wall, 0.5); g.fill(oval(px + dx, py + dy, r, r * 0.72).path); }
-    if (i % 3 === 0) { const r = 1 + luck(i * 7) * 2; g.fillStyle = css(DIRT.edge, 0.7); g.fill(oval(px + 1.3, py + 1, r * 1.2, r * 0.8).path); g.fillStyle = luck(i * 5) > 0.5 ? '#efe0c0' : '#a3978c'; g.fill(oval(px, py, r, r * 0.72).path); }
+    if (i % 3 === 0) { const r = 1 + luck(i * 7) * 2; g.fillStyle = css(DIRT.edge, 0.7); g.fill(oval(px + 1.3, py + 1, r * 1.2, r * 0.8).path); g.fillStyle = luck(i * 5) > 0.5 ? '#dbe8ff' : '#8c9ac4'; g.fill(oval(px, py, r, r * 0.72).path); }
   });
   g.restore();
   // Where a path arrives, feet have worn the grass away.
@@ -220,30 +237,71 @@ function bridge(g: G, { bridge: { at: place, angle: turn }, roadWidth }: Land): 
   at(g, [place.x, place.y], turn, () => {
     const half = roadWidth / 2 + 6;
     halo(g, 4, half + 12, 84, '#04101e', 0.8);
-    g.fillStyle = '#150f1a'; g.fill(form([[-62, -half - 3, true], [62, -half - 3, true], [62, half + 6, true], [-62, half + 6, true]]).path);
+    g.fillStyle = '#05071a'; g.fill(form([[-62, -half - 3, true], [62, -half - 3, true], [62, half + 6, true], [-62, half + 6, true]]).path);
     for (let i = 0; i < 12; i++) {
       const [x, up, low] = [-62 + i * 10.4, luck(i) * 6, luck(i + 40) * 6];
       const plank = form([[x, -half - up, true], [x + 9.4, -half - up + 1, true], [x + 9.2, half + low, true], [x + 0.4, half + low - 1, true]]);
       const tone = luck(i * 7);
-      g.fillStyle = blendOf(g, [x, -half, x + 3, half], [mix('#c8965f', '#a87a58', tone), mix('#96633f', '#7e5644', tone), '#4f3230']); g.fill(plank.path);
+      g.fillStyle = blendOf(g, [x, -half, x + 3, half], [mix('#7f7f9f', '#686c96', tone), mix('#4d5080', '#414676', tone), '#1f2450']); g.fill(plank.path);
       inside(g, plank, () => {
-        for (let n = 0; n < 6; n++) { const gx = x + 1 + n * 1.6; brushed(g, [[gx, -half + luck(i + n) * 14], [gx + 0.8, luck(i * n) * 10], [gx, half - luck(n * 3 + i) * 20]], css(n % 2 === 0 ? '#3d2426' : '#e8be84', 0.4), 1.1, 0.5); }
-        line(g, [[x + 0.6, -half - 8], [x + 0.9, half + 8]], 1.5, css('#f0cc92', 0.75)); line(g, [[x + 9, -half - 8], [x + 8.8, half + 8]], 1.6, css('#24131a', 0.8));
+        for (let n = 0; n < 6; n++) { const gx = x + 1 + n * 1.6; brushed(g, [[gx, -half + luck(i + n) * 14], [gx + 0.8, luck(i * n) * 10], [gx, half - luck(n * 3 + i) * 20]], css(n % 2 === 0 ? '#10153a' : '#a9bbe4', 0.4), 1.1, 0.5); }
+        line(g, [[x + 0.6, -half - 8], [x + 0.9, half + 8]], 1.5, css('#c4d8fa', 0.7)); line(g, [[x + 9, -half - 8], [x + 8.8, half + 8]], 1.6, css('#070a20', 0.85));
       });
-      for (const y of [-half + 8, half - 9]) for (const dy of [-1.6, 1.6]) stroke(g, [[x + 1, y + dy - 1], [x + 8.6, y + dy + 1]], '#d8b981', 1.7);
+      for (const y of [-half + 8, half - 9]) for (const dy of [-1.6, 1.6]) stroke(g, [[x + 1, y + dy - 1], [x + 8.6, y + dy + 1]], '#b3bcdc', 1.7);
     }
     const bone = (points: readonly Point[], widths: readonly number[]): void => {
-      g.fillStyle = '#2b2030'; g.fill(ribbon(points, widths.map((v) => v + 2.4)).path);
+      g.fillStyle = '#070a1e'; g.fill(ribbon(points, widths.map((v) => v + 2.4)).path);
       const shape = ribbon(points, widths);
-      g.fillStyle = '#d9c29a'; g.fill(shape.path);
-      inside(g, shape, () => { brushed(g, points.map(([x, y]): Point => [x + 2, y + 2.8]), css('#6a4a4c', 0.75), 6, 0.3); brushed(g, points.map(([x, y]): Point => [x - 1.4, y - 2]), css('#fff4d4', 0.9), 2.8, 0.4); });
+      g.fillStyle = '#b9c3dc'; g.fill(shape.path);
+      inside(g, shape, () => { brushed(g, points.map(([x, y]): Point => [x + 2, y + 2.8]), css('#36407a', 0.75), 6, 0.3); brushed(g, points.map(([x, y]): Point => [x - 1.4, y - 2]), css('#f7fbff', 0.95), 2.8, 0.4); });
     };
     for (const y of [-half - 1, half + 2]) {
       for (const x of [-60, 62]) bone([[x, y + 11], [x * 1.1, y - 8], [x * 1.02, y - 26], [x * 0.82, y - 38]], [12, 10, 7, 1]);
       bone([[-70, y + 4], [-20, y - 4], [24, y - 4], [72, y + 5]], [8, 10, 10, 8]);
-      for (const x of [-60, -26, 28, 62]) for (let n = 0; n < 4; n++) stroke(g, [[x + n * 2.3 - 5, y - 7 + Math.abs(x) * 0.06], [x + n * 2.3 - 3, y + 6 + Math.abs(x) * 0.06]], n % 2 === 0 ? '#7e5536' : '#c6965c', 2.1);
+      for (const x of [-60, -26, 28, 62]) for (let n = 0; n < 4; n++) stroke(g, [[x + n * 2.3 - 5, y - 7 + Math.abs(x) * 0.06], [x + n * 2.3 - 3, y + 6 + Math.abs(x) * 0.06]], n % 2 === 0 ? '#3a3f6c' : '#8d92ba', 2.1);
     }
   });
+}
+
+/** Beyond the land: the sea, the islands on the horizon, and the moon above them. */
+function sea(g: G, { width }: Land): void {
+  const shore = Array.from({ length: 65 }, (_, i): Point => [i * 20, SKY.shore + (noise(i * 0.35 + 3, 8) - 0.5) * 22 + Math.sin(i * 0.5) * 2]);
+  const all = (off: number): Path2D => {
+    const shape = new Path2D();
+    shape.moveTo(-9, -9);
+    for (const [x, y] of curve(shore, 4)) shape.lineTo(x, y + off);
+    shape.lineTo(width + 9, -9); shape.closePath();
+    return shape;
+  };
+  g.fillStyle = css('#060a20', 0.6); g.fill(all(9));
+  g.fillStyle = DIRT.low; g.fill(all(6));
+  g.fillStyle = DIRT.high; g.fill(all(3));
+  g.save(); g.clip(all(0));
+  g.fillStyle = blendOf(g, [0, 0, 0, SKY.sea], ['#16245a', '#3f6ba8', '#86b2d0']); g.fillRect(0, 0, width, SKY.sea + 2);
+  halo(g, SKY.moon, 16, 330, MOON.glow, 0.8);
+  g.fillStyle = MOON.light; g.fill(oval(SKY.moon, 10, 62).path);
+  for (const [x, y, r] of [[-24, 8, 12], [20, 20, 15], [30, -10, 8]] as const) { g.fillStyle = css(MOON.spot, 0.6); g.fill(oval(SKY.moon + x, 10 + y, r).path); }
+  for (let i = 0; i < 16; i++) { const [x, y] = [luck(i * 9) * width, 8 + luck(i * 11) * 32]; brushed(g, [[x - 90, y + 3], [x, y - 2], [x + 100, y + 1]], css(i % 3 === 0 ? '#a9cbe6' : '#0e1740', 0.34), 4 + luck(i) * 9, 0.9); }
+  for (const [high, color, seed] of [[30, '#2a4a86', 21], [18, '#121f4c', 5]] as const) {
+    const tops = Array.from({ length: 27 }, (_, i): Point => [i * 52 - 30, SKY.sea + 2 - high * clamp(noise(i * 0.55 + seed, seed) * 1.9 - 0.55)]);
+    g.fillStyle = color; g.fill(form([...tops, [width + 60, SKY.sea + 4, true], [-60, SKY.sea + 4, true]]).path);
+  }
+  g.fillStyle = blendOf(g, [0, SKY.sea, 0, SKY.shore + 8], ['#3b78b4', '#1d4f92', '#0f356f']); g.fillRect(0, SKY.sea, width, 60);
+  // Glitter below the moon, and single waves everywhere else.
+  for (let i = 0; i < 330; i++) {
+    const near = i < 190;
+    const y = SKY.sea + 2 + luck(i * 3) * (SKY.shore - SKY.sea + 10);
+    const k = (y - SKY.sea) / 40;
+    const x = near ? SKY.moon + (luck(i * 7) + luck(i * 5) - 1) * (70 + k * 90) : luck(i * 7) * width;
+    const long = (5 + luck(i) * 14) * (0.6 + k * 0.7);
+    brushed(g, [[x - long, y], [x, y - 0.7], [x + long, y]], css(near ? MOON.light : i % 3 === 0 ? WATER[3] : WATER[1], near ? 0.8 : 0.55), 1 + k * 1.1, 0.8);
+  }
+  for (const [off, a] of [[-1, 0.9], [-7, 0.4]] as const) for (let i = 0; i < 64; i++) if (luck(i + off) > 0.25) {
+    const [[ax, ay], [bx, by]] = [nth(shore, i), nth(shore, i + 1)];
+    brushed(g, [[ax - 3, ay + off], [(ax + bx) / 2, (ay + by) / 2 + off - 1.5], [bx + 3, by + off]], css(WATER[4], a), 2.4, 0.6);
+  }
+  g.restore();
+  fringe(g, curve(shore, 2).map(([x, y]): Point => [x, y + 13]).filter(([x]) => Math.abs(x - SKY.moon + 38) > 56), 1, 9, 44);
 }
 
 export function paintInkLand(g: G, land: Land): void {
@@ -256,16 +314,17 @@ export function paintInkLand(g: G, land: Land): void {
     line(m, land.road.map(({ x, y }): Point => [x, y]), land.roadWidth + 10, '#fff');
     line(m, land.river.map(({ x, y }): Point => [x, y]), 64, '#fff');
     for (const way of ways) line(m, curve(way), 24, '#fff');
+    m.fillRect(0, 0, width, SKY.shore - 6);
   });
 
   g.fillStyle = blendOf(g, [0, 0, 300, height], [GRASS[3], GRASS[2], GRASS[2]]); g.fillRect(0, 0, width, height);
   grass(g, land, bare, open);
-  // Small flowers of the evening, in drifts.
-  for (let i = 0; i < 620; i++) {
-    const [x, y] = [luck(i * 3) * width, 64 + luck(i * 7 + 1) * (height - 70)];
-    if (noise(x / 70 + 50, y / 44) < 0.62 || bare(x, y) > 0.05 || x > 1000) continue;
-    const color = nth(['#f3e7c4', '#e89a72', '#b9a7e0', '#f0c766'], Math.floor(noise(x / 120, y / 90 + 7) * 3.99));
-    g.fillStyle = css('#1f3a38', 0.5); g.fill(oval(x + 0.8, y + 1.6, 2, 1).path);
+  // Small flowers that open at night, in drifts.
+  for (let i = 0; i < 520; i++) {
+    const [x, y] = [luck(i * 3) * width, SKY.shore + 14 + luck(i * 7 + 1) * (height - 104)];
+    if (noise(x / 70 + 50, y / 44) < 0.62 || bare(x, y) > 0.05 || x > 1080) continue;
+    const color = nth(['#dcecff', '#8f86e6', '#58c8d4', '#a9c4ff'], Math.floor(noise(x / 120, y / 90 + 7) * 3.99));
+    g.fillStyle = css('#060a20', 0.5); g.fill(oval(x + 0.8, y + 1.6, 2, 1).path);
     for (let n = 0; n < 4; n++) { const a = (n / 4) * TAU + i; g.fillStyle = color; g.fill(oval(x + Math.cos(a) * 1.3, y + Math.sin(a) * 1, 1.15, 0.95).path); }
   }
   river(g, land);
@@ -275,47 +334,37 @@ export function paintInkLand(g: G, land: Land): void {
     const { x, y } = land.paths[i]?.[1] ?? { x: 0, y: 0 };
     for (const side of [-1, 1]) fringe(g, beside(curve(way, 10), () => side * 14).filter((p) => Math.abs(p[1] - y) > land.roadWidth / 2 + 12 && Math.hypot(p[0] - x, 0) < 90), 2, 9, i * 7 + side);
   });
+  sea(g, land);
   riverside(g, land);
   bridge(g, land);
 
   // Woods, from the back to the front, with old bones between them.
   const things: { y: number; paint: () => void }[] = land.trees.filter(({ x, y }) => Math.abs(x - BONES[0]) > 88 || y < BONES[1] - 46 || y > BONES[1] + 62).map(({ x, y }, i) => ({ y, paint: () => {
-    const night = nightAt(x);
     const size = 0.72 + luck(i * 5) * 0.3;
     if (i % 11 === 4) { stone(g, [x - 4, y + 8], 1.3 + luck(i) * 0.5, i, true); stone(g, [x + 11, y + 12], 0.7, i + 1); return; }
     if (i % 9 === 2) { bush(g, [x, y + 9], 1 + luck(i) * 0.25, i); return; }
-    tree(g, [x, y + 9], size, i, night);
+    tree(g, [x, y + 9], size, i);
   } }));
   things.push({ y: BONES[1], paint: () => { ribs(g, BONES, 1.1); } });
   for (const { paint } of things.sort((a, b) => a.y - b.y)) paint();
 }
 
-/** The time of day: what lies over everything. The village paints it, because it comes last. */
-export function evening(g: G): void {
+/** What lies over everything: shadows of clouds, mist, and the light of the moon. The village paints it, because it comes last. */
+export function moonlight(g: G): void {
   const [width, height] = [1280, 720];
   g.save();
-  bristles(g, [0, 0, width, height], [0, 0], -0.5, 0.2);
-  // Shadows of clouds, and a few places where the sun still breaks through.
+  bristles(g, [0, SKY.shore + 10, width, height], [0, 0], -0.5, 0.16);
   g.globalCompositeOperation = 'multiply';
-  for (const [x, y, r, a] of [[420, 60, 260, 0.34], [700, 420, 240, 0.3], [60, 690, 260, 0.34], [960, 330, 280, 0.34], [340, 350, 160, 0.2]] as const) at(g, [x, y], 0, () => { halo(g, 0, 0, r, '#4f6a8c', a); }, 1.5, 0.6);
-  const night = g.createLinearGradient(DUSK.from - 120, height, width, 60);
-  const cover: [number, Color, number][] = [[0, '#8f88c9', 0], [0.4, '#8f88c9', 0.45], [1, '#6a68b4', 0.72]];
-  for (const [k, c, a] of cover) night.addColorStop(k, css(c, a));
-  g.fillStyle = night; g.fillRect(0, 0, width, height);
-  const rim = g.createRadialGradient(width * 0.46, height * 0.5, 380, width * 0.5, height * 0.5, 830);
-  rim.addColorStop(0, 'rgba(40, 34, 84, 0)'); rim.addColorStop(1, 'rgba(40, 34, 84, 0.62)');
+  for (const [x, y, r, a] of [[400, 210, 200, 0.28], [60, 690, 260, 0.4], [960, 380, 260, 0.3], [1240, 640, 300, 0.42]] as const) at(g, [x, y], 0, () => { halo(g, 0, 0, r, '#33408a', a); }, 1.5, 0.6);
+  const rim = g.createRadialGradient(width * 0.5, height * 0.42, 400, width * 0.5, height * 0.5, 860);
+  rim.addColorStop(0, 'rgba(16, 20, 70, 0)'); rim.addColorStop(1, 'rgba(22, 28, 92, 0.5)');
   g.fillStyle = rim; g.fillRect(0, 0, width, height);
+  // Your side is a little greener, and the enemy's violet.
   g.globalCompositeOperation = 'soft-light';
-  const sun = g.createRadialGradient(40, 60, 40, 120, 160, 860);
-  sun.addColorStop(0, 'rgba(255, 186, 92, 0.85)'); sun.addColorStop(0.5, 'rgba(255, 168, 92, 0.42)'); sun.addColorStop(1, 'rgba(255, 168, 92, 0)');
-  g.fillStyle = sun; g.fillRect(0, 0, width, height);
-  // The moon over the enemy's side.
+  g.fillStyle = blendOf(g, [0, height, width, 200], [css('#1fd0b0', 0.3), css('#4a8cff', 0.1), css('#8a5cff', 0.24)]); g.fillRect(0, SKY.shore, width, height);
   g.globalCompositeOperation = 'screen';
-  at(g, [1130, 130], 0, () => { halo(g, 0, 0, 420, '#5f86d8', 0.16); }, 1.2, 0.7);
-  // Long rays between the clouds.
-  for (const [x, w, a] of [[40, 70, 0.1], [210, 46, 0.08], [330, 90, 0.09], [520, 50, 0.05]] as const) {
-    const ray = form([[x, -20, true], [x + w, -20, true], [x + w * 1.9 + 330, height, true], [x + 300, height, true]]);
-    g.fillStyle = blendOf(g, [x, 0, x + 300, height], [css('#ffcf86', a), css('#ffcf86', a * 0.5), css('#ffcf86', 0)]); g.fill(ray.path);
-  }
+  at(g, [SKY.moon - 20, 110], 0, () => { halo(g, 0, 0, 620, '#6fb0f0', 0.34); }, 1.3, 0.62);
+  // Mist that drifts in from the sea.
+  for (let i = 0; i < 16; i++) at(g, [luck(i * 9 + 2) * width, 150 + luck(i * 11) * 540], 0, () => { halo(g, 0, 0, 90 + luck(i) * 90, '#7fb2ea', 0.16); }, 2.4, 0.3);
   g.restore();
 }

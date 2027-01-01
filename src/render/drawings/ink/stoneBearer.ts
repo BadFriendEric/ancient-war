@@ -1,12 +1,12 @@
 // The Stone Bearer: a giant under the skull of a great bull. It carries a standing stone on its back, and fists of rock.
 import { STRIKE } from '../poses';
 import { breaking } from './blows';
-import { arm, belt, crestOf, eyes, type Glow, hide, hood, leg, strip, tooth } from './body';
+import { arm, belt, crestOf, eyes, type Glow, hide, hollow, hood, leg, strip, tooth } from './body';
 import { smear } from './fire';
 import { furry, ink, lashing, light, M, type Material, part, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, gripAt, type Grip, hipAt, type Joints, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
 import { angle, at, between, brushed, type Corner, css, curve, form, type G, luck, mix, nth, oval, type Point, ribbon, sprite, stroke, TAU } from './paint';
-import type { Character, FirePlan, Moment } from './record';
+import type { Character, FirePlan, Worn } from './record';
 import { onStage } from './stage';
 
 const BUILD: Build = { leg: 80, foot: 27, ankle: 12, torso: 82, shoulders: 84, hips: 52, arm: 104, neck: -6, head: 1.16, thick: 1.72 };
@@ -61,7 +61,7 @@ function poseAt(action: string, phase: number): Pose {
 // ---------- Stone ----------
 
 /** Flat faces with hard edges, so that it can't be mistaken for cloth. */
-function rock(s: G, corners: readonly Point[], m: Material, size: number, paint?: () => void): void {
+export function rock(s: G, corners: readonly Point[], m: Material, size: number, paint?: () => void): void {
   part(s, form(corners.map(([x, y]): Corner => [x, y, true])), m, { drop: 3, size, grain: 0.5, paint: () => {
     const [[x0, y0], [x1, y1], [x2, y2]] = [nth(corners, 0), nth(corners, Math.floor(corners.length / 3)), nth(corners, Math.floor((corners.length * 2) / 3))];
     const middle: Point = [(x0 + x1 + x2) / 3, (y0 + y1 + y2) / 3];
@@ -71,7 +71,7 @@ function rock(s: G, corners: readonly Point[], m: Material, size: number, paint?
   } });
 }
 /** Cushions of moss along a line. */
-function moss(s: G, line: readonly Point[], size: number, seed: number): void {
+export function moss(s: G, line: readonly Point[], size: number, seed: number): void {
   line.forEach(([x, y], i) => { const r = size * (0.7 + luck(i + seed) * 0.6); part(s, oval(x, y, r, r * 0.72), M.MOSS, { drop: 2, size: 0.34, grain: 1 }); });
   furry(s, line, () => Math.PI / 2, M.MOSS, { long: size * 0.9, wide: 2.6, rows: 3 });
 }
@@ -154,12 +154,12 @@ function bull(s: G): void {
   moss(s, [[-16, -88], [-6, -93]], 7, 12);
 }
 
-function head(g: G, now: Moment): void {
+export function bearerHead(g: G, now: Worn, empty = false): void {
   const { joints: j } = now;
   at(g, j.neck, j.head, () => {
-    sprite(g, 'bearer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.MOSS, M.SHAG); });
+    if (!empty) sprite(g, 'bearer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.MOSS, M.SHAG); });
     sprite(g, 'bearer-skull', [-122, -166, 130, 10], bull);
-    eyes(g, now, MOSSY);
+    eyes(g, now, empty ? hollow(MOSSY) : MOSSY);
   }, BUILD.head);
 }
 
@@ -199,7 +199,7 @@ export const stoneBearer: Character = {
       trunk(body, j);
       strip(body, lines['skirt1'] ?? [], M.MOSS, 28, [[1.6, '#f6e6b0'], [2.5, '#24401f'], [3.4, '#f6e6b0']]);
       mantle(body, j);
-      head(body, now);
+      bearerHead(body, now);
       arm(body, j.near, false, 'bearer', guard(false), BUILD.thick); stoneFist(body, j.nearGrip, false);
     }, [205, 350, 230, 40]);
     if (isDown && near !== undefined) smear(g, near, now.tick, DUST);

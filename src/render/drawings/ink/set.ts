@@ -5,8 +5,12 @@ import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
 import { FINE } from '../fine/set';
 import type { Look } from '../levels';
+import type { LevelledUnit } from '../levelUnits';
+import { stronghold } from './castle';
 import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
+import { lodge } from './lodges';
+import type { G } from './paint';
 import { type Character, recorded } from './record';
 import { paintInkLand } from './land';
 import { INK_PICTURES } from './sparks';
@@ -28,11 +32,23 @@ const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[
   movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
 });
 
+/** The sizes of version 2, so that everything keeps its place. */
+const SIZE = { lodge: 0.35, castle: 0.4 };
+/** Something that never stops. Each round takes two seconds. */
+const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
+const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
+
 const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>>> = {
   'ember-dancer/1': fighter(emberDancer, DANCER_STRIDE),
   'stone-bearer/1': fighter(stoneBearer, BEARER_STRIDE, 1.5, 0.36),
   'tide-spear/1': fighter(tideSpear, SPEAR_STRIDE, 2.2, 0.35),
   'wind-slinger/1': fighter(windSlinger, SLINGER_STRIDE),
+  'ember-dancer-lodge/1': lodges('melee', 1),
+  'stone-bearer-lodge/1': lodges('armored', 1),
+  'tide-spear-lodge/1': lodges('antiArmor', 1),
+  'wind-slinger-lodge/1': lodges('ranged', 1),
+  'castle/1': place(SIZE.castle, (g, phase) => { stronghold(g, 0, phase); }),
+  'castle-enemy/1': place(SIZE.castle, (g, phase) => { stronghold(g, 1, phase); }),
 };
 
 /** What this style has drawn itself so far. */
