@@ -66,7 +66,7 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**Not designed yet.** The owner wants a full brainstorm about it, with mockups before any decision.
+**The direction is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) has the measurements, four mockups and the choice of the owner: a deeper road where everyone has a row of their own. **Hold another brainstorm before building it,** because there may be more ways to make fights readable, and new art may change how this feels.
 
 What the owner said:
 
