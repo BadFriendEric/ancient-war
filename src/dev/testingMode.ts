@@ -180,6 +180,9 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
       createButton('Restart, new seed', () => {
         match.restart();
       }),
+      createButton('Start screen', () => {
+        match.toStart();
+      }),
     ),
     createLine(sandbox, createOpponentChoice(match)),
     createLine(allOpen, earlier),
