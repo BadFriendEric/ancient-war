@@ -4,6 +4,7 @@ import type { Tribe } from '../../drawFigure';
 import { between, blob, BONE, Brush, CLOTHS, curve, DARK, disc, OLD_BONE, type Point, TAU, tube, WOOD } from '../brush';
 import { drop, lily, spiral } from './flora';
 import { keyed, keys, lerp, luck, shaded as faded, smooth, span } from './motion';
+import { type GiftLook, WEARING } from '../wearing';
 import { pennant } from './parts';
 
 const { water: WATER, earth: EARTH } = CLOTHS;
@@ -81,7 +82,7 @@ function head(brush: Brush, sway: (k: number) => number): void {
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: number, time: number, tribe: Tribe): void {
+export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
   const brush = new Brush(g);
   const slow = Math.sin(time * Math.PI);
   let p: Healing = { ...REST, y: slow * 1.5, turn: 0.05 + slow * 0.015 };
@@ -143,6 +144,9 @@ export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: num
   brush.faint(staffFading, () => { crook(brush, p, move === 'fall' ? 1 + span(t, 0.5, 0.8) * 1.5 : 1); });
   g.save();
   if (p.sink > 0) { g.beginPath(); g.rect(-400, -600, 800, 603); g.clip(); }
+  const worn = gift === null || move === 'fall' ? {} : WEARING[gift];
+  const places = { time, size: 1, lean: p.lean, tips: [ballOf(p)], waist: [0, -70] as Point, round: 58, back: [-14 + 100 * p.lean, -104 + p.y] as Point, feet: [[-34, 0], [32, 0]] as Point[] };
+  worn.behind?.(brush, places);
   brush.at([0, p.y + p.sink * 290], 0, body);
   g.restore();
   // The drop hangs in the roll of its crook.
@@ -153,6 +157,7 @@ export function drawHealer(g: CanvasRenderingContext2D, move: HealerMove, t: num
     brush.stroke([ball, [ball[0], ball[1] - 22]], '#c8f2ff', 2.6, 0.8 * (1 - falls));
     drop(brush, [at[0], at[1] + p.size * 0.35], p.size, time, falls * 0.5);
   }
+  worn.front?.(brush, places);
   if (move === 'fall') {
     const k = span(t, 0.77, 0.94);
     if (k > 0 && k < 1) for (let i = 0; i < 11; i++) { const a = Math.PI + (i / 10) * Math.PI; const r = (4 + luck(i) * 4) * (1 - k); brush.light(disc(at[0] + Math.cos(a) * 64 * k, Math.sin(a) * 62 * Math.sin(k * Math.PI) - 4, r, r * 1.3), i % 3 ? '#62d4ff' : '#eafcff'); }

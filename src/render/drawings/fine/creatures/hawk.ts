@@ -2,6 +2,7 @@
 import type { Tribe } from '../../drawFigure';
 import { Brush, LEATHER, type Point, TAU, tube } from '../brush';
 import { type Key, keyed, keys, lerp, smooth, span, STRIKE } from './motion';
+import { type GiftLook, type Places, WEARING } from '../wearing';
 import { hawk, type HawkPose, hunter, lance, pennant, rake } from './parts';
 
 /** `fly` is the whole way over the enemy: the game moves the picture up. `land` comes after it. */
@@ -52,7 +53,7 @@ const MOVES = {
 } satisfies Partial<Record<HawkMove, Key<Ridden>[]>>;
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe): void {
+export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe, gift: GiftLook | null = null): void {
   const brush = new Brush(g);
   let p = STAND;
   if (move === 'idle') p = { ...STAND, at: [-12, -90 + Math.sin(time * Math.PI) * 2], turn: 0.05 + Math.sin(time * Math.PI) * 0.06, shift: [0, Math.sin(time * Math.PI + 1) * 2] };
@@ -63,7 +64,10 @@ export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number,
     p = { ...STAND, at: [-12, -86 - Math.sin(half * Math.PI) * 7], pitch: -0.06, open: 0.16 + 0.06 * Math.sin(t * TAU * 2), nearFoot: foot(t, 46, 34), farFoot: foot((t + 0.5) % 1, 46, 34), shift: [bob, 4] };
   }
   if (move !== 'idle' && move !== 'walk') p = keyed(MOVES[move], t);
+  const worn = gift === null || move === 'fall' ? {} : WEARING[gift];
+  const places: Places = { time, size: 1.1, lean: p.pitch, tips: [], waist: [p.at[0] + 4, p.at[1] + 2], round: 92, back: [p.at[0] - 34, p.at[1] - 26], feet: [p.farFoot, p.nearFoot] };
   const gone = move === 'fall' ? span(t, 0.66, 0.98) : 0;
+  worn.behind?.(brush, places);
   brush.faint(1 - gone, () => {
     brush.at([0, 0], 0, () => {
       const nearWing = hawk(brush, p, {
@@ -76,12 +80,18 @@ export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number,
           brush.fill(tube([on(-18, -32), on(4, -48), on(28, -40)], [14, 20, 13]), LEATHER, { size: 0.5 });
           brush.at([0, 0], 0, () => { hunter(brush, { hip: q(4, -52 + p.seat), lean: p.lean + p.pitch * 0.5, head: -0.1, near: q(...p.hand), far: q(48, -56), nearFoot: q(20, -2), farFoot: q(36, -6) }, {
             time, angry: move === 'attack' && t > 0.2 && t < 0.8,
-            weapon: () => { lance(brush, p.aim + p.pitch * 0.4, 205); },
+            weapon: () => {
+              const aim = p.aim + p.pitch * 0.4;
+              lance(brush, aim, 205);
+              const end: Point = [Math.cos(aim) * 138, Math.sin(aim) * 138];
+              if (gift === 'embers') worn.front?.(brush, { ...places, tips: [end], size: 1.25 });
+            },
           }); }, k);
         },
       });
       nearWing();
     }, 0.94);
   });
+  if (gift !== 'embers') worn.front?.(brush, places);
   if (move === 'attack') rake(brush, span(t, STRIKE - 0.04, 0.74), [128, -70], 1.2, 0.1);
 }

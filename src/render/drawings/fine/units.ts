@@ -1,6 +1,5 @@
 // The four units in version 2, at every level. They move exactly like in version 1, but cloth, ears and feathers follow
 // a little later. Level 2 has caught its element, and at level 3 only a dark shell is left with the element around it.
-import type { Gift } from '../../../sim';
 import { clamp, type Limb, reach } from '../draw';
 import { type Build, BUILDS } from '../drawFigure';
 import { DANCER_SCALE } from '../levelDancer';
@@ -8,7 +7,8 @@ import { type Look, pick } from '../levels';
 import { BODY, type LevelledUnit, type Moving, moveOf, SHELL } from '../levelUnits';
 import { type Action, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, Brush, type Cloth, CLOTHS, type Color, curve, DARK, disc, LEATHER, mix, type Point, poly, TAU, tube, WOOD } from './brush';
-import { WORN } from './gifts';
+import { placesOn } from './gifts';
+import { type GiftLook, WEARING } from './wearing';
 import { beakedSkull, blades, boulder, broadSkull, ear, fangedSkull, fin, fireWheel, funnel, greatWave, hornedSkull, monolith, type Skull, STONE, wideHorns } from './parts';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
@@ -99,7 +99,7 @@ const COLORS: Record<LevelledUnit, readonly [cloth: Cloth, trim: Cloth]> = { mel
 const SHELLS: Record<LevelledUnit, string> = { melee: '#3a1420', ...SHELL };
 
 /** `phase` runs from 0 up to 1. Feet stand at 0,0, as in version 1. It wears the gift of its lodge, if there is one. */
-export function drawFineUnit(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, action: Action, phase: number, gift: Gift | null = null): void {
+export function drawFineUnit(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, action: Action, phase: number, gift: GiftLook | null = null): void {
   const seconds = secondsOf(type, action);
   const time = phase * seconds;
   const before = (ago: number): Body => {
@@ -118,7 +118,7 @@ const CHEERS: Record<LevelledUnit, Pick<Pose, 'near' | 'far' | 'nearTurn' | 'far
 };
 
 /** `phase` runs from 0 up to 1 through one pump of the arms, which repeats. */
-export function drawFineCheer(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, phase: number, gift: Gift | null = null): void {
+export function drawFineCheer(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, phase: number, gift: GiftLook | null = null): void {
   const at = (p: number): Body => {
     const pump = Math.sin(p * Math.PI) ** 2;
     const arms = CHEERS[type];
@@ -137,7 +137,7 @@ export function drawFineCaster(brush: Brush, pose: Pose, time: number): void {
   drawBody(brush, 'ranged', 2, 'attack', 0.8, time, body, () => body);
 }
 
-function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action, phase: number, time: number, now: Body, before: (ago: number) => Body, gift: Gift | null = null): void {
+function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action, phase: number, time: number, now: Body, before: (ago: number) => Body, gift: GiftLook | null = null): void {
   const { g } = brush;
   const { b, hip, lean, pose, local } = now;
   const neck = local(0, -b.torso);
@@ -149,7 +149,8 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
     sway: (k) => Math.sin(time * TAU * (action === 'idle' ? 0.5 : 1) + k) * 4,
   };
   const style = STYLES[type];
-  const worn = gift === null ? {} : WORN[gift];
+  const worn = gift === null ? {} : WEARING[gift];
+  const places = placesOn(c);
   const heavy = type === 'armored';
   g.save();
   g.scale(pose.flip * b.scale, b.scale);
@@ -157,7 +158,7 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
   brush.at(hip, lean, () => { style.behind(c); });
   if (action === 'attack') style.trail(c);
   // In front of flames, waves and cloaks, which would hide it.
-  worn.behind?.(c);
+  worn.behind?.(brush, places);
   style.weapon?.(c, 'far');
   if (!heavy) armOf(c, c.far, true);
   if (!(type === 'ranged' && level === 3)) { legOf(c, c.legs[1], true); legOf(c, c.legs[0], false); }
@@ -168,7 +169,7 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
   armOf(c, c.near, false);
   if (type === 'antiArmor') hand(c, c.far.end, false);
   style.front?.(c);
-  worn.front?.(c);
+  worn.front?.(brush, places);
   g.restore();
 }
 

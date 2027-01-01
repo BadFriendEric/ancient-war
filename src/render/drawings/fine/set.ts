@@ -22,6 +22,7 @@ import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold 
 import { drawFineSite } from './sites';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
 import { drawFineCheer, drawFineUnit } from './units';
+import type { GiftLook } from './wearing';
 import { CLOUD_STAGES, drawThunderhead } from './thunderhead';
 import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
@@ -32,6 +33,10 @@ const SHARP = { unit: 1.3, special: 1.2, place: 1.5, creature: 2, bough: 1.25, b
 /** Pictures in one round of each movement. */
 const COUNT = { idle: 24, walk: 20, attack: 24, cheer: 8, fall: 10, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
 const LOOP_SECONDS = 2;
+
+/** Until the rules have the new names. */
+const LOOKS: Record<Gift, GiftLook> = { kindle: 'embers', wellspring: 'wellspring', twinBlades: 'gust', stoneSkin: 'rooted' };
+const lookOfGift = (gift: Gift | null): GiftLook | null => gift && LOOKS[gift];
 
 type G = CanvasRenderingContext2D;
 interface Made { scale: number; movements: Movement[]; stride?: number; sharpness?: number }
@@ -49,16 +54,16 @@ const acting = (paint: (g: G, action: Action, phase: number) => void, scale: num
   movements: (['idle', 'walk', 'attack'] as const).map((action) => move(action, COUNT[action], (g, phase) => { paint(g, action, phase); })),
 });
 const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => {
-  const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
-  return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, gift); })] };
+  const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, lookOfGift(gift)); }, SCALES.unit, strideOfUnit(type, look));
+  return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, lookOfGift(gift)); })] };
 };
 const champion = (tribe: Tribe) => (): Made => withFall(
   acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion')),
   (g, phase) => { drawFineChampion(g, 'fall', phase, tribe); },
 );
-const beast = (tribe: Tribe) => (): Made => ({
+const beast = (tribe: Tribe) => (_: Look, gift: Gift | null): Made => ({
   ...withFall(
-    acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE),
+    acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe, lookOfGift(gift)); }, SCALES.beast, hut.BEAST_STRIDE),
     (g, phase) => { hut.drawBeast(g, 'fall', phase, tribe); },
   ),
   sharpness: 1.15,
@@ -75,9 +80,9 @@ const gatherer = (element: ElementType) => (): Made => ({
   ],
 });
 /** Special units wear the cloth of their tribe, so each player has their own pictures. Not as sharp, because they are large. */
-const special = (type: SpecialType, tribe: Tribe) => (): Made => {
+const special = (type: SpecialType, tribe: Tribe) => (_: Look, gift: Gift | null): Made => {
   const { stride, movements } = SPECIAL_ART[type];
-  return { scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.special, movements: movements(tribe) };
+  return { scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.special, movements: movements(tribe, lookOfGift(gift)) };
 };
 const specialLodge = (type: SpecialType | 'stormcaller') => place(SCALES.lodge, (g, time) => { drawSpecialLodge(g, type, time); });
 const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
