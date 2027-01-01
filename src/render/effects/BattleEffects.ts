@@ -18,6 +18,7 @@ import { RISE, UNBROKEN } from './abilityShows';
 import { type Blow, BLOW_SIZES, type BlowSize, blowsOf } from './blows';
 import { isCalm } from './calm';
 import { DamageNumbers } from './DamageNumbers';
+import { Cheers } from './cheer';
 import { Effects } from './Effects';
 import type { FlashLimiter } from './FlashLimiter';
 import { Landings } from './Landings';
@@ -89,6 +90,7 @@ interface Fallen {
 export class BattleEffects {
   readonly #scene: Scene;
   readonly #effects: Effects;
+  readonly cheers = new Cheers();
   readonly #tricks: Tricks;
   readonly #landings: Landings;
   readonly #lastBlows = new Map<string, number>();
@@ -138,6 +140,7 @@ export class BattleEffects {
       // While the match stands still, everyone would throw again and again.
       if (this.#before[0].clock !== after[0].clock) {
         this.#throws.push(...throwsAhead(after, FLIGHT_TICKS, rules));
+        this.cheers.record(after, this.#before, moments);
       }
     }
     this.#before = after;
@@ -183,6 +186,7 @@ export class BattleEffects {
     this.#now += elapsed;
     this.#effects.update(elapsed);
     this.#tricks.update(elapsed);
+    this.cheers.update(elapsed);
     this.#fall(elapsed);
     for (const [key, { at }] of this.#hits) {
       if (this.#now - at > PUSH_MS) this.#hits.delete(key);

@@ -16,6 +16,7 @@ import {
 import { type Arrival, arrivalOf, arrivalPose, isOver } from './arrivals';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
+import type { CheerPose } from './effects/cheer';
 import { Beasts } from './effects/Beasts';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { ElementMark } from './ElementMark';
@@ -232,7 +233,7 @@ export class RoadView {
     side.spots.clear();
     for (const stack of stacks) {
       const { type, level, infusion, count, progress, units } = stack;
-      const drawn: Point[] = [];
+      const drawn: Spot[] = [];
       const element = isGiant(type) ? null : this.#rules.units[type].element;
       const devotions = element === null ? 0 : devotionsTo(element, strength);
       const heavy = type === 'armored';
@@ -264,14 +265,21 @@ export class RoadView {
         const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
         const { tint } = reaction;
         const spot = { x, y: y + FEET };
-        drawn.push(spot);
-        side.spots.set(unit.id, { ...spot, shown: true, wide: heavy });
-        const { tilt: sway, tint: usual, worn } = this.#animate(picture, side, unit, alpha);
+        const cheer = this.effects.cheers.poseOf(player, unit.id, isCalm());
+        const { tilt: sway, tint: usual, worn } = this.#animate(picture, side, unit, alpha, cheer);
+        const { name: frame } = picture.frame;
+        const size = picture.scaleX;
+        const standsAt = { ...spot, shown: true, wide: heavy, frame, size };
+        side.spots.set(unit.id, standsAt);
+        drawn.push(standsAt);
         wearsGift = worn;
         const arrival = this.#arrive(side, unit.id, spot);
         picture
           .setAlpha(arrival.alpha)
-          .setPosition(x + reaction.x + arrival.x, y + FEET + reaction.y + arrival.y)
+          .setPosition(
+            x + reaction.x + arrival.x,
+            y + FEET + reaction.y + arrival.y - (cheer?.hop ?? 0),
+          )
           .setDepth(y / 10_000)
           .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
           .setTint(tint ?? usual)
@@ -283,7 +291,7 @@ export class RoadView {
       // The rest of a large group shares the spots of those who are drawn.
       units.slice(drawn.length).forEach(({ id }, i) => {
         const spot = drawn[i % drawn.length];
-        if (spot !== undefined) side.spots.set(id, { ...spot, shown: false, wide: heavy });
+        if (spot !== undefined) side.spots.set(id, { ...spot, shown: false });
       });
       const at = progress - (depth(stack) * ROW) / 2;
       const centre: Centre = { type, level, infusion, at };
@@ -351,6 +359,7 @@ export class RoadView {
     side: Side,
     unit: MovingUnit,
     alpha: number,
+    cheer: CheerPose | null,
   ): { tilt: number; tint: number; worn: boolean } {
     const { id, type, level } = unit;
     const motion = side.motions.get(id);
@@ -359,10 +368,13 @@ export class RoadView {
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
-    const [action, phase] = [movement?.action ?? 'idle', movement?.phase ?? breath] as const;
+    const [action, phase] =
+      cheer !== null
+        ? (['cheer', cheer.phase] as const)
+        : ([movement?.action ?? 'idle', movement?.phase ?? breath] as const);
     const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
     const size = usual * beastSize(unit);
-    const { stretch, tilt } = swayOf(action, phase);
+    const { stretch, tilt } = swayOf(action === 'cheer' ? 'attack' : action, phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
     picture.setScale(size * wide, size * tall * (isCalm() ? 1 : stretch));

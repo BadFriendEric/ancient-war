@@ -52,6 +52,20 @@ const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
   champion: { count: 14, seconds: 1 },
 };
 
+/**
+ * When each unit stands tall in its attack, with its weapon up, or while it roars. Shown instead of
+ * a cheer where nobody has drawn one.
+ */
+const DRAWN_BACK: Record<CombatantType, number> = {
+  beast: 0.28,
+  melee: 0.3,
+  ranged: 0.1,
+  armored: 0.36,
+  antiArmor: 0.1,
+  stormcaller: 0.3,
+  champion: 0.42,
+};
+
 /** Champions and Stormcallers look the same at every level. */
 const SAME: Record<'champion' | 'stormcaller', Extent> = {
   champion: { left: 166, up: 370, right: 220, down: 8 },
@@ -108,7 +122,9 @@ interface Sheet {
   size: number;
   /** How far one round of the walk goes on the road, in game pixels. */
   stride: number;
-  pictureOf: (action: Action, phase: number) => string;
+  pictureOf: (action: Action | 'cheer', phase: number) => string;
+  /** Whether it has pictures of its own for a movement. Without it, only the usual three. */
+  has?: (movement: string) => boolean;
   /** What its pictures are multiplied by. */
   tint?: number;
   /** Whether it wears the gift of its infusion. */
@@ -265,7 +281,7 @@ export function showUnit(
     infusion = null,
     copy = false,
   }: { type: CombatantType; level: number; infusion?: ElementType | null; copy?: boolean },
-  action: Action,
+  action: Action | 'cheer',
   phase: number,
 ): { size: number; tint: number; worn: boolean } {
   const { textures } = picture.scene;
@@ -284,7 +300,9 @@ export function showUnit(
     picture.setTexture(key, frameKey('idle', 0));
     standOnFeet(picture, frame);
   }
-  picture.setFrame(pictureOf(action, phase), false, false);
+  const isCheering = action === 'cheer' && sheet.has?.('cheer') !== true;
+  const name = isCheering ? pictureOf('attack', DRAWN_BACK[type]) : pictureOf(action, phase);
+  picture.setFrame(name, false, false);
   return { size, tint: copy && !isReady ? COPY_TINT : tint, worn: sheet.worn === true };
 }
 

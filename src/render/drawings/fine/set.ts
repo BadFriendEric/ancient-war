@@ -19,7 +19,7 @@ import * as hut from './newBuildings';
 import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
-import { drawFineUnit } from './units';
+import { drawFineCheer, drawFineUnit } from './units';
 import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
@@ -27,7 +27,7 @@ const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0
 /** Texture pixels per game pixel. Units have the most pictures, so they are a little less sharp. */
 const SHARP = { unit: 1.3, place: 1.5, creature: 2, bough: 1.25, bud: 2, basket: 2 };
 /** Pictures in one round of each movement. */
-const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
+const COUNT = { idle: 24, walk: 20, attack: 24, cheer: 8, work: 36, act: 24, loop: 24, bough: 16, sleepingBough: 10, opening: 14, basket: 20 };
 const LOOP_SECONDS = 2;
 
 type G = CanvasRenderingContext2D;
@@ -43,7 +43,10 @@ const acting = (paint: (g: G, action: Action, phase: number) => void, scale: num
   scale, stride: stride * scale, sharpness: SHARP.unit,
   movements: (['idle', 'walk', 'attack'] as const).map((action) => move(action, COUNT[action], (g, phase) => { paint(g, action, phase); })),
 });
-const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
+const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => {
+  const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
+  return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, gift); })] };
+};
 const champion = (tribe: Tribe) => (): Made => acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion'));
 const beast = (tribe: Tribe) => (): Made => ({ ...acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE), sharpness: 1.15 });
 const place = (scale: number, paint: (g: G, time: number) => void) => (): Made => ({ scale, movements: [loop('idle', paint)] });
