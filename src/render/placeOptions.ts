@@ -16,9 +16,12 @@ import {
   GIFTS,
   canBeReforged,
   infusionsFor,
+  isClosed,
+  isFinished,
   isFortified,
   isLodge,
   BUD_IDS,
+  type BudId,
   BUDS,
   hasBud,
   levelCost,
@@ -29,12 +32,14 @@ import {
   PLOT_PLACES,
   type PlayerView,
   powerId,
+  rivalOf,
   type Rules,
   TICK_RATE,
   topLevel,
   type Trick,
   ringOf,
   seedOf,
+  STORM_ELEMENTS,
   UNIT_TYPES,
   type UnitType,
   waiting,
@@ -46,7 +51,7 @@ import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { offering } from './offering';
-import { POWER_NAMES, powerElement, powerLines } from './powerInfo';
+import { POWER_NAMES, powerElement, powerLines, withEcho } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 
 type OwnBuilding = NonNullable<PlayerView['own']['buildings'][number]>;
@@ -110,6 +115,8 @@ export interface PlaceOption {
   small: boolean;
   /** One low card above all others, as wide as they are together. */
   banner: boolean;
+  /** A low card at the right end of the same row. */
+  aside: boolean;
 }
 
 /** Every element, each before the one it beats. */
@@ -138,12 +145,12 @@ export function popupTitle(
 }
 
 function treeTitle(own: PlayerView['own']): string {
-  const open = own.tree.grown.filter((id) => id !== 'stormcaller').length;
-  if (open === BUD_IDS.length) return 'The Spirit Tree: every bud is open';
+  if (ELEMENTS.every((element) => isFinished(own, element)))
+    return 'The Spirit Tree: all boughs are finished';
   const { ticksUntilReady } = own.tree;
   return ticksUntilReady > 0
     ? `The Spirit Tree grows, and takes a seed in ${Math.ceil(ticksUntilReady / TICK_RATE)} s`
-    : 'The Spirit Tree: gatherers bring seeds to open its buds';
+    : 'The Spirit Tree: a great bud needs the one above it, and closes the other great one';
 }
 
 /** Says what you can do with a selected gatherer. */
@@ -210,6 +217,7 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   element: null,
   small: false,
   banner: false,
+  aside: false,
 };
 
 function option(
@@ -248,7 +256,7 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
       return {
         ...EMPTY,
         name: POWER_NAMES[powerId(power)],
-        lines: powerLines(power, champion, reforged, rules),
+        lines: powerLines(power, champion, reforged, withEcho(own, rules)),
         amounts: element === null ? [] : [{ element, text: ELEMENT_NAMES[element] }],
       };
     }),
@@ -286,24 +294,31 @@ function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[
 }
 
 /**
- * Calling a gatherer, and then every bud: one column for each bough, with the army above the village.
- * Those that a seed could open now lead to the choice.
+ * Calling a gatherer, and then every bud: one column for each bough, with the army above the village,
+ * and each great bud below the small one it needs. Those that a seed could open now lead to the choice.
  */
 function treeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   const { own } = view;
   const carriers = own.gatherers.flatMap((gatherer) =>
     (plantable(gatherer, view, rules) ?? []).map((id) => ({ id, carrier: gatherer.id })),
   );
-  const buds = (['army', 'village'] as const).flatMap((twig) =>
+  const sizes = ['small', 'great'] as const;
+  const rows = (['army', 'village'] as const).flatMap((twig) =>
+    sizes.map((size) => (id: BudId) => BUDS[id].twig === twig && BUDS[id].size === size),
+  );
+  const buds = rows.flatMap((inRow) =>
     ELEMENTS.flatMap((element) =>
-      BUD_IDS.filter((id) => BUDS[id].element === element && BUDS[id].twig === twig),
+      BUD_IDS.filter((id) => BUDS[id].element === element && inRow(id)),
     ).map((id): PlaceOption => {
       const carrier = carriers.find((one) => one.id === id)?.carrier;
       const open = hasBud(own, id);
+      const closed = isClosed(own, id);
+      const rival = rivalOf(id);
       return {
         ...EMPTY,
-        name: open ? `${BUD_NAMES[id]} (open)` : BUD_NAMES[id],
-        lines: budLines(id, rules),
+        name: open ? `${BUD_NAMES[id]} ✓` : BUD_NAMES[id],
+        possible: !closed,
+        lines: closed && rival !== null ? ['Closed by', BUD_NAMES[rival]] : budLines(id, rules),
         element: BUDS[id].element,
         opens: carrier === undefined ? null : { kind: 'seed', id: carrier },
         ready: carrier !== undefined,
@@ -312,7 +327,26 @@ function treeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[
       };
     }),
   );
-  return [...callOptions(view, rules), ...buds];
+  const carrier = carriers.find(({ id }) => id === 'stormcaller')?.carrier;
+  const open = own.tree.grown.includes('stormcaller');
+  const storm: PlaceOption = {
+    ...EMPTY,
+    name: `${BUD_NAMES.stormcaller}${open ? ' ✓' : ''}`,
+    lines: open ? budLines('stormcaller', rules) : stormLines(rules),
+    opens: carrier === undefined ? null : { kind: 'seed', id: carrier },
+    ready: carrier !== undefined,
+    open,
+    small: true,
+    aside: true,
+  };
+  return [...callOptions(view, rules), storm, ...buds];
+}
+
+/** What a storm seed takes, in two lines of at most 24 letters. */
+export function stormLines({ gatherers, tree }: DeepReadonly<Rules>): [string, string] {
+  const each = Math.ceil((gatherers.learnedAt * tree.stormPercent) / 100);
+  const [first, second] = STORM_ELEMENTS.map((element) => ELEMENT_NAMES[element]);
+  return ['One gatherer that learns', `${each} ${first ?? ''} and ${each} ${second ?? ''}`];
 }
 
 function buildingOptions(

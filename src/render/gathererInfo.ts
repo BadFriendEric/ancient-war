@@ -1,25 +1,25 @@
 import {
+  countedOf,
   type DeepReadonly,
-  eachElement,
   ELEMENTS,
   type Gatherer,
   gatherPercent,
+  greyOf,
+  isFinished,
   isLodge,
-  isRingFull,
   nextSeed,
-  openBuds,
   type PlayerView,
-  ringOf,
   type Rules,
   seedOf,
   skillPercent,
   TICK_RATE,
   workersAt,
 } from '../sim';
-import { seedName, seedStatus } from './budInfo';
+import { SEED_NAMES, seedName, seedStatus } from './budInfo';
 import { HUT_INFO } from './hutInfo';
 import type { Info } from './InfoCorner';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { ringParts } from './ringParts';
 
 /** Everything about a selected gatherer: what it brings in, and what its ring will become. */
 export function gathererInfo(
@@ -30,14 +30,13 @@ export function gathererInfo(
   const { at, experience } = gatherer;
   const works = at !== null && workersAt([gatherer], at).length > 0;
   const perSecond = (gatherPercent(gatherer, rules) * TICK_RATE) / (100 * rules.gatherInterval);
-  const full = rules.gatherers.learnedAt * 100;
   return {
     title: gathererName(gatherer.id),
     gains: works ? [{ element: at, text: `+${Number(perSecond.toFixed(1))}` }] : [],
     note: works ? 'a second' : '',
     ring: {
-      parts: eachElement((element) => experience[element] / full),
-      text: `${Math.floor(ringOf(gatherer) / 100)}/${rules.gatherers.learnedAt}`,
+      parts: ringParts(experience, own, rules),
+      text: `${Math.floor(countedOf(gatherer, own) / 100)}/${rules.gatherers.learnedAt}`,
     },
     lines: [...placeLines(gatherer, own, works), ...seedLines(gatherer, own, rules, works)].slice(
       0,
@@ -61,15 +60,15 @@ function seedLines(
     percent > 0
       ? `Gathers ${percent}% faster now`
       : `Gathers ${rules.gatherers.skilledPercent}% faster at ${rules.gatherers.skilledAt}`;
-  if (isRingFull(gatherer, rules)) {
-    const all = ELEMENTS.every((element) => openBuds(own, element).length === 0);
-    return all ? ['Every bud is open', speed] : ['All its buds are open:', 'try another element'];
-  }
+  if (ELEMENTS.every((element) => isFinished(own, element)))
+    return ['All boughs are finished', speed];
   const next = works ? nextSeed(gatherer, own, rules) : null;
   if (next === null) return [speed];
-  if (next.element === null) return ['No bud left for its seed', speed];
+  if (next.seed === null) return ['This bough is finished:', 'learns only elsewhere', speed];
   const seconds = Math.ceil(next.ticks / TICK_RATE);
-  return [`${ELEMENT_NAMES[next.element]} seed in ${seconds} seconds`, speed];
+  const first = `${SEED_NAMES[next.seed]} seed in ${seconds} seconds`;
+  // Says what the grey part is, which would otherwise look like a loss.
+  return greyOf(gatherer, own) > 0 ? [first, 'Grey: its bough is finished', speed] : [first, speed];
 }
 
 /** Where it is, if not at work. */

@@ -29,7 +29,10 @@ describe('everything about a gatherer', () => {
     const info = infoOf({ experience });
     expect(info.gains).toEqual([{ element: 'fire', text: '+2.2' }]);
     expect(info.ring).toEqual({
-      parts: { ...eachElement(() => 0), fire: 0.5, water: 0.125 },
+      parts: [
+        { element: 'fire', share: 0.5 },
+        { element: 'water', share: 0.125 },
+      ],
       text: '62/100',
     });
   });
@@ -50,11 +53,24 @@ describe('everything about a gatherer', () => {
     expect(lines()).toEqual(['Carries a Water seed', 'Tap the tree to plant it']);
     own.tree.ticksUntilReady = 630;
     expect(lines()[1]).toBe('The tree is ready in 32 s');
-    // Without a bud for either part, the ring can still change.
-    own.tree.grown = ['frenzy', 'spoils', 'calmBlood', 'flowingWisdom'];
-    expect(lines()[0]).toBe('All its buds are open:');
+    // What it learned for a finished bough turns grey, and work there teaches nothing.
+    own.tree.grown = ['frenzy', 'spoils', 'bloodlust'];
+    expect(lines()).toEqual([
+      'This bough is finished:',
+      'learns only elsewhere',
+      'Gathers 20% faster now',
+    ]);
+    const info = gathererInfo({ ...gatherer, at: 'air' }, view(), DEFAULT_RULES);
+    expect(info.ring?.parts).toEqual([
+      { element: 'water', share: 0.5 },
+      { element: null, share: 0.5 },
+    ]);
+    expect(info.lines.slice(0, 2)).toEqual([
+      'Air seed in 50 seconds',
+      'Grey: its bough is finished',
+    ]);
     own.tree.grown = [...BUD_IDS];
-    expect(lines()[0]).toBe('Every bud is open');
+    expect(lines()[0]).toBe('All boughs are finished');
   });
 
   it('brings in nothing on the way, while planting or while helping', () => {

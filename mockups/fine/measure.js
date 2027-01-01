@@ -8,8 +8,10 @@ const [n, of] = (new URLSearchParams(location.search).get('part') ?? '0/1').spli
 // Units also wear a gift from level 2 on, but never the one of their own element.
 const GIFTS = { 'ember-dancer': ['wellspring', 'stoneSkin', 'twinBlades'], 'wind-slinger': ['kindle', 'wellspring', 'stoneSkin'], 'stone-bearer': ['kindle', 'wellspring', 'twinBlades'], 'tide-spear': ['kindle', 'stoneSkin', 'twinBlades'] };
 const all = Object.entries(FOLDERS).flatMap(([f, { levels }]) => levels.flatMap((l) => [[f, l, null], ...(l > 1 && GIFTS[f] ? GIFTS[f].map((gift) => [f, l, gift]) : [])])).filter((_, i) => i % of === n);
+const only = new URLSearchParams(location.search).get('only')?.split(',');
 const rows = [];
 for (const [folder, level, gift] of all) {
+  if (only && !only.includes(folder)) continue;
   const art = fineArt(folder, level, gift); if (!art) { rows.push(`MISSING ${folder}`); continue; }
   let [l, u, r, d] = [W, H, 0, 0]; const t = performance.now(); let count = 0;
   for (const m of art.movements) for (let i = 0; i < m.count; i++) {

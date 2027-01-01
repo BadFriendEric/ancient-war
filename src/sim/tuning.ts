@@ -8,6 +8,7 @@ import { type Tunable, TUNABLES } from './data/tunables';
 import { isGiant } from './data/units';
 import { keepShare } from './gatherers';
 import type { DeepReadonly, SimState } from './state';
+import { echoed } from './tree';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -119,7 +120,8 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
         building.awakeTicks = Math.min(building.awakeTicks, longest);
       }
     }
-    const { placeTicks, cooldownTicks } = after.orders;
+    const { placeTicks } = after.orders;
+    const { cooldownTicks } = echoed(player, after);
     for (const order of orders) {
       order.ticksUntilReady = Math.min(order.ticksUntilReady, placeTicks + cooldownTicks);
     }

@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. Steps 2 and 3 are still to come.
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. **Step 2 is built and kept too:** great buds, fruit and the storm seed, released in [version 0.7](../SPRINT-0.7.md). See [what was chosen](#choices-made-in-step-2).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -73,6 +73,7 @@ Details **(proposed)**:
 - **Four boughs,** one for each element. Each has two twigs: **army** and **village**.
 - **Each twig has a small bud and then a great one.** So a seed never offers more than two buds.
 - That makes 16 buds. In a match of 10 minutes, one gatherer could plant about 5 seeds, and a large village at most about 11. Nobody gets everything.
+- **One great bud for each bough.** When one opens, the other closes for the rest of the match. Agreed on 1 January 2027, because most trees ended up alike. So a tree has at most 12 buds and the storm seed. [SPRINT-0.7.md](../SPRINT-0.7.md#a-the-tree-part-2) has the details.
 - **You see only what you can take now.** Tapping the tree without a gatherer shows all of it, with what each bud does.
 
 ### What the enemy sees
@@ -162,7 +163,7 @@ This is also the rule for other active things in future: **the game does it for 
 2. **The great buds, fruit and the storm seed.** Then the owner plays it.
 3. **Real art,** if the tree stays.
 
-The Stormcaller can't be unlocked during step 1, except in testing mode. Until then, a ring of Fire and Air is a seed of its largest part.
+The Stormcaller couldn't be unlocked during step 1, except in testing mode.
 
 ## Questions while playing
 
@@ -266,4 +267,32 @@ From the owner, on 31 December 2026:
 - **The time until the next seed was unclear.** Done: the tree goes dark, light rises through it like the baskets fill, and its crown shows the seconds.
 - **A seed can feel wrong.** A gatherer had worked on Fire for a long time, moved to Air and had an Air seed almost at once. Both Fire buds were open, so one second of Air was the largest part that still had a bud.
 
-**For the last one (proposed):** a seed always takes a full ring of work that counts. Once all buds of an element are open, its parts on every ring turn grey, and work on that element adds nothing more. Other work replaces the grey first, and the seed only appears when no grey is left. The faster gathering stays. This is not built yet.
+**For the last one (proposed):** a seed always takes a full ring of work that counts. Once all buds of an element are open, its parts on every ring turn grey, and work on that element adds nothing more. Other work replaces the grey first, and the seed only appears when no grey is left. The faster gathering stays. This is part of [version 0.7](../SPRINT-0.7.md#a-the-tree-part-2).
+
+## Choices made in step 2
+
+Built on 1 January 2027 without a playtest in between. All of it is easy to change.
+
+**Numbers that differ from the plan above,** because today's units are fewer and tougher:
+
+|                        | Planned                           | Built               |
+| ---------------------- | --------------------------------- | ------------------- |
+| Bloodlust              | 0.5 seconds for each fallen enemy | 2 seconds           |
+| Burning Drums          | Twice as fast                     | Three times as fast |
+| High Tide and the wall | 5 seconds                         | 8 seconds           |
+
+**Rules that the plan left open:**
+
+- **The wall also hits** whoever it throws back, for 60% of the health they have left. Without that, it did not help: enemies only gathered behind it. In matches between equal players, the one with the wall won 41% without the hit, and between 47 and 59% with different sizes of it.
+- **A fruit waits until it does something.** Otherwise the tree would waste it while nobody fights.
+- **Closing happens as soon as the seed is on its way,** not when the bud opens.
+- **Grey work doesn't count for a storm seed either.** So the Stormcaller is a choice to make before the Fire and Air boughs are finished.
+- **A storm seed is planted with one tap on the tree,** because there is nothing to choose.
+- **Echo is hidden without a Command,** because it would do nothing.
+- **Return of the Tide creates a new unit.** So the fall counts for the enemy's Spoils and Bloodlust.
+- **The enemy only learns of a great bud by what it does.** Their tree shows one more bud on that bough, as before.
+
+**Worth watching:**
+
+- **Earth is still the weakest bough,** and Air is ahead.
+- All pictures of what great buds and fruit do are simple stand-ins, in `greatBudShapes.ts`. The buds and fruit themselves are real art.

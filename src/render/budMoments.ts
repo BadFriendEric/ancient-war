@@ -1,11 +1,10 @@
 import {
-  type BudId,
-  BUD_IDS,
   type DeepReadonly,
   ELEMENTS,
   type Elements,
   type ElementType,
   frenzyOf,
+  type Growth,
   hasBud,
   isCalmBlooded,
   isFollower,
@@ -20,14 +19,14 @@ type Unit = PlayerView['own']['units'][number];
 
 /** What the screen knows of a player. Of the enemy's buds, only those that show on the road. */
 export interface Side {
-  tree: DeepReadonly<Tree>;
+  tree: DeepReadonly<Pick<Tree, 'grown'>>;
   champion: PlayerView['enemy']['champion'];
   units: readonly Unit[];
 }
 
 export function ownersOf({ own, enemy }: PlayerView): [Side, Side] {
   const { units, champion, budsAtWork } = enemy;
-  return [own, { units, champion, tree: { grown: budsAtWork, ticksUntilReady: 0 } }];
+  return [own, { units, champion, tree: { grown: budsAtWork } }];
 }
 
 /** How much of the most that Frenzy can do it does for a unit now, from 0 to 1. */
@@ -37,7 +36,7 @@ export function heatOf(unit: Unit, side: Side, rules: DeepReadonly<Rules>): numb
 
 /** Something a bud did on one tick. */
 export type BudMoment =
-  | { kind: 'opens'; bud: BudId }
+  | { kind: 'opens'; bud: Growth }
   /** A bough of the enemy's tree grew. */
   | { kind: 'enemyGrows'; element: ElementType }
   /** A unit of the other player fell here, as progress from its own castle, and pays this one. */
@@ -48,14 +47,14 @@ export type BudMoment =
 
 /** What has to be remembered of a tick to notice what the next one changes. */
 export interface BudMemory {
-  open: readonly BudId[];
+  open: readonly Growth[];
   boughs: DeepReadonly<Elements>;
   units: readonly ReadonlyMap<number, { at: number; health: number }>[];
 }
 
 export function rememberBuds(view: PlayerView): BudMemory {
   return {
-    open: BUD_IDS.filter((id) => hasBud(view.own, id)),
+    open: [...view.own.tree.grown],
     boughs: { ...view.enemy.boughs },
     units: [view.own, view.enemy].map(
       ({ units }) =>
@@ -69,7 +68,7 @@ export function budMoments(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): BudMoment[] {
-  const opened = BUD_IDS.filter((id) => hasBud(view.own, id) && !before.open.includes(id));
+  const opened = view.own.tree.grown.filter((id) => !before.open.includes(id));
   const grew = ELEMENTS.filter((element) => view.enemy.boughs[element] > before.boughs[element]);
   const sides = ownersOf(view);
   const onRoad = ([0, 1] as const).flatMap((player): BudMoment[] => {

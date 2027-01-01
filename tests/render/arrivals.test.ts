@@ -3,9 +3,10 @@ import { arrivalOf, arrivalPose, isOver } from '../../src/render/arrivals';
 
 describe('arrivals', () => {
   it('notices who did not walk from the castle', () => {
-    expect(arrivalOf({ copy: false, landsIn: null })).toBeNull();
-    expect(arrivalOf({ copy: false, landsIn: 16 })).toBe('fall');
-    expect(arrivalOf({ copy: true, landsIn: null })).toBe('climb');
+    expect(arrivalOf({ copy: false, risen: false, landsIn: null })).toBeNull();
+    expect(arrivalOf({ copy: false, risen: false, landsIn: 16 })).toBe('fall');
+    expect(arrivalOf({ copy: true, risen: false, landsIn: null })).toBe('climb');
+    expect(arrivalOf({ copy: false, risen: true, landsIn: null })).toBe('climb');
   });
 
   it.each(['climb', 'fall'] as const)('ends exactly in place after a %s', (kind) => {

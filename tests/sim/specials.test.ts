@@ -84,7 +84,7 @@ describe('the Spirit Healer', () => {
   });
 });
 
-describe('Ram Bearers', () => {
+describe('Moss Rams', () => {
   it('walk past everyone without a fight, straight to the castle', () => {
     const ram = makeUnit('ramBearer', { progress: middle - 10_000 });
     const wall = makeUnit('armored', { progress: middle });

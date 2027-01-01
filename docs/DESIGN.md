@@ -1,6 +1,6 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.6. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.7. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
 The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
@@ -65,8 +65,9 @@ An army has a **front**, a **middle** and a **back**. The front takes the hits, 
 - In a fight, their reach keeps them apart. Nobody walks back.
 - Champions and beasts belong to the front.
 - **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
-- **Ram Bearers belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
-- Where a rule asks for the foremost unit of an army, Ram Bearers and whoever has flown over the enemy don't count.
+- **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
+- While a Hawk Rider flies, rings on the road close in on the place where it will land.
+- Where a rule asks for the foremost unit of an army, Moss Rams and whoever has flown over the enemy don't count.
 
 ### Units
 
@@ -89,7 +90,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
 | Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
-| Ram Bearers | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
+| Moss Rams | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
 
 - **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
 - War Drums send a whole pack of Ash Hounds.
@@ -106,9 +107,9 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Moss Rams and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The lodge of Hawk Riders costs 120 Air and 80 Fire.
-- The Stormcaller's lodge costs 240 Air and 180 Fire, and can't be unlocked for now, except in testing mode. **(proposed)**
+- The Stormcaller's lodge costs 240 Air and 180 Fire, and needs a [storm seed](#great-buds-fruit-and-the-storm-seed) first. **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
@@ -120,11 +121,11 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | Time | Opens |
 | --- | --- |
 | Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
-| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Ram Bearers, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
+| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
 - After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
-- The Stormcaller isn't part of this, because it can't be unlocked for now.
+- The Stormcaller isn't part of this. A [storm seed](#great-buds-fruit-and-the-storm-seed) unlocks it at any time.
 
 ### Swapping
 
@@ -223,11 +224,11 @@ Eight buildings don't send out units of their own. The owner played them and kee
 Numbers in this section are first guesses. **(proposed)**
 
 - With a full ring, a gatherer carries a **seed** of the element with the largest part. If two are equal, it is the one gathered last. It keeps working, and the seed stays the same until it is planted.
-- If all buds of that element are open, the next largest part counts. If no part has a bud left, work on another element replaces the old parts.
+- **A seed takes a full ring of work that counts.** Once a bough is finished, its part of every ring turns **grey**, and work on that element teaches nothing more. Work elsewhere replaces the grey first, and a seed only appears once no grey is left. The faster gathering stays.
 - **You plant a seed at the Spirit Tree** in the middle of your village, and choose which bud of its element opens. The gatherer walks there for 2 seconds, which can't be cancelled, and then back to work. Its ring starts again from nothing.
 - The bud works at once and for the rest of the match, also for units already on the road.
 - Afterwards, the tree grows for 45 seconds before it takes the next seed, however many gatherers you have.
-- The tree has a bough for each element, and each bough has a bud for the army and one for the village.
+- The tree has a bough for each element. Each bough has two twigs, one for the army and one for the village, with a small bud and then a great one. These are the small ones:
 
 | Element | Army                                                                                                         | Village                                                          |
 | ------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -239,7 +240,34 @@ Numbers in this section are first guesses. **(proposed)**
 - "Your units" doesn't include champions, beasts or copies. Spoils pay for everyone who falls, also those.
 - The enemy sees how far each bough of your tree has grown, but not which buds are open. What a bud does on the road, both players see.
 
-[SPIRIT-TREE.md](experiments/SPIRIT-TREE.md) explains why, and plans the great buds.
+#### Great buds, fruit and the storm seed
+
+- A great bud needs the small bud of its own twig.
+- **One great bud for each bough.** As soon as one opens, the other closes for the rest of the match: it turns grey, and its petals fall. Before you choose, its name says what it closes. Both small buds stay possible.
+- A bough with both small buds and a great one is **finished.** So a tree has at most 12 buds and the storm seed.
+
+| Element | Army | Village |
+| --- | --- | --- |
+| Fire | **Bloodlust:** each fallen enemy hurries all your lodges by 2 seconds | **Burning Drums** (fruit): your lodges work three times as fast for 10 seconds |
+| Water | **Return of the Tide:** every third fallen unit of yours stands up again, with half of its health | **High Tide** (fruit): for 8 seconds, none of your units can fall |
+| Earth | **Walking Mountain:** every fifth unit from your lodges is a giant with three times the health | **Wall of Ancestors** (fruit): a wall rises in front of your army for 8 seconds |
+| Air | **Thunder:** every tenth hit of your units also strikes the three closest enemies with lightning, as hard as the hit | **Echo:** your Commands have one more spot, and are ready again after 40 seconds |
+
+- **Return of the Tide:** a unit stands up only once, and then it is made of water. Its fall still counts for the enemy, such as for their Spoils.
+- **Walking Mountain** counts all your lodges together. Giants do the same damage as others.
+- **Wall of Ancestors:** whoever stands where it rises is thrown back beyond it, and loses 60% of the health it has left. Champions and beasts are not. As long as it stands, no enemy on foot walks through it, also no champion, beast or ram. Hawk Riders fly over it, shots pass, and your own units walk through.
+- **Echo** is only offered to those who have a Command.
+
+**Fruit** grows on the tree for some great buds:
+
+- It ripens for 60 seconds. Then one tap uses it, and the next one starts to ripen.
+- If you don't tap it within 30 seconds, the tree uses it by itself, as soon as it does something.
+- It can only be used when it does something: Burning Drums need a lodge, and the other two need an enemy near your army.
+- Everyone sees what a fruit does, and whose it is.
+
+**A storm seed** needs at least 40 Fire and 40 Air in a full ring that counts. It unlocks the [Stormcaller](#the-stormcaller) at once, without another choice, and grows between the two boughs. After that, such a ring is an ordinary seed of its largest part. Once the Fire or Air bough is finished, its work is grey, and there are no storm seeds any more.
+
+[SPIRIT-TREE.md](experiments/SPIRIT-TREE.md) explains why.
 
 ### Fortifying
 
@@ -251,7 +279,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- It can't be unlocked for now, except in testing mode. It comes back with the next step of the Spirit Tree.
+- A [storm seed](#great-buds-fruit-and-the-storm-seed) unlocks it.
 - It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 450 health and does 150 damage to each. **(proposed)**
 - It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
@@ -346,6 +374,35 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 - A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
+
+### Before and after a match **(proposed)**
+
+- **The start screen** shows the valley with a battle in it, the name of the game, and one large button: Play. Below it, you choose the gentle or the usual opponent, and switch sound, drums, hints and softer effects on or off. The game remembers every choice. New players begin with the gentle opponent, sound and hints.
+- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. The usual opponent beats it in about 95% of matches.
+- **Hints** appear in one match and then turn themselves off. Each is a line of at most 12 words, with a light around the place it means. There is never more than one. It goes as soon as you do what it says, and the match doesn't stop for it. One tap on "Skip" ends them all.
+- **After a match,** you can play again or go back to the start. The pause screen leads back too.
+
+| When                                               | Hint                                                   |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| The countdown                                      | Tap your gatherer, then a place to work                |
+| You can pay for a lodge                            | Tap an empty plot to build a lodge. It sends units     |
+| The first Ascension                                | The match waits. Choose one power                      |
+| The first enemy unit                               | Such as: Water beats Fire. Build a Tide Spear lodge    |
+| All four baskets are full                          | Your baskets are full. Tap the tree to call a gatherer |
+| A seed is ready                                    | A seed is ready. Tap the tree and choose what grows    |
+| The first ripe fruit that does something           | A fruit is ripe. Tap it on the tree to use it          |
+| The enemy reaches your castle for the first time   | Your castle is under attack. Build what beats them     |
+
+## Sound **(proposed)**
+
+The game sounds like its world: skin drums, bone, wood, stone, water and breath. Nothing is electronic, and there is no melody, only drums.
+
+- **Each element has a voice.** Fire crackles and snaps, Water drips and rolls, Earth knocks like stone, and Air whistles and breathes.
+- **Loudness follows what matters,** in the same three steps as the damage numbers. Ordinary hits are soft ticks. What you chose or waited for is loud: a beast that hatches, a Command that lands, a new level, a bud that opens.
+- **The enemy is quieter than you.** No sound tells you anything that the picture doesn't show too.
+- **Drums follow the fight:** silence in quiet moments, then a slow heartbeat that gains layers as a fight grows or comes near a castle.
+- **The valley is very quiet:** a river, wind, and a bird now and then.
+- Silence while the match is paused or the page is hidden. In the calm version, the largest sounds are softer.
 
 ## Information
 

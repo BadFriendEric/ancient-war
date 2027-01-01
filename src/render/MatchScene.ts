@@ -1,4 +1,5 @@
-import { type GameObjects, Input, Scene } from 'phaser';
+import { Input, Scene } from 'phaser';
+import { createGentleOpponent } from '../ai/gentle';
 import { createOpponent, type Opponent, type Preferences } from '../ai/opponents';
 import {
   canApply,
@@ -26,6 +27,7 @@ import { addCalmSwitch } from './effects/CalmSwitch';
 import { lastBlowAt } from './effects/castleHarm';
 import { Castles } from './effects/Castles';
 import { FlashLimiter } from './effects/FlashLimiter';
+import { HintView } from './hints/HintView';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
 import { gathererInfo } from './gathererInfo';
@@ -40,6 +42,7 @@ import { PayoffView } from './PayoffView';
 import { BudChoice } from './BudChoice';
 import { BUD_NAMES, budLines, plantable } from './budInfo';
 import { BudView } from './BudView';
+import { GreatBudView } from './GreatBudView';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
@@ -50,21 +53,21 @@ import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
-import { COLORS, textStyle } from './style';
+import { changeSettings } from './settings';
+import { MatchSounds, NOT_POSSIBLE } from './sound/MatchSounds';
+import { addResult } from './start/result';
+import type { StartChoice } from './start/StartScene';
 import { addTerrain } from './Terrain';
 import { prepareUnitArt } from './unitArt';
 
 const YOU = 0;
 const OPPONENT = 1;
-/** Stops a tap meant for a button from skipping the result. */
-const RESULT_DELAY_MS = 1000;
-/** The same for skipping how a castle falls. */
+/** Stops a tap meant for the match from skipping how a castle falls. */
 const SKIP_DELAY_MS = 300;
 /** How much closer the picture comes when a castle falls. */
 const CLOSER = 0.4;
-/** Time in each frame for drawing what is needed soon, during a match and before it. */
+/** Time in each frame for drawing what is needed soon. */
 const BAKING_MS = 4;
-const INTRO_BAKING_MS = 30;
 
 /** One match against the scripted opponent. You are player 0, on the left. */
 export class MatchScene extends Scene {
@@ -84,7 +87,8 @@ export class MatchScene extends Scene {
   private runner = new SimRunner(0);
   private opponent!: Opponent;
   private phase: 'ready' | 'playing' | 'over' = 'ready';
-  private skipIntro = false;
+  /** What was chosen on the start screen. Testing mode skips it, and plays the usual opponent. */
+  private manner: StartChoice = { gentle: false, hints: false };
   /** Real milliseconds since a castle fell, until the result appears. */
   private lastBlow: number | null = null;
   /** Unlike `paused`, this covers the match, so that no tap reaches it. */
@@ -97,6 +101,7 @@ export class MatchScene extends Scene {
   private ready!: ReadyMarks;
   private moments!: PayoffView;
   private buds!: BudView;
+  private greatBuds!: GreatBudView;
   private budChoice!: BudChoice;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
@@ -115,17 +120,20 @@ export class MatchScene extends Scene {
   private counting = false;
   private countdown!: Countdown;
   private news!: ChapterNews;
+  private hints!: HintView;
+  private sounds!: MatchSounds;
   private pauseButton!: PauseButton;
 
   constructor() {
     super('Match');
   }
 
-  init(data: { skipIntro?: boolean; seed?: number | undefined }): void {
+  init(data: Partial<StartChoice> & { seed?: number | undefined }): void {
     // Only picks which match to play. The match itself uses the simulation's seeded RNG.
     const seed = data.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
     this.seed = seed;
     this.runner = new SimRunner(seed, this.startRules);
+    this.manner = { gentle: data.gentle ?? false, hints: data.hints ?? false };
     this.opponent = this.createOpponent();
     this.phase = 'ready';
     this.pausedByPlayer = false;
@@ -134,7 +142,6 @@ export class MatchScene extends Scene {
     this.lastTap = null;
     this.introduced = new Set();
     this.counting = false;
-    this.skipIntro = data.skipIntro ?? false;
   }
 
   create(): void {
@@ -176,6 +183,7 @@ export class MatchScene extends Scene {
     this.ready = new ReadyMarks(this);
     this.moments = new PayoffView(this, flashes);
     this.buds = new BudView(this, this.rising);
+    this.greatBuds = new GreatBudView(this, this.rising);
     this.budChoice = new BudChoice(
       this,
       (at) => this.land.tappedBud(at),
@@ -203,24 +211,26 @@ export class MatchScene extends Scene {
     this.choice = new AscensionChoice(this, send);
     this.countdown = new Countdown(this);
     this.news = new ChapterNews(this);
+    this.hints = new HintView(this, this.manner.hints);
+    this.sounds = new MatchSounds(this);
     addCalmSwitch(this);
     const togglePause = () => {
       this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
     };
-    this.pauseButton = new PauseButton(this, togglePause);
+    this.pauseButton = new PauseButton(this, togglePause, () => {
+      this.toStart();
+    });
     for (const key of ['P', 'ESC']) {
       this.input.keyboard?.on(`keydown-${key}`, ({ repeat }: KeyboardEvent) => {
         if (!repeat) togglePause();
       });
     }
 
-    if (this.skipIntro) this.start();
-    else this.showIntro();
+    this.start();
   }
 
   override update(_time: number, delta: number): void {
-    // Nothing moves behind the intro, so there is time for more.
-    bakeWaiting(this.phase === 'playing' ? BAKING_MS : INTRO_BAKING_MS);
+    bakeWaiting(BAKING_MS);
     if (!this.canPause) this.pausedByPlayer = false;
     const paused = this.paused || this.pausedByPlayer;
     if (this.phase === 'playing' && !paused) {
@@ -229,6 +239,7 @@ export class MatchScene extends Scene {
     const view = this.view();
     if (view.result !== null && this.phase === 'playing') this.finish(view.result);
     const last = this.showLastBlow(delta, view);
+    this.sounds.update(this.selected, paused);
     // Only the picture stands still for a moment. The match goes on.
     if (this.moments.isFrozen(delta) && view.choice === null && view.result === null) return;
 
@@ -249,7 +260,7 @@ export class MatchScene extends Scene {
         : null;
     this.land.update(view, rules, place, gatherer, offered, elapsed, between);
     this.castles.update(view, rules, elapsed, last.fallen);
-    this.budChoice.update(offered);
+    this.budChoice.update(offered, view.own);
     const plot = typeof place === 'number' && this.isBuilding(place, view) ? place : null;
     this.menu.update(plot, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
@@ -257,6 +268,7 @@ export class MatchScene extends Scene {
     this.mends.update(this.road.spots, elapsed);
     this.moments.update(rules, elapsed);
     this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
+    this.greatBuds.update(view, this.road.spots, elapsed);
     this.popup.update(view, rules, this.selected, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
@@ -284,6 +296,16 @@ export class MatchScene extends Scene {
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);
     this.news.update(view, rules, this.selected === null && view.result === null);
+    this.hints.update(
+      view,
+      rules,
+      elapsed,
+      {
+        gatherer: (id) => this.land.standing.find((one) => one.id === id),
+        enemy: (id) => this.road.spots[1].get(id),
+      },
+      this.selected?.kind !== 'place' && view.choice === null,
+    );
     this.pauseButton.update(this.canPause, this.pausedByPlayer);
   }
 
@@ -314,7 +336,13 @@ export class MatchScene extends Scene {
 
   /** Starts a new match, with a random seed if none is given. */
   restart(seed?: number): void {
-    if (this.scene.isActive()) this.scene.restart({ skipIntro: true, seed });
+    // Hints are only for one match.
+    if (this.scene.isActive()) this.scene.restart({ gentle: this.manner.gentle, seed });
+  }
+
+  /** Leaves the match for the start screen. */
+  toStart(): void {
+    if (this.scene.isActive()) this.scene.start('Start');
   }
 
   private readonly afterTick = (): void => {
@@ -324,6 +352,8 @@ export class MatchScene extends Scene {
     this.powers.recordTick(this.view(), this.runner.rules);
     this.moments.recordTick(this.view(), this.runner.rules);
     this.buds.recordTick(this.view(), this.runner.rules);
+    this.greatBuds.recordTick(this.view(), this.runner.rules);
+    this.sounds.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 
@@ -333,7 +363,13 @@ export class MatchScene extends Scene {
     if (selected?.kind !== 'seed') return [];
     const gatherer = view.own.gatherers.find(({ id }) => id === selected.id);
     const buds = gatherer && plantable(gatherer, view, rules);
-    if (buds) return buds;
+    if (buds?.includes('stormcaller')) {
+      // A storm seed leaves nothing to choose.
+      this.send({ type: 'plant', gatherer: selected.id, bud: 'stormcaller' });
+      this.selected = null;
+      return [];
+    }
+    if (buds) return buds.filter((id) => id !== 'stormcaller');
     this.selected = { kind: 'gatherer', id: selected.id };
     return [];
   }
@@ -363,6 +399,7 @@ export class MatchScene extends Scene {
   }
 
   private createOpponent(): Opponent {
+    if (this.manner.gentle) return createGentleOpponent(this.seed, this.preferences);
     // The seed decides which playstyle it follows.
     return createOpponent('adapter', this.seed, this.preferences);
   }
@@ -400,6 +437,13 @@ export class MatchScene extends Scene {
   private tapLand(place: PlaceId | null, at: Point): void {
     const { selected, lastTap } = this;
     this.lastTap = at;
+    const fruit = this.land.tappedFruit(at);
+    if (fruit !== null) {
+      const command = this.greatBuds.tapFruit(fruit, this.view(), this.runner.rules);
+      if (command !== null) this.send(command);
+      else this.events.emit(NOT_POSSIBLE);
+      return;
+    }
     const site = place !== null && isSite(place) ? place : null;
     if (selected?.kind === 'gatherer' && (site !== null || typeof place === 'number')) {
       const gatherer = selected.id;
@@ -463,37 +507,11 @@ export class MatchScene extends Scene {
     this.askOpponent();
   }
 
-  private showIntro(): void {
-    const card = this.createCard('Ancient War', [
-      'Destroy the enemy castle, or have the healthier one when time runs out.',
-      '',
-      'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
-      'Choose where your gatherer starts. Call more at the Spirit Tree, with some of each.',
-      'After 100 seconds of work, a seed floats above them. Tap them, then the tree, to plant it.',
-      'Each seed opens a bud, which makes your whole village stronger in its own way.',
-      '',
-      'Units march and fight by themselves. Watch what the enemy sends, and counter it:',
-      'Water beats Fire. Fire beats Air. Air beats Earth. Earth beats Water.',
-      'A second element makes a lodge stronger, and gives its units a gift.',
-      '',
-      'Three times, the battle stops for an Ascension: after 20 seconds, 3 minutes and 6 minutes.',
-      'Your champion arrives, then grows, and you choose one of three powers each time.',
-      'Two of them belong to the element that your gatherers have brought in most.',
-      'After the second one, you can build more kinds of lodges and buildings.',
-      '',
-      'Tap to start',
-    ]);
-    this.input.once(Input.Events.POINTER_DOWN, () => {
-      card.destroy();
-      // This tap also reached the land behind the card.
-      this.selected = null;
-      this.start();
-    });
-  }
-
   /** The match is over. If a castle fell, you see that before the result. */
   private finish(result: NonNullable<PlayerView['result']>): void {
     this.phase = 'over';
+    // They are only for one match. The start screen can turn them on again.
+    if (this.manner.hints) changeSettings({ hints: false });
     if (result.reason !== 'base') {
       this.showResult(result);
       return;
@@ -528,38 +546,17 @@ export class MatchScene extends Scene {
     return last;
   }
 
-  private showResult({ winner, reason }: NonNullable<PlayerView['result']>): void {
-    const title = winner === null ? 'Draw' : winner === YOU ? 'You win' : 'You lose';
-    const detail =
-      reason === 'base'
-        ? winner === YOU
-          ? 'You destroyed the enemy castle.'
-          : winner === null
-            ? 'Both castles fell at the same moment.'
-            : 'Your castle was destroyed.'
-        : winner === null
-          ? 'Time ran out with both castles equally healthy.'
-          : `Time ran out, and ${winner === YOU ? 'your' : 'the enemy'} castle was healthier.`;
-    this.createCard(title, [detail, '', 'Tap to play again']);
-    this.time.delayedCall(RESULT_DELAY_MS, () => {
-      this.input.once(Input.Events.POINTER_DOWN, () => {
+  private showResult(result: NonNullable<PlayerView['result']>): void {
+    this.sounds.result(result.winner === null ? null : result.winner === YOU);
+    addResult(
+      this,
+      result,
+      () => {
         this.restart();
-      });
-    });
-  }
-
-  private createCard(title: string, lines: string[]): GameObjects.Container {
-    const height = 165 + lines.length * 29;
-    const top = 370 - height / 2;
-    return this.add
-      .container(0, 0, [
-        this.add.rectangle(640, 360, 1280, 720, COLORS.shade, 0.6),
-        this.add.rectangle(640, 370, 1060, height, COLORS.shade, 0.96),
-        this.add.text(640, top + 65, title, textStyle(60)).setOrigin(0.5),
-        this.add
-          .text(640, top + 120, lines.join('\n'), { ...textStyle(26), align: 'center' })
-          .setOrigin(0.5, 0),
-      ])
-      .setDepth(2);
+      },
+      () => {
+        this.toStart();
+      },
+    );
   }
 }
