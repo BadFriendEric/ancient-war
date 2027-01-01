@@ -2,7 +2,7 @@ import { type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import type { Rules } from './data/rules';
 import { frontOf, staysInFront } from './swoop';
-import type { DeepReadonly, PlayerState } from './state';
+import { createEffects, type DeepReadonly, type PlayerState } from './state';
 import { hasBud, isFollower } from './tree';
 
 /**
@@ -26,7 +26,7 @@ export interface Arrival {
 /** Puts a new unit on the road. */
 export function spawnUnit(
   player: PlayerState,
-  { type, level, infusion, beast = null }: UnitKind,
+  { type, level, infusion, beast = null, second = null }: UnitKind,
   rules: DeepReadonly<Rules>,
   { progress = 0, copy = false, thrown = false }: Arrival = {},
 ): void {
@@ -47,13 +47,14 @@ export function spawnUnit(
     progress,
     ticksUntilAttack: 0,
     attacks: 0,
-    burning: null,
     copy,
     mountain,
     risen: false,
     landsIn: thrown ? rules.huts.skySling.flightTicks : null,
     swoop: null,
     beast: beast && { size: beast.size, ticksUntilBreath: 0 },
+    ...createEffects(rules),
+    second,
   });
   player.nextUnitId += 1;
   // A second sling changes nothing, so only the first one counts.

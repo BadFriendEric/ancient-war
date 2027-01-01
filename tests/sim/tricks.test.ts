@@ -59,7 +59,7 @@ const NO_POWERS = { growth: 0, powers: [] };
 describe('learning tricks', () => {
   it('takes an infusion for the gift, and level 3 for the great trick', () => {
     const has = (level: number, infusion: ElementType | null) =>
-      (['stoneSkin', 'lastBlaze'] as const).map((trick) =>
+      (['rooted', 'lastBlaze'] as const).map((trick) =>
         hasTrick({ type: 'melee', level, infusion }, NO_POWERS, trick, DEFAULT_RULES),
       );
     expect(has(1, null)).toEqual([false, false]);
@@ -81,52 +81,122 @@ describe('learning tricks', () => {
   });
 });
 
-describe('Kindle', () => {
-  it('burns for half the damage of the hit again, once a second', () => {
-    const state = battle([fighter('melee', 2, { infusion: 'fire' })], [target('armored')]);
-    run(state, 1);
-    const [hit = 0] = lost(state, 1);
-    state.players[0].units = [];
-    run(state, tricks.kindleTicks);
-    const [total = 0] = lost(state, 1);
-    // Each of the three parts is rounded.
-    expect(Math.abs(total - hit * 1.5)).toBeLessThanOrEqual(1.5);
-    expect(state.players[1].units[0]?.burning).toBeNull();
-    run(state, 40);
-    expect(lost(state, 1)).toEqual([total]);
+describe('Embers', () => {
+  const { emberDamage, emberTicks, emberHeatPercent } = tricks;
+  const fire = (type: CombatantType = 'melee', level = 2, more: Partial<Unit> = {}) =>
+    fighter(type, level, { infusion: 'fire', ...more });
+  const pile = (count: number, ticksLeft = emberTicks, heat = 100) => ({ count, heat, ticksLeft });
+
+  it('leaves the same one with every hit, whoever it comes from', () => {
+    for (const type of ['melee', 'ranged', 'armored', 'antiArmor', 'ashHound'] as const) {
+      const state = battle([fire(type)], [target('armored')]);
+      run(state, 1);
+      expect(state.players[1].units[0]?.embers).toEqual(pile(1));
+    }
   });
 
-  it('does not add up, and a weaker hit leaves a stronger fire alone', () => {
-    const burning = { damage: 50, ticksLeft: 45 };
+  it('adds up to five, shared by everyone, and the pile burns hotter', () => {
     const state = battle(
-      [fighter('melee', 2, { infusion: 'fire' }), fighter('melee', 2, { infusion: 'fire', id: 1 })],
-      [target('armored', 1, { burning }), target('armored', 1, { id: 1, progress: 40_000 })],
+      [0, 1, 2].map((id) => fire('melee', 2, { id })),
+      [target('armored')],
     );
     run(state, 1);
-    expect(state.players[1].units[0]?.burning).toEqual({ damage: 50, ticksLeft: 44 });
+    const [enemy] = state.players[1].units;
+    expect(enemy?.embers?.count).toBe(3);
+    state.players[0].units = [];
+    const before = enemy?.health ?? 0;
+    run(state, TICK_RATE);
+    expect(before - (enemy?.health ?? 0)).toBe(emberDamage[2]);
+
+    const many = battle(
+      [0, 1, 2, 3, 4, 5, 6].map((id) => fire('melee', 2, { id })),
+      [target('armored')],
+    );
+    run(many, 1);
+    expect(many.players[1].units[0]?.embers?.count).toBe(5);
+  });
+
+  it('goes out all at once if no new one arrives', () => {
+    const state = battle([], [target('armored', 1, { embers: pile(4) })]);
+    run(state, emberTicks - 1);
+    expect(state.players[1].units[0]?.embers?.count).toBe(4);
+    run(state, 1);
+    expect(state.players[1].units[0]?.embers).toBeNull();
+    const seconds = emberTicks / TICK_RATE;
+    expect(lost(state, 1)).toEqual([seconds * emberDamage[3]]);
+    run(state, 40);
+    expect(lost(state, 1)).toEqual([seconds * emberDamage[3]]);
   });
 
   it('keeps hurting once a second under constant attacks', () => {
-    const burning = { damage: 1, ticksLeft: 45 };
-    const state = battle(
-      [fighter('melee', 3, { infusion: 'fire' })],
-      [target('armored', 1, { burning })],
-    );
+    const state = battle([fire()], [target('armored', 1, { embers: pile(1, 45) })]);
     run(state, 1);
     // The next damage was 4 ticks away, and still is.
-    expect((state.players[1].units[0]?.burning?.ticksLeft ?? 0) % 20).toBe(4);
+    expect((state.players[1].units[0]?.embers?.ticksLeft ?? 0) % TICK_RATE).toBe(4);
   });
 
-  it('never burns a base', () => {
-    const state = battle(
-      [fighter('melee', 2, { infusion: 'fire', progress: LANE_LENGTH - 1 })],
-      [],
-    );
+  it('burns hotter from level 3, and the hottest decides for the pile', () => {
+    const state = battle([fire('melee', 3)], [target('armored', 1, { embers: pile(2, 45) })]);
+    run(state, 1);
+    expect(state.players[1].units[0]?.embers).toMatchObject({ count: 3, heat: emberHeatPercent });
+    const weaker = battle([fire()], [target('armored', 1, { embers: pile(1, 45, 140) })]);
+    run(weaker, 1);
+    expect(weaker.players[1].units[0]?.embers).toMatchObject({ count: 2, heat: 140 });
+  });
+
+  it('burns castles too', () => {
+    const state = battle([fire('melee', 2, { progress: LANE_LENGTH - 1 })], []);
     run(state, 1);
     const { baseHealth } = state.players[1];
     state.players[0].units = [];
-    run(state, 60);
-    expect(state.players[1].baseHealth).toBe(baseHealth);
+    run(state, emberTicks + 20);
+    const burnt = (emberTicks / TICK_RATE) * emberDamage[0];
+    expect(baseHealth - state.players[1].baseHealth).toBe(burnt);
+    expect(state.players[1].baseEmbers).toBeNull();
+  });
+});
+
+describe('Gust', () => {
+  const { gustTicks, gustPercent, gustRestTicks } = tricks;
+  const air = (more: Partial<Unit> = {}) => fighter('armored', 2, { infusion: 'air', ...more });
+  const interval = DEFAULT_RULES.units.armored.attackInterval;
+  const attacks = (state: SimState) => state.players[0].units[0]?.attacks ?? 0;
+
+  it('doubles the speed of attacks at the start of a fight, and then ends', () => {
+    const usual = battle([fighter('armored', 2)], [target('armored')]);
+    const quick = battle([air()], [target('armored')]);
+    run(usual, gustTicks);
+    run(quick, gustTicks);
+    expect(attacks(usual)).toBe(Math.ceil(gustTicks / interval));
+    expect(attacks(quick)).toBe(Math.ceil(gustTicks / ((interval * 100) / gustPercent)));
+    const gained = attacks(quick) - attacks(usual);
+    run(usual, 300);
+    run(quick, 300);
+    expect(attacks(quick) - attacks(usual)).toBeLessThanOrEqual(gained + 1);
+    expect(quick.players[0].units[0]?.gust).toBe(0);
+  });
+
+  it('comes back after a rest, but not after the pause between two slow attacks', () => {
+    const state = battle([air()], [target('armored')]);
+    run(state, 200);
+    const alone = (ticks: number) => {
+      const enemies = state.players[1].units;
+      state.players[1].units = [];
+      run(state, ticks);
+      const [unit] = state.players[0].units;
+      if (unit) unit.progress = middle;
+      state.players[1].units = enemies;
+      run(state, interval);
+      return unit?.gust ?? 0;
+    };
+    expect(alone(gustRestTicks - 1)).toBe(0);
+    expect(alone(gustRestTicks)).toBeGreaterThan(0);
+  });
+
+  it('works against a castle', () => {
+    const state = battle([air({ progress: LANE_LENGTH - 1 })], []);
+    run(state, 1);
+    expect(state.players[0].units[0]?.gust).toBe(gustTicks);
   });
 });
 
@@ -183,12 +253,10 @@ describe('tricks that hit several enemies', () => {
       crowd.map((unit) => ({ ...unit })),
     ).filter((damage) => damage > 0).length;
 
-  it('are Riptide, and Twin Blades with one more', () => {
-    expect(struck('melee', 2, 'air')).toBe(2);
-    expect(struck('melee', 2, 'earth')).toBe(1);
-    expect(struck('antiArmor', 2, 'air')).toBe(2);
-    expect(struck('antiArmor', 3, 'earth')).toBe(3);
-    expect(struck('antiArmor', 3, 'air')).toBe(4);
+  it('are only Riptide', () => {
+    expect(struck('melee', 3, 'air')).toBe(1);
+    expect(struck('antiArmor', 2, 'air')).toBe(1);
+    expect(struck('antiArmor', 3, 'air')).toBe(3);
   });
 });
 
@@ -201,13 +269,13 @@ describe('Whirlwind', () => {
     return state.players[1].units.map(({ progress }, i) => (before[i] ?? 0) - progress);
   }
 
-  it('pushes both targets back with every fourth throw', () => {
+  it('pushes its target back with every fourth throw', () => {
     const { whirlwindEvery, whirlwindPush } = tricks;
-    const targets = () => [target('armored'), target('armored', 1, { id: 1 })];
+    const targets = () => [target('armored')];
     const last = whirlwindEvery - 1;
-    expect(pushed(3, last, targets())).toEqual([whirlwindPush, whirlwindPush]);
-    expect(pushed(3, last - 1, targets())).toEqual([0, 0]);
-    expect(pushed(2, last, targets())).toEqual([0, 0]);
+    expect(pushed(3, last, targets())).toEqual([whirlwindPush]);
+    expect(pushed(3, last - 1, targets())).toEqual([0]);
+    expect(pushed(2, last, targets())).toEqual([0]);
   });
 
   it('does not move champions', () => {
@@ -215,35 +283,59 @@ describe('Whirlwind', () => {
   });
 });
 
-describe('Stone Skin', () => {
-  const reduced = (damage: number) => Math.ceil((damage * (100 - tricks.stoneSkinPercent)) / 100);
-  const skin = (more: Partial<Unit> = {}) => target('melee', 2, { infusion: 'earth', ...more });
+describe('Rooted', () => {
+  const { rootedPercent, rootedTicks, rootedSteps } = tricks;
+  const reduced = (damage: number, steps = rootedSteps) =>
+    Math.ceil((damage * (100 - steps * rootedPercent)) / 100);
+  const rooted = (more: Partial<Unit> = {}) =>
+    target('melee', 2, { infusion: 'earth', stood: rootedSteps * rootedTicks, ...more });
 
-  it('takes less damage from every unit, also the champion', () => {
+  it('takes less damage with every step, from everyone', () => {
     for (const type of ['ranged', 'antiArmor', 'armored', 'stormcaller', 'champion'] as const) {
       const [normal = 0] = firstHit(fighter(type, 1), [target('melee', 2)]);
-      expect(firstHit(fighter(type, 1), [skin()])).toEqual([reduced(normal)]);
+      expect(firstHit(fighter(type, 1), [rooted({ stood: 0 })])).toEqual([normal]);
+      expect(firstHit(fighter(type, 1), [rooted({ stood: 3 * rootedTicks })])).toEqual([
+        reduced(normal, 3),
+      ]);
+      expect(firstHit(fighter(type, 1), [rooted()])).toEqual([reduced(normal)]);
     }
   });
 
-  it('also works against burning and explosions', () => {
-    const burning = { damage: 40, ticksLeft: 1 };
-    const state = battle([], [skin({ burning })]);
+  it('also works against embers and explosions', () => {
+    const embers = { count: 5, heat: 100, ticksLeft: 1 };
+    const state = battle([], [rooted({ embers })]);
     run(state, 1);
-    expect(lost(state, 1)).toEqual([reduced(40)]);
+    expect(lost(state, 1)).toEqual([reduced(tricks.emberDamage[4])]);
 
     const blast = (unit: Unit) => {
       const exploded = battle([target('melee', 3, { health: 0 })], [unit]);
       run(exploded, 1);
       return lost(exploded, 1)[0] ?? 0;
     };
-    expect(blast(skin())).toBe(reduced(blast(target('melee', 2))));
+    expect(blast(rooted())).toBe(reduced(blast(target('melee', 2))));
+  });
+
+  it('grows while it fights in one place, and ends when it walks or is thrown back', () => {
+    const state = battle([target('melee', 2)], [rooted({ stood: 0 })]);
+    const stood = () => state.players[1].units[0]?.stood;
+    run(state, 50);
+    expect(stood()).toBe(50);
+    run(state, 150);
+    expect(stood()).toBe(rootedSteps * rootedTicks);
+    state.players[0].units = [];
+    run(state, 1);
+    expect(stood()).toBe(0);
+
+    const thrower = fighter('ranged', 3, { attacks: tricks.whirlwindEvery - 1 });
+    const thrown = battle([thrower], [rooted()]);
+    run(thrown, 1);
+    expect(thrown.players[1].units[0]?.stood).toBeLessThanOrEqual(1);
   });
 
   it('multiplies with a Living Wall', () => {
     const wall = target('armored', 3, { id: 1, progress: middle - 1 });
     const [normal = 0] = firstHit(fighter('antiArmor', 1), [target('melee', 2), wall]);
-    const [both = 0] = firstHit(fighter('antiArmor', 1), [skin(), { ...wall, health: HEALTH }]);
+    const [both = 0] = firstHit(fighter('antiArmor', 1), [rooted(), { ...wall, health: HEALTH }]);
     expect(Math.abs(both - reduced(normal))).toBeLessThanOrEqual(1);
   });
 });

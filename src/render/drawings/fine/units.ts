@@ -8,7 +8,8 @@ import { type Look, pick } from '../levels';
 import { BODY, type LevelledUnit, type Moving, moveOf, SHELL } from '../levelUnits';
 import { type Action, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, Brush, type Cloth, CLOTHS, type Color, curve, DARK, disc, LEATHER, mix, type Point, poly, TAU, tube, WOOD } from './brush';
-import { WORN } from './gifts';
+import { placesOn } from './gifts';
+import { WEARING } from './wearing';
 import { beakedSkull, blades, boulder, broadSkull, ear, fangedSkull, fin, fireWheel, funnel, greatWave, hornedSkull, monolith, type Skull, STONE, wideHorns } from './parts';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
@@ -149,7 +150,8 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
     sway: (k) => Math.sin(time * TAU * (action === 'idle' ? 0.5 : 1) + k) * 4,
   };
   const style = STYLES[type];
-  const worn = gift === null ? {} : WORN[gift];
+  const worn = gift === null ? {} : WEARING[gift];
+  const places = placesOn(c);
   const heavy = type === 'armored';
   g.save();
   g.scale(pose.flip * b.scale, b.scale);
@@ -157,7 +159,7 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
   brush.at(hip, lean, () => { style.behind(c); });
   if (action === 'attack') style.trail(c);
   // In front of flames, waves and cloaks, which would hide it.
-  worn.behind?.(c);
+  worn.behind?.(brush, places);
   style.weapon?.(c, 'far');
   if (!heavy) armOf(c, c.far, true);
   if (!(type === 'ranged' && level === 3)) { legOf(c, c.legs[1], true); legOf(c, c.legs[0], false); }
@@ -168,7 +170,7 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
   armOf(c, c.near, false);
   if (type === 'antiArmor') hand(c, c.far.end, false);
   style.front?.(c);
-  worn.front?.(c);
+  worn.front?.(brush, places);
   g.restore();
 }
 

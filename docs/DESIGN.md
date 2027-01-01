@@ -1,8 +1,8 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.7. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.7 and the changes since then. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
-The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
+The documents in [experiments](experiments) explain why rules are the way they are: [the wheel and lodges](experiments/ELEMENTS.md), [infusions](experiments/INFUSIONS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -84,7 +84,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 
 - The first unit of a new lodge comes after a third of this time.
 
-**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level. Ash Hounds are open from the start, and the others [from 3:00 on](#what-opens-when).
+**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have two levels. Ash Hounds are open from the start, and the others [from 3:00 on](#what-opens-when).
 
 | Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
 | Moss Rams | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
 
-- **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
+- **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts. If its lodge is infused, it passes the gift on to whomever it heals, for 4 seconds.
 - War Drums send a whole pack of Ash Hounds.
 
 ## Economy
@@ -138,16 +138,9 @@ A match opens up in chapters, so that nobody has to read everything in the first
 
 ### Levels
 
-- Every lodge except those of Stormcallers and special units has three levels.
+- The four basic lodges have three levels, those of special units two, and that of Stormcallers one.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
-- **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
-
-| Infused with | Gift                                                             |
-| ------------ | ---------------------------------------------------------------- |
-| Fire         | **Kindle:** hits burn for half their damage again over 3 s       |
-| Water        | **Wellspring:** heals 3% of its full health each second          |
-| Earth        | **Stone Skin:** takes 25% less damage from everything            |
-| Air          | **Twin Blades:** each attack hits one more enemy                 |
+- **Level 2 [infuses](#infusions) the lodge with a second element,** and its units get a gift.
 
 - **Level 3 teaches the units their own great trick,** and costs 100 of both elements. **(proposed)**
 
@@ -159,20 +152,58 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | Tide Spear   | **Riptide:** hits the three closest enemies                                        |
 
 - "Nearby" is 9% of the road in both directions.
-- Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
+- Several Living Walls don't add up, and none protects itself.
 - Last Blaze ignores the wheel, hurts champions but not bases, and can set off other explosions.
-- Whirlwind doesn't move champions. Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
+- Whirlwind doesn't move champions.
 - Each trick has its own effect. Last Blaze and Living Wall show exactly how far they reach.
 - A new level takes effect at once. The unit in progress comes out at the new level, and units already on the road keep theirs.
 - Selling returns half of everything paid, also of what levels cost.
 - Both players see the level of every unit, but not of the enemy's buildings.
+
+### Infusions
+
+**Every building except the Stormcaller's lodge can be infused once,** for good, with one of the three other elements. It costs 100 of that element. For a lodge, this is level 2. All numbers are first guesses. **(proposed)** [INFUSIONS.md](experiments/INFUSIONS.md) has the reasons and what was measured.
+
+**An element always brings the same gift:**
+
+| Element | Gift           | What it does                                                                               |
+| ------- | -------------- | ------------------------------------------------------------------------------------------ |
+| Fire    | **Embers**     | Each hit leaves an ember. One to five on an enemy do 2, 5, 9, 14 or 20 damage a second     |
+| Water   | **Wellspring** | Heals 4% of full health each second                                                        |
+| Earth   | **Rooted**     | 8% less damage for each second of fighting in one place, up to 48%                         |
+| Air     | **Gust**       | Attacks 80% faster for the first 3 seconds of a fight                                      |
+
+- **Embers** on one enemy are shared by everyone who attacks it. They go out together if no new one arrives for 4 seconds. Those from level 3 are 1.4 times as hot, and the hottest decides for all. Castles burn too. The wheel doesn't count for them, but Rooted and Living Wall protect against them.
+- **Wellspring** heals beasts by a fifth of that.
+- **Rooted** ends at once when the unit walks or is thrown back. Attacking a castle counts as fighting.
+- **Gust:** a new fight begins after 3 seconds with nobody within reach. Fresh units have a new Gust.
+- **A unit can have several gifts,** but the same one twice doesn't add up. Both players see all of them.
+- A unit's own element doesn't change.
+
+**What the building does decides who gets the gift:** whoever it sends out, whoever it helps, or its own strike.
+
+| Building           | Who gets it                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| **Lodges**         | All their units. Spirit Healers pass it on to whomever they heal, for 4 seconds                                       |
+| **War Drums**      | The extra units, which also keep the gift of their lodge                                                              |
+| **Mirror Pool**    | The copy, which also keeps the gift of its lodge. It replaces a second gift that the copied unit had                  |
+| **Beast Nest**     | The beast                                                                                                             |
+| **Sky Sling**      | Whoever it throws, for 10 seconds after landing. Several Sky Slings each lend their own gift                          |
+| **Healing Pool**   | Your units nearby, as long as they are there. Not champions and beasts                                                |
+| **Watchfire**      | Water: heals your units nearby by 1% of full health each second. Earth: the enemy it burns walks 40% slower. Air: every 5 seconds, a gust throws enemies nearby back by 3% of the road |
+| **Sleeping Giant** | Fire: each blow leaves three embers. Water: each blow heals your units nearby by 10%. Air: throws enemies twice as far |
+| **Thunderhead**    | Fire: lightning leaves three embers. Water: heals each of your units once by 20%. Earth: struck enemies walk 50% slower for 6 seconds |
+
+- Strikes that heal also heal champions and beasts, by a fifth. Neither of them is slowed or thrown.
+- If two things slow a unit, the stronger one counts.
+- Everyone sees the infusion of every building they can see, by a flag beside it.
 
 ### Other buildings
 
 Eight buildings don't send out units of their own. The owner played them and keeps them all. Their numbers are first guesses, and balancing them comes later. **(proposed)**
 
 - Each costs a plot and 100 of its element. You can build as many of each as you like.
-- They have no levels and can't be destroyed.
+- They have no levels and can't be destroyed, but can be [infused](#infusions).
 - **Defences** reach 12% of the road in both directions. On your half they always work. Across the river, they only work while one of your units is further forward.
 - **Village buildings** help the whole village, or their **neighbours**: the next plots in the same row, also across the river.
 

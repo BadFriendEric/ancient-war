@@ -9,6 +9,7 @@ it('shows only what everyone may know about the enemy', () => {
   const view = viewFor(state, 0);
   expect(view.enemy).toEqual({
     baseHealth: 123,
+    baseEmbers: null,
     units: state.players[1].units,
     boughs: eachElement(() => 0),
     budsAtWork: [],

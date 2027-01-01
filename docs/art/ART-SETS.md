@@ -97,7 +97,7 @@ Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. 
 - **Beast Cloaks 2 has more movements for them:** `cheer` and `fall` for all, `fly` and `land` for the hawk, and `push` for the ram. Sets of picture files can't have these yet, and show `walk` or `idle` instead. `specialMoves.ts` decides which one to show.
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar` in `spirit-face`, light wakes the tree.
-- **Units of a set don't wear their gifts,** because the game can't know where their hands are. A small sign beside their element shows the gift instead.
+- **Units of a set don't wear their gifts,** because the game can't know where their hands are. This also goes for special units and beasts from files. A small sign beside their element shows the gift instead.
 - Without baskets of its own, a set borrows those of Beast Cloaks 2. Without `full`, a full one shows the last picture of `idle`.
 - **The Spirit Tree is made of layers:** the trunk, four boughs and the face, each with its feet where the whole tree stands. Both players have the same trunk and boughs, and the enemy's are smaller. `height` is the one for your tree.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
@@ -177,7 +177,7 @@ Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function t
 - **After changing a drawing,** open `/ancient-war/mockups/fine/measure.html` on the dev server and copy its numbers into `extents.ts`. Otherwise parts of the drawing can be cut off.
 - **[mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html)** shows versions 1 and 2 side by side.
 
-**Units wear gifts** from level 2 on (`drawings/fine/gifts.ts`). Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows them all.
+**Units wear gifts** from level 2 on, and beasts that of their nest. `drawings/fine/wearing.ts` draws each gift for any body, and `gifts.ts` and the drawings of special units say where it goes. Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows those of basic units, and [mockups/infusions.html](../../mockups/infusions.html) every gift on everyone, with what gifts do in a fight. That second part is drawn around units, so it also works with units from a set.
 
 With all units at all levels on the road, its textures take about 460 MB. All units at levels 2 and 3 with one gift each are about 115 MB of that, so the same units with different gifts on both sides need that much again. Textures stay until the page is closed. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
 

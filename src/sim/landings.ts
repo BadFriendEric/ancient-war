@@ -2,6 +2,7 @@ import { counterPercent, reduceByToughness, removeDead, unitStats } from './comb
 import { LANE_LENGTH } from './constants';
 import type { Rules } from './data/rules';
 import type { DeepReadonly, PlayerState, SimState } from './state';
+import { lend } from './tricks';
 
 /**
  * Those whom a Sky Sling threw come down after their flight, and each strikes every enemy nearby
@@ -19,11 +20,15 @@ export function landUnits(
 }
 
 function landings(owner: PlayerState, enemy: PlayerState, rules: DeepReadonly<Rules>) {
-  const { landReach, landPercent } = rules.huts.skySling;
+  const { landReach, landPercent, lentTicks } = rules.huts.skySling;
   return owner.units.flatMap((unit) => {
     if (unit.landsIn === null) return [];
     unit.landsIn = unit.landsIn > 1 ? unit.landsIn - 1 : null;
     if (unit.landsIn !== null) return [];
+    for (const building of owner.buildings) {
+      if (building?.type !== 'skySling' || building.infusion === null) continue;
+      lend(unit, building.infusion, lentTicks);
+    }
     const { attack } = unitStats(unit, owner, rules);
     return enemy.units
       .filter(({ progress }) => Math.abs(LANE_LENGTH - progress - unit.progress) <= landReach)

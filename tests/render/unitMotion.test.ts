@@ -8,7 +8,8 @@ import {
   slideOf,
   swayOf,
 } from '../../src/render/unitMotion';
-import { UNIT_TYPES } from '../../src/sim';
+import { createEffects, step, UNIT_TYPES } from '../../src/sim';
+import { makeUnit, withUnits } from '../sim/helpers';
 
 const unit = {
   id: 1,
@@ -19,7 +20,7 @@ const unit = {
   progress: 100,
   ticksUntilAttack: 0,
   attacks: 0,
-  burning: null,
+  ...createEffects(),
   copy: false,
   mountain: false,
   risen: false,
@@ -29,9 +30,8 @@ const unit = {
 } as const;
 const STRIDE = 1000;
 
-/** For a melee unit that attacks once a second. */
 const movementOf = (motion: Motion, alpha: number, stride: number) =>
-  anyMovementOf(motion, alpha, stride, { type: 'melee', attackInterval: 20 });
+  anyMovementOf(motion, alpha, stride, 'melee');
 
 /** Plays one tick for each countdown to the next attack, standing still. */
 function fight(countdowns: number[]): Motion {
@@ -96,10 +96,9 @@ describe('unit movement', () => {
   });
 
   it('moves through slow attacks without a jump, and strikes when they land', () => {
-    const slow = { type: 'antiArmor', attackInterval: 60 } as const;
     const countdown = [...Array.from({ length: 60 }, (_, i) => 60 - i), 60];
     const phases = countdown.map(
-      (_, i) => anyMovementOf(fight(countdown.slice(0, i + 1)), 0, STRIDE, slow)?.phase ?? 0,
+      (_, i) => anyMovementOf(fight(countdown.slice(0, i + 1)), 0, STRIDE, 'antiArmor')?.phase ?? 0,
     );
     expect(phases[0]).toBe(STRIKE);
     expect(phases.at(-1)).toBe(STRIKE);
@@ -111,6 +110,52 @@ describe('unit movement', () => {
       // From the end of one attack to its rest is the only step back.
       if (step > 0) expect(step).toBeLessThan(0.06);
     });
+  });
+
+  it('attacks faster during a Gust, and still strikes when the damage lands', () => {
+    const quick = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 10];
+    const phases = quick.map(
+      (_, i) => movementOf(fight(quick.slice(0, i + 1)), 0, STRIDE)?.phase ?? 0,
+    );
+    expect(phases[0]).toBe(STRIKE);
+    expect(phases.at(-1)).toBe(STRIKE);
+    // Never at rest: a whole attack fits between the two blows.
+    expect(Math.min(...phases)).toBeGreaterThan(0);
+    const usual = fight([20, 19]);
+    const fast = fight([10, 9]);
+    const after = (motion: Motion) => movementOf(motion, 0, STRIDE)?.phase ?? 0;
+    expect(after(fast)).toBeGreaterThan(after(usual));
+  });
+
+  it.each(UNIT_TYPES)('strikes with every hit of %s in a real fight with a Gust', (type) => {
+    // Moss Rams only attack the castle.
+    const at = type === 'ramBearer' ? 98_000 : 50_000;
+    const foe = makeUnit('ramBearer', { progress: 100_000 - at - 2_000, health: 1_000_000 });
+    const state = withUnits(
+      [makeUnit(type, { infusion: 'air', progress: at })],
+      type === 'ramBearer' ? [] : [foe],
+    );
+    const wasGust: boolean[] = [];
+    const [fighter] = state.players[0].units;
+    if (fighter === undefined) return;
+    let motion = recordMotion(fighter, undefined);
+    for (let tick = 0; tick < 200; tick++) {
+      const attacks = state.players[0].units[0]?.attacks ?? 0;
+      step(state, []);
+      const [one] = state.players[0].units;
+      if (one === undefined) break;
+      motion = recordMotion(one, motion);
+      if (one.attacks === attacks) continue;
+      wasGust.push(one.gust > 0);
+      const moved = anyMovementOf(motion, 0, STRIDE, type);
+      // Its blades already left the hand.
+      const early = type === 'ranged' ? 0.25 : 0;
+      expect(moved?.action).toBe('attack');
+      expect(moved?.phase).toBeGreaterThanOrEqual(STRIKE);
+      expect(moved?.phase).toBeLessThanOrEqual(STRIKE + early);
+    }
+    // Nobody is hurt, so a healer has nothing to do. Stormcallers can't be infused, but may borrow one.
+    if (type !== 'spiritHealer') expect(wasGust[0]).toBe(true);
   });
 
   it('rests once the fight is over', () => {

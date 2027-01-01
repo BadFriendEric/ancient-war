@@ -46,7 +46,7 @@ The higher the level, the more **the element takes over**. Level 1 is plain, lev
 
 Level 3 units show their large shapes everywhere on the road, by the owner's choice.
 
-**Gifts** change the outline of a unit, each in its own place, so that they can be told apart on a phone: Kindle burns on the weapon, Wellspring runs around the hips, Stone Skin lies on the shoulders and the back, and Twin Blades float behind. They must stay in front of flames, waves and cloaks.
+**Gifts** change the outline of a unit, each in its own place, so that they can be told apart on a phone: with Embers a dark coal glows on the weapon, Wellspring runs around the hips, Gust is a wing of wind on the back, and Rooted is a stone with roots on the back and stone around the feet. Large flames only mean that someone burns. They must stay in front of flames, waves and cloaks.
 
 ## Buildings and land
 

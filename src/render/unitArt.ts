@@ -168,9 +168,31 @@ interface Sheet {
 
 const sheets = new Map<string, Sheet>();
 
+/** Where to look for the pictures of a unit, the best first. */
+function foldersOf(type: CombatantType, player: PlayerId): [Folder, ...Folder[]] {
+  if (type === 'beast') return player === 1 ? ['beast-enemy', 'beast'] : ['beast'];
+  const enemy = player === 1 ? ENEMY[type] : undefined;
+  return enemy === undefined ? [FILES[type]] : [enemy, FILES[type]];
+}
+
+/** The pictures of someone who wears a gift, or null if this style has none. */
+function wearing(type: CombatantType, look: Look, player: PlayerId, infusion: ElementType) {
+  const gift = GIFTS[infusion];
+  const folders = foldersOf(type, player);
+  for (const folder of folders) {
+    const sheet = giftedSheet(folder, look, gift);
+    if (sheet !== null) return sheet;
+  }
+  // Special units only have one style of their own, unless a set has files for them.
+  return isSpecial(type) && fileSheet(folders, look) === null
+    ? sheetIn(FINE, folders[0], gift)
+    : null;
+}
+
 /**
  * Which texture shows a unit at this level. Champions, beasts and special units differ between the
- * players. In styles where nobody wears gifts, an infusion changes nothing.
+ * players. In styles where nobody wears gifts, an infusion changes nothing. For a beast, it is the
+ * element of its gift.
  */
 function sheetOf(
   type: CombatantType,
@@ -180,21 +202,20 @@ function sheetOf(
 ): Sheet {
   // They have one look, however strong they are.
   const hasOneLook = type === 'beast' || isSpecial(type);
-  if (hasOneLook && (look > 1 || infusion !== null)) return sheetOf(type, 1, player);
+  if (hasOneLook && look > 1) return sheetOf(type, 1, player, infusion);
   const id = `${type}-${look}-${player}-${infusion ?? ''}`;
   let sheet = sheets.get(id);
   if (sheet !== undefined) return sheet;
-  if (type === 'beast') {
-    sheet = fileSheet(player === 1 ? ['beast-enemy', 'beast'] : ['beast']) ?? borrowedBeast(player);
-  } else if (infusion !== null) {
-    const gifted = giftedSheet(FILES[type], look, GIFTS[infusion]);
+  const folders = foldersOf(type, player);
+  if (infusion !== null) {
+    const gifted = wearing(type, look, player, infusion);
     sheet = gifted === null ? sheetOf(type, look, player) : { ...gifted, worn: true };
+  } else if (type === 'beast') {
+    sheet = fileSheet(folders) ?? borrowedBeast(player);
   } else {
-    const enemy = player === 1 ? ENEMY[type] : undefined;
-    const folders = enemy === undefined ? [FILES[type]] : [enemy, FILES[type]];
     sheet = fileSheet(folders, look) ?? undefined;
     // Special units only have one style of their own.
-    if (isSpecial(type)) sheet ??= sheetIn(FINE, folders[0] ?? FILES[type]) ?? undefined;
+    if (isSpecial(type)) sheet ??= sheetIn(FINE, folders[0]) ?? undefined;
     else sheet ??= drawnSheet(type, look, player);
     if (sheet === undefined) throw new Error(`There are no pictures of ${type}`);
   }
@@ -352,6 +373,11 @@ export function showUnit(
     look = lookOf(look - 1);
     sheet = sheetOf(type, look, player, look > 1 ? infusion : null);
   }
+  // Those with one look wear nothing until the pictures with their gift are ready.
+  if (infusion !== null && !textures.exists(sheet.key)) {
+    const plain = sheetOf(type, look, player);
+    if (textures.exists(plain.key)) sheet = plain;
+  }
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
   if (type === 'beast' && !textures.exists(sheet.key)) sheet = borrowedBeast(player);
   if (!textures.exists(sheet.key)) {
@@ -379,9 +405,16 @@ export function showUnit(
  * Shows how far a unit has fallen, from 0 up to 1. Returns `false` and changes nothing if nobody
  * has drawn that.
  */
-export function showFall(picture: GameObjects.Image, type: CombatantType, phase: number): boolean {
-  const sheet = sheetOf(type, 1, picture.flipX ? 1 : 0);
-  if (sheet.has?.('fall') !== true || picture.texture.key !== sheet.key) return false;
+export function showFall(
+  picture: GameObjects.Image,
+  { type, infusion }: { type: CombatantType; infusion: ElementType | null },
+  phase: number,
+): boolean {
+  const player = picture.flipX ? 1 : 0;
+  const sheet = [infusion, null]
+    .map((one) => sheetOf(type, 1, player, one))
+    .find(({ key }) => key === picture.texture.key);
+  if (sheet?.has?.('fall') !== true) return false;
   picture.setFrame(sheet.pictureOf('fall', phase), false, false);
   return true;
 }

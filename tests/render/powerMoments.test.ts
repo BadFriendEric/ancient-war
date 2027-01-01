@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { powerGlows, remember } from '../../src/render/powerMoments';
 import {
+  createEffects,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -19,7 +20,7 @@ const unit = (type: Unit['type'], changes: Partial<Unit> = {}): Unit => ({
   progress: 0,
   ticksUntilAttack: 0,
   attacks: 0,
-  burning: null,
+  ...createEffects(),
   copy: false,
   mountain: false,
   risen: false,

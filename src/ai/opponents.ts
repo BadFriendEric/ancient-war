@@ -1,6 +1,7 @@
 import {
   beastSize,
   type BudId,
+  type BuildingType,
   BUDS,
   foesNear,
   BEATS,
@@ -23,6 +24,7 @@ import {
   hasBud,
   hasWildCard,
   hutReach,
+  infusionCost,
   infusionsFor,
   isFlowing,
   isGiant,
@@ -62,6 +64,7 @@ import {
   WILD_CARDS,
   workersAt,
 } from '../sim';
+import { chooseInfusion, INFUSION_ROLLS } from './infusing';
 
 export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as const;
 
@@ -126,8 +129,8 @@ export interface Preferences {
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
   opening?: ElementType | undefined;
-  /** What to infuse the lodges of a type with. Otherwise random for each slot. */
-  infusions?: Partial<Record<UnitType, ElementType>> | undefined;
+  /** What to infuse the buildings of a type with. Otherwise whatever suits them, or itself. */
+  infusions?: Partial<Record<BuildingType, ElementType>> | undefined;
 }
 
 type Purchase = 'gatherer' | 'building';
@@ -228,6 +231,8 @@ const SPECIALIST_AFTER = 3;
 const SECOND_AFTER = 4;
 /** Any number, so that this roll is unlike the others. */
 const PATH_SEED = 0x6a09e667;
+/** Any number, so that these rolls are unlike the others. */
+const INFUSION_SEED = 0x428a2f98;
 /** Its units are in need below this share of their health. */
 const WORN = 0.5;
 /** Once an enemy has come this far, it raises a wall. */
@@ -290,13 +295,11 @@ export function createOpponent(
     () => preferences.power ?? POWER_KINDS[nextInt(rng, POWER_KINDS.length)] ?? 'devotion',
   );
   /** One choice for each slot, kept so that it can gather for it. */
-  const picks: number[] = [];
-  const infusionFor = (type: UnitType, slot: number, rules: DeepReadonly<Rules>) => {
-    const possible = infusionsFor(type, rules);
-    if (possible.length === 0) return null;
-    const pick = (picks[slot] ??= nextInt(rng, possible.length));
-    return preferences.infusions?.[type] ?? possible[pick % possible.length] ?? null;
-  };
+  const infusionRng = createRng(seed ^ INFUSION_SEED);
+  const rolls = PLOT_PLACES.map(() => nextInt(infusionRng, INFUSION_ROLLS));
+  const infusionFor: InfusionFor = (type, slot, rules) =>
+    preferences.infusions?.[type] ??
+    chooseInfusion(type, infusionsFor(type, rules), style, rolls[slot] ?? 0);
   const coin = nextInt(rng, 2) === 1;
   const growsFirst = preferences.growsFirst ?? plan.growsFirst ?? coin;
   const purchases = growsFirst ? gathererFirst(plan.opening) : plan.opening;
@@ -409,10 +412,10 @@ export function createOpponent(
     const help = fortifies ? nextHelper(view, learning, rules) : null;
     if (help !== null) return help;
 
-    const levels = own.buildings.reduce(
-      (sum, one) => sum + (one === null || !isLodge(one) ? 0 : one.level - 1),
-      0,
-    );
+    const levels = own.buildings.reduce((sum, one) => {
+      if (one === null) return sum;
+      return sum + (isLodge(one) ? one.level - 1 : one.infusion === null ? 0 : 1);
+    }, 0);
     const noSlots = built === own.buildings.length;
     const specials = own.buildings.filter((building) => building?.type === special).length;
     const isOpen = special !== null && view.clock >= opensAt(special, rules);
@@ -469,7 +472,7 @@ export function createOpponent(
   };
 }
 
-const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'swap'];
+const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'swap', 'infuse'];
 
 /** A building that is ready, if now is a good moment. */
 function nextUnleash(
@@ -596,16 +599,30 @@ function nextReforge(
   return best?.command ?? null;
 }
 
-/** The best lodge to raise: soon affordable, and good against these enemies. */
+/** What it wants to infuse the building on a slot with. */
+type InfusionFor = (
+  type: BuildingType,
+  slot: number,
+  rules: DeepReadonly<Rules>,
+) => ElementType | null;
+
+/** The best lodge to raise or hut to infuse: soon affordable, and good against these enemies. */
 function nextLevel(
   { own }: PlayerView,
   enemies: Elements | null,
-  infusionFor: (type: UnitType, slot: number, rules: DeepReadonly<Rules>) => ElementType | null,
+  infusionFor: InfusionFor,
   rules: DeepReadonly<Rules>,
 ): { command: Command; cost: Elements } | null {
-  const possible = own.buildings.flatMap((building, slot) => {
-    if (building === null || !isLodge(building)) return [];
+  type Option = { command: Command; cost: Elements; score: number };
+  const possible = own.buildings.flatMap((building, slot): Option[] => {
+    if (building === null) return [];
     const infusion = building.infusion === null ? infusionFor(building.type, slot, rules) : null;
+    if (!isLodge(building)) {
+      const cost = infusion && infusionCost(building, infusion, rules);
+      if (infusion === null || cost === null) return [];
+      const score = -workSeconds(own, cost, rules) * WAIT_PENALTY;
+      return [{ command: { type: 'infuse', slot, element: infusion } as const, cost, score }];
+    }
     const cost = levelCost(building, infusion, rules);
     if (cost === null) return [];
     const fits = enemies === null ? 0 : matchup(building.type, enemies, rules);

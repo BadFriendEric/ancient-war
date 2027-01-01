@@ -369,10 +369,9 @@ export class LandView {
       return;
     }
     const { x, y } = placePosition(slot);
-    const lodge = isLodge(building) ? building : null;
     const { element } = isLodge(building) ? rules.units[building.type] : rules.huts[building.type];
-    const beside = lodge === null ? HUT_MARK : MARK;
-    plot.mark.show({ x: x + beside.x, y: y + beside.y }, element, lodge?.infusion ?? null);
+    const beside = isLodge(building) ? MARK : HUT_MARK;
+    plot.mark.show({ x: x + beside.x, y: y + beside.y }, element, building.infusion);
     const { interval } = buildingStats(building.type, rules, fortified);
     plot.progress.setScale(1 - building.ticksUntilDone / Math.max(1, interval), 1);
   }
