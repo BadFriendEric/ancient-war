@@ -5,7 +5,7 @@ const SPLASH_MS = 450;
 /** Where a throw begins, in pixels from where it lands, and how high it goes above that line. */
 const THROW = { back: 330, up: 90, arc: 90, tilt: 70 };
 
-/** Out of a Mirror Pool, from the sky, or already there after a flight over the enemy. */
+/** Out of the water of a Mirror Pool or the Return of the Tide, from the sky, or already there after a flight over the enemy. */
 export type ArrivalKind = 'climb' | 'fall' | 'land';
 
 export interface Arrival {
@@ -17,12 +17,14 @@ export interface Arrival {
 /** How a unit that is seen for the first time got here, or `null` if it came from its castle. */
 export function arrivalOf({
   copy,
+  risen,
   landsIn,
 }: {
   readonly copy: boolean;
+  readonly risen: boolean;
   readonly landsIn: number | null;
 }): ArrivalKind | null {
-  if (copy) return 'climb';
+  if (copy || risen) return 'climb';
   return landsIn === null ? null : 'fall';
 }
 

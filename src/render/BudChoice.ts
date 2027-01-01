@@ -1,6 +1,6 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
-import { BUD_IDS, type BudId } from '../sim';
-import { BUD_NAMES, budOnTree } from './budInfo';
+import { BUD_IDS, type BudId, type PlayerView } from '../sim';
+import { BUD_NAMES, budOnTree, closesWhat } from './budInfo';
 import { type Point, TREE } from './map';
 import { COLORS, textStyle } from './style';
 import { TREE_SCALE } from './treePicture';
@@ -10,7 +10,9 @@ import { type Bud, budFolder, budPlace } from './treePlan';
 const DARK = { depth: 0.49, alpha: 0.62, ms: 180 };
 /** In front of the glowing buds. */
 const NAME_DEPTH = 0.51;
-const PILL = { height: 48, padding: 20, margin: 8 };
+const PILL = { height: 48, more: 28, padding: 20, margin: 8 };
+/** What you give up. */
+const GIVEN_UP = '#ffb0a0';
 /** From the middle of a bud to its name, which is above it or below it. */
 const AWAY = 76;
 
@@ -22,7 +24,7 @@ export class BudChoice {
   readonly #scene: Scene;
   readonly #dark: GameObjects.Rectangle;
   readonly #hint: GameObjects.Text;
-  #names: { bud: BudId; box: GameObjects.Rectangle; text: GameObjects.Text }[] = [];
+  #names: { bud: BudId; box: GameObjects.Rectangle; texts: GameObjects.Text[] }[] = [];
   #shown = '';
 
   constructor(
@@ -54,7 +56,7 @@ export class BudChoice {
   }
 
   /** Nothing on offer closes the choice. */
-  update(offered: readonly BudId[]): void {
+  update(offered: readonly BudId[], own: PlayerView['own']): void {
     const open = offered.length > 0;
     const { delta } = this.#scene.game.loop;
     const change = (DARK.alpha * delta) / DARK.ms;
@@ -64,31 +66,31 @@ export class BudChoice {
     const shown = offered.join(' ');
     if (shown === this.#shown) return;
     this.#shown = shown;
-    for (const { box, text } of this.#names) {
-      box.destroy();
-      text.destroy();
-    }
-    this.#names = offered.map((bud) => this.#addName(bud));
+    for (const { box, texts } of this.#names) for (const one of [box, ...texts]) one.destroy();
+    this.#names = offered.map((bud) => this.#addName(bud, closesWhat(bud, own)));
   }
 
-  #addName(id: BudId) {
+  /** `closes` says what you give up. */
+  #addName(id: BudId, closes: string | null) {
     const bud = budOnTree(id);
     const [x, y] = budPlace(bud);
     const at = { x: TREE.x + x * TREE_SCALE, y: TREE.y + y * TREE_SCALE };
     // One above and one below, so that they can't meet.
-    const top = at.y + (bud.twig === 'village' ? -AWAY : AWAY);
-    const text = this.#scene.add
-      .text(0, top, BUD_NAMES[id], { ...textStyle(28), fontStyle: 'bold' })
-      .setOrigin(0.5)
-      .setDepth(NAME_DEPTH + 0.001);
-    const width = text.width + 2 * PILL.padding;
+    const more = closes === null ? 0 : PILL.more;
+    const top = at.y + (bud.twig === 'village' ? -AWAY - more / 2 : AWAY + more / 2);
+    const style = { ...textStyle(28), fontStyle: 'bold' };
+    const texts = [this.#scene.add.text(0, top - more / 2, BUD_NAMES[id], style)];
+    if (closes !== null)
+      texts.push(this.#scene.add.text(0, top + more / 2, closes, textStyle(24, GIVEN_UP)));
+    for (const text of texts) text.setOrigin(0.5).setDepth(NAME_DEPTH + 0.001);
+    const width = Math.max(...texts.map((text) => text.width)) + 2 * PILL.padding;
     const left = Math.max(at.x, width / 2 + PILL.margin);
     const box = this.#scene.add
-      .rectangle(left, top, width, PILL.height, COLORS.shade, 0.95)
+      .rectangle(left, top, width, PILL.height + more, COLORS.shade, 0.95)
       .setRounded(PILL.height / 2)
       .setStrokeStyle(3, COLORS[bud.element])
       .setDepth(NAME_DEPTH);
-    text.setX(left);
-    return { bud: id, box, text };
+    for (const text of texts) text.setX(left);
+    return { bud: id, box, texts };
   }
 }

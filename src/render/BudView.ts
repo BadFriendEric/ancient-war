@@ -3,21 +3,22 @@ import {
   type BudId,
   BUDS,
   type DeepReadonly,
+  type Growth,
   hasBud,
   hutReach,
   isCalmBlooded,
   isCarried,
   isFollower,
   isLodge,
-  isRingFull,
   LANE_LENGTH,
+  nextSeed,
   PLOT_PLACES,
   type PlayerId,
   type PlayerView,
   type Rules,
   unitStats,
 } from '../sim';
-import { BUD_NAMES } from './budInfo';
+import { BUD_NAMES, colorsOf } from './budInfo';
 import {
   type BudMemory,
   type BudMoment,
@@ -122,7 +123,7 @@ export class BudView {
   #memory: BudMemory | null = null;
   #shows: Show[] = [];
   /** Buds whose light still climbs up the tree, with the play time that is left. */
-  #opening: { bud: BudId; ms: number }[] = [];
+  #opening: { bud: Growth; ms: number }[] = [];
   /** Waves that run over your army once a bud for it opens. */
   #waves: { bud: BudId; age: number }[] = [];
   /** Since each unit was hit, by player and ID. */
@@ -255,10 +256,10 @@ export class BudView {
     this.#opening = this.#opening.filter((one) => {
       one.ms -= elapsed;
       if (one.ms > 0) return true;
-      const { element, twig } = BUDS[one.bud];
-      this.#name.setText(`${BUD_NAMES[one.bud]}!`).setStroke(NAME.edge[element], 14);
+      const { bud } = one;
+      this.#name.setText(`${BUD_NAMES[bud]}!`).setStroke(NAME.edge[colorsOf(bud)], 14);
       this.#nameAge = 0;
-      if (twig === 'army') this.#waves.push({ bud: one.bud, age: 0 });
+      if (bud !== 'stormcaller' && BUDS[bud].twig === 'army') this.#waves.push({ bud, age: 0 });
       return false;
     });
     const sees =
@@ -399,7 +400,9 @@ export class BudView {
     const from = { x: TREE.x + x * TREE_SCALE, y: TREE.y + y * TREE_SCALE };
     for (const { id, site, ...to } of standing) {
       const gatherer = own.gatherers.find((one) => one.id === id);
-      if (site === null || gatherer === undefined || isRingFull(gatherer, rules)) continue;
+      if (site === null || gatherer === undefined) continue;
+      // Not to those whose work teaches nothing now.
+      if ((nextSeed(gatherer, own, rules)?.seed ?? null) === null) continue;
       const along = (t: number): Point => ({
         x: from.x + (to.x - from.x) * t,
         y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 34 + Math.sin(t * 9 + id) * 5,

@@ -9,6 +9,8 @@ interface Placed {
   level: number;
   infusion: ElementType | null;
   progress: number;
+  /** A giant of the Walking Mountain. */
+  mountain?: boolean;
 }
 
 export interface Stack<Unit extends Placed = Placed> {
@@ -16,7 +18,7 @@ export interface Stack<Unit extends Placed = Placed> {
   level: number;
   infusion: ElementType | null;
   count: number;
-  /** Front to back. */
+  /** Front to back, with giants first, so that none of them is hidden in a large group. */
   units: Unit[];
   /** Where its front row is. Can be behind the units' real position, to avoid overlaps. */
   progress: number;
@@ -57,7 +59,10 @@ export function stackUnits<Unit extends Placed>(
   return stacks.map((stack) => {
     const progress = Math.min(stack.progress, free);
     free = progress - depth(stack) * spacing;
-    return { ...stack, progress };
+    const giantsFirst = [...stack.units].sort(
+      (a, b) => Number(b.mountain === true) - Number(a.mountain === true),
+    );
+    return { ...stack, units: giantsFirst, progress };
   });
 }
 

@@ -33,6 +33,8 @@ function battle(own: Placed[], enemy: Placed[], change: { clock?: number; base?:
       attacks: 0,
       burning: null,
       copy: false,
+      mountain: false,
+      risen: false,
       landsIn: null,
       beast: null,
       swoop: null,

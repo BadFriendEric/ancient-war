@@ -276,18 +276,24 @@ describe('placeOptions', () => {
 
   it('shows all buds of the Spirit Tree, and leads to those that a seed can open', () => {
     const { own, view } = start();
-    const buds = () => placeOptions('tree', view(), DEFAULT_RULES).filter(({ banner }) => !banner);
+    const buds = () =>
+      placeOptions('tree', view(), DEFAULT_RULES).filter(({ banner, aside }) => !banner && !aside);
     expect(buds()).toHaveLength(BUD_IDS.length);
     // One column for each element.
-    expect(buds().map(({ element }) => element)).toEqual([...ELEMENTS, ...ELEMENTS]);
+    expect(buds().map(({ element }) => element)).toEqual([0, 1, 2, 3].flatMap(() => [...ELEMENTS]));
     expect(buds().every(({ opens, open }) => opens === null && !open)).toBe(true);
     expect(buds().every(({ lines }) => lines.every((line) => line.length <= 24))).toBe(true);
 
     own.gatherers = [full(3, 'water')];
     own.tree.grown = ['calmBlood'];
-    expect(buds().flatMap(({ name, open }) => (open ? [name] : []))).toEqual(['Calm Blood (open)']);
+    expect(buds().flatMap(({ name, open }) => (open ? [name] : []))).toEqual(['Calm Blood ✓']);
     expect(buds().flatMap(({ name, opens }) => (opens ? [[name, opens]] : []))).toEqual([
       ['Flowing Wisdom', { kind: 'seed', id: 3 }],
+    ]);
+    own.tree.grown = ['calmBlood', 'flowingWisdom', 'highTide'];
+    const closed = buds().filter(({ possible }) => !possible);
+    expect(closed).toMatchObject([
+      { name: 'Return of the Tide', lines: ['Closed by', 'High Tide'] },
     ]);
     own.tree.ticksUntilReady = 200;
     expect(buds().every(({ opens }) => opens === null)).toBe(true);

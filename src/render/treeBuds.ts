@@ -1,4 +1,4 @@
-import type { GameObjects, Scene } from 'phaser';
+import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
 import { addPiece, bake, bakePieces, type Piece } from './bake';
 import { drawBudHalo, drawBudSpark, drawPetal, type FruitElement } from './drawings/fine/buds';
@@ -16,6 +16,8 @@ import {
   type Grown,
   PLANTING,
   seedPlace,
+  STORM_PLACE,
+  STORM_WAYS,
 } from './treePlan';
 import { villageSheet } from './villageSheet';
 
@@ -24,6 +26,10 @@ const LIGHTS = 'bud-lights';
 const SIZE = { blossom: 0.44, offered: 1.25, opening: 1.3, fruit: 0.86 };
 /** In front of the tree, above the units while you choose, and in front of everyone in the village. */
 const DEPTH = { blossom: 0.006_02, offer: 0.5, show: 0.0095, ring: 0.0094 };
+/** A great bud that closes for good. */
+const CLOSED = { bud: 0x77747f, petal: 0x8d8a96 };
+/** The key of the storm blossom among the buds that were planted. */
+const STORM = 'storm';
 /** Half of a comfortable tap target. */
 const REACH = 44;
 const TAU = Math.PI * 2;
@@ -43,6 +49,8 @@ export interface Fruit {
 export interface TreeState {
   /** All open buds, in the order in which they were planted. */
   open: readonly Bud[];
+  /** Whether a storm seed was planted. */
+  storm: boolean;
   /** The one or two that the player can choose now. */
   offered: readonly Bud[];
   /** How far the tree is from taking the next seed, from 0 to 1. Null if it can take one now. */
@@ -157,13 +165,13 @@ export class TreeBuds {
     const calm = isCalm();
 
     const open = new Set<string>(state.open.map(budFolder));
+    if (state.storm) open.add(STORM);
     for (const name of [...this.#known]) {
       if (open.has(name)) continue;
       this.#known.delete(name);
       this.#planted.delete(name);
     }
-    for (const bud of state.open) {
-      const name = budFolder(bud);
+    for (const name of open) {
       if (this.#known.has(name)) continue;
       this.#known.add(name);
       if (!isFirst) this.#planted.set(name, -elapsed / 1000);
@@ -173,15 +181,17 @@ export class TreeBuds {
     for (const bud of state.open) {
       const name = budFolder(bud);
       shown.add(name);
-      const since = this.#planted.get(name);
-      if (since === undefined) this.#showBlossom(bud);
+      const time = this.#goOn(name, elapsed);
+      if (time === null) this.#showBlossom(bud);
       else {
-        const time = since + elapsed / 1000;
-        if (time >= PLANTING.ends) this.#planted.delete(name);
-        else this.#planted.set(name, time);
         this.#showPlanting(bud, time, calm);
+        if (!bud.great || time < PLANTING.climbs) continue;
+        const rival: Bud = { ...bud, twig: bud.twig === 'army' ? 'village' : 'army' };
+        shown.add(budFolder(rival));
+        this.#showClosing(rival, part(time, PLANTING.climbs, PLANTING.ends), calm);
       }
     }
+    if (state.storm) this.#showStorm(this.#goOn(STORM, elapsed), calm);
     for (const bud of state.offered) {
       if (open.has(budFolder(bud))) continue;
       shown.add(budFolder(bud));
@@ -196,6 +206,16 @@ export class TreeBuds {
     for (const light of this.#lights.slice(this.#lit)) light.setVisible(false);
   }
 
+  /** The play time since something was planted, in seconds. Null once that is over. */
+  #goOn(name: string, elapsed: number): number | null {
+    const since = this.#planted.get(name);
+    if (since === undefined) return null;
+    const time = since + elapsed / 1000;
+    if (time >= PLANTING.ends) this.#planted.delete(name);
+    else this.#planted.set(name, time);
+    return time;
+  }
+
   #budImage(bud: Bud): GameObjects.Image {
     const name = budFolder(bud);
     const { key, frame, scale, movements, pictureOf } = villageSheet(name);
@@ -206,7 +226,7 @@ export class TreeBuds {
       standOnFeet(image, frame);
       this.#buds.set(name, image);
     }
-    return image.setVisible(true).setAlpha(1);
+    return image.setVisible(true).setAlpha(1).clearTint();
   }
 
   /** `open` runs from 0 to 1. Null shows a closed one with the sign of what it is for. */
@@ -279,9 +299,63 @@ export class TreeBuds {
     }
   }
 
+  /** The other great bud of a bough closes for good: it turns grey, and its petals fall. */
+  #showClosing(bud: Bud, time: number, calm: boolean): void {
+    const at = screen(budPlace(bud));
+    const depth = DEPTH.show;
+    const fades = part(time, 0.45, 0.85);
+    const droops = calm ? 0 : ease(part(time, 0.15, 0.85));
+    this.#placeBud(bud, { x: at.x, y: at.y + droops * 10 }, null, 1.15 - 0.45 * droops, depth);
+    this.#budImage(bud)
+      .setTint(CLOSED.bud)
+      .setAlpha(Math.min(1, time * 8) * (1 - fades));
+    for (let i = 0; i < 10; i++) {
+      const falls = part(time, 0.12 + i * 0.045, 0.62 + i * 0.042);
+      if (falls <= 0 || falls >= 1) continue;
+      const down = calm ? 20 : 12 + 96 * falls * falls;
+      const petal = {
+        x: at.x + (luck(i) - 0.5) * 54 + (calm ? 0 : Math.sin(falls * 7 + i) * 12),
+        y: at.y + down - 12 * luck(i + 4),
+      };
+      this.#light(bud.element, 'petal', petal, {
+        size: 1.35,
+        alpha: 1 - falls ** 3,
+        turn: luck(i + 2) * TAU + falls * 4,
+        depth,
+        tint: CLOSED.petal,
+      });
+    }
+  }
+
+  /** Light climbs up both boughs, and a blossom with petals of both elements grows between them. */
+  #showStorm(time: number | null, calm: boolean): void {
+    const at = screen(STORM_PLACE);
+    const grows = time === null ? 1 : ease(part(time, PLANTING.climbs, PLANTING.opens));
+    const small = time === null ? 1 : ease(part(time, PLANTING.opens + 0.5, PLANTING.ends));
+    const depth = time === null ? DEPTH.blossom : DEPTH.show;
+    if (time !== null) {
+      const up = part(time, PLANTING.sinks, PLANTING.climbs);
+      if (up > 0 && up < 1) for (const way of STORM_WAYS) this.#showClimb(way, up, depth, at);
+      const lit = Math.sin(part(time, PLANTING.climbs, PLANTING.ends) * Math.PI);
+      for (const { element } of STORM_WAYS)
+        this.#light(element, 'halo', at, { size: 0.9 + 0.7 * grows, alpha: lit, depth });
+    }
+    if (grows === 0) return;
+    const size = (2.1 - 1.2 * small) * grows;
+    const turn = calm ? 0 : this.#seconds * 0.35;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * TAU + turn;
+      const petal = { x: at.x + Math.cos(angle) * 8 * size, y: at.y + Math.sin(angle) * 8 * size };
+      const element = i % 2 === 0 ? 'fire' : 'air';
+      this.#light(element, 'petal', petal, { size, turn: angle, depth });
+    }
+    this.#light('air', 'spark', at, { size: 0.9 * size, depth });
+  }
+
   /** A light with a tail. */
-  #showClimb(bud: Bud, share: number, depth: number): void {
+  #showClimb(bud: Bud, share: number, depth: number, goal: Point | null = null): void {
     const way = climb(bud).map(screen);
+    if (goal !== null) way.splice(-1, 1, goal);
     for (let i = 9; i >= 0; i--) {
       const at = alongWay(way, share - i * 0.022);
       if (at === null) continue;
@@ -390,9 +464,17 @@ export class TreeBuds {
     element: ElementType,
     light: Light,
     { x, y }: Point,
-    look: { size: number; depth: number; alpha?: number; turn?: number; flat?: number },
+    look: {
+      size: number;
+      depth: number;
+      alpha?: number;
+      turn?: number;
+      flat?: number;
+      /** One colour instead of its own. */
+      tint?: number;
+    },
   ): void {
-    const { size, depth, alpha = 1, turn = 0, flat = 1 } = look;
+    const { size, depth, alpha = 1, turn = 0, flat = 1, tint } = look;
     const piece = pieceOf(element, light);
     const made = this.#lights[this.#lit];
     const image = made ?? this.#scene.add.existing(addPiece(this.#scene, LIGHTS, piece));
@@ -406,6 +488,8 @@ export class TreeBuds {
       .setScale(size / piece.scale, (size / piece.scale) * flat)
       .setAlpha(alpha)
       .setRotation(turn)
+      .setTint(tint ?? 0xffffff)
+      .setTintMode(tint === undefined ? TintModes.MULTIPLY : TintModes.FILL)
       // Just below whatever shines.
       .setDepth(depth - 0.000_001);
   }

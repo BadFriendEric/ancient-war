@@ -1,5 +1,5 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
-import type { DeepReadonly, ElementType, PlayerView, Rules } from '../sim';
+import { type DeepReadonly, echoed, type ElementType, type PlayerView, type Rules } from '../sim';
 import { PALETTES } from './drawings/drawFigure';
 import { isCalm } from './effects/calm';
 import { Brush, colorOf } from './effects/clash/Brush';
@@ -97,7 +97,7 @@ export class SpotPlacer {
     this.#active = playing && placing !== null && view.choice === null;
     if (placing !== null) this.#element = placing.element;
     this.#lightRoad();
-    const untouched = placing !== null && placing.spotsLeft >= rules.orders.spots;
+    const untouched = placing !== null && placing.spotsLeft >= echoed(view.own, rules).spots;
     this.#banner.setVisible(this.#active && untouched).setAlpha(this.#lit);
     if (!this.#active || placing === null) {
       this.#held = null;
