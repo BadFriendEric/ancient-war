@@ -9,7 +9,7 @@ import { CLOUD, cloudStage, eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
 import { frontOf } from './swoop';
 import { hasBud, type Owner } from './tree';
-import { pushBack } from './tricks';
+import { addEmbers, pushBack, slowDown } from './tricks';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -61,6 +61,8 @@ export function runHuts(
 
   const arrivals: (() => void)[] = [];
   const pushes = new Map<Unit, number>();
+  const embers: { unit: Unit; count: number }[] = [];
+  const slows: Parameters<typeof slowDown>[] = [];
   const blows: { hut: Hut; unit: Unit; damage: number; enemy: PlayerState }[] = [];
   for (const { turn, enemy } of turns) {
     const { hut } = turn;
@@ -72,6 +74,8 @@ export function runHuts(
     turn.push = (unit, distance) => {
       if (!isGiant(unit.type)) pushes.set(unit, (pushes.get(unit) ?? 0) + distance);
     };
+    turn.enkindle = (unit, count) => embers.push({ unit, count });
+    turn.slow = (...slow) => slows.push(slow);
     const { act, everySecond, whileAwake } = HUT_BEHAVIOUR[hut.type];
     const fortified = isFortified(turn.owner, turn.slot);
     const { interval } = buildingStats(hut.type, rules, fortified);
@@ -80,9 +84,10 @@ export function runHuts(
       hut.awakeTicks -= 1;
       whileAwake?.(turn);
     }
-    if ((hut.unleashed || hut.ticksUntilDone === 0) && act?.(turn) === true) {
+    const acted = (hut.unleashed || hut.ticksUntilDone === 0) && (act?.(turn) ?? false);
+    if (acted !== false) {
       // One less, because this tick already counts.
-      hut.ticksUntilDone = Math.max(0, interval - 1);
+      hut.ticksUntilDone = Math.max(0, (acted === true ? interval : acted) - 1);
     } else if (hut.ticksUntilDone > 0) hut.ticksUntilDone -= 1;
     hut.unleashed = false;
     hut.stage = stageOf(hut, interval, rules);
@@ -98,6 +103,10 @@ export function runHuts(
     hut.done += Math.max(0, Math.min(damage, unit.health));
     unit.health -= damage;
   });
+  for (const { unit, count } of embers) {
+    unit.embers = addEmbers(unit.embers, { count, heat: 100 }, rules);
+  }
+  for (const slow of slows) slowDown(...slow);
   // Only now, because a unit's position decides who protects it.
   for (const [unit, distance] of pushes) pushBack(unit, distance);
   if (blows.length > 0) removeDead([a, b], rules);
@@ -128,11 +137,14 @@ function turnsOf(
       enemy,
       near: looks ? foesNear(reach, slot, owner.units, enemy.units) : [],
       friends: looks ? friendsNear(reach, slot, owner.units) : [],
+      allies: looks ? alliesNear(reach, slot, owner.units) : [],
       power: 100 + (helped ? rules.fortifyPercent : 0),
       rules,
       hurt: () => undefined,
       send: () => undefined,
       push: () => undefined,
+      enkindle: () => undefined,
+      slow: () => undefined,
     };
     return [{ turn, enemy }];
   });
@@ -159,15 +171,22 @@ export function foesNear<U extends DeepReadonly<Unit>>(
   return enemies.filter((unit) => away(unit) <= reach).sort((x, y) => away(x) - away(y));
 }
 
-/** Units of its owner that a defence reaches now, but no champion or beast. */
-export function friendsNear<U extends DeepReadonly<Unit>>(
+/** Everyone of its owner that a defence reaches now. */
+function alliesNear<U extends DeepReadonly<Unit>>(
   reach: number | null,
   slot: number,
   own: readonly U[],
 ): U[] {
   if (reach === null || !isHeld(slot, own)) return [];
   const at = PLOT_PLACES[slot] ?? 0;
-  return own.filter(
-    ({ type: unit, progress }) => !isGiant(unit) && Math.abs(progress - at) <= reach,
-  );
+  return own.filter(({ progress }) => Math.abs(progress - at) <= reach);
+}
+
+/** The same, but no champion or beast. */
+export function friendsNear<U extends DeepReadonly<Unit>>(
+  reach: number | null,
+  slot: number,
+  own: readonly U[],
+): U[] {
+  return alliesNear(reach, slot, own).filter(({ type }) => !isGiant(type));
 }

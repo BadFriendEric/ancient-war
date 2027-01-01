@@ -8,8 +8,10 @@ import {
   giftsOf,
   type HutType,
   infusionsFor,
+  isLodge,
   LANE_LENGTH,
   levelCost,
+  marchSpeed,
   PLOT_PLACES,
   type SimState,
   SPECIAL_TYPES,
@@ -17,7 +19,9 @@ import {
   TICK_RATE,
   type Unit,
   type UnitType,
+  viewFor,
 } from '../../src/sim';
+import { giantAwakeTicks } from '../../src/sim/data/huts';
 import { runHuts } from '../../src/sim/huts';
 import { landUnits } from '../../src/sim/landings';
 import { createStarted, hut, makeUnit, withUnits } from './helpers';
@@ -125,7 +129,7 @@ const { huts } = DEFAULT_RULES;
 function withInfused(type: HutType, infusion: ElementType, own: Unit[], enemies: Unit[]) {
   const state = withUnits(own, enemies);
   const [player] = state.players;
-  player.buildings[MIDDLE] = { ...hut(type), infusion } as Building;
+  player.buildings[MIDDLE] = { ...hut(type), infusion };
   return state;
 }
 const run = (state: SimState, ticks: number) => {
@@ -199,5 +203,114 @@ describe('a Healing Pool', () => {
     state.players[0].buildings[MIDDLE] = null;
     run(state, TICK_RATE);
     expect(own.map((unit) => giftsOf(unit, NEW, DEFAULT_RULES))).toEqual([[], [], []]);
+  });
+});
+
+describe('buildings that strike', () => {
+  const second = (state: SimState) => {
+    state.clock = TICK_RATE - 1;
+    runHuts(state, DEFAULT_RULES);
+  };
+
+  it('a Watchfire also heals, and champions by a fifth of that', () => {
+    const own = [
+      makeUnit('armored', { progress: AT, health: 100 }),
+      makeUnit('champion', { id: 1, progress: AT, health: 100 }),
+    ];
+    const state = withInfused('watchfire', 'water', own, []);
+    second(state);
+    const { healPercent, giantPercent } = huts.watchfire;
+    const share = (type: Unit['type'], percent: number) =>
+      Math.floor((makeUnit(type).health * percent) / 10_000);
+    expect(own.map(({ health }) => health - 100)).toEqual([
+      share('armored', healPercent * 100),
+      share('champion', healPercent * giantPercent),
+    ]);
+  });
+
+  it('a Watchfire slows only whom it burns, and never a champion', () => {
+    const enemies = [enemyAt(AT), enemyAt(AT + 5_000, 'armored', 1)];
+    const state = withInfused('watchfire', 'earth', [], enemies);
+    second(state);
+    expect(enemies.map(({ slowed }) => slowed?.percent ?? 0)).toEqual([
+      huts.watchfire.slowPercent,
+      0,
+    ]);
+    const [slow, usual] = enemies;
+    const [, owner] = state.players;
+    const speed = DEFAULT_RULES.units.armored.speed;
+    expect(slow && marchSpeed(slow, owner, DEFAULT_RULES)).toBe(
+      Math.ceil((speed * (100 - huts.watchfire.slowPercent)) / 100),
+    );
+    expect(usual && marchSpeed(usual, owner, DEFAULT_RULES)).toBe(speed);
+    const champion = enemyAt(AT, 'champion');
+    second(withInfused('watchfire', 'earth', [], [champion]));
+    expect(champion.slowed).toBeNull();
+  });
+
+  it('a Watchfire blows enemies back again and again, and waits while nobody is near', () => {
+    const enemy = enemyAt(AT);
+    const state = withInfused('watchfire', 'air', [], []);
+    runHuts(state, DEFAULT_RULES);
+    state.players[1].units = [enemy];
+    const before = enemy.progress;
+    const thrown = (ticks: number) => {
+      for (let i = 0; i < ticks; i++) runHuts({ ...state, clock: 1 }, DEFAULT_RULES);
+      return before - enemy.progress;
+    };
+    const { gustInterval, gustPush } = huts.watchfire;
+    expect(thrown(1)).toBe(gustPush);
+    expect(thrown(gustInterval - 1)).toBe(gustPush);
+    expect(thrown(1)).toBe(2 * gustPush);
+  });
+
+  const blow = (infusion: ElementType, own: Unit[], enemies: Unit[]) => {
+    const state = withInfused('sleepingGiant', infusion, own, enemies);
+    const [player] = state.players;
+    const giant = player.buildings[MIDDLE];
+    if (!giant || isLodge(giant)) throw new Error('No giant');
+    giant.ticksUntilDone = 900;
+    giant.awakeTicks = giantAwakeTicks(huts.sleepingGiant) - huts.sleepingGiant.firstBlowTicks + 1;
+    runHuts(state, DEFAULT_RULES);
+  };
+
+  it('a Sleeping Giant leaves embers, heals or throws twice as far', () => {
+    const { embers, healPercent, push, airPushPercent } = huts.sleepingGiant;
+    const burnt = enemyAt(AT);
+    blow('fire', [], [burnt]);
+    expect(burnt.embers?.count).toBe(embers);
+    const thrown = enemyAt(AT);
+    const before = thrown.progress;
+    blow('air', [], [thrown]);
+    expect(before - thrown.progress).toBe((push * airPushPercent) / 100);
+    const friend = makeUnit('armored', { progress: AT, health: 1 });
+    blow('water', [friend], [enemyAt(AT)]);
+    expect(friend.health - 1).toBe(Math.floor((makeUnit('armored').health * healPercent) / 100));
+  });
+
+  it('a Thunderhead leaves embers, slows, or rains once on everyone it passes', () => {
+    const storm = (infusion: ElementType, own: Unit[], enemies: Unit[]) => {
+      const state = withInfused('thunderhead', infusion, own, enemies);
+      for (let i = 0; i <= huts.thunderhead.crossTicks; i++) runHuts(state, DEFAULT_RULES);
+      return state;
+    };
+    const { embers, healPercent, giantPercent, slowPercent, slowTicks } = huts.thunderhead;
+    const burnt = enemyAt(AT);
+    storm('fire', [], [burnt]);
+    expect(burnt.embers?.count).toBe(embers);
+    const slowed = enemyAt(AT);
+    storm('earth', [], [slowed]);
+    expect(slowed.slowed).toEqual({ percent: slowPercent, ticksLeft: slowTicks });
+
+    const own = [
+      makeUnit('armored', { progress: AT, health: 1 }),
+      makeUnit('champion', { id: 1, progress: AT + 9_000, health: 1 }),
+    ];
+    const state = storm('water', own, [enemyAt(AT)]);
+    expect(own.map(({ health }) => health - 1)).toEqual([
+      Math.floor((makeUnit('armored').health * healPercent) / 100),
+      Math.floor((makeUnit('champion').health * healPercent * giantPercent) / 10_000),
+    ]);
+    expect(viewFor(state, 1).enemy.huts).toMatchObject([{ infusion: 'water', rained: [0, 1] }]);
   });
 });

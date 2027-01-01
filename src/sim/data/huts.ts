@@ -52,6 +52,13 @@ export interface HutRules {
     percent: number;
     /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
+    /** With Water, it also heals this share of full health each second. */
+    healPercent: number;
+    /** With Earth, enemies it burns walk slower by this percentage. */
+    slowPercent: number;
+    /** With Air, how often a gust throws enemies nearby back, and how far. */
+    gustInterval: number;
+    gustPush: number;
   };
   healingPool: HutStats & {
     /** Healing each second, as a percentage of full health. */
@@ -72,6 +79,13 @@ export interface HutRules {
     percent: number;
     /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
+    /** With Fire, each enemy it strikes gets this many embers. */
+    embers: number;
+    /** With Water, it heals each of your units that it passes by this share of full health. */
+    healPercent: number;
+    /** With Earth, whoever it strikes walks slower by this percentage, for so long. */
+    slowPercent: number;
+    slowTicks: number;
   };
   /** `interval` is how long an egg grows until it hatches by itself, as the largest beast. */
   beastNest: HutStats & {
@@ -106,6 +120,12 @@ export interface HutRules {
     push: number;
     /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
+    /** With Fire, each enemy hit by a blow gets this many embers. */
+    embers: number;
+    /** With Water, each blow heals your units nearby by this share of full health. */
+    healPercent: number;
+    /** With Air, how far a blow throws enemies back, compared with others, in percent. */
+    airPushPercent: number;
   };
   mirrorPool: HutStats & {
     /** How far in front of the foremost enemy a copy climbs out, if they have passed the pool. */
@@ -175,6 +195,10 @@ export const HUTS: HutRules = {
     seen: true,
     percent: 5,
     giantPercent: 20,
+    healPercent: 1,
+    slowPercent: 40,
+    gustInterval: 100,
+    gustPush: 3_000,
   },
   healingPool: {
     kind: 'defence',
@@ -213,6 +237,10 @@ export const HUTS: HutRules = {
     crossTicks: 80,
     percent: 40,
     giantPercent: 20,
+    embers: 3,
+    healPercent: 20,
+    slowPercent: 50,
+    slowTicks: 120,
   },
   beastNest: {
     kind: 'village',
@@ -252,6 +280,9 @@ export const HUTS: HutRules = {
     percent: 35,
     push: 3_000,
     giantPercent: 20,
+    embers: 3,
+    healPercent: 10,
+    airPushPercent: 200,
   },
   mirrorPool: {
     kind: 'defence',

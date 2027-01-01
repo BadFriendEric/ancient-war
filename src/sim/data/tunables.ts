@@ -55,6 +55,8 @@ const COST = { min: 0, max: 600, step: 5 };
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
 const SHARE = { min: 0, max: 100, step: 1 };
 const GIANT = { label: 'How much of it champions and beasts take (%)', min: 0, max: 100, step: 5 };
+/** Nobody ever stops completely. */
+const SLOW = { min: 0, max: 90, step: 5 };
 const HUT_INTERVAL = {
   label: 'Time between two times',
   min: 20,
@@ -170,6 +172,10 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     percent: { label: 'Damage each second (% of health)', ...SHARE },
     giantPercent: GIANT,
+    healPercent: { label: 'With Water: healing each second (%)', ...SHARE },
+    slowPercent: { label: 'With Earth: walk slower by (%)', ...SLOW },
+    gustInterval: { ...HUT_INTERVAL, label: 'With Air: time between gusts' },
+    gustPush: { label: 'With Air: a gust pushes back', min: 0, max: 20_000, step: 500 },
   }),
   ...group('Healing Pool', 'huts.healingPool.', {
     price: { label: 'Price', ...COST },
@@ -192,6 +198,10 @@ export const TUNABLES: readonly Tunable[] = [
     crossTicks: { ...HUT_INTERVAL, label: 'Time to cross the valley', max: 400, step: 5 },
     percent: { label: 'Lightning (% of health)', ...SHARE },
     giantPercent: GIANT,
+    embers: { label: 'With Fire: embers on each enemy', min: 1, max: 5, step: 1 },
+    healPercent: { label: 'With Water: healing (% of health)', ...SHARE },
+    slowPercent: { label: 'With Earth: walk slower by (%)', ...SLOW },
+    slowTicks: { ...HUT_INTERVAL, label: 'With Earth: for so long' },
   }),
   ...group('Beast Nest', 'huts.beastNest.', {
     price: { label: 'Price', ...COST },
@@ -226,6 +236,9 @@ export const TUNABLES: readonly Tunable[] = [
     percent: { label: 'Damage of a blow (% of health)', ...SHARE },
     push: { label: 'A blow pushes back', min: 0, max: 20_000, step: 500 },
     giantPercent: GIANT,
+    embers: { label: 'With Fire: embers on each enemy', min: 1, max: 5, step: 1 },
+    healPercent: { label: 'With Water: healing of a blow (%)', ...SHARE },
+    airPushPercent: { label: 'With Air: pushes back (% of usual)', ...PERCENT, min: 100 },
   }),
   ...group('Mirror Pool', 'huts.mirrorPool.', {
     price: { label: 'Price', ...COST },

@@ -166,6 +166,14 @@ export function lend({ lent }: Unit, element: ElementType, ticks: number): void 
   lent[element] = Math.max(lent[element], ticks);
 }
 
+/** Makes a unit walk slower for a while. The strongest of several counts. */
+export function slowDown(unit: Unit, percent: number, ticks: number): void {
+  const old = unit.slowed;
+  if (isGiant(unit.type) || percent === 0 || (old !== null && old.percent > percent)) return;
+  const before = old?.percent === percent ? old.ticksLeft : 0;
+  unit.slowed = { percent, ticksLeft: Math.max(before, ticks) };
+}
+
 /** Time passes for what was borrowed, and for whatever slows a unit. */
 export function wearOff(unit: Unit): void {
   for (const element of ELEMENTS) {
