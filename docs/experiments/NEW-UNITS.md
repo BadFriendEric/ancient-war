@@ -42,19 +42,19 @@ No building summons once and then stands empty.
 | **Ash Hounds**    | 100 Fire            | At once | Front            | Come as a pack of three. Very fast and hard to hit: they arrive first and keep the enemy busy |
 | **Spirit Healer** | 120 Water, 80 Earth | 3:00    | Back             | Doesn't fight. Heals the most wounded friend within reach, a little every second              |
 | **Hawk Riders**   | 120 Air, 80 Fire    | 3:00    | Breaks the rules | Fly over the front, land among the back line and fight on there. Strong, but they fall fast   |
-| **Ram Bearers**   | 120 Earth, 80 Fire  | 3:00    | Breaks the rules | Push through without fighting, straight to the castle, and only hurt that. Slow and tough     |
+| **Moss Rams**     | 120 Earth, 80 Fire  | 3:00    | Breaks the rules | Push through without fighting, straight to the castle, and only hurt that. Slow and tough     |
 
-**All four are built** with stand-in pictures. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. **Chapters and swapping are built too,** and wait for the owner to play them. Hawk Riders now cost 120 Air and 80 Fire.
+**All four are built,** and version 0.7 gave them their real looks. The Moss Rams were called Ram Bearers before. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. **Chapters and swapping are built too,** and wait for the owner to play them. Hawk Riders now cost 120 Air and 80 Fire.
 
 | Unit          | One every | Health | Damage      | Attacks every | Reach | Crosses the road in |
 | ------------- | --------- | ------ | ----------- | ------------- | ----- | ------------------- |
 | Ash Hounds    | 30 s, 3   | 90     | 16          | 1 s           | 3%    | 11 s                |
 | Spirit Healer | 60 s      | 160    | 50, healing | 2 s           | 22%   | 32 s                |
-| Ram Bearers   | 60 s      | 1,800  | 300         | 3 s           | 3%    | 39 s                |
+| Moss Rams     | 60 s      | 1,800  | 300         | 3 s           | 3%    | 39 s                |
 
 - **Ash Hounds are hard to stop because there are three.** Nobody misses them. Slow, strong blows waste most of their damage on one hound. War Drums send a whole pack.
 - **A Spirit Healer heals in one gulp every 2 seconds,** so that you see who gets it: the friend with the smallest share of its health left. It stays in the back line, also heals while walking, and never heals itself, champions or beasts. It doesn't hurt the castle either.
-- **Ram Bearers stop for nobody,** and everyone can attack them. They don't count as the front of their army, just like Hawk Riders who have flown.
+- **Moss Rams stop for nobody,** and everyone can attack them. They don't count as the front of their army, just like Hawk Riders who have flown.
 - **Reforge** works only between lodges that cost one element.
 - **The building menu has a fourth tab, "Special",** because nine units don't fit into one.
 - Scripted opponents add one or two lodges of a random special unit in about half of all matches. In testing mode, you can choose which one.
@@ -64,7 +64,7 @@ An idea for a fifth: the **Totem Guardian** (Earth and Water). It walks to the b
 **What they answer:**
 
 - Hawk Riders beat Wind Slingers and Spirit Healers, and lose to units that stay close together.
-- Ram Bearers force the enemy to keep some damage near home. Watchfires and Sleeping Giants stop them well.
+- Moss Rams force the enemy to keep some damage near home. Watchfires and Sleeping Giants stop them well.
 - Spirit Healers make a strong front line last. They are a reason to build Hawk Riders.
 - Ash Hounds stop a charge, and lose to anything that hits several enemies.
 
@@ -81,7 +81,7 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 | Time                       | New                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------- |
 | **Start**                  | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest        |
-| **Second Ascension, 3:00** | Spirit Healer, Hawk Riders, Ram Bearers, the other four buildings, and the ritual circle    |
+| **Second Ascension, 3:00** | Spirit Healer, Hawk Riders, Moss Rams, the other four buildings, and the ritual circle      |
 | **Third Ascension, 6:00**  | The two largest summons: Grove Giant and Volcano Tortoise. The last step of a champion form |
 
 - The Ascensions already stop the match and mark a chapter, so nobody has to learn another clock.
@@ -159,7 +159,7 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 Each step is played before the next one starts.
 
 1. **[Positioning](POSITIONING.md),** with Hawk Riders as the first rule breaker.
-2. **Ash Hounds, Spirit Healer and Ram Bearers,** and a match that opens up in chapters.
+2. **Ash Hounds, Spirit Healer and Moss Rams,** and a match that opens up in chapters.
 3. **Swapping buildings.**
 4. **The ritual circle,** first with Mist Walkers, Frost Spirit and Grove Giant: two that need the right moment, and one that is always useful. Then the other three.
 5. **Champion forms,** first the Magma Golem and the Thunderbird, because they differ most. Then the other two.

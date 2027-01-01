@@ -65,8 +65,9 @@ An army has a **front**, a **middle** and a **back**. The front takes the hits, 
 - In a fight, their reach keeps them apart. Nobody walks back.
 - Champions and beasts belong to the front.
 - **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
-- **Ram Bearers belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
-- Where a rule asks for the foremost unit of an army, Ram Bearers and whoever has flown over the enemy don't count.
+- **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
+- While a Hawk Rider flies, rings on the road close in on the place where it will land.
+- Where a rule asks for the foremost unit of an army, Moss Rams and whoever has flown over the enemy don't count.
 
 ### Units
 
@@ -89,7 +90,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
 | Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
-| Ram Bearers | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
+| Moss Rams | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
 
 - **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
 - War Drums send a whole pack of Ash Hounds.
@@ -106,7 +107,7 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Moss Rams and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The lodge of Hawk Riders costs 120 Air and 80 Fire.
 - The Stormcaller's lodge costs 240 Air and 180 Fire, and can't be unlocked for now, except in testing mode. **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
@@ -120,7 +121,7 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | Time | Opens |
 | --- | --- |
 | Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
-| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Ram Bearers, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
+| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
 - After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
