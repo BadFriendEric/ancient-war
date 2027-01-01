@@ -90,7 +90,7 @@ Two levels make a unit almost four times as strong, counting health and damage t
 
 From the balance report of 0.7, mostly with 200 matches for each pair of plans. Scripted opponents play them, so people may do better or worse with each.
 
-- **Special lodges fall behind late,** see [above](#after-version-07).
+- **Special lodges fall behind late,** see [above](#after-version-07). With infusions, only Spirit Healers keep up, and with Earth they win too often. See [INFUSIONS.md](experiments/INFUSIONS.md#what-was-built).
 - **One more gatherer than the enemy wins 88%** of even matches.
 - **Fire is the strongest bough of the tree.** It wins 62 to 84% against the others. Earth is the weakest, with 20 to 42%.
 - **Earth is the weakest opening.** It wins 32 to 43%.

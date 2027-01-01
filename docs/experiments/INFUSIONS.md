@@ -1,6 +1,6 @@
 # Experiment: every building can be infused
 
-Today, only the four basic lodges can be infused with a second element. This experiment opens that choice to almost every building, and replaces the gifts with ones that change how a unit is used. Nothing of it is built yet. [SPRINT-0.8.md](../SPRINT-0.8.md) says who builds what.
+Today, only the four basic lodges can be infused with a second element. This experiment opens that choice to almost every building, and replaces the gifts with ones that change how a unit is used. The rules and the opponent are built, see [what was built](#what-was-built). [SPRINT-0.8.md](../SPRINT-0.8.md) says who builds what.
 
 **Agreed on 1 January 2027:** the rule, the four gifts, and who gets them. All numbers are first guesses, and details marked **(proposed)** can change.
 
@@ -165,3 +165,30 @@ Thick Hides and Walking Mountain make Water better, because it heals a share of 
 
 - **Level 3 for special lodges,** with one great trick for each of the four units.
 - **The Stormcaller,** once it no longer wins too often.
+
+## What was built
+
+The rules are as described above. Where this document left something open, the simplest answer was chosen **(proposed)**:
+
+- Several Sky Slings each lend their own gift. A Mirror Pool's gift replaces a second gift that the copied unit had.
+- Units that rise again with Return of the Tide are fresh, so they have a new Gust.
+- Watchfire, Sleeping Giant and Thunderhead also heal champions and beasts, by a fifth. A Healing Pool still ignores them.
+- A Watchfire slows only the enemy it burns, but its gust throws back everyone nearby. If two things slow a unit, the stronger one counts.
+- Opponents choose with some luck. What suits the building or their playstyle is more likely.
+
+**Measured,** with 50 matches for each pair of infusions: three lodges of one unit at level 2, in three surroundings. Nobody buys anything.
+
+| Unit          | Alone | Holding the line | Attacking     |
+| ------------- | ----- | ---------------- | ------------- |
+| Ember Dancer  | Air   | Earth or Water   | Air           |
+| Wind Slinger  | Fire  | Fire             | Earth         |
+| Stone Bearer  | Water | No difference    | Water         |
+| Tide Spear    | Even  | Earth            | Air           |
+| Ash Hounds    | Air   | Earth            | Water         |
+| Hawk Riders   | Water | Earth            | Fire, by luck |
+| Moss Rams     | Fire  | Fire             | Air           |
+| Spirit Healer | Even  | No difference    | Earth         |
+
+- **Six of eight units have at least two good infusions,** and no element is the best for more than half.
+- **The Stone Bearer always wants Water, and the Spirit Healer Earth.** Less healing, hotter embers and a shorter time for passed gifts don't change that. Only embers twice as hot would, and then Fire is probably too good for everyone.
+- **Special lodges still fall behind late.** Against two more basic lodges at level 3, Spirit Healers now win 100% with Earth, 74% with Fire and 22% with Air. Ash Hounds win 0 to 5%, and Hawk Riders and Moss Rams never. Two basic lodges at level 2 win 14%. These three units would need about twice the health and damage, which is too much early in a match. A level 3 for them is the better answer.

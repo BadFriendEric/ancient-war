@@ -73,6 +73,9 @@ function table(names: readonly string[], cell: (row: number, column: number) => 
   ];
 }
 
+/** An infusion is only the best choice from this win rate on. Below, it may be luck. */
+const CLEARLY = 0.55;
+
 /** A unit with each of its infusions against the other two, in different surroundings. */
 function infusions(unit: UnitType, matches: number): string[] {
   const won = new Set<ElementType>();
@@ -80,8 +83,8 @@ function infusions(unit: UnitType, matches: number): string[] {
     const rates = compareInfusions(unit, surrounding, matches);
     const most = Math.max(...rates.map(({ rate }) => rate));
     const best = rates.filter(({ rate }) => rate === most).map(({ infusion }) => infusion);
-    // If all do equally well, none of them is the best choice.
-    if (most > 0.5) best.forEach((infusion) => won.add(infusion));
+    // If all do about equally well, none of them is the best choice.
+    if (most >= CLEARLY) best.forEach((infusion) => won.add(infusion));
     const cells = ELEMENTS.map((element) => {
       const rate = rates.find(({ infusion }) => infusion === element)?.rate;
       return (rate === undefined ? '-' : percent(rate, 1)).padStart(11);
