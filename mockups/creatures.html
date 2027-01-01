@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New creatures</title>
+  <style>
+    body {
+      margin: 0;
+      background: #17131f;
+      color: #f3ead8;
+      font:
+        17px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1360px;
+      margin: auto;
+      padding: 20px 16px 60px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 30px;
+    }
+    h2 {
+      margin: 44px 0 6px;
+      font-size: 24px;
+      color: #ffcf6e;
+    }
+    h3 {
+      margin: 30px 0 4px;
+      font-size: 20px;
+    }
+    p,
+    ul,
+    ol {
+      margin: 4px 0 12px;
+      max-width: 72ch;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 10px 0;
+      background: #17131f;
+    }
+    nav,
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .row {
+      margin: 8px 0 12px;
+    }
+    button {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 2px solid #5a4d70;
+      border-radius: 10px;
+      background: #2a2338;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: #ffcf6e;
+      background: #4a3a22;
+    }
+    canvas {
+      display: block;
+      border-radius: 10px;
+    }
+    .scroll {
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    table {
+      border-collapse: collapse;
+    }
+    th,
+    td {
+      padding: 6px 14px 6px 0;
+      border-bottom: 1px solid #463b5a;
+      text-align: left;
+      vertical-align: top;
+    }
+    small {
+      color: #c9bddb;
+      font-size: 15px;
+    }
+  </style>
+  <main>
+    <h1>New creatures</h1>
+    <p>
+      Step 1 of 3: <strong>Hawk Riders, in three directions.</strong> Nothing here is in the game.
+      Everyone else on this page is drawn by the game itself, in Beast Cloaks 2.
+    </p>
+    <nav id="nav" aria-label="For everything on this page"></nav>
+
+    <h2>1. Hawk Riders</h2>
+    <p>
+      All three are mostly Air, with the glow of Fire at the tips of their wings. All three have a
+      short skull with a hooked beak, which nobody else wears. They differ in
+      <strong>who flies</strong>, and so in how everything moves.
+    </p>
+
+    <h3>A · The Great Hawk</h3>
+    <p>
+      A small hunter rides a hawk as large as a horse. It stalks along the road with its head held
+      still, like a real bird of prey. One mighty leap takes it over the front line. Then it rears
+      up and brings its claws down.
+    </p>
+    <div id="stage-hawk"></div>
+
+    <h3>B · The Wing Cloak</h3>
+    <p>
+      A hunter who wears the wings. It never walks: it bounds along the road in long, low glides.
+      Over the front line it lies flat in the air, drops onto one knee and fights with kicks. When
+      it falls, it spins down like the seed of a maple.
+    </p>
+    <div id="stage-cloak"></div>
+
+    <h3>C · The Carried</h3>
+    <p>
+      A hawk carries its hunter by one hand, and never touches the ground. Behind the enemy's lines
+      the hunter lets go. From then on they fight as two: claws from above and a hooked blade from
+      below. When the hunter falls, the hawk flies away alone.
+    </p>
+    <div id="stage-carried"></div>
+
+    <h2>Next to today's units and a beast</h2>
+    <p>At the size of the road. First yours, then the enemy's, then only their outlines.</p>
+    <div class="scroll"><canvas data-lineup="0"></canvas></div>
+    <div class="scroll"><canvas data-lineup="1"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-shape></canvas></div>
+    <p>And half as large, which is what you see on a phone:</p>
+    <div class="scroll"><canvas data-lineup="0" data-scale="0.5"></canvas></div>
+    <div class="scroll"><canvas data-lineup="0" data-shape data-scale="0.5"></canvas></div>
+
+    <h2>A small battle</h2>
+    <p>
+      Front: Stone Bearers and an Ember Dancer. Middle: Tide Spears. Back: Wind Slingers. Two of
+      your Hawk Riders fly to the enemy's back line, and later one of theirs flies to yours.
+    </p>
+    <div class="row" id="battle-row"></div>
+    <div class="scroll"><canvas id="battle"></canvas></div>
+
+    <h2>Notes</h2>
+    <table>
+      <tr>
+        <th></th>
+        <th>Good</th>
+        <th>Weak</th>
+      </tr>
+      <tr>
+        <td><strong>A · Great Hawk</strong></td>
+        <td>
+          Wider than any unit except a beast, and the only one with two heads in a row. Feels the
+          most like a special unit. Its leap and its landing are the heaviest.
+        </td>
+        <td>
+          On the ground it takes the place of almost two units. The hunter on its back gets small on
+          a phone.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>B · Wing Cloak</strong></td>
+        <td>
+          Needs the least room, and its kicks and glides are quick. Several of them next to each
+          other still read well.
+        </td>
+        <td>
+          Closest to today's units: one person in a cloak and a skull. Between attacks, only its
+          wings set it apart from a Wind Slinger.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>C · The Carried</strong></td>
+        <td>
+          Behaves like nothing else in the game, because two of them fight together. Its fall is the
+          saddest and the clearest.
+        </td>
+        <td>
+          Nearly twice as tall as the others, so it covers units and buildings behind it. It always
+          flies a little, so flying over the front line is less of a surprise.
+        </td>
+      </tr>
+    </table>
+
+    <h3>Can you tell them apart on a phone?</h3>
+    <ul>
+      <li>
+        <strong>The three lines:</strong> yes, as long as the gaps between them stay this wide.
+      </li>
+      <li><strong>In the air:</strong> yes, all three. Nothing else is up there.</li>
+      <li>
+        <strong>After landing:</strong> this is the hard part, because they stand right among the
+        enemy. B is the clearest, with its wings held high. A is low and blends in until it rears up
+        to attack. C covers others with its hawk.
+      </li>
+    </ul>
+
+    <h3>My recommendation: A</h3>
+    <p>
+      You asked for units that feel less alike, and A is the clearest step away from a person in a
+      cloak. It also changes the most when it takes off: from a slow, careful walk to a huge leap.
+      That makes its one special moment easy to notice. The best part of C can move over to it:
+      <strong>when the hunter falls, the hawk could fly away alone.</strong>
+      From B, it could take the raised wings while it fights, so that it stands out after landing.
+    </p>
+
+    <h3>The same for all three</h3>
+    <ul>
+      <li>
+        <strong>Whose it is:</strong> the ring stays on the ground below while they fly. A strip of
+        cloth shows it up in the air too: blue with a round end for you, red and torn for the enemy.
+        Only champions and beasts have had something like this until now.
+      </li>
+      <li>
+        <strong>Colour:</strong> a darker Air than the Wind Slinger's, with Fire at the tips of
+        their feathers.
+      </li>
+      <li>
+        <strong>Height:</strong> about 100 game pixels above the road, so they pass clearly over any
+        front line. For that moment they cover the plots above the road.
+      </li>
+      <li>
+        <strong>Time in the air:</strong> 1.6 to 1.8 seconds here. Less than that, and the leap and
+        the dive run into each other.
+      </li>
+      <li>
+        <strong>Calm version:</strong> no white flashes, sparks or jolts, less dust and fewer
+        feathers. The movements stay the same, because they show what happens. B doesn't spin when
+        it falls.
+      </li>
+      <li>
+        <strong>Flashes:</strong> this page uses the limit of the game itself, three in a second for
+        everything together.
+      </li>
+    </ul>
+
+    <h3>What I'd like to know from you</h3>
+    <ol>
+      <li>Which direction: A, B, C, or a mix?</li>
+      <li>Is the size right, or should it be smaller or larger next to a Stone Bearer?</li>
+      <li>Do you like the strip of cloth that shows whose it is?</li>
+    </ol>
+    <p>
+      <small
+        >Not shown yet: their lodge, levels 2 and 3, and how they look on a card. Ash Hounds, Spirit
+        Healer and Ram Bearers come next.</small
+      >
+    </p>
+  </main>
+  <script type="module" src="./fine/creatures/main.js"></script>
+</html>
