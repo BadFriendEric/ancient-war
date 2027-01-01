@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.6. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.5, about halfway there. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -12,16 +12,16 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Where we are
 
-| Part                | In 0.6                                                                          | Still open                                                        |
-| ------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Fights**          | Four elements that beat each other, nine units in three lines, tricks           | Balance                                                           |
-| **Lodges**          | Three levels, an infusion, swapping, and eight buildings that do something else | A choice at each level                                            |
-| **Gatherers**       | Called with an offering, learn, plant seeds on the Spirit Tree, fortify         | One gatherer more almost always wins                              |
-| **Ascensions**      | The first clash, Devotions, Commands and three wild cards                       | Stronger Commands, more wild cards, bigger second and third clash |
-| **The enemy**       | One scripted opponent with three plans                                          | Difficulty levels. Playing against people                         |
-| **Information**     | Pennants show what the enemy's gatherers learned                                | Scouting                                                          |
-| **Art and effects** | Beast Cloaks, effects for everything, a calm version                            | The style may change. Menus and buttons are plain                 |
-| **Around a match**  | Nothing                                                                         | A start screen, a way to learn the game, sound                    |
+| Part                | In 0.5                                                    | Still open                                                        |
+| ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Fights**          | Four elements that beat each other, five units, tricks    | Balance                                                           |
+| **Lodges**          | Three levels, an infusion with a second element           | A choice at each level. Every building does the same: send units  |
+| **Gatherers**       | Called with an offering, learn, evolve, fortify           | Only one mixed evolution. One gatherer more almost always wins    |
+| **Ascensions**      | The first clash, Devotions, Commands and three wild cards | Stronger Commands, more wild cards, bigger second and third clash |
+| **The enemy**       | One scripted opponent with three plans                    | Difficulty levels. Playing against people                         |
+| **Information**     | Pennants show what the enemy's gatherers learned          | Scouting                                                          |
+| **Art and effects** | Beast Cloaks, effects for everything, a calm version      | The style may change. Menus and buttons are plain                 |
+| **Around a match**  | Nothing                                                   | A start screen, a way to learn the game, sound                    |
 
 ## Steps to 1.0 **(proposed)**
 

@@ -4,8 +4,6 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
-## 0.6: Armies and a living village (1 January 2027)
-
 **New: a match that opens up**
 
 - **Not everything is there from the start.** Spirit Healers, Hawk Riders, Ram Bearers, the Thunderhead, the Sleeping Giant, the Mirror Pool and the Sky Sling open with the second Ascension, after 3 minutes. Until then, their cards show how long it takes, and then they are marked as new.
