@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  areaOf,
   INFO_CORNER,
   POWER_ROW,
   CASTLES,
-  isSite,
   nearestOnRoad,
-  PLACE_AREA,
   type PlaceId,
   placePosition,
   PLOTS,
@@ -14,12 +13,11 @@ import {
   ROAD,
   ROAD_WIDTH,
   roadPosition,
-  SITE_AREA,
 } from '../../src/render/map';
 import { popupPosition } from '../../src/render/popupPosition';
 import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH, PLOT_PLACES, PLOT_ROWS } from '../../src/sim';
 
-const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
+const places: PlaceId[] = ['champion', 'tree', ...ELEMENTS, ...PLOTS.keys()];
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('the road', () => {
@@ -68,16 +66,18 @@ describe('places', () => {
   });
 
   it('are large enough to tap, on the screen, and do not overlap', () => {
-    expect(PLACE_AREA.width).toBeGreaterThanOrEqual(88);
-    expect(PLACE_AREA.height).toBeGreaterThanOrEqual(88);
     places.forEach((id, i) => {
       const { x, y } = placePosition(id);
-      expect(x).toBeGreaterThanOrEqual(PLACE_AREA.width / 2);
-      expect(y + PLACE_AREA.height / 2).toBeLessThanOrEqual(720);
+      const { width, height } = areaOf(id);
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(88);
+      expect(x).toBeGreaterThanOrEqual(width / 2);
+      expect(y + height / 2).toBeLessThanOrEqual(720);
       for (const other of places.slice(i + 1)) {
         const { x: otherX, y: otherY } = placePosition(other);
-        const width = (isSite(id) || isSite(other) ? SITE_AREA : PLACE_AREA).width;
-        const apart = Math.abs(x - otherX) >= width || Math.abs(y - otherY) >= PLACE_AREA.height;
+        const area = areaOf(other);
+        const apart =
+          2 * Math.abs(x - otherX) >= width + area.width ||
+          2 * Math.abs(y - otherY) >= height + area.height;
         expect(apart, `${id} and ${other}`).toBe(true);
       }
     });
@@ -128,7 +128,7 @@ describe('the corner for explanations', () => {
     const { x, y, width, height } = INFO_CORNER;
     for (const id of places) {
       const at = placePosition(id);
-      const area = isSite(id) ? SITE_AREA : PLACE_AREA;
+      const area = areaOf(id);
       const isFree = at.x + area.width / 2 <= x || at.y + area.height / 2 <= y || at.y > y + height;
       expect(isFree, String(id)).toBe(true);
     }

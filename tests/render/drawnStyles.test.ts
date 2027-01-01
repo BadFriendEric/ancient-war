@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { type Folder, FOLDERS } from '../../src/render/artSets';
 import { EXTENTS } from '../../src/render/drawings/fine/extents';
 import { FINE } from '../../src/render/drawings/fine/set';
-import { COMBINATIONS } from '../../src/render/evolutions';
+import { villageSheet } from '../../src/render/villageSheet';
 import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
-import { brewing, roaring, STAGES } from '../../src/render/lodgeMoves';
 
 /**
  * Gatherers are drawn for each element instead, marks are the same in every style, and baskets are
@@ -39,8 +38,8 @@ describe('Beast Cloaks 2', () => {
   it('has everything that a set can replace, at every level', () => {
     for (const { folder, level, movements } of everything) {
       const names = FINE.artOf(folder, level)?.movements.map(({ name }) => name) ?? [];
-      // The great lodge has other names, one for each combination of elements.
-      const needed = folder === 'great-lodge' ? ['idle'] : movements;
+      // Only light wakes the Spirit Tree, so it needs no other pictures.
+      const needed = folder === 'spirit-tree' ? ['idle'] : movements;
       expect([folder, level, names]).toEqual([folder, level, expect.arrayContaining(needed)]);
     }
   });
@@ -81,13 +80,10 @@ describe('Beast Cloaks 2', () => {
     expect(fileSheet(['stone-bearer'], 3)).toBeNull();
   });
 
-  it('brews every combination of elements in the great lodge', () => {
-    useDrawnStyle(FINE);
-    const sheet = fileSheet(['great-lodge']);
-    for (const learned of COMBINATIONS) {
-      for (const name of [roaring(learned), ...STAGES.map((_, i) => brewing(learned, i))]) {
-        expect([name, sheet?.has(name)]).toEqual([name, true]);
-      }
+  it('lends the tree and the creatures to every other style', () => {
+    useDrawnStyle(null);
+    for (const folder of ['spirit-tree', 'spirit-tree-enemy', 'moss-goat'] as const) {
+      expect(villageSheet(folder).pictureOf('idle', 0)).toBe('idle0');
     }
   });
 });

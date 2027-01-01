@@ -37,6 +37,8 @@ import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 const FOOT = 32;
 /** The enemy's own plots would overlap yours, so theirs stand small at the edge of the road. */
 const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
+/** The enemy's closest to the middle are drawn this far from their castle, or they would stand in the river. */
+const BANK = 41_000;
 /** From the foot of a hut up to where what it does comes from. */
 const TOP = { standIn: 52, picture: 80 };
 const PULSE_MS = 700;
@@ -501,7 +503,8 @@ function footOf({ player, slot }: Standing): Point {
     return { x, y: y + FOOT };
   }
   const isUpper = placePosition(slot).y < roadPosition(0, PLOT_PLACES[slot] ?? 0).y;
-  const { x, y } = roadPosition(1, PLOT_PLACES[slot] ?? 0);
+  const place = PLOT_PLACES[slot] ?? 0;
+  const { x, y } = roadPosition(1, 2 * place < LANE_LENGTH ? Math.min(place, BANK) : place);
   return { x, y: y + (isUpper ? -ENEMY.off + 14 : ENEMY.off + 14) };
 }
 

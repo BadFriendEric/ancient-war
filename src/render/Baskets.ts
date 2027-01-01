@@ -5,18 +5,18 @@ import { type FileSheet, fileSheet, standOnFeet } from './fileArt';
 import { bake } from './bake';
 import { sheetOf } from './GathererView';
 import { addIcon } from './landArt';
-import { PLACES, type Point } from './map';
+import { type Point, TREE } from './map';
 import { offering } from './offering';
 import { COLORS } from './style';
 
-/** In front of the great lodge, from the left. */
-const FIRST: Point = { x: PLACES.lodge.x - 54, y: 711 };
+/** In front of the Spirit Tree, from the left. */
+const FIRST: Point = { x: TREE.x - 54, y: 711 };
 const APART = 36;
 const SIZE = { top: 35, bottom: 27, height: 45 };
 const ROOM = 5;
 const WOVEN = { dark: 0x4a2f1c, light: 0x9a6a3c, inside: 0x1d1512 };
-/** Who comes if you call them, in the door of the great lodge. */
-const DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 42 };
+/** Who comes if you call them, in front of its jaws. */
+const DOOR: Point = { x: TREE.x, y: TREE.y + 40 };
 const DEPTH = 0.0076;
 const IDLE_SECONDS = 2;
 

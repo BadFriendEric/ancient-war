@@ -1,9 +1,11 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LANE_LENGTH } from '../sim';
 import { type Land, paintLand } from './drawings/land';
+import { paintVillage } from './drawings/fine/village';
 import { drawnStyle, landFile } from './fileArt';
 import {
   CASTLES,
+  ENEMY_TREE,
   MEADOW,
   PLACES,
   PLOTS,
@@ -43,6 +45,7 @@ function paint(scene: Scene): void {
   const g = texture.getContext();
   g.scale(sharpness, sharpness);
   (style?.paintLand ?? paintLand)(g, landShape());
+  paintVillage(g);
   texture.refresh();
 }
 
@@ -55,7 +58,7 @@ export function landShape(): Land {
     river: RIVER,
     bridge: { at: roadPosition(0, LANE_LENGTH / 2), angle: roadAngle(0.5) },
     paths: PLOTS.map((plot) => [plot, nearest(ROAD, plot)] as const),
-    trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES]),
+    trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES, ENEMY_TREE]),
     meadow: MEADOW,
   };
 }
@@ -65,7 +68,10 @@ function nearest(points: readonly Point[], { x, y }: Point): Point {
   return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
 }
 
-/** Trees in the same places every time, away from the road, river, buildings and meadow. */
+/** Your village is open. Trees only stand behind it, and on the other side of the river. */
+const FOREST = { left: 800, above: 210 };
+
+/** Trees in the same places every time, away from the road, river, buildings and village. */
 function forest(buildings: readonly Point[]): Point[] {
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
@@ -74,7 +80,7 @@ function forest(buildings: readonly Point[]): Point[] {
   for (let i = 0; i < 420 && trees.length < 90; i++) {
     const [x, y] = [random() * 1280, 100 + random() * 610];
     const clear =
-      (x > MEADOW.x + MEADOW.width + 20 || y < MEADOW.y) &&
+      (x > FOREST.left || y < FOREST.above) &&
       paths.every((point) => Math.hypot(point.x - x, point.y - y + 14) > 70) &&
       buildings.every((point) => Math.abs(point.x - x) > 78 || Math.abs(point.y - y) > 92) &&
       trees.every((tree) => Math.hypot(tree.x - x, tree.y - y) > 26);

@@ -121,7 +121,7 @@ export function popupTitle(
   menu: LodgeMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
-  if (id === 'lodge') return 'The great lodge';
+  if (id === 'tree') return 'The Spirit Tree';
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building) return null;
   if (!isLodge(building)) return HUT_INFO[building.type].name;
@@ -143,7 +143,7 @@ export function gathererTitle(gatherer: OwnGatherer, { own, countdown }: PlayerV
   }
   if (gatherer.evolving !== null) return `Tap where ${name} goes afterwards`;
   if (!isReady(gatherer, own)) return `Tap where ${name} should go`;
-  return lodgeGuest(own) ? `${name}: the lodge is busy` : `${name} can evolve, or go elsewhere`;
+  return lodgeGuest(own) ? `${name}: the tree is busy` : `${name} can evolve, or go elsewhere`;
 }
 
 /** Everything the pop-up of a place shows. */
@@ -154,7 +154,7 @@ export function placeOptions(
   menu: LodgeMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
-    case 'lodge':
+    case 'tree':
       return lodgeOptions(view, rules);
     case 'champion':
       return championOptions(view, rules);

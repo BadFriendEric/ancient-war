@@ -24,7 +24,7 @@ The owner and a friend each played full matches after the new buildings were add
 **Built.** The owner chose to keep the pictures, so the symbol is in a corner of the card for now.
 
 - **10 seconds to choose** instead of 7. The whole pause is then 14.5 seconds.
-- **One large symbol and at most about eight words** on each card. Holding a card shows the details, without choosing it.
+- **The name, the picture and at most about eight words** are the main things on each card. The symbol is small and only there to be recognised later. Holding a card shows the details, without choosing it.
 - **One line says what it means for you now,** such as "You have 3 Fire lodges". This shows at once whether a Devotion suits your army.
 
 ### Powers you have
@@ -62,12 +62,14 @@ Only for the Watchfire, Healing Pool, War Drums and Mirror Pool. The Wind Market
 ### Lodges
 
 - **Before you pay,** the panel shows the unit before and after, side by side.
-- **Each gift has one symbol,** used on the choice, the lodge and the unit, and one short sentence.
+- **Each gift has a name and one short sentence,** on the choice and in the lodge's panel.
+- **Units wear their gift,** such as burning weapons for Kindle or plates of stone for Stone Skin, instead of a tiny symbol. The session for art draws this. Until then, the mark with the second element stays as it is.
 
 ## What stays as it is
 
 - **Evolving.** The Spirit Tree replaces it, so don't polish it now.
 - **Rules and numbers,** apart from the time to choose.
+- **How gatherers learn.** One ring for all elements comes [with the Spirit Tree](SPIRIT-TREE.md#one-ring-one-seed).
 - **Where the plots are.** That comes with the next round of [buildings](BUILDINGS.md#second-round).
 
 ## Notes for building it

@@ -53,7 +53,17 @@ export const FOLDERS = {
   'water-gatherer': GATHERER,
   'earth-gatherer': GATHERER,
   'air-gatherer': GATHERER,
-  'great-lodge': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  /** Yours wakes up while someone evolves inside. Nothing ever happens in the enemy's. */
+  'spirit-tree': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
+  'spirit-tree-enemy': PLACE,
+  /** What makes the village look lived in. All look to the right. */
+  'village-flags': PLACE,
+  'leaf-ear': { levels: ONE_LEVEL, movements: ['idle', 'hop'] },
+  'moss-goat': PLACE,
+  butterfly: PLACE,
+  bird: PLACE,
+  /** One jump, from left to right. */
+  'river-fish': PLACE,
   altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
   /** What is saved for the next gatherer. The first picture is empty, and the last one full. */
   'fire-basket': PLACE,

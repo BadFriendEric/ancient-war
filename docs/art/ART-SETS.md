@@ -57,7 +57,9 @@ art/sets/<name of the set>/
 | `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                |
 | `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                |
 | `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                |
-| `great-lodge`                                                                                         | 1      | `idle`, `awake`, `roar`                               |
+| `spirit-tree`                                                                                         | 1      | `idle`, `awake`, `roar`                               |
+| `spirit-tree-enemy`, `village-flags`, `moss-goat`, `butterfly`, `bird`, `river-fish`                  | 1      | `idle`                                                |
+| `leaf-ear`                                                                                            | 1      | `idle`, `hop`                                         |
 | `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`       |
 | `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full |
 
@@ -80,9 +82,10 @@ Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. 
 | `neighbour-mark`, `neighbour-link`       | the same                                       |
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
+- Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar`, light wakes the tree.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
 - **Pictures** are named with numbers. They may start at any number and have leading zeros, as Blender names them.
-- **`land`** is 1280 x 720 game pixels, so render it at 1920 x 1080 or more. The road, river, plots and sites must be where they are today, because `map.ts` decides where units walk. Trees and paths are part of it.
+- **`land`** is 1280 x 720 game pixels, so render it at 1920 x 1080 or more. The road, river, plots and sites must be where they are today, because `map.ts` decides where units walk. Trees, paths, the square around the Spirit Tree, huts and fences are part of it.
 
 `info.json` says how to place the pictures:
 
@@ -112,7 +115,8 @@ These are the pictures of today's style, in game pixels. A new style can differ,
 | Champion's lodge, plot | 136           | 118               |          |
 | Castles                | 162           | 142               |          |
 | Gathering sites        | 122           | 100               |          |
-| Great lodge            | 124           | 118               |          |
+| Spirit Tree            | 299           | 273               |          |
+| The enemy's            | 187           | 171               |          |
 | Altar                  | 98            | 87                |          |
 | Gatherers              | 78            | 68                | 24       |
 
