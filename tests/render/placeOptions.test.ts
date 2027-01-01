@@ -288,6 +288,8 @@ describe('placeOptions', () => {
     own.tree.grown = ['calmBlood'];
     expect(buds().flatMap(({ name, open }) => (open ? [name] : []))).toEqual(['Calm Blood ✓']);
     expect(buds().flatMap(({ name, opens }) => (opens ? [[name, opens]] : []))).toEqual([
+      // Its small bud is open, so the great one can follow.
+      ['Return of the Tide', { kind: 'seed', id: 3 }],
       ['Flowing Wisdom', { kind: 'seed', id: 3 }],
     ]);
     own.tree.grown = ['calmBlood', 'flowingWisdom', 'highTide'];
