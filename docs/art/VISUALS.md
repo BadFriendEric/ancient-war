@@ -355,6 +355,24 @@ It is the default for now. Still in version 1: the effects, the clash, the cards
 
 **Marks and symbols for the new buildings** (`drawings/marks.ts`) are the same in every style: river stones show how far your defences reach and fangs how far the enemy's do, claws and arrows show which neighbours a building helps, and each tab of the building menu has a symbol. On the road, the beast has its own pictures in version 2, and copies are made of water in every style.
 
+## Clarity and the Spirit Tree
+
+Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md), all on one page: [mockups/spirit-tree.html](../../mockups/spirit-tree.html). Nothing is in the game yet.
+
+1. **Ready to look at:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
+2. **After the owner's reaction:** directions for the Spirit Tree, then its buds, planting and fruit.
+
+**Chosen so far:** nothing yet. Open questions:
+
+- The ring of a gatherer: A, on the ground, or B, a coin over the head.
+- Which symbols can't be guessed.
+
+What the first round showed:
+
+- **What stands behind a symbol tells its kind:** a golden ring for a Devotion, a stone with three spots for a Command, a torn hide for a wild card, and a plain coin for a gift.
+- **A gift is about 15 pixels wide on a phone.** Only its colour and one bold shape survive, so the mark beside the element is larger here than today's.
+- **The baskets need the place where new gatherers wait** in front of the great lodge (`WAITING` in `GathererView.ts`).
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

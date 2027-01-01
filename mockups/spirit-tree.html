@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clarity and the Spirit Tree</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1280px;
+        padding: 16px;
+        background: #17131f;
+        color: #f3ead8;
+        font:
+          17px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+      }
+      h2 {
+        margin: 34px 0 6px;
+        color: #ffcf6e;
+      }
+      h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin: 20px 0 8px;
+      }
+      p {
+        margin: 4px 0 12px;
+        max-width: 70ch;
+      }
+      .row,
+      nav {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 14px 8px 0;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 2px solid #5a4d70;
+        border-radius: 10px;
+        background: #2a2338;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: #ffcf6e;
+        background: #4a3a22;
+      }
+      .figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #2a2338;
+      }
+      figure canvas {
+        background: #84b357;
+      }
+      figcaption {
+        padding: 6px 12px 8px;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 288px), 1fr));
+        gap: 12px;
+      }
+      .card {
+        display: grid;
+        grid-template-columns: 132px 1fr;
+        gap: 4px 10px;
+        padding: 12px;
+        text-align: left;
+      }
+      .sizes {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sizes canvas {
+        border-radius: 8px;
+        background: #84b357;
+      }
+      .answer {
+        grid-column: 1 / -1;
+        min-height: 50px;
+      }
+      .answer b,
+      .answer span {
+        display: block;
+      }
+      .answer span {
+        color: #cfc3e0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Clarity and the Spirit Tree</h1>
+    <p>
+      First round: the offering, the ring of a gatherer, and the symbols. The tree comes after your
+      reaction. Nothing here is in the game.
+    </p>
+    <nav><button id="calm">Calm version</button></nav>
+
+    <h2>1. The offering</h2>
+    <p>Large, and below that at the size in the game.</p>
+    <div id="baskets" class="figures"></div>
+    <h2>The ring of a gatherer</h2>
+    <p>
+      It fills while they learn: a little, half, nearly, and all of it. At half, they gather faster.
+      When it is full, they carry a seed.
+    </p>
+    <div id="rings" class="figures"></div>
+
+    <h2>2. Symbols for powers and gifts</h2>
+    <p>
+      Can you guess what each one does? Tap it to check. Beside each large symbol is its size in the
+      game on a computer, and then on a phone.
+    </p>
+    <nav><button id="answers">Show all answers</button></nav>
+    <div id="symbols"></div>
+
+    <h2>All of it in the game</h2>
+    <p>
+      The baskets stand in front of the great lodge. Your powers are on the right, and light up when
+      they do something. Lodges and units show their gift beside their element.
+    </p>
+    <div id="scene-buttons"></div>
+    <div id="scene"></div>
+    <script type="module" src="./spirit/main.js"></script>
+  </body>
+</html>
