@@ -33,6 +33,7 @@ import { Countdown } from './Countdown';
 import { OrderPanel } from './OrderPanel';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
+import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
@@ -56,6 +57,11 @@ export class MatchScene extends Scene {
   startRules: DeepReadonly<Rules> = DEFAULT_RULES;
   speed = 1;
   paused = false;
+  /**
+   * Whether the player may pause. Turn it off for matches between people: the button disappears,
+   * its keys do nothing, and a match that is paused goes on.
+   */
+  pauseAllowed = true;
   private preferences: Preferences = {};
 
   private seed = 0;
@@ -63,6 +69,8 @@ export class MatchScene extends Scene {
   private opponent!: Opponent;
   private phase: 'ready' | 'playing' | 'over' = 'ready';
   private skipIntro = false;
+  /** Unlike `paused`, this covers the match, so that no tap reaches it. */
+  private pausedByPlayer = false;
 
   private land!: LandView;
   private road!: RoadView;
@@ -80,6 +88,7 @@ export class MatchScene extends Scene {
   private introduced!: Set<number>;
   private counting = false;
   private countdown!: Countdown;
+  private pauseButton!: PauseButton;
 
   constructor() {
     super('Match');
@@ -92,6 +101,7 @@ export class MatchScene extends Scene {
     this.runner = new SimRunner(seed, this.startRules);
     this.opponent = this.createOpponent();
     this.phase = 'ready';
+    this.pausedByPlayer = false;
     this.selected = null;
     this.lastTap = null;
     this.introduced = new Set();
@@ -136,6 +146,15 @@ export class MatchScene extends Scene {
     this.choice = new AscensionChoice(this, send);
     this.countdown = new Countdown(this);
     addCalmSwitch(this);
+    const togglePause = () => {
+      this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
+    };
+    this.pauseButton = new PauseButton(this, togglePause);
+    for (const key of ['P', 'ESC']) {
+      this.input.keyboard?.on(`keydown-${key}`, ({ repeat }: KeyboardEvent) => {
+        if (!repeat) togglePause();
+      });
+    }
 
     if (this.skipIntro) this.start();
     else this.showIntro();
@@ -143,7 +162,9 @@ export class MatchScene extends Scene {
 
   override update(_time: number, delta: number): void {
     bakeWaiting(BAKING_MS);
-    if (this.phase === 'playing' && !this.paused) {
+    if (!this.canPause) this.pausedByPlayer = false;
+    const paused = this.paused || this.pausedByPlayer;
+    if (this.phase === 'playing' && !paused) {
       this.runner.advance(delta, this.afterTick, this.speed);
     }
     const view = this.view();
@@ -153,7 +174,7 @@ export class MatchScene extends Scene {
     else this.selectNewcomer(view);
     const { rules, alpha } = this.runner;
     const stopped = view.result !== null || this.paused;
-    const elapsed = this.paused ? 0 : delta * this.speed;
+    const elapsed = paused ? 0 : delta * this.speed;
     const between = stopped ? 1 : alpha;
     const units = this.road.draw(view, rules, between, elapsed);
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
@@ -169,6 +190,11 @@ export class MatchScene extends Scene {
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);
+    this.pauseButton.update(this.canPause, this.pausedByPlayer);
+  }
+
+  private get canPause(): boolean {
+    return this.pauseAllowed && this.phase === 'playing';
   }
 
   /** What testing mode shows about this match. */

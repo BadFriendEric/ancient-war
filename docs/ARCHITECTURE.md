@@ -169,6 +169,8 @@ The cards are drawn by `drawings/relics.ts` into one canvas each, again and agai
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 
+**Pausing** only stops `MatchScene` from running ticks, so the rules and replays know nothing about it. `MatchScene.pauseAllowed` turns it off, which matches between people will need: set it to `false` before the match starts. Testing mode has its own pause, `paused`, which still lets taps through.
+
 ## Testing mode
 
 `main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel.
