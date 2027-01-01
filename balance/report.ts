@@ -6,6 +6,8 @@ import {
 } from '../src/ai/opponents';
 import {
   BEATS,
+  BUD_IDS,
+  BUDS,
   createGatherer,
   createSim,
   DEFAULT_RULES,
@@ -395,6 +397,87 @@ function singleElements(matches: number, played: readonly Played[]): string[] {
   ];
 }
 
+/** How often each bud opens and wins, and how alike two trees are in the end. */
+function treeBuds(played: readonly Played[]): string[] {
+  const matches = played.map(({ match }) => match);
+  const grownBy = ({ state }: Match) => state.players.map(({ tree }) => tree.grown);
+  const players = matches.flatMap((match) =>
+    grownBy(match).map((grown, player) => ({
+      grown,
+      times: match.plantedAt[player] ?? [],
+      other: grownBy(match)[1 - player] ?? [],
+      won:
+        match.state.result?.winner === null ? 0.5 : match.state.result?.winner === player ? 1 : 0,
+    })),
+  );
+  const outside: string[] = [];
+  const rows = [...BUD_IDS, 'stormcaller' as const].map((id) => {
+    const open = players.filter(({ grown }) => grown.includes(id));
+    // If both have it, both win as often as not.
+    const alone = open.filter(({ other }) => !other.includes(id));
+    const won = alone.reduce((sum, one) => sum + one.won, 0);
+    const share = won / alone.length;
+    if (share < 0.4 || share > 0.6) outside.push(`${id} ${percent(won, alone.length)}`);
+    const at = median(open.flatMap(({ grown, times }) => times[grown.indexOf(id)] ?? []));
+    return (
+      id.padEnd(17) +
+      percent(open.length, players.length).padStart(10) +
+      seconds(at).padStart(10) +
+      `${percent(won, alone.length)} (${alone.length})`.padStart(18)
+    );
+  });
+  // Early ones are few, so shares say more than numbers.
+  const alike = (pairs: readonly Match[]) => {
+    const shares = pairs.flatMap((match) => {
+      const [a = [], b = []] = grownBy(match);
+      const fewer = Math.min(a.length, b.length);
+      const isGreat = (id: string) =>
+        BUD_IDS.some((one) => one === id && BUDS[one].size === 'great');
+      const greats = [a, b].map((grown) => grown.filter(isGreat).length);
+      const shared = a.filter((id) => b.includes(id)).length;
+      return fewer === 0
+        ? []
+        : [
+            {
+              shared,
+              share: shared / fewer,
+              great: a.filter((id) => isGreat(id) && b.includes(id)).length,
+              greats: Math.min(...greats),
+            },
+          ];
+    });
+    const mean = (values: readonly number[]) =>
+      values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+    const shared = mean(shares.map((one) => one.shared)).toFixed(1);
+    const share = (100 * mean(shares.map((one) => one.share))).toFixed(0);
+    const great = mean(shares.map((one) => one.great)).toFixed(1);
+    const greats = mean(shares.map((one) => one.greats)).toFixed(1);
+    return (
+      `${shared} buds, ${share}% of the smaller tree, and ` +
+      `${great} of ${greats} great ones (${shares.length} matches)`
+    );
+  };
+  // An opponent opens its own bough first.
+  const styleOf = (grown: readonly string[]) => {
+    const first = BUD_IDS.find((id) => id === grown.find((one) => one !== 'stormcaller'));
+    return first === undefined ? null : BUDS[first].element;
+  };
+  const isSame = (match: Match) => {
+    const [a = [], b = []] = grownBy(match);
+    return styleOf(a) === styleOf(b);
+  };
+  const fruit = matches.flatMap(({ fruitUsed }) => fruitUsed);
+  return [
+    'TREE: how often each bud opens, when, and how often it wins if only one player has it',
+    `${' '.repeat(17)}${'opened'.padStart(10)}${'median'.padStart(10)}${'wins'.padStart(18)}`,
+    ...rows,
+    `Outside 40 to 60%: ${outside.join(', ') || 'none'}`,
+    `Shared at the end, same playstyle:       ${alike(matches.filter(isSame))}`,
+    `Shared at the end, different playstyles: ${alike(matches.filter((match) => !isSame(match)))}`,
+    `Fruit used: median ${median(fruit)} per player, at most ${Math.max(...fruit)}`,
+  ];
+}
+
 interface Played {
   names: readonly [OpponentName, OpponentName];
   match: Match;
@@ -547,6 +630,7 @@ export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = 
     return [
       singleElements(perPair, played),
       cards(played),
+      treeBuds(played),
       strategies(played, perPair),
       endings(played),
     ];

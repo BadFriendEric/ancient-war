@@ -21,6 +21,8 @@ const unit = {
   attacks: 0,
   burning: null,
   copy: false,
+  mountain: false,
+  risen: false,
   landsIn: null,
   swoop: null,
   beast: null,

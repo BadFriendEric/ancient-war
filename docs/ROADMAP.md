@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                      | What it needs                                                                                                                                                                                            |
-| -------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                   |
-| **0.7**  | Playstyles                 | **Built and kept:** step 1 of the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Next are its great buds and the [second round of buildings](experiments/BUILDINGS.md#second-round) |
-| **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays            |
-| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                     |
-| **0.10** | Ready for strangers        | Balance, once the rules have settled. A first match that teaches the game, a start screen, sound, an easier and a harder opponent, and tests on real phones                                              |
-| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                           |
+| Version  | Theme                      | What it needs                                                                                                                                                                                                                           |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                  |
+| **0.7**  | Your tree, your way        | **Under way:** [the plan of this sprint](SPRINT-0.7.md). Part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                 |
+| **0.8**  | Summons and champions      | The [ritual circle and champion forms](experiments/NEW-UNITS.md), depending on what new players say about 0.7. Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
+| **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                    |
+| **0.10** | Ready for strangers        | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                       |
+| **1.0**  | Public beta                | Fixes from people who have never seen the game                                                                                                                                                                                          |
 
 **1.0 is ready when (proposed):**
 
@@ -46,16 +46,14 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 ### What to do next
 
-After full playtests by the owner and a friend. The owner chose the round of clarity first, and the tree as the next experiment. The rest is **(proposed)**.
+**Agreed on 1 January 2027: version 0.7 adds no major new mechanics.** [SPRINT-0.7.md](SPRINT-0.7.md) has the plan: the tree, special units, a welcome and sound, built at the same time and played together at the end.
 
-1. **The round of clarity,** without new mechanics. Built and liked, apart from its part about lodges, which is still open.
-2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). Built, and waiting for the owner to play it.
-3. **The Spirit Tree,** as an experiment.
-4. **[Combat feel](#combat-feel),** at the same time as the tree. [Sound](#sound) follows.
-5. **More buildings that build up to something,** and a look at the layout of the plots.
-6. Balance and polish.
+After it, the order is **(proposed)**:
 
-Until the fifth is done, avoid more art for the land, because its layout may change.
+1. **Watch new players,** and fix where they get stuck.
+2. **The ritual circle,** then champion forms.
+3. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
+4. **A round of balance,** once these have settled.
 
 ## Known problems
 
@@ -96,7 +94,7 @@ Agreed, but not planned for a certain version:
 
 ### New units, summons and champions
 
-The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, and a match now opens up in chapters, in which buildings can be swapped. Next comes the ritual circle. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
+The next big step after the Spirit Tree has been played, now under way. [Armies with a front and a back](experiments/POSITIONING.md) and the four special units are built and kept, and a match now opens up in chapters, in which buildings can be swapped. The ritual circle comes next, but only after version 0.7. They are part of [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
 
 ### Focus on a decision
 
@@ -127,7 +125,7 @@ What to keep in mind:
 
 ### Sound
 
-The game has no sound at all. The owner wants a round of its own for it, once the visual changes are finished, because it has to fit the whole game and not only the fights. It needs some brainstorming first.
+The game has no sound at all. The owner wants a round of its own for it, once the visual changes are finished, because it has to fit the whole game and not only the fights. It is now part of [version 0.7](SPRINT-0.7.md#sound), with a first direction to react to.
 
 ### Rare elements
 

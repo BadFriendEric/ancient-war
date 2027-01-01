@@ -16,6 +16,8 @@ const unit = (id: number, progress: number, attacks = 0): Unit => ({
   attacks,
   burning: null,
   copy: false,
+  mountain: false,
+  risen: false,
   landsIn: null,
   beast: null,
   swoop: null,

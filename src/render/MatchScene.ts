@@ -40,6 +40,7 @@ import { PayoffView } from './PayoffView';
 import { BudChoice } from './BudChoice';
 import { BUD_NAMES, budLines, plantable } from './budInfo';
 import { BudView } from './BudView';
+import { GreatBudView } from './GreatBudView';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
@@ -97,6 +98,7 @@ export class MatchScene extends Scene {
   private ready!: ReadyMarks;
   private moments!: PayoffView;
   private buds!: BudView;
+  private greatBuds!: GreatBudView;
   private budChoice!: BudChoice;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
@@ -176,6 +178,7 @@ export class MatchScene extends Scene {
     this.ready = new ReadyMarks(this);
     this.moments = new PayoffView(this, flashes);
     this.buds = new BudView(this, this.rising);
+    this.greatBuds = new GreatBudView(this, this.rising);
     this.budChoice = new BudChoice(
       this,
       (at) => this.land.tappedBud(at),
@@ -249,7 +252,7 @@ export class MatchScene extends Scene {
         : null;
     this.land.update(view, rules, place, gatherer, offered, elapsed, between);
     this.castles.update(view, rules, elapsed, last.fallen);
-    this.budChoice.update(offered);
+    this.budChoice.update(offered, view.own);
     const plot = typeof place === 'number' && this.isBuilding(place, view) ? place : null;
     this.menu.update(plot, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
@@ -257,6 +260,7 @@ export class MatchScene extends Scene {
     this.mends.update(this.road.spots, elapsed);
     this.moments.update(rules, elapsed);
     this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
+    this.greatBuds.update(view, this.road.spots, elapsed);
     this.popup.update(view, rules, this.selected, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
@@ -324,6 +328,7 @@ export class MatchScene extends Scene {
     this.powers.recordTick(this.view(), this.runner.rules);
     this.moments.recordTick(this.view(), this.runner.rules);
     this.buds.recordTick(this.view(), this.runner.rules);
+    this.greatBuds.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 
@@ -333,7 +338,13 @@ export class MatchScene extends Scene {
     if (selected?.kind !== 'seed') return [];
     const gatherer = view.own.gatherers.find(({ id }) => id === selected.id);
     const buds = gatherer && plantable(gatherer, view, rules);
-    if (buds) return buds;
+    if (buds?.includes('stormcaller')) {
+      // A storm seed leaves nothing to choose.
+      this.send({ type: 'plant', gatherer: selected.id, bud: 'stormcaller' });
+      this.selected = null;
+      return [];
+    }
+    if (buds) return buds.filter((id) => id !== 'stormcaller');
     this.selected = { kind: 'gatherer', id: selected.id };
     return [];
   }
@@ -400,6 +411,12 @@ export class MatchScene extends Scene {
   private tapLand(place: PlaceId | null, at: Point): void {
     const { selected, lastTap } = this;
     this.lastTap = at;
+    const fruit = this.land.tappedFruit(at);
+    if (fruit !== null) {
+      const command = this.greatBuds.tapFruit(fruit, this.view(), this.runner.rules);
+      if (command !== null) this.send(command);
+      return;
+    }
     const site = place !== null && isSite(place) ? place : null;
     if (selected?.kind === 'gatherer' && (site !== null || typeof place === 'number')) {
       const gatherer = selected.id;

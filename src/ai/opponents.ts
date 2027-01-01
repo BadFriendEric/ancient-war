@@ -1,5 +1,6 @@
 import {
   beastSize,
+  type BudId,
   BUDS,
   foesNear,
   BEATS,
@@ -15,6 +16,9 @@ import {
   type ElementType,
   fortifierOf,
   type Gatherer,
+  type Growth,
+  BUD_IDS,
+  nextSeed,
   gathererCost,
   hasBud,
   hasWildCard,
@@ -30,7 +34,6 @@ import {
   losesTo,
   mostGatherers,
   nextInt,
-  openBuds,
   opensAt,
   type PlayerView,
   POWER_KINDS,
@@ -49,7 +52,12 @@ import {
   type HutType,
   isSandbox,
   PLOT_PLACES,
+  isFinished,
+  isFollower,
+  offeredBy,
+  type Seed,
   seedOf,
+  STORM_ELEMENTS,
   waiting,
   WILD_CARDS,
   workersAt,
@@ -78,6 +86,15 @@ const STYLE_HUTS: Readonly<Record<ElementType, readonly HutType[]>> = {
   air: ['skySling', 'thunderhead'],
 };
 
+/** The great bud that suits each playstyle best, on every bough. On its own bough, it has a favourite. */
+const STYLE_GREATS: Readonly<Record<ElementType, readonly BudId[]>> = {
+  fire: ['highTide', 'walkingMountain', 'thunder'],
+  // Without a Command, Echo is never offered, and they take Thunder after all.
+  water: ['bloodlust', 'wallOfAncestors', 'echo'],
+  earth: ['burningDrums', 'returnOfTheTide', 'echo'],
+  air: ['burningDrums', 'highTide', 'wallOfAncestors'],
+};
+
 /** Replaces parts of an opponent's normal plan. */
 export interface Preferences {
   /** What to choose at every Ascension, instead of something random each time. */
@@ -86,6 +103,8 @@ export interface Preferences {
   aims?: boolean | undefined;
   /** Otherwise random. */
   playstyle?: Playstyle | undefined;
+  /** Whether it trains someone for the Stormcaller. Otherwise random, if that suits its playstyle. */
+  storm?: boolean | undefined;
   /** Whether gatherers help in buildings once every slot is full. */
   fortifies?: boolean | undefined;
   /**
@@ -205,6 +224,14 @@ const STYLE_SEED = 0x3c6ef372;
 const STYLE_BONUS = 1;
 /** From this many gatherers on, one only works on the element of its playstyle. */
 const SPECIALIST_AFTER = 3;
+/** From this many on, a second one works on its second bough, or towards a storm seed. */
+const SECOND_AFTER = 4;
+/** Any number, so that this roll is unlike the others. */
+const PATH_SEED = 0x6a09e667;
+/** Its units are in need below this share of their health. */
+const WORN = 0.5;
+/** Once an enemy has come this far, it raises a wall. */
+const WALL_AT = 45_000;
 /** So many always gather, and the others may help in buildings. */
 const MOST_NEEDED_AT_WORK = 3;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
@@ -246,6 +273,12 @@ export function createOpponent(
   const playstyle = preferences.playstyle ?? someStyle;
   const style = playstyle === 'none' ? null : playstyle;
   const prefers = nextInt(styleRng, 3) === 0 ? 'village' : 'army';
+  const pathRng = createRng(seed ^ PATH_SEED);
+  const others = ELEMENTS.filter((element) => element !== style);
+  const second = others[nextInt(pathRng, others.length)] ?? 'water';
+  const isStormy = style !== null && STORM_ELEMENTS.some((element) => element === style);
+  const wantsStorm = preferences.storm ?? (nextInt(pathRng, 2) === 0 && isStormy);
+  const path: Path | null = style && { style, second, wantsStorm, prefers };
   // Its playstyle shows from the first gatherer and the first lodge on.
   const opening = preferences.opening ?? style ?? undefined;
   const lodgesFirst = preferences.lodgesFirst ?? LODGES_FIRST;
@@ -296,7 +329,7 @@ export function createOpponent(
     rules: DeepReadonly<Rules>,
   ): Command | null => {
     if (view.clock - lastMove < TICKS_BETWEEN_MOVES) return null;
-    const move = moveTowards(view, cost, rules, specialist(view.own, style));
+    const move = moveTowards(view, cost, rules, students(view.own, path, rules));
     if (move !== null) lastMove = view.clock;
     return move;
   };
@@ -348,11 +381,14 @@ export function createOpponent(
       }
     }
 
-    const planting = style === null ? null : nextPlanting(view, style, prefers, rules);
+    const fruit = nextFruit(view, rules);
+    if (fruit !== null) return fruit;
+    const planting = path === null ? null : nextPlanting(view, path, rules);
     if (planting !== null) return planting;
-    const trainee = specialist(own, style);
-    if (style !== null && trainee !== undefined && trainee.at !== style) {
-      return { type: 'moveGatherer', gatherer: trainee.id, to: style };
+    const learning = students(own, path, rules);
+    const lost = learning.find(({ gatherer, goal }) => gatherer.at !== goal);
+    if (lost !== undefined) {
+      return { type: 'moveGatherer', gatherer: lost.gatherer.id, to: lost.goal };
     }
 
     const storms = own.buildings.filter((building) => building?.type === STORM).length;
@@ -370,7 +406,7 @@ export function createOpponent(
       }
     }
 
-    const help = fortifies ? nextHelper(view, trainee, rules) : null;
+    const help = fortifies ? nextHelper(view, learning, rules) : null;
     if (help !== null) return help;
 
     const levels = own.buildings.reduce(
@@ -583,24 +619,63 @@ function nextLevel(
 
 type Own = PlayerView['own'];
 
-/** Whoever only works on the element of its playstyle, as long as that bough has a bud left. */
-function specialist(own: Own, style: ElementType | null): DeepReadonly<Gatherer> | undefined {
-  if (style === null || own.gatherers.length < SPECIALIST_AFTER) return undefined;
-  if (openBuds(own, style).length === 0) return undefined;
-  return own.gatherers.find(({ id }) => id === 0);
+/** How an opponent wants its tree to grow. */
+interface Path {
+  style: ElementType;
+  /** The bough it turns to after its own. */
+  second: ElementType;
+  wantsStorm: boolean;
+  /** Which twig it opens first on its own bough, and so which great bud. */
+  prefers: 'army' | 'village';
+}
+
+/** Someone who only works towards a certain seed, and where. */
+interface Student {
+  gatherer: DeepReadonly<Gatherer>;
+  goal: ElementType;
+}
+
+/** Those who learn for its path, as long as their boughs have a bud left. */
+function students(own: Own, path: Path | null, rules: DeepReadonly<Rules>): Student[] {
+  if (path === null) return [];
+  const { gatherers } = own;
+  const { style, second, wantsStorm } = path;
+  const next = [style, second].filter((element) => !isFinished(own, element));
+  const find = (id: number) => gatherers.find((gatherer) => gatherer.id === id);
+  const first = gatherers.length >= SPECIALIST_AFTER ? find(0) : undefined;
+  const other = gatherers.length >= SECOND_AFTER ? find(1) : undefined;
+  const storms = wantsStorm && offeredBy(own, 'storm').length > 0 ? other : undefined;
+  const [goal, later = goal] = next;
+  return [
+    ...(first !== undefined && goal !== undefined ? [{ gatherer: first, goal }] : []),
+    ...(storms !== undefined
+      ? [{ gatherer: storms, goal: stormSite(storms, rules) }]
+      : other !== undefined && later !== undefined
+        ? [{ gatherer: other, goal: later }]
+        : []),
+  ];
+}
+
+/** Half of the ring with each element of a storm seed. */
+function stormSite({ experience }: DeepReadonly<Gatherer>, rules: DeepReadonly<Rules>) {
+  const half = rules.gatherers.learnedAt * 50;
+  return STORM_ELEMENTS.find((element) => experience[element] < half) ?? STORM_ELEMENTS[0];
 }
 
 /** With every slot full there is little left to buy, so some gatherers help in buildings. */
 function nextHelper(
   view: PlayerView,
-  specialist: DeepReadonly<Gatherer> | undefined,
+  learning: readonly Student[],
   rules: DeepReadonly<Rules>,
 ): Command | null {
   const { own } = view;
   if (own.buildings.includes(null)) return null;
   const gatherer = own.gatherers.find(
     ({ id, walking, planting, fortifying }) =>
-      id !== specialist?.id && walking === null && planting === null && fortifying === null,
+      !learning.some(({ gatherer }) => gatherer.id === id) &&
+      walking === null &&
+      planting === null &&
+      fortifying === null,
   );
   const working = own.gatherers.filter(({ fortifying }) => fortifying === null).length;
   if (gatherer === undefined || working <= MOST_NEEDED_AT_WORK) return null;
@@ -617,24 +692,70 @@ function nextHelper(
   return ifPossible(view, { type: 'fortify', gatherer: gatherer.id, slot: best.slot }, rules);
 }
 
-/** Plants a seed as soon as the tree takes one, best of all one of its own element. */
-function nextPlanting(
-  view: PlayerView,
-  style: ElementType,
-  prefers: 'army' | 'village',
-  rules: DeepReadonly<Rules>,
-): Command | null {
+/**
+ * Plants a seed as soon as the tree takes one. Seeds for its path come first. It only plants others
+ * if none of its path will be ready by the time the tree could take the next one.
+ */
+function nextPlanting(view: PlayerView, path: Path, rules: DeepReadonly<Rules>): Command | null {
   const { own } = view;
-  const seeds = own.gatherers.flatMap(({ id, ...gatherer }) => {
-    const element = seedOf({ id, ...gatherer }, own, rules);
-    return element === null ? [] : [{ id, element }];
+  const wanted: readonly Seed[] = [
+    path.style,
+    ...(path.wantsStorm ? (['storm'] as const) : []),
+    path.second,
+  ];
+  const seeds = own.gatherers.flatMap((gatherer) => {
+    const seed = seedOf(gatherer, own, rules);
+    return seed === null ? [] : [{ id: gatherer.id, seed }];
   });
-  const seed = seeds.find(({ element }) => element === style) ?? seeds[0];
-  if (seed === undefined) return null;
-  const buds = openBuds(own, seed.element);
-  const bud = buds.find((one) => BUDS[one].twig === prefers) ?? buds[0];
-  if (bud === undefined) return null;
-  return ifPossible(view, { type: 'plant', gatherer: seed.id, bud }, rules);
+  const suited = wanted.flatMap((seed) => seeds.filter((one) => one.seed === seed));
+  const isLate = students(own, path, rules).every(({ gatherer }) => {
+    const next = nextSeed(gatherer, own, rules);
+    return next === null || next.ticks > rules.tree.growTicks;
+  });
+  const [chosen] = suited.length > 0 || !isLate ? suited : seeds;
+  if (chosen === undefined) return null;
+  const bud = bestGrowth(offeredBy(own, chosen.seed), path);
+  return bud && ifPossible(view, { type: 'plant', gatherer: chosen.id, bud }, rules);
+}
+
+/** What suits its playstyle: the favourite twig of its own bough, or the way to a suitable great bud. */
+function bestGrowth(options: readonly Growth[], path: Path): Growth | null {
+  const worth = (id: Growth) => {
+    if (id === 'stormcaller') return 3;
+    const { element, twig, size } = BUDS[id];
+    const great = BUD_IDS.find(
+      (one) =>
+        BUDS[one].size === 'great' && BUDS[one].element === element && BUDS[one].twig === twig,
+    );
+    const suits =
+      element === path.style
+        ? twig === path.prefers
+        : great !== undefined && STYLE_GREATS[path.style].includes(great);
+    // Never the great bud that doesn't suit it, as long as there is another way.
+    // A great one rather than another small one, so that its boughs get finished.
+    return suits ? (size === 'great' ? 3 : 2) : size === 'small' ? 1 : 0;
+  };
+  const [first] = options;
+  return first === undefined
+    ? null
+    : options.reduce((best, one) => (worth(one) > worth(best) ? one : best), first);
+}
+
+/** A ripe fruit, if now is a good moment. Otherwise the tree uses it by itself. */
+function nextFruit(view: PlayerView, rules: DeepReadonly<Rules>): Command | null {
+  const { own, enemy } = view;
+  for (const { bud } of own.tree.fruit) {
+    const command = { type: 'useFruit', bud } as const;
+    if (!canApply(view, command, rules)) continue;
+    const worn = own.units.filter(
+      (unit) => isFollower(unit) && unit.health < WORN * unitStats(unit, own, rules).health,
+    ).length;
+    const isGood =
+      bud === 'burningDrums' ||
+      (bud === 'highTide' ? worn >= 2 : enemy.units.some(({ progress }) => progress >= WALL_AT));
+    if (isGood) return command;
+  }
+  return null;
 }
 
 function ifPossible(
@@ -710,13 +831,15 @@ function moveTowards(
   { own }: PlayerView,
   cost: DeepReadonly<Elements>,
   rules: DeepReadonly<Rules>,
-  /** Stays where it is. */
-  except?: DeepReadonly<Gatherer>,
+  /** They stay where they are. */
+  learning: readonly Student[],
 ): Command | null {
   let best: Command | null = null;
   let shortest = secondsUntil(own, cost, rules) - WORTHWHILE_SECONDS;
   for (const from of ELEMENTS) {
-    const gatherer = workersAt(own.gatherers, from).find(({ id }) => id !== except?.id);
+    const gatherer = workersAt(own.gatherers, from).find(
+      ({ id }) => !learning.some((student) => student.gatherer.id === id),
+    );
     if (gatherer === undefined) continue;
     for (const to of ELEMENTS) {
       if (from === to) continue;

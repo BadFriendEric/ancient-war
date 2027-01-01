@@ -10,8 +10,13 @@ export interface Bud {
   great: boolean;
 }
 
-/** How many buds are open on each bough, from 0 to 4. */
+/** How many buds are open on each bough, from 0 to 3. */
 export type Grown = Readonly<Record<ElementType, number>>;
+/**
+ * How high a bough with this many open buds is, from 0 to 4. One with both small buds and a great one is
+ * finished, and shows all of its leaves.
+ */
+export const heightOf = (buds: number): number => (buds >= 3 ? 4 : Math.max(0, Math.floor(buds)));
 export const SLEEPING: Grown = { fire: 0, water: 0, earth: 0, air: 0 };
 
 type Place = readonly [x: number, y: number];
@@ -52,6 +57,14 @@ export function budPlace({ element, twig, great }: Bud): Place {
 export function fruitPlace(element: ElementType): Place {
   return sideOf(element, isLow(element) ? [-300, -244] : [-148, -404]);
 }
+
+/** Where the blossom of the storm seed is, between the boughs of its two elements. */
+export const STORM_PLACE: Place = [330, -408];
+/** The two buds whose ways its light takes, one on each bough. */
+export const STORM_WAYS = [
+  { element: 'fire', twig: 'army', great: true },
+  { element: 'air', twig: 'army', great: true },
+] as const satisfies readonly Bud[];
 
 /** Where a gatherer plants its seed, among the roots. */
 export function seedPlace(element: ElementType): Place {

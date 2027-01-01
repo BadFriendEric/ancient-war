@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type Elements, ELEMENTS } from '../sim';
 import type { Point } from './map';
+import type { RingPart } from './ringParts';
 import { COLORS } from './style';
 
 const SIZE = { width: 52, height: 21 };
@@ -24,14 +24,14 @@ export class LearningRing {
     this.#lines = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
   }
 
-  /** `parts` has the share of a full ring for each element, or is `null` to hide the ring. */
-  update({ x, y }: Point, parts: Elements | null): void {
+  /** `parts` is `null` to hide the ring. */
+  update({ x, y }: Point, parts: readonly RingPart[] | null): void {
     this.#lines.setVisible(parts !== null);
     if (parts === null) return;
     this.#lines.setPosition(x, y);
     let sum = 0;
-    const ends = ELEMENTS.map((element) => Math.round((sum += parts[element]) * STEPS));
-    const shown = ends.join(' ');
+    const ends = parts.map(({ share }) => Math.round((sum += share) * STEPS));
+    const shown = parts.map(({ element }, i) => `${element ?? 'grey'} ${ends[i] ?? 0}`).join(' ');
     if (shown === this.#shown) return;
     this.#shown = shown;
     this.#lines
@@ -39,10 +39,10 @@ export class LearningRing {
       .lineStyle(THICK + 3, COLORS.shade, 0.75)
       .strokeEllipse(0, 0, SIZE.width, SIZE.height, STEPS);
     let from = 0;
-    ELEMENTS.forEach((element, part) => {
+    parts.forEach(({ element }, part) => {
       const to = ends[part] ?? from;
       if (to <= from) return;
-      this.#lines.lineStyle(THICK, COLORS[element]).beginPath();
+      this.#lines.lineStyle(THICK, element === null ? COLORS.grey : COLORS[element]).beginPath();
       for (let i = from; i <= to; i++) {
         const angle = FRONT + (i / STEPS) * 2 * Math.PI;
         const x = (Math.cos(angle) * SIZE.width) / 2;

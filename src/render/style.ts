@@ -10,6 +10,8 @@ export const COLORS = {
   /** The part of a health bar that was just lost. */
   lost: 0xfff3d6,
   neutral: 0xb8bfcc,
+  /** What a gatherer learned for a bough that is finished. */
+  grey: 0x7d7f88,
   /** The Command whose spots you place now. */
   placing: 0x51431f,
   /** A button worth noticing. */

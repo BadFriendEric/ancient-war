@@ -66,6 +66,8 @@ const SPIKES = 9;
 const RING_DEPTH = 0.0003;
 /** A beast is drawn this much larger than its picture, by its size. */
 const BEAST_SIZES = [1.2, 1.45, 1.7];
+/** And a giant of the Walking Mountain this much larger than the others of its lodge. */
+const MOUNTAIN_SIZE = 1.5;
 /** Where someone lands on the road. */
 const DUST = 0xfff0cc;
 /** How much larger Thick Hides makes a unit. */
@@ -268,7 +270,7 @@ export class RoadView {
       prepareUnitArt(this.#scene, type, level, {
         player,
         infusion,
-        copy: units.some(({ copy }) => copy),
+        copy: units.some(({ copy, risen }) => copy || risen),
       });
       let wearsGift = false;
       const standing = assign(units, formation(count), side.places);
@@ -299,7 +301,15 @@ export class RoadView {
         const size = picture.scaleX;
         const high = flightHeight(unit, this.#rules, alpha);
         const giant = isGiant(type);
-        const standsAt = { ...spot, shown: true, wide: heavy, giant, frame, size, high };
+        const standsAt = {
+          ...spot,
+          shown: true,
+          wide: heavy || unit.mountain,
+          giant,
+          frame,
+          size,
+          high,
+        };
         if (giant) this.effects.step(player, unit.id, type, walked, standsAt);
         side.spots.set(unit.id, standsAt);
         drawn.push(standsAt);
@@ -317,7 +327,7 @@ export class RoadView {
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
-        this.#drawRing(player, spot, type, beastSize(unit));
+        this.#drawRing(player, spot, type, sizeOf(unit));
       }
       // The rest of a large group shares the spots of those who are drawn.
       units.slice(drawn.length).forEach(({ id }, i) => {
@@ -394,7 +404,7 @@ export class RoadView {
   ): { tilt: number; tint: number; worn: boolean; walked: number | null } {
     const { id, type, level } = unit;
     const motion = side.motions.get(id);
-    const stride = toLane(walkLength(type, level, UNIT_SCALE) * beastSize(unit));
+    const stride = toLane(walkLength(type, level, UNIT_SCALE) * sizeOf(unit));
     const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
@@ -403,8 +413,18 @@ export class RoadView {
       cheer !== null
         ? (['cheer', cheer.phase] as const)
         : ([movement?.action ?? 'idle', movement?.phase ?? breath] as const);
-    const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
-    const size = usual * beastSize(unit);
+    const {
+      size: usual,
+      tint,
+      worn,
+    } = showUnit(
+      picture,
+      // Whoever the Return of the Tide brought back is made of water too.
+      { ...unit, copy: unit.copy || unit.risen },
+      action,
+      phase,
+    );
+    const size = usual * sizeOf(unit);
     const { stretch, tilt } = swayOf(action === 'cheer' ? 'attack' : action, phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
@@ -459,7 +479,7 @@ export class RoadView {
       if (trail.shown >= 1 || spot?.shown !== true) continue;
       const giant = isGiant(unit.type);
       const { width, height } = giant ? GIANT_BAR : BAR;
-      const size = beastSize(unit);
+      const size = sizeOf(unit);
       const y = spot.y + (giant ? -GIANT_BAR.above * size : BAR.below) - height / 2;
       const x = spot.x - width / 2;
       g.fillStyle(COLORS.shade).fillRect(x - 2, y - 2, width + 4, height + 4);
@@ -476,7 +496,9 @@ function warm(tint: number, heat: number): number {
   return (tint & 0xff0000) | (green << 8) | blue;
 }
 
-function beastSize({ beast }: Pick<MovingUnit, 'beast'>): number {
+/** How much larger than others of its kind a unit is drawn. */
+function sizeOf({ beast, mountain }: Pick<MovingUnit, 'beast' | 'mountain'>): number {
+  if (mountain) return MOUNTAIN_SIZE;
   return beast === null ? 1 : (BEAST_SIZES[beast.size - 1] ?? 1);
 }
 

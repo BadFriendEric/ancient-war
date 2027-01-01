@@ -1,7 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type Elements, ELEMENTS, type ElementType } from '../sim';
+import type { ElementType } from '../sim';
 import { addIcon } from './landArt';
 import { INFO_CORNER } from './map';
+import type { RingPart } from './ringParts';
 import { COLORS, textStyle } from './style';
 
 /** What the corner says about a gatherer or a power. */
@@ -11,8 +12,8 @@ export interface Info {
   gains: { element: ElementType; text: string }[];
   /** Right of the last of them. */
   note: string;
-  /** What a gatherer has learned: the share of a full ring for each element, and all of it. */
-  ring: { parts: Elements; text: string } | null;
+  /** What a gatherer has learned: the parts of its ring, and all of it. */
+  ring: { parts: readonly RingPart[]; text: string } | null;
   /** At most about 28 letters each. Three of them below a ring, and five without. */
   lines: string[];
 }
@@ -101,10 +102,10 @@ export class InfoCorner {
       );
       // The same parts in the same order as the ring at their feet.
       let left = PADDING;
-      for (const element of ELEMENTS) {
-        const part = length * ring.parts[element];
-        if (part === 0) continue;
-        parts.push(scene.add.rectangle(left, 70, part, 20, COLORS[element]).setOrigin(0, 0.5));
+      for (const { element, share } of ring.parts) {
+        const part = length * share;
+        const color = element === null ? COLORS.grey : COLORS[element];
+        parts.push(scene.add.rectangle(left, 70, part, 20, color).setOrigin(0, 0.5));
         left += part;
       }
     }

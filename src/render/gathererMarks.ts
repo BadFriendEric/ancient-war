@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { bake, type Frame, frameKey } from './bake';
-import { ELEMENTS, type ElementType } from '../sim';
+import { ELEMENTS, type Seed, STORM_ELEMENTS } from '../sim';
 import { drawSeed } from './drawings/evolving';
 import { isCalm } from './effects/calm';
 import type { Point } from './map';
@@ -17,6 +17,9 @@ const SEED_SECONDS = 2;
 const SEED_UP = 66;
 const SHINE = 26;
 
+/** Of the light around a storm seed, which has two elements. */
+const STORM = 0xd9c4ff;
+
 /** `scale` is the size of a gatherer. */
 export function createMarkArt(scene: Scene, scale: number): void {
   bake(
@@ -24,11 +27,11 @@ export function createMarkArt(scene: Scene, scale: number): void {
     SEED,
     SEED_FRAME,
     scale * SEED_SHARPNESS,
-    ELEMENTS.map((element) => ({
-      name: element,
+    [...ELEMENTS, 'storm' as const].map((seed) => ({
+      name: seed,
       count: 1,
       paint: (g) => {
-        drawSeed(g, [element], 0);
+        drawSeed(g, seed === 'storm' ? [...STORM_ELEMENTS] : [seed], 0);
       },
     })),
   );
@@ -38,8 +41,8 @@ interface Look {
   feet: Point;
   /** How high it leaps now. */
   up: number;
-  /** The element of the seed it carries. */
-  seed: ElementType | null;
+  /** What it carries. */
+  seed: Seed | null;
   /** Whether the tree can take that seed now. */
   ready: boolean;
   seconds: number;
@@ -70,7 +73,9 @@ export class GathererMark {
     if (!ready) return;
     // Rays that turn, so that it can't be missed beside the quiet seeds that have to wait.
     const middle = top - SEED_UP;
-    this.#shine.fillStyle(COLORS[seed], 0.3).fillCircle(x, middle, SHINE + wave * 3);
+    this.#shine
+      .fillStyle(seed === 'storm' ? STORM : COLORS[seed], 0.3)
+      .fillCircle(x, middle, SHINE + wave * 3);
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * 2 * Math.PI + (isCalm() ? 0 : seconds * 0.5);
       const far = SHINE + (i % 2 === 0 ? 14 : 7) + wave * 4;

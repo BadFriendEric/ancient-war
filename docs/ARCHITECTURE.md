@@ -32,7 +32,7 @@ Each tick runs these phases in order, treating both players the same:
 
 1. Apply commands. Any that are not possible, such as unaffordable ones, are ignored.
 2. Bring gatherers who have finished walking to their site, and plant seeds that have reached the tree. Then collect income and experience, once per second.
-3. Run buildings whose timer is up: each sends out a unit. Bring back champions.
+3. Let fruit ripen, and use what was picked or has waited long enough, for both players together. Then run buildings whose timer is up: each sends out a unit. Bring back champions.
 4. Heal units, by buds, tricks and springs. Then resolve the spots of Commands that land on this tick: first all damage, then pushes, then deaths.
 5. Fight: every unit picks a target, then all damage lands together, so units can kill each other.
 6. March: units with nothing in range move forward.
@@ -61,11 +61,13 @@ Each gatherer is an individual in `economy.gatherers`, with an `id` that never c
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `experience` has a part for each element, and all parts together are at most one full ring.
 
-**The Spirit Tree** is an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). `data/tree.ts` lists the buds, with the bough, twig and size of each, and their numbers. `tree.ts` decides everything about them: `seedOf` says which seed a gatherer carries, `nextSeed` which one comes next, `openBuds` what it could open, and `canPlant` whether the tree takes it. Rules ask `hasBud(player, id)` where a bud matters, so nothing else needs to know. While a gatherer walks to the tree, `planting` holds the bud and the time left, and `at` is where it will go afterwards. To add a bud, give it an entry in `BUDS`, its numbers, one place in the rules that asks for it, its words in `budInfo.ts`, and something to see in `BudView.ts`. To drop one, remove the same five things.
+**The Spirit Tree** is an experiment, see [SPIRIT-TREE.md](experiments/SPIRIT-TREE.md). `data/tree.ts` lists the buds, with the bough, twig and size of each, and their numbers. `tree.ts` decides everything about them: `seedOf` says which seed a gatherer carries, `nextSeed` which one comes next, `openBuds` what it could open, `isClosed` whether a great bud lost to its rival, `isFinished` whether a bough is done, and `canPlant` whether the tree takes it. `greyOf` is the part of a ring that no longer counts. What grows is a `Growth`: a bud, or the Stormcaller from a storm seed. Rules ask `hasBud(player, id)` where a bud matters, so nothing else needs to know. While a gatherer walks to the tree, `planting` holds the bud and the time left, and `at` is where it will go afterwards. To add a bud, give it an entry in `BUDS`, its numbers, one place in the rules that asks for it, its words in `budInfo.ts`, and something to see in `BudView.ts` or `GreatBudView.ts`. To drop one, remove the same five things.
+
+**Fruit:** `fruit.ts` decides when one ripens and what it does. `tree.fruit` has one entry for each, and `tree.atWork` the ticks for which each still works. `useFruit` only marks it as picked, because fruit also affects the enemy. `runFruit` then looks at both players before anything happens.
 
 **Fortifying:** `fortifying` names the building slot, and `at` stays the site to return to. `setHelp` in `buildings.ts` is the only place that changes a building's pace. It scales the time left and rounds up, so coming and going can't save time.
 
-**What the enemy sees of it:** `enemy.boughs` counts the open buds of each bough. `enemy.budsAtWork` names those that units on the road show anyway, which are marked with `seen` in `BUDS`. Long Arms shows on huts that are seen, and `enemy.lodges` is empty without Eagle's Eye.
+**What the enemy sees of it:** `enemy.boughs` counts the open buds of each bough. `enemy.atWork`, `wallAt` and `lightning` say what their fruit and Thunder do now. `enemy.budsAtWork` names those that units on the road show anyway, which are marked with `seen` in `BUDS`. Long Arms shows on huts that are seen, and `enemy.lodges` is empty without Eagle's Eye.
 
 **Levels:** a `Building` and a `Unit` both have a `level`, from 1 up. `data/levels.ts` holds how much stronger each level is and what it costs. From level 2 on, both also have an `infusion`: the second element. `combatStats` and `unitStats` take a unit's type, level and infusion, and `levelCost` gives the price of the next level or `null`. The player chooses the infusion in the `levelUp` command to level 2, from `infusionsFor`. The enemy sees it only on units.
 
@@ -155,9 +157,11 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `Baskets.ts`, `offering.ts`                   | What you have saved for the next gatherer                                                                |
 | `gathererMarks.ts`, `spiritTree.ts`           | Seeds and the selected gatherer, and both Spirit Trees                                                   |
 | `treePicture.ts`, `treePlan.ts`               | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
-| `treeBuds.ts`                                 | Buds on the tree, and planting. Fruit is ready, but only `mockups/tree.html` uses it                     |
+| `treeBuds.ts`                                 | Buds, fruit and the storm blossom on the tree, planting, and a great bud that closes                     |
 | `BudChoice.ts`, `budInfo.ts`                  | The dark land and the names while you choose a bud, and all words about buds                             |
 | `BudView.ts`, `budMoments.ts`                 | What buds do outside the tree, and how the screen notices it                                             |
+| `GreatBudView.ts`, `greatBudMoments.ts`       | The same for great buds and fruit, with stand-ins in `greatBudShapes.ts`                                 |
+| `ringParts.ts`                                | The parts of a learning ring, and which of them are grey                                                 |
 | `budShapes.ts`                                | Stand-ins for that: flames, wind, stones, roots and the eagle                                            |
 | `VillageLife.ts`, `villagePlan.ts`            | Creatures and flags, and where everything stands that is only there to look at                           |
 | `villageSheet.ts`                             | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
