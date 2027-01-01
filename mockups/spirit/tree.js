@@ -175,6 +175,27 @@ const B = {
   water: [[-22, -172], [-62, -226], [-78, -302], [-52, -376]],
   fire: [[22, -172], [62, -226], [78, -302], [52, -376]],
 };
+/** The skull of B. Its chin is at 0,-8 and it is about 190 high. */
+export function skullFace(brush, tribe, time) {
+  const bony = (path, top, low, inside) => { brush.fill(path, BONE, { to: OLD_BONE, axis: [0, top, 0, low], shade: 0.36, ...(inside ? { inside } : {}) }); };
+  bony(blob([[-62, -164], [-34, -196], [0, -188], [34, -196], [62, -164], [56, -122], [34, -84], [28, -22], [0, -8], [-28, -22], [-34, -84], [-56, -122]], 7), -196, -10, () => {
+    brush.light(blob([[-14, -200], [14, -200], [14, -110], [9, -30], [-9, -30], [-14, -110]], 7), '#fffaf0');
+    brush.stroke([[-34, -84], [-20, -62], [-24, -20]], '#a87c52', 3, 0.7);
+    brush.stroke([[34, -84], [20, -62], [24, -20]], '#a87c52', 3, 0.7);
+  });
+  both((side) => {
+    brush.light(blob([[side * 54, -148], [side * 32, -158], [side * 13, -134], [side * 24, -112], [side * 48, -120]], 7), DARK);
+    shine(brush, side * 33, -135, 14, tribe, time);
+    brush.light(blob([[side * 4, -48], [side * 16, -42], [side * 10, -22], [side * 3, -24]], 6), DARK);
+    if (tribe === 1) brush.fang(side * 27, -46, 9, 54, side * -0.5);
+  });
+  const c = TRIBE_CLOTH[tribe];
+  // Painted for its tribe, and hung with cloth.
+  brush.stroke(tribe === 0 ? curve([[-22, -182], [0, -166], [22, -182]]) : [[-26, -186], [-10, -166], [0, -180], [10, -166], [26, -186]], c.main, 7);
+  both((side) => { const s = sway(time, side) * 4; brush.fill(poly([[side * 62, -150], [side * 84, -150], [side * 86 + s, -74], [side * 72 + s, -60], [side * 60 + s, -74]]), c.main, { to: c.dark, axis: [0, -150, 0, -64], size: 0.6 }); brush.fill(tube([[side * 48, -156], [side * 90, -154]], [15, 14]), c.light, { size: 0.5 }); });
+  brush.light(disc(0, -94, 19), c.deep);
+  tribeSign(brush, [0, -94], 13.5, tribe);
+}
 function antlers(brush, grown, tribe, time, size) {
   brush.at([0, 0], 0, () => {
     brush.ground(118, 24, 10);
@@ -182,24 +203,7 @@ function antlers(brush, grown, tribe, time, size) {
     // A mound that the skull has grown into.
     brush.fill(blob([[-118, 16], [-92, -18], [-58, -42], [0, -34], [58, -42], [92, -18], [118, 16], [0, 24]], 7), EARTH.mid, { to: EARTH.deep, axis: [0, -40, 0, 20] });
     both((side) => { brush.fill(tube([[side * 46, -50], [side * 82, -22], [side * 74, 14]], [18, 15, 6]), OLD_WOOD.main, { to: OLD_WOOD.dark, axis: [0, -50, 0, 14], size: 0.7 }); });
-    const bony = (path, top, low, inside) => { brush.fill(path, BONE, { to: OLD_BONE, axis: [0, top, 0, low], shade: 0.36, ...(inside ? { inside } : {}) }); };
-    bony(blob([[-62, -164], [-34, -196], [0, -188], [34, -196], [62, -164], [56, -122], [34, -84], [28, -22], [0, -8], [-28, -22], [-34, -84], [-56, -122]], 7), -196, -10, () => {
-      brush.light(blob([[-14, -200], [14, -200], [14, -110], [9, -30], [-9, -30], [-14, -110]], 7), '#fffaf0');
-      brush.stroke([[-34, -84], [-20, -62], [-24, -20]], '#a87c52', 3, 0.7);
-      brush.stroke([[34, -84], [20, -62], [24, -20]], '#a87c52', 3, 0.7);
-    });
-    both((side) => {
-      brush.light(blob([[side * 54, -148], [side * 32, -158], [side * 13, -134], [side * 24, -112], [side * 48, -120]], 7), DARK);
-      shine(brush, side * 33, -135, 14, tribe, time);
-      brush.light(blob([[side * 4, -48], [side * 16, -42], [side * 10, -22], [side * 3, -24]], 6), DARK);
-      if (tribe === 1) brush.fang(side * 27, -46, 9, 54, side * -0.5);
-    });
-    const c = TRIBE_CLOTH[tribe];
-    // Painted for its tribe, and hung with cloth.
-    brush.stroke(tribe === 0 ? curve([[-22, -182], [0, -166], [22, -182]]) : [[-26, -186], [-10, -166], [0, -180], [10, -166], [26, -186]], c.main, 7);
-    both((side) => { const s = sway(time, side) * 4; brush.fill(poly([[side * 62, -150], [side * 84, -150], [side * 86 + s, -74], [side * 72 + s, -60], [side * 60 + s, -74]]), c.main, { to: c.dark, axis: [0, -150, 0, -64], size: 0.6 }); brush.fill(tube([[side * 48, -156], [side * 90, -154]], [15, 14]), c.light, { size: 0.5 }); });
-    brush.light(disc(0, -94, 19), c.deep);
-    tribeSign(brush, [0, -94], 13.5, tribe);
+    skullFace(brush, tribe, time);
     foot(brush, tribe, 104);
   }, size);
 }

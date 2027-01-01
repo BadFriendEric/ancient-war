@@ -5,16 +5,18 @@ import { secondsOf } from '../../src/render/drawings/fine/units.ts';
 import { drawBasket, drawFeetRing, drawSeedOf, seedOf } from './baskets.js';
 import { drawGifted, WEARERS } from './gifts.js';
 import { at, disc, ELEMENTS, fill, motion, NAMES } from './kit.js';
+import { drawGreatTree } from './greatTree.js';
 import { drawScene } from './scene.js';
 import { drawSymbol } from './symbols.js';
 import { drawTree, STAGES, TREES } from './tree.js';
+import { drawVillage } from './village.js';
 import { drawCall, drawSlot, SLOT, text } from './words.js';
 
 /** For screenshots: `?at=3` shows one moment, and `?calm`, `?phone`, `?tree=b`, `?stage=grown`, `?offering=1` the choices. */
 const query = new URLSearchParams(location.search);
 const still = query.get('at');
 motion.calm = query.has('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { element: query.get('element') ?? 'fire', offering: Number(query.get('offering') ?? 0.5), phone: query.has('phone'), tree: query.get('tree') ?? 'a', stage: query.get('stage') ?? 'fireEarth' };
+const state = { element: query.get('element') ?? 'fire', offering: Number(query.get('offering') ?? 0.5), phone: query.has('phone'), tree: query.get('tree') ?? 'a', stage: query.get('stage') ?? 'fireEarth', details: query.get('details') ?? 'some' };
 const $ = (id) => document.getElementById(id);
 const views = [];
 
@@ -43,7 +45,30 @@ function buttons(parent, list, key) {
 /** A soft light that comes and goes once in four seconds. Never a flash. */
 const pulse = (t, k) => { const p = (t / 4 + k) % 1; return p < 0.3 ? Math.sin((p / 0.3) * Math.PI) : 0; };
 
-// ---------- The Spirit Tree ----------
+// ---------- The village ----------
+const shares = { 0: [0, 0, 0, 0], 0.5: [1, 0.35, 0.6, 0.15], 1: [1, 1, 1, 1] };
+const POWERS = [{ id: 'twinBirth', element: 'fire', name: 'Twin Birth' }, { id: 'skysWrath', element: 'air', name: 'Sky’s Wrath', status: '42 s', ready: false }, { id: 'earlyWisdom', element: null, name: 'Early Wisdom' }];
+const villageBar = $('village-buttons');
+buttons(villageBar, [['No details', 'none'], ['Some', 'some'], ['Lively', 'lively'], ['Today’s village', 'today']], 'details');
+buttons(villageBar, [['Young tree', 'young'], ['Half grown', 'fireEarth'], ['Fully grown', 'grown']], 'stage');
+const phone = el('button', villageBar, 'Phone size');
+const village = canvas($('village'), 1280, 720, (g, t) => {
+  if (state.details === 'today') drawScene(g, { shares: shares[0.5], powers: POWERS, lit: [0, 0, 0], call: 0, tree: 'none', stage: 'young' }, t);
+  else drawVillage(g, { details: state.details, stage: state.stage, shares: shares[0.5], powers: POWERS }, t);
+});
+const fit = () => { village.style.width = state.phone ? '693px' : '100%'; phone.setAttribute('aria-pressed', String(state.phone)); };
+phone.onclick = () => { state.phone = !state.phone; fit(); resize(); };
+fit();
+const greatTree = el('figure', $('great-tree'));
+canvas(greatTree, 1240, 900, (g, t) => {
+  [0, 1].forEach((tribe) => [['young', 'young'], ['half grown', tribe ? 'waterAir' : 'fireEarth'], ['fully grown', 'grown']].forEach(([name, stage], i) => {
+    const [x, y] = [206 + i * 404, 392 + tribe * 448];
+    at(g, x, y, 0.44, () => { drawGreatTree(g, STAGES[stage], tribe, t + i * 0.5 + tribe); });
+    text(g, `${tribe ? 'Enemy' : 'Yours'}: ${name}`, x, y + 32, { size: 24 });
+  }));
+}, { slow: true });
+
+// ---------- The first three trees ----------
 const trees = $('trees');
 const SAYS = {
   a: 'A living trunk with an old face. Four leafy or burning crowns. The friendliest of the three, and the most like a tree.',
@@ -74,7 +99,6 @@ for (const [kind, [title]] of Object.entries(TREES)) {
 }
 
 // ---------- Words with symbols ----------
-const POWERS = [{ id: 'twinBirth', element: 'fire', name: 'Twin Birth' }, { id: 'skysWrath', element: 'air', name: 'Sky’s Wrath', status: '42 s', ready: false }, { id: 'earlyWisdom', element: null, name: 'Early Wisdom' }];
 const row = el('figure', $('words'));
 canvas(row, 520, 150, (g, t) => { POWERS.forEach((power, i) => { at(g, 20 + (2 - i) * (SLOT.width + 14), 26, 1, () => { drawSlot(g, power, i === 1 ? 0 : pulse(t, i * 0.25)); }); }); });
 el('figcaption', row, 'Your row of powers, at the size in the game');
@@ -150,8 +174,7 @@ buttons(bar, [...Object.entries(TREES).map(([kind, [title]]) => [`Tree ${title}`
 buttons(bar, [['Young', 'young'], ['Half grown', 'fireEarth'], ['Fully grown', 'grown']], 'stage');
 buttons(bar, [['Baskets empty', 0], ['Half full', 0.5], ['All full', 1]], 'offering');
 const size = el('button', bar, 'Phone size');
-size.onclick = () => { state.phone = !state.phone; resize(); };
-const shares = { 0: [0, 0, 0, 0], 0.5: [1, 0.35, 0.6, 0.15], 1: [1, 1, 1, 1] };
+size.onclick = () => { state.phone = !state.phone; fit(); resize(); };
 const scene = canvas($('scene'), 1280, 720, (g, t) => {
   drawScene(g, { shares: shares[state.offering], powers: POWERS, lit: [pulse(t, 0), 0, 0], call: still === null ? ((t / 4) % 1) / 0.55 : 0.4, tree: state.tree, stage: state.stage }, t);
 });

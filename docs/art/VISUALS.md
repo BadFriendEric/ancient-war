@@ -361,7 +361,8 @@ Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../expe
 
 1. **Shown to the owner:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
 2. **Ready to look at:** three directions for the Spirit Tree (A the Elder, B the Antlers, C the Braid), gifts that units wear, rings with several colours, and powers with their names.
-3. **After the owner has chosen a tree:** glowing buds, planting, a bud that opens, and ripe fruit.
+3. **Ready to look at:** a village around one great tree, with small signs of life.
+4. **After the owner has agreed to the village:** glowing buds, planting, a bud that opens, and ripe fruit.
 
 Chosen by the owner on 31 December 2026:
 
@@ -382,6 +383,19 @@ What the second round showed:
 - **A fully grown tree is about 170 game pixels high and 210 wide.** That is more than the great lodge needs, so the tree needs a place of its own when the plots move.
 - **To draw a gift on a unit, the game needs to know where its hands are.** `bodyOf` in `fine/units.ts` already works that out. The mockup copies it.
 - **The top of the screen belongs to the status bar,** so names of powers must not rise into it from the upper plots.
+
+What the owner said about the second round, on 31 December 2026:
+
+- **The three trees don't look right yet,** and they are too small. B, the Antlers, is the favourite so far.
+- **The tree should be more central,** with the places to gather around its front and sides.
+- **The village should look like a community that someone planned.** Small details and creatures should make it feel alive. They have to stay subtle, and nobody may take them for a part of the game.
+
+What the third round suggests **(proposed)**:
+
+- **The tree is the middle of the village,** about 270 game pixels high. Its whole crown is there from the start, asleep in violet. Each quarter wakes in the colours of its element, so the tree is always large and still shows what has grown.
+- **Places move:** the tree takes the place of the great lodge, the sites stand around it, and one plot moves from below the road to above it. There are still eight plots. All of this is in `mockups/spirit/village.js`.
+- **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
+- **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
 
 ## Changes to the plan
 
