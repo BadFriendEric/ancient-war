@@ -397,9 +397,9 @@ What the third round suggests **(proposed)**:
 - **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
 - **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
 
-The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game.
+The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.**
 
-What the fourth round suggests **(proposed)**:
+The owner likes the steps from a seed to a fruit in the fourth round, before having played them:
 
 - **A bud** has the petals of its element. Great buds have a golden band and twice the petals. A blade stands for the army, and a hut for the village.
 - **Choosing:** everything else goes dark, as for a Command. The two buds are large, at least 88 pixels apart, and have their names beside them. The corner at the lower right says what they do.
