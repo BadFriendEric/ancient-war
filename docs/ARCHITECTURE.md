@@ -154,6 +154,8 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `LearningRing.ts`                       | How much a gatherer has learned where it works                                                           |
 | `Baskets.ts`, `offering.ts`             | What you have saved for the next gatherer                                                                |
 | `gathererMarks.ts`, `spiritTree.ts`     | Seeds, signs and the selected gatherer, and both Spirit Trees                                            |
+| `treePicture.ts`, `treePlan.ts`         | The layers of a Spirit Tree, where its buds are, and when each part of planting happens                  |
+| `treeBuds.ts`                           | Buds, planting and fruit. Only `mockups/tree.html` uses it so far                                        |
 | `VillageLife.ts`, `villagePlan.ts`      | Creatures and flags, and where everything stands that is only there to look at                           |
 | `villageSheet.ts`                       | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
 | `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building                                                    |
