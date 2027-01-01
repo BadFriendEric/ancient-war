@@ -8,6 +8,7 @@ A low-APM strategy game for the browser. The game is at version 0.7, and version
 - `docs/ROADMAP.md`: the way to 1.0, known problems and ideas. Move each part into `DESIGN.md` when it is built.
 - `docs/experiments/`: one document for each experiment, with its reasons. When one is kept, say so in its first lines and describe its rules in `DESIGN.md`. When its rules change later, only change `DESIGN.md`.
 - `docs/ARCHITECTURE.md`: how the code fits together and why.
+- `docs/PHONE-TEST.md`: how to test loading and memory on a phone.
 - `docs/art/ART.md`: the art style. `docs/art/VISUALS.md`: the plan for effects and art, which a separate session works on. `docs/art/ART-SETS.md`: how to switch between art styles. Anything new on the land should be replaceable by a set too: ask `fileSheet` before drawing it.
 - `PATCH_NOTES.md`: what changed for players.
 
@@ -22,7 +23,7 @@ Put new documents into `docs`, not into the main folder.
 - `npm run format`: fix formatting
 - `npx vitest run tests/sim/rng.test.ts`: run one test file
 
-`npm run build` includes type checking. Vite and Vitest do not check types themselves.
+`npm run build` includes type checking, and paints all pictures with an installed Chrome or Edge. Vite and Vitest do not check types themselves.
 
 ## Simulation (`src/sim`)
 
@@ -52,8 +53,9 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Never read the full `SimState` for display. If the player should see something new, add it to `src/sim/view.ts`.
 - Use the rules passed in with the view, never `DEFAULT_RULES`. Testing mode can change them during a match.
 - Use `canApply` to decide whether a button is available, so the screen and the rules always agree.
+- Every picture goes through `sheets.ts`, and every new kind of sheet into `allSheets.ts`, so that the build paints it ahead. See "Pictures" in `docs/ARCHITECTURE.md`.
 - Imports from `../sim` only, never from files inside it.
-- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `placeOptions.ts`, `buildTabs.ts`, `chapters.ts`, `hutInfo.ts`, `infusionInfo.ts`, `infusionNumbers.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/giftMarks.ts`, `effects/infusionMoments.ts`, `effects/blows.ts`, `effects/cheer.ts`, `effects/castleHarm.ts`, `effects/numberPlan.ts`, `healthTrail.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `greatBudMoments.ts`, `ringParts.ts`, `gait.ts`, `stacks.ts`, `steps.ts`, `mends.ts`, `specialMoves.ts`, `settings.ts`, `hints/hintPlan.ts`, `sound/clip.ts`, `sound/sounds.ts`, `sound/soundPlan.ts`, `sound/giftCues.ts`, `sound/mixer.ts`, `sound/drumPlan.ts` and `overTheFront.ts` free of Phaser so they can be tested.
+- Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `packing.ts`, `pictures.ts`, `sheetMemory.ts`, `placeOptions.ts`, `buildTabs.ts`, `chapters.ts`, `hutInfo.ts`, `infusionInfo.ts`, `infusionNumbers.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/giftMarks.ts`, `effects/infusionMoments.ts`, `effects/blows.ts`, `effects/cheer.ts`, `effects/castleHarm.ts`, `effects/numberPlan.ts`, `healthTrail.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `greatBudMoments.ts`, `ringParts.ts`, `gait.ts`, `stacks.ts`, `steps.ts`, `mends.ts`, `specialMoves.ts`, `settings.ts`, `hints/hintPlan.ts`, `sound/clip.ts`, `sound/sounds.ts`, `sound/soundPlan.ts`, `sound/giftCues.ts`, `sound/mixer.ts`, `sound/drumPlan.ts` and `overTheFront.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
 - To give something new a sound, see "Sound" in `docs/ARCHITECTURE.md`.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.

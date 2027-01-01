@@ -105,7 +105,7 @@ The game draws everything in code when it starts, so there are no picture files.
 | `drawings/draw.ts`                     | Drawing tools and the shading                                               |
 | `drawings/sparks.ts`, `tricks.ts`      | The pieces that effects are made of                                         |
 | `effects/`                             | When effects appear, and how they move                                      |
-| `bake.ts`                              | Turns drawings into textures with a picture per movement                    |
+| `bake.ts`, `sheets.ts`                 | Turn drawings into sheets with a picture per movement, and load them        |
 | `unitArt.ts`, `landArt.ts`             | Which pictures exist, and how large they are                                |
 | `unitMotion.ts`, `GathererView.ts`     | Which movement to show                                                      |
 | `drawings/evolving.ts`                 | Seeds, signs, totems, pennants and the Stormcaller                          |
@@ -122,7 +122,7 @@ To see the units large, at game size and as black shapes, run `npm run dev` and 
 
 - An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
 - Everyone faces right. The game flips the enemy.
-- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`. Units and lodges have an entry in `EXTENTS` for each level, in the units of the drawing. Keep them tight, because they decide how much memory a sheet needs.
+- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`. Units and lodges have an entry in `EXTENTS` for each level, in the units of the drawing. Empty edges are cut off, so a frame that is a little too large costs almost no memory.
 - Prettier skips `drawings/`, because it would put each coordinate on its own line.
 
 ## Not drawn yet

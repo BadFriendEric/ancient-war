@@ -14,6 +14,7 @@ It is in development at version 0.7. Version 1.0 will be the public beta.
 | [Design](docs/DESIGN.md)             | The rules of the game as it is today     |
 | [Roadmap](docs/ROADMAP.md)           | The way to 1.0, known problems and ideas |
 | [Architecture](docs/ARCHITECTURE.md) | How the code fits together and why       |
+| [Phone test](docs/PHONE-TEST.md)     | Loading and memory on a real phone       |
 | [Art style](docs/art/ART.md)         | How the game looks, and how to change it |
 | [Art sets](docs/art/ART-SETS.md)     | How to switch between art styles         |
 | [Visuals](docs/art/VISUALS.md)       | The plan for effects and art             |

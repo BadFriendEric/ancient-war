@@ -4,6 +4,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**Faster and lighter, above all on phones**
+
+- **The game starts sooner,** because your phone no longer has to draw every picture itself.
+- **It needs far less memory:** about a third as much in long battles. So phones should no longer close the page in the middle of a match.
+- **Effects also show on phones** that only allow smaller pictures.
+- **In return, it loads more:** about 13 MB at the start, and up to about 30 MB in a long match.
+
 **New: infuse every building**
 
 - **Every building can now take a second element,** not only the four basic lodges: also the lodges of special units and all eight other buildings. Only the Stormcaller's lodge can't. It costs 100 of that element, once and for good.
