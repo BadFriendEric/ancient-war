@@ -2,6 +2,7 @@ import {
   beastSize,
   BEATS,
   buildingStats,
+  type BuildingType,
   canApply,
   canBeFortified,
   CLOUD,
@@ -13,8 +14,8 @@ import {
   type ElementType,
   fortifierOf,
   hasWildCard,
-  GIFTS,
   canBeReforged,
+  infusionCost,
   infusionsFor,
   isClosed,
   isFinished,
@@ -36,7 +37,6 @@ import {
   type Rules,
   TICK_RATE,
   topLevel,
-  type Trick,
   ringOf,
   seedOf,
   STORM_ELEMENTS,
@@ -46,13 +46,16 @@ import {
   workersAt,
 } from '../sim';
 import { BUD_NAMES, budLines, plantable, seedName, seedStatus } from './budInfo';
+import { infusionDetails, infusionLine, infusionName } from './infusionInfo';
+import { infusionNumbers } from './infusionNumbers';
 import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
-import { workCard } from './hutWork';
+import { workLine } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { offering } from './offering';
 import { POWER_NAMES, powerElement, powerLines, withEcho } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
+import { wrapText } from './wrapText';
 
 type OwnBuilding = NonNullable<PlayerView['own']['buildings'][number]>;
 type OwnLodge = Extract<OwnBuilding, { readonly type: UnitType }>;
@@ -109,7 +112,9 @@ export interface PlaceOption {
   ready: boolean;
   /** A bud that is open, or someone who already helps. */
   open: boolean;
-  /** Shown as a symbol beside the name of a low card. */
+  /** Everything about it in plain numbers, for whoever holds this card. */
+  details: string | null;
+  /** Shown as a symbol beside its name. */
   element: ElementType | null;
   /** A low card without room for a picture, because many can be shown at once. */
   small: boolean;
@@ -118,6 +123,10 @@ export interface PlaceOption {
   /** A low card at the right end of the same row. */
   aside: boolean;
 }
+
+/** What fits into one line of a usual card, and of one with an infusion to choose. */
+const CARD_LETTERS = 17;
+const INFUSION_LETTERS = 27;
 
 /** Every element, each before the one it beats. */
 export function wheel(): ElementType[] {
@@ -137,9 +146,18 @@ export function popupTitle(
   if (id === 'tree') return treeTitle(own);
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building || menu === 'swap') return null;
-  if (!isLodge(building)) return HUT_INFO[building.type].name;
+  const isHut = !isLodge(building);
+  const { infusion } = building;
+  if (menu === 'infuse' && infusion === null) {
+    const name = isHut ? HUT_INFO[building.type].name : `${BUILDING_NAMES[building.type]} lodge`;
+    return `Infuse this ${name} for good. Hold a card to read more`;
+  }
+  if (isHut) {
+    const work = workLine(building.type, building.done, building.healed);
+    const { name } = HUT_INFO[building.type];
+    return work === null ? name : `${name}: ${work}`;
+  }
   const { type, level } = building;
-  if (menu === 'infuse' && level === 1) return `Infuse this ${BUILDING_NAMES[type]} lodge for good`;
   const top = topLevel(type, rules);
   return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
 }
@@ -191,10 +209,10 @@ export function placeOptions(
       const building = view.own.buildings[id] ?? null;
       // `BuildMenu` shows what can be built here.
       if (building === null || menu === 'swap') return [];
-      if (!isLodge(building)) return hutOptions(id, building, view, rules);
-      if (menu === 'infuse' && building.level === 1) {
+      if (menu === 'infuse' && building.infusion === null) {
         return infusionOptions(id, building, view, rules);
       }
+      if (!isLodge(building)) return hutOptions(id, building, view, rules);
       if (menu === 'reforge' && canReforge(building.type, view, rules)) {
         return reforgeOptions(id, building.type, view, rules);
       }
@@ -214,6 +232,7 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   experience: [],
   ready: false,
   open: false,
+  details: null,
   element: null,
   small: false,
   banner: false,
@@ -357,15 +376,18 @@ function buildingOptions(
 ): PlaceOption[] {
   const { type } = building;
   const { element } = rules.units[type];
-  const learned = Array.from({ length: building.level }, (_, i) => trickAt(i + 1, building, rules))
-    .filter((trick) => trick !== null)
-    .map((trick) => TRICK_NAMES[trick]);
+  const { infusion, level } = building;
+  const trick = level >= 3 ? rules.units[type].greatTrick : null;
   return [
     {
       ...EMPTY,
       name: `Beats ${ELEMENT_NAMES[BEATS[element]]}`,
-      lines: [`weak to ${ELEMENT_NAMES[losesTo(element)]}`, ...learned],
+      lines: [
+        `weak to ${ELEMENT_NAMES[losesTo(element)]}`,
+        ...(trick === null ? [] : [TRICK_NAMES[trick]]),
+      ],
     },
+    ...(infusion === null ? [] : [infusionCard(type, infusion, rules)]),
     ...levelOptions(slot, building, view, rules),
     ...helpOptions(slot, view, rules),
     ...(canReforge(type, view, rules) ? [reforgeCard(slot, view, rules)] : []),
@@ -397,15 +419,19 @@ function hutOptions(
     name: held ? 'Works now' : 'Waits',
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
-  const work = workCard(hut.type, hut.done);
   const unleash = { type: 'unleash', slot } as const;
-  const now = canApply(view, unleash, rules) ? UNLEASH_CARDS[hut.type] : undefined;
+  const card = UNLEASH_CARDS[hut.type];
+  const healing = hut.infusion === 'water' ? card?.healing : undefined;
+  const now =
+    card !== undefined && canApply(view, unleash, rules)
+      ? { name: card.name, lines: healing ?? card.lines }
+      : undefined;
   const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
     now === undefined
       ? { ...EMPTY, name: 'What it does', lines: [...lines] }
       : option(view, rules, unleash, { ...now, closes: true, ready: true }),
-    ...(work === null ? [] : [{ ...EMPTY, ...work }]),
+    ...infuseOptions(slot, hut, rules),
     // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
     ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
@@ -449,7 +475,6 @@ function nestOptions(
   const grown = [...grownPercents, 100][size] ?? 100;
   const left = nest.ticksUntilDone - (interval * (100 - grown)) / 100;
   const seconds = Math.max(1, Math.ceil(left / TICK_RATE));
-  const work = workCard(nest.type, nest.done);
   return [
     ...(size === 0
       ? [{ ...EMPTY, name: 'What it does', lines: [...HUT_INFO.beastNest.lines] }]
@@ -471,7 +496,7 @@ function nestOptions(
       name: BEAST_NAMES[size] ?? 'Ancient One',
       lines: [`in ${seconds} s`, strength(size + 1)],
     },
-    ...(work === null || nest.done === 0 ? [] : [{ ...EMPTY, ...work }]),
+    ...infuseOptions(slot, nest, rules),
     ...helpOptions(slot, view, rules),
     swapCard(slot),
   ];
@@ -521,33 +546,58 @@ function reforgeOptions(
   });
 }
 
-/** What the units of a lodge learn at a level: first the gift of its infusion, then a great trick. */
-function trickAt(level: number, building: OwnLodge, rules: DeepReadonly<Rules>): Trick | null {
-  if (level === 2) return building.infusion && GIFTS[building.infusion];
-  return level === 3 ? rules.units[building.type].greatTrick : null;
+/** What the infusion of a building does here. */
+function infusionCard(
+  type: BuildingType,
+  infusion: ElementType,
+  rules: DeepReadonly<Rules>,
+): PlaceOption {
+  const numbers = infusionNumbers(rules);
+  return {
+    ...EMPTY,
+    name: infusionName(type, infusion).replace(/^.*: /, ''),
+    lines: wrapText(infusionLine(type, infusion, numbers), CARD_LETTERS),
+    details: infusionDetails(type, infusion, numbers),
+    element: infusion,
+  };
 }
 
-/** The elements to infuse a lodge with, and the gift of each. */
+/** The infusion of a building, or the card that leads to the choice. */
+function infuseOptions(
+  slot: number,
+  { type, infusion }: DeepReadonly<OwnBuilding>,
+  rules: DeepReadonly<Rules>,
+): PlaceOption[] {
+  if (infusion !== null) return [infusionCard(type, infusion, rules)];
+  if (infusionsFor(type, rules).length === 0) return [];
+  const opens: Selection = { kind: 'place', place: slot, menu: 'infuse' };
+  return [{ ...EMPTY, name: 'Infuse', lines: ['with a second', 'element'], opens }];
+}
+
+/** The elements to infuse a building with, and what each does here. */
 function infusionOptions(
   slot: number,
-  building: OwnLodge,
+  building: OwnBuilding,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  return infusionsFor(building.type, rules).map((infusion) => {
-    const gift = GIFTS[infusion];
-    const cost = levelCost(building, infusion, rules);
-    return option(
-      view,
-      rules,
-      { type: 'levelUp', slot, infusion },
-      {
-        name: ELEMENT_NAMES[infusion],
-        lines: [TRICK_NAMES[gift], trickEffect(gift, rules)],
-        amounts: cost === null ? [] : amounts(cost),
-        closes: true,
-      },
-    );
+  const { type } = building;
+  const numbers = infusionNumbers(rules);
+  return infusionsFor(type, rules).map((element) => {
+    const cost = isLodge(building)
+      ? levelCost(building, element, rules)
+      : infusionCost(building, element, rules);
+    const command: Command = isLodge(building)
+      ? { type: 'levelUp', slot, infusion: element }
+      : { type: 'infuse', slot, element };
+    return option(view, rules, command, {
+      name: infusionName(type, element),
+      lines: wrapText(infusionLine(type, element, numbers), INFUSION_LETTERS),
+      amounts: cost === null ? [] : amounts(cost),
+      details: infusionDetails(type, element, numbers),
+      element,
+      closes: true,
+    });
   });
 }
 
@@ -559,13 +609,14 @@ function levelOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   const stronger = `Level ${building.level + 1}: +${rules.levels.strengthPercent - 100}%`;
-  if (building.level === 1) {
-    if (infusionsFor(building.type, rules).length === 0) return [];
-    const opens: Selection = { kind: 'place', place: slot, menu: 'infuse' };
-    return [{ ...EMPTY, name: 'Infuse', lines: [stronger, 'and a gift'], opens }];
+  if (building.infusion === null) {
+    return infuseOptions(slot, building, rules).map((card) => ({
+      ...card,
+      lines: [stronger, 'and a gift'],
+    }));
   }
   const cost = levelCost(building, null, rules);
-  const trick = trickAt(building.level + 1, building, rules);
+  const trick = rules.units[building.type].greatTrick;
   if (cost === null || trick === null) return [];
   return [
     option(

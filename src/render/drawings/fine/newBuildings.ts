@@ -1,12 +1,13 @@
 // Version 2 of Beast Cloaks for the buildings that don't send out units, from docs/experiments/BUILDINGS.md. About as
 // wide as lodges, with the doorstep at 0,0, but none of them looks like a tent. `phase` runs from 0 up to 1. Whoever
 // plays a movement decides how long it takes, and `idle` always repeats every two seconds.
-import type { ElementType } from '../../../sim';
+import type { ElementType, Gift } from '../../../sim';
 import { clamp, lerp } from '../draw';
 import { FOUR, type Tribe } from '../drawFigure';
 import { blob, BONE, both, Brush, CLOTHS, type Color, curve, cycle, DARK, disc, luck, mix, type Point, poly, TAU, tube, wave, WOOD } from './brush';
 import { banner, tree } from './lodges';
 import { blades, boulder, fin, funnel, motes, STONE } from './parts';
+import { WEARING } from './wearing';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
 const swaying = (time: number) => (k: number) => Math.sin(time * Math.PI + k) * 4;
@@ -383,11 +384,11 @@ interface Moving { action: 'idle' | 'walk' | 'attack' | 'fall'; phase: number }
 export const BEAST_STRIDE = 148;
 
 /** It walks on four legs, and still wears a piece of its egg. Feet at 0,0, facing right. */
-export function drawBeast(g: CanvasRenderingContext2D, action: Moving['action'], phase: number, tribe: Tribe): void {
-  beast(new Brush(g), { action, phase }, tribe);
+export function drawBeast(g: CanvasRenderingContext2D, action: Moving['action'], phase: number, tribe: Tribe, gift: Gift | null = null): void {
+  beast(new Brush(g), { action, phase }, tribe, gift);
 }
 
-function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe): void {
+function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe, gift: Gift | null = null): void {
   const time = phase * (action === 'idle' ? 2 : 1);
   const glow = TRIBE_EYES[tribe];
   const sway = (k: number) => Math.sin(time * TAU * (action === 'idle' ? 0.5 : 1) + k) * 4;
@@ -406,11 +407,13 @@ function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe): void {
   const pitch = -up * 0.62;
   const on = (x: number, y: number): Point => [back[0] + x * Math.cos(pitch) - y * Math.sin(pitch), back[1] + x * Math.sin(pitch) + y * Math.cos(pitch)];
   const swing = (k: number): Point => { const p = (phase + k) % 1; const a = BEAST_STRIDE / 4; return p < 0.5 ? [lerp(a, -a, p * 2), 0] : [lerp(-a, a, smooth(p * 2 - 1)), -26 * Math.sin((p * 2 - 1) * Math.PI)]; };
+  const feet: Point[] = [];
   const leg = (front: boolean, far: boolean) => {
     const from = front ? on(124, 6) : on(4, 8);
     const [sx, sy] = walking ? swing((front ? 0.25 : 0) + (far ? 0.5 : 0)) : [0, 0];
     const rest = (front ? 68 : -62) + (far ? 24 : 0) + lunge * 0.3 + down * (front ? 62 : -26);
     const foot: Point = front && up > 0 ? [rest + 34 * up, -10 - 118 * up + (far ? 10 : 0)] : [rest + sx, -10 + sy];
+    feet.push([foot[0], foot[1] + 12]);
     const knee: Point = front ? [(from[0] + foot[0]) / 2 + 10 + up * 20, (from[1] + foot[1]) / 2 + up * 14] : [(from[0] + foot[0]) / 2 - 13, (from[1] + foot[1]) / 2 - 4];
     const dark = (c: Color) => (far ? mix(c, '#180a20', 0.45) : c);
     const w = front ? 1.16 : 1;
@@ -419,6 +422,9 @@ function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe): void {
     brush.fill(blob([[foot[0] - 20, foot[1] + 12], [foot[0] - 20, foot[1] - 8], [foot[0] + 2, foot[1] - 14], [foot[0] + 24, foot[1] - 2], [foot[0] + 26, foot[1] + 12]]), dark(LIT), { to: dark(DEEP), axis: [0, foot[1] - 12, 0, foot[1] + 12], size: 0.6 });
     for (const x of [8, 18, 27]) brush.fang(foot[0] + x, foot[1] + 2, 4.6, 11, 0.4);
   };
+  const worn = gift === null || falls ? {} : WEARING[gift];
+  const places = { time: action === 'idle' ? phase * 2 : phase, size: 1.3, lean: pitch, tips: [], waist: on(66, -14), round: 150, back: on(46, -70), feet };
+  worn.behind?.(brush, places);
   leg(false, true);
   leg(true, true);
   // Its tail ends in fire.
@@ -479,6 +485,7 @@ function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe): void {
     });
     brush.horn([[-4, -52], [-22, -84], [-12, -116], [14, -130]], [22, 18, 12, 2], { rings: 3 });
   });
+  worn.front?.(brush, places);
   if (action === 'attack') {
     // The ground breaks where it lands.
     const hit = span(phase, 0.45, 0.74);

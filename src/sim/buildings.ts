@@ -1,4 +1,4 @@
-import type { Building, Lodge, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
+import type { Building, Hut, Lodge, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import type { Rules } from './data/rules';
 import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
 import { HUT_TYPES, type HutType } from './data/huts';
@@ -11,7 +11,7 @@ export function isHutType(type: BuildingType): type is HutType {
   return (HUT_TYPES as readonly string[]).includes(type);
 }
 
-/** Whether a building sends out units. Only lodges have levels, infusions and a unit. */
+/** Whether a building sends out units. Only lodges have levels and a unit. */
 export function isLodge<B extends DeepReadonly<Building>>(
   building: B,
 ): building is Extract<B, { readonly type: UnitType }> {
@@ -148,10 +148,21 @@ export function reforge(
   building.ticksUntilDone = Math.ceil((building.ticksUntilDone * interval()) / before);
 }
 
-/** The elements a lodge can be infused with at level 2: all but its own, if it has levels. */
-export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): ElementType[] {
-  if (topLevel(type, rules) === 1) return [];
-  return ELEMENTS.filter((element) => element !== rules.units[type].element);
+/** The elements a building can be infused with: all but its own, if it can be infused at all. */
+export function infusionsFor(type: BuildingType, rules: DeepReadonly<Rules>): ElementType[] {
+  if (!isHutType(type) && topLevel(type, rules) === 1) return [];
+  const { element: own } = isHutType(type) ? rules.huts[type] : rules.units[type];
+  return ELEMENTS.filter((element) => element !== own);
+}
+
+/** What it costs to infuse a hut with this element, or `null` if it is not possible. */
+export function infusionCost(
+  { type, infusion }: DeepReadonly<Pick<Hut, 'type' | 'infusion'>>,
+  element: ElementType,
+  rules: DeepReadonly<Rules>,
+): Elements | null {
+  if (infusion !== null || !infusionsFor(type, rules).includes(element)) return null;
+  return priceIn([element], rules.levels.costPercents[0] ?? 0, rules);
 }
 
 /**
@@ -181,9 +192,14 @@ export function canBeFortified(
   return !isHutType(type) || rules.huts[type].fortify !== null;
 }
 
-/** The highest level a lodge can reach. */
+/**
+ * The highest level a lodge can reach. Without a great trick, there is only the infusion. Those that
+ * have to be unlocked don't even have that.
+ */
 export function topLevel(type: UnitType, rules: DeepReadonly<Rules>): number {
-  return rules.units[type].greatTrick === null ? 1 : rules.levels.costPercents.length + 1;
+  const { greatTrick, needs } = rules.units[type];
+  if (needs !== null) return 1;
+  return greatTrick === null ? 2 : rules.levels.costPercents.length + 1;
 }
 
 /** A share of the usual price of a lodge, in each of these elements. */

@@ -18,10 +18,20 @@ export const READY_WORDS: Partial<Record<HutType, string>> = {
   thunderhead: 'Release!',
 };
 
-/** The card that lets a building act now. Eggs have their own. */
-export const UNLEASH_CARDS: Partial<Record<HutType, { name: string; lines: string[] }>> = {
-  sleepingGiant: { name: 'Wake it now!', lines: ['Then it sleeps', 'for a minute'] },
-  thunderhead: { name: 'Release it!', lines: ['Lightning strikes', 'every enemy once'] },
+/** The card that lets a building act now, also if it was infused to heal. Eggs have their own. */
+export const UNLEASH_CARDS: Partial<
+  Record<HutType, { name: string; lines: string[]; healing: string[] }>
+> = {
+  sleepingGiant: {
+    name: 'Wake it now!',
+    lines: ['Then it sleeps', 'for a minute'],
+    healing: ['Its blows heal', 'your units nearby'],
+  },
+  thunderhead: {
+    name: 'Release it!',
+    lines: ['Lightning strikes', 'every enemy once'],
+    healing: ['Strikes enemies and', 'heals your army'],
+  },
 };
 
 export const HUT_INFO: Record<HutType, HutInfo> = {

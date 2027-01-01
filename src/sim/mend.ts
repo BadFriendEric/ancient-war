@@ -3,6 +3,7 @@ import type { Rules } from './data/rules';
 import { isGiant, roleOf } from './data/units';
 import type { ChampionStrength, DeepReadonly, PlayerState, Unit } from './state';
 import type { Owner } from './tree';
+import { lastingGifts, lend } from './tricks';
 
 type Strong = Owner & DeepReadonly<{ champion: ChampionStrength }>;
 
@@ -28,7 +29,10 @@ export function mostWounded<U extends DeepReadonly<Unit>>(
   return worst?.unit ?? null;
 }
 
-/** Healers help whenever they are ready and someone needs it, also while they walk. */
+/**
+ * Healers help whenever they are ready and someone needs it, also while they walk. They don't fight,
+ * so they pass their gifts on.
+ */
 export function mendFriends(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const healer of player.units) {
     if (roleOf(healer.type) !== 'healer') continue;
@@ -39,6 +43,10 @@ export function mendFriends(player: PlayerState, rules: DeepReadonly<Rules>): vo
     const { attack, attackInterval } = unitStats(healer, player, rules);
     const { health: full } = unitStats(target, player, rules);
     target.health = Math.min(full, target.health + attack);
+    // Only those that last, or two healers could pass a borrowed one back and forth forever.
+    for (const element of lastingGifts(healer, player.champion, rules)) {
+      lend(target, element, rules.tricks.passedTicks);
+    }
     healer.ticksUntilAttack = attackInterval;
     healer.attacks += 1;
   }

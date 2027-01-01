@@ -1,13 +1,14 @@
 import type { PlayerId } from './commands';
 import { isLodge } from './buildings';
 import type { Offer, Power } from './data/ascensions';
-import { eachElement, type Elements } from './data/elements';
+import { eachElement, type Elements, type ElementType } from './data/elements';
 import { HUTS, type HutType } from './data/huts';
 import type {
   Champion,
   Choice,
   DeepReadonly,
   Economy,
+  Embers,
   Lodge,
   MatchResult,
   PlayerState,
@@ -40,9 +41,11 @@ export type PlayerView = DeepReadonly<{
       })
     | null;
   result: MatchResult | null;
-  own: Economy & { baseHealth: number; units: Unit[]; spots: Spot[] };
+  own: Economy & Pick<PlayerState, 'baseHealth' | 'baseEmbers' | 'units' | 'spots'>;
   enemy: {
     baseHealth: number;
+    /** What burns on their castle. */
+    baseEmbers: Embers | null;
     units: Unit[];
     /** A hint of what they are pursuing: how many buds are open on each bough, but not which. */
     boughs: Elements;
@@ -67,9 +70,11 @@ export type PlayerView = DeepReadonly<{
 export interface SeenHut {
   type: HutType;
   slot: number;
-  /** Both as in `Hut`. */
+  /** These four as in `Hut`. */
+  infusion: ElementType | null;
   stage: number;
   struck: number[];
+  rained: number[];
   /** Whether Long Arms makes it reach further. */
   longArms: boolean;
 }
@@ -85,9 +90,11 @@ export type SeenLodge = Pick<Lodge, 'type' | 'level' | 'infusion'> & { slot: num
 function seenHuts(owner: DeepReadonly<Economy>, all: boolean): SeenHut[] {
   return owner.buildings.flatMap((building, slot) => {
     if (building === null || isLodge(building)) return [];
-    const { type, stage, struck } = building;
+    const { type, infusion, stage, struck, rained } = building;
     const longArms = HUTS[type].reach !== null && hasBud(owner, 'longArms');
-    return all || HUTS[type].seen ? [{ type, slot, stage, struck: [...struck], longArms }] : [];
+    if (!all && !HUTS[type].seen) return [];
+    const marks = { struck: [...struck], rained: [...rained] };
+    return [{ type, slot, infusion, stage, ...marks, longArms }];
   });
 }
 
@@ -138,10 +145,12 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       spots: own.spots,
       champion: own.champion,
       baseHealth: own.baseHealth,
+      baseEmbers: own.baseEmbers,
       units: own.units,
     },
     enemy: {
       baseHealth: enemy.baseHealth,
+      baseEmbers: enemy.baseEmbers,
       units: enemy.units,
       boughs: eachElement((element) => budsOn(enemy, element)),
       budsAtWork: budsAtWork(enemy),

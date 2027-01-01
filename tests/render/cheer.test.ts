@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Cheers } from '../../src/render/effects/cheer';
 import { battleMoments, snapshot } from '../../src/render/effects/moments';
-import { createSim, DEFAULT_RULES, type PlayerView, viewFor } from '../../src/sim';
+import { createEffects, createSim, DEFAULT_RULES, type PlayerView, viewFor } from '../../src/sim';
 
 type Unit = PlayerView['own']['units'][number];
 
@@ -14,7 +14,7 @@ const unit = (id: number, progress: number, attacks = 0): Unit => ({
   health: 10,
   ticksUntilAttack: 0,
   attacks,
-  burning: null,
+  ...createEffects(),
   copy: false,
   mountain: false,
   risen: false,

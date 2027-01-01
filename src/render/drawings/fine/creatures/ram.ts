@@ -1,10 +1,12 @@
 // The Moss Ram: one giant ram with moss for a fleece, stones on its back, and fire in them. It fights nobody but walls.
+import type { Gift } from '../../../../sim';
 import { reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { between, blob, BONE, Brush, CLOTHS, type Color, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
 import { boulder, monolith } from '../parts';
 import { lily, spiral } from './flora';
 import { bump, keyed, keys, lerp, luck, shaded, smooth, span, STRIKE } from './motion';
+import { WEARING } from '../wearing';
 import { pennant, TRIBE } from './parts';
 
 const { fire: FIRE, earth: EARTH } = CLOTHS;
@@ -77,7 +79,7 @@ function ramSkull(brush: Brush, heat: number, stone = 0): void {
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe): void {
+export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   const slow = Math.sin(time * Math.PI);
   let p: Ram = { ...STAND, at: [-14, -104 + slow * 2], head: [150, -126 + slow * 4], turn: 0.1 + slow * 0.05 };
@@ -105,6 +107,10 @@ export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, t
     brush.fill(blob([[a - 17, b + 12], [a - 13, b - 1], [a + 12, b - 2], [a + 20, b + 12]], 9), faded(far, rocky(LEG.hoof, 0.8)), { size: 0.5 });
     if (p.stone < 0.5) brush.stroke([[a + 4, b + 2], [a + 7, b + 11]], faded(far, FIRE.glow[2]), 3.4);
   };
+  const worn = gift === null || move === 'fall' ? {} : WEARING[gift];
+  const nod = (x: number, y: number): Point => [p.head[0] + 1.14 * (x * Math.cos(p.turn) - y * Math.sin(p.turn)), p.head[1] + 1.14 * (x * Math.sin(p.turn) + y * Math.cos(p.turn))];
+  const places = { time, size: gift === 'embers' ? 1.3 : 1.15, lean: p.pitch, tips: [nod(-18, -52), nod(40, -40)], waist: on(-4, 2), round: 122, back: on(-26, -66), feet: [p.farHind, p.farFront, p.nearHind, p.nearFront] };
+  worn.behind?.(brush, places);
   brush.faint(1 - gone, () => {
     leg(-58, 20, p.farHind, true, true);
     leg(60, 22, p.farFront, false, true);
@@ -148,6 +154,7 @@ export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, t
       ramSkull(brush, move === 'attack' ? bump(t, 0.16, 0.6) : 0, p.stone);
     }, 1.14);
   });
+  worn.front?.(brush, places);
   // Snorts hot air.
   if ((move === 'walk' || move === 'idle')) for (const k of [0, 0.16]) { const q = (time * 0.5 + k) % 1; if (q < 0.5) brush.faint(0.5 - q, () => { brush.light(disc(p.head[0] + 76 + q * 50, p.head[1] + 40 + q * 14, 6 + q * 20, 5 + q * 12), '#fff3df'); }); }
   if (move === 'fall') {

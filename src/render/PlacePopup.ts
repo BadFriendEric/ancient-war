@@ -22,13 +22,21 @@ import { popupPosition } from './popupPosition';
 import { ELEMENT_NAMES } from './names';
 import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
+import { TapOrHold } from './TapOrHold';
 import { addUnitArt } from './unitArt';
+import { wrapText } from './wrapText';
 
+/** Fits 17 letters. */
+const CARD_WIDTH = 204;
 const CARD_HEIGHT = 144;
 /** Three rows of these fit between the road and the lower edge. */
 const SMALL_CARD_HEIGHT = 88;
 /** Of a building to choose, with its element and what that is strong and weak against. */
 const BUILDING_CARD = { width: 176, height: 178 };
+/** Of something to choose whose short line names who gets it. */
+const INFUSION_WIDTH = 332;
+/** What it does in plain numbers, above the cards while you hold one. */
+const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
 const PER_ROW = 5;
 /** One column for each bough, wide enough for what a bud does. */
 const PER_ROW_AT_TREE = ELEMENTS.length;
@@ -54,6 +62,14 @@ export class PlacePopup {
   #corner: Point = { x: 0, y: 0 };
   /** The options on screen, to notice when they change. */
   #shown = '';
+  #key = '';
+  #options: readonly PlaceOption[] = [];
+  /** For cards with details: a tap chooses, and holding them explains. */
+  readonly #holds: TapOrHold;
+  /** A card that only informs, which explains itself after a tap. */
+  #read: number | null = null;
+  #details: GameObjects.Container | null = null;
+  #explained = '';
 
   constructor(
     scene: Scene,
@@ -63,6 +79,18 @@ export class PlacePopup {
     this.#scene = scene;
     this.#send = send;
     this.#select = select;
+    this.#holds = new TapOrHold(
+      scene,
+      (index) => {
+        const option = this.#options[index];
+        if (option === undefined) return;
+        if (option.command === null && option.opens === null) {
+          this.#read = this.#read === index ? null : index;
+        } else if (option.possible) this.#choose(option);
+        else scene.events.emit(NOT_POSSIBLE);
+      },
+      () => undefined,
+    );
   }
 
   /** Avoids covering `units` when it opens or changes size, and then stays where it is. */
@@ -87,12 +115,23 @@ export class PlacePopup {
           ? popupTitle(place, view, rules, menu)
           : null;
     const shown = JSON.stringify([selection, title, options]);
-    if (shown === this.#shown) return;
+    if (shown === this.#shown) {
+      this.#explain(options);
+      return;
+    }
     this.#shown = shown;
+    this.#options = options;
+    const key = `${String(place)} ${menu ?? ''}`;
+    if (key !== this.#key) {
+      this.#holds.cancel();
+      this.#read = null;
+    }
+    this.#key = key;
     this.#container?.destroy();
     this.#container = null;
     if (options.length === 0 && title === null) {
       this.#place = null;
+      this.#explain(options);
       return;
     }
 
@@ -103,7 +142,14 @@ export class PlacePopup {
     // Words and refunds need more room than a picture.
     const wide = !small && options.every(({ building }) => building === null);
     const choosing = options.some(({ building }) => building !== null);
-    const cardWidth = choosing ? BUILDING_CARD.width : wide ? 196 : BUD_WIDTH;
+    const infusing = menu === 'infuse' && options.every(({ details }) => details !== null);
+    const cardWidth = choosing
+      ? BUILDING_CARD.width
+      : infusing
+        ? INFUSION_WIDTH
+        : wide
+          ? CARD_WIDTH
+          : BUD_WIDTH;
     const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'tree' ? PER_ROW_AT_TREE : PER_ROW;
     const columns = Math.min(perRow, usual.length);
@@ -170,11 +216,48 @@ export class PlacePopup {
         ),
       ])
       .setDepth(0.8);
+    this.#explain(options);
+  }
+
+  #choose({ opens, command, closes }: PlaceOption): void {
+    if (opens !== null) this.#select(opens);
+    if (command !== null) this.#send(command);
+    if (closes) this.#select(null);
+  }
+
+  /** Shows the details of the card you hold, or of the one you tapped to read it. */
+  #explain(options: readonly PlaceOption[]): void {
+    const index = this.#holds.update() ?? this.#read;
+    const details = index === null ? null : (options[index]?.details ?? null);
+    const { x, y } = this.#corner;
+    const explained = details === null ? '' : JSON.stringify([details, x, y]);
+    if (explained === this.#explained) return;
+    this.#explained = explained;
+    this.#details?.destroy();
+    this.#details = null;
+    if (details === null) return;
+    const lines = wrapText(details, DETAILS.letters);
+    const height = lines.length * DETAILS.line + 2 * PADDING + 4;
+    const above = y - height - GAP;
+    const below = y + this.#size.height + GAP;
+    const top = above >= DETAILS.top || below + height > 716 ? Math.max(4, above) : below;
+    const left = Math.max(
+      GAP,
+      Math.min(1280 - DETAILS.width - GAP, x + (this.#size.width - DETAILS.width) / 2),
+    );
+    const back = this.#scene.add
+      .rectangle(0, 0, DETAILS.width, height, COLORS.shade, 0.97)
+      .setOrigin(0)
+      .setRounded(12)
+      .setStrokeStyle(3, COLORS.highlight);
+    const text = this.#scene.add.text(16, PADDING + 2, lines.join('\n'), textStyle(24));
+    text.setLineSpacing(DETAILS.line - text.height / lines.length);
+    this.#details = this.#scene.add.container(left, top, [back, text]).setDepth(0.85);
   }
 
   #createCard(option: PlaceOption, width: number, height: number): GameObjects.Container {
     const scene = this.#scene;
-    const { name, lines, building, amounts, command, possible, closes, opens, experience } = option;
+    const { name, lines, building, amounts, command, possible, opens, experience } = option;
     const middle = width / 2;
     const text = (y: number, content: string, color?: string) =>
       scene.add.text(middle, y, content, textStyle(24, color)).setOrigin(0.5);
@@ -183,13 +266,15 @@ export class PlacePopup {
       .rectangle(0, 0, width, height, cardColor(option))
       .setOrigin(0)
       .setRounded(8);
-    if (possible && (command !== null || opens !== null)) {
+    if (option.details !== null) {
+      // They go by their place among all options, also when a price changes meanwhile.
+      background.setInteractive({ useHandCursor: true });
+      this.#holds.watch(background, this.#options.indexOf(option));
+    } else if (possible && (command !== null || opens !== null)) {
       background
         .setInteractive({ useHandCursor: true })
         .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-          if (opens !== null) this.#select(opens);
-          if (command !== null) this.#send(command);
-          if (closes) this.#select(null);
+          this.#choose(option);
         });
     } else if (command !== null) {
       background.setInteractive().on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
@@ -217,7 +302,12 @@ export class PlacePopup {
       }
       lines.forEach((line, i) => parts.push(text(44 + i * 25, line, '#b8bfcc')));
     } else if (building === null) {
-      parts.push(text(24, name));
+      const title = text(24, name);
+      parts.push(title);
+      if (option.element !== null) {
+        parts.push(addIcon(scene, option.element).setPosition(middle - title.width / 2 - 4, 24));
+        title.x += 16;
+      }
       lines.forEach((line, i) => parts.push(text(56 + i * 28, line, '#b8bfcc')));
       parts.push(
         ...(amounts.length > 2
@@ -243,7 +333,8 @@ export class PlacePopup {
       );
     }
     // Buildings stay easy to read, because you plan the next one while you save for it.
-    const faded = building === null && !option.banner ? 0.5 : 0.8;
+    const isPlanned = building !== null || option.details !== null || option.banner;
+    const faded = isPlanned ? 0.8 : 0.5;
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
   }
 

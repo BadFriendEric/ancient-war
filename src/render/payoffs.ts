@@ -1,4 +1,12 @@
-import { CLOUD, type HutType, isGiant, isLodge, type PlayerId, type PlayerView } from '../sim';
+import {
+  CLOUD,
+  type ElementType,
+  type HutType,
+  isGiant,
+  isLodge,
+  type PlayerId,
+  type PlayerView,
+} from '../sim';
 
 /** Something that built up goes off, and both players should stop and look. */
 export type Payoff =
@@ -13,7 +21,7 @@ export type Payoff =
   /** One of its blows lands. */
   | { kind: 'blow'; player: PlayerId; slot: number }
   /** A cloud leaves its village and begins to cross the valley. */
-  | { kind: 'storm'; player: PlayerId; slot: number }
+  | { kind: 'storm'; player: PlayerId; slot: number; infusion: ElementType | null }
   /** Its lightning hits a unit of this player, at this distance from their castle. */
   | { kind: 'strike'; player: PlayerId; at: number; isGiant: boolean };
 
@@ -35,15 +43,14 @@ interface Seen {
   player: PlayerId;
   type: HutType;
   slot: number;
+  infusion: ElementType | null;
   stage: number;
   struck: readonly number[];
 }
 
 function hutsOf({ own, enemy }: PlayerView): Seen[] {
   const yours = own.buildings.flatMap((building, slot): Seen[] =>
-    building === null || isLodge(building)
-      ? []
-      : [{ player: 0, type: building.type, slot, stage: building.stage, struck: building.struck }],
+    building === null || isLodge(building) ? [] : [{ ...building, player: 0, slot }],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1 as const, ...hut }))];
 }
@@ -93,10 +100,10 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
     return [{ kind: stage === 1 ? 'wake' : 'blow', player, slot }];
   });
   const storms = hutsOf(view).flatMap((hut): Payoff[] => {
-    const { type, player, slot, stage } = hut;
+    const { type, player, slot, infusion, stage } = hut;
     if (type !== 'thunderhead' || stage !== CLOUD.crossing) return [];
     const begins = before.stages.get(keyOf(hut)) !== CLOUD.crossing;
-    return begins ? [{ kind: 'storm', player, slot }] : [];
+    return begins ? [{ kind: 'storm', player, slot, infusion }] : [];
   });
   const strikes = hutsOf(view).flatMap((hut): Payoff[] => {
     const known = before.struck.get(keyOf(hut));

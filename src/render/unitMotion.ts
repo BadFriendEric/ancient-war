@@ -32,6 +32,8 @@ export interface Motion {
   ticksUntilAttack: number;
   /** Null until its first attack. */
   ticksSinceAttack: number | null;
+  /** From its last attack to the next one. Shorter than usual during a Gust. */
+  interval: number;
   /** How far it was driven back, and how many ticks ago. Null once it has come to a stop. */
   shove: { distance: number; ticks: number } | null;
 }
@@ -51,6 +53,7 @@ export function recordMotion(unit: Unit, before: Motion | undefined): Motion {
     current: progress,
     ticksUntilAttack,
     ticksSinceAttack: attacked ? 0 : since === null ? null : since + 1,
+    interval: attacked ? ticksUntilAttack : (before?.interval ?? ticksUntilAttack),
     shove:
       driven > 0
         ? { distance: driven, ticks: 0 }
@@ -84,23 +87,22 @@ export function movementOf(
   alpha: number,
   /** How far one repeat of the walk goes, in lane units. */
   stride: number,
-  /** From the rules, which can change during a match. */
-  { type, attackInterval }: { type: CombatantType; attackInterval: number },
+  type: CombatantType,
 ): { action: Exclude<Action, 'idle'>; phase: number } | null {
-  const { previous, current, ticksUntilAttack, ticksSinceAttack, shove } = motion;
+  const { previous, current, ticksUntilAttack, ticksSinceAttack, interval, shove } = motion;
   if (shove !== null) return null;
   if (current !== previous) {
     const progress = previous + (current - previous) * alpha;
     return { action: 'walk', phase: (progress / stride) % 1 };
   }
   if (ticksSinceAttack === null) return null;
-  const length = attackTicks(type, attackInterval);
+  const length = attackTicks(type, interval);
   const lead = type === 'ranged' ? Math.min(FLIGHT_TICKS, length / 4) : 0;
   const after = STRIKE + (ticksSinceAttack + alpha + lead) / length;
   if (after < 1) return { action: 'attack', phase: after };
   const before = STRIKE - (Math.max(0, ticksUntilAttack - alpha) - lead) / length;
   // Once its next attack is overdue, it has nobody left to fight.
-  if (before > 0 && ticksSinceAttack < attackInterval) return { action: 'attack', phase: before };
+  if (before > 0 && ticksSinceAttack < interval) return { action: 'attack', phase: before };
   return null;
 }
 

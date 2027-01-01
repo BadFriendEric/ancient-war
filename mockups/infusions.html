@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Infusions: every gift on every unit</title>
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 12px;
+        max-width: 1280px;
+        background: #1d212b;
+        color: #f3ead7;
+        font:
+          17px/1.4 system-ui,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        margin: 8px 0 24px;
+        border-radius: 10px;
+        background: #cdb083;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      button {
+        min-width: 84px;
+        min-height: 44px;
+        border: 2px solid #6d6478;
+        border-radius: 10px;
+        background: #33303d;
+        color: inherit;
+        font: inherit;
+      }
+      button.on {
+        border-color: #ffe08a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Infusions</h1>
+    <p>
+      Embers burn on the ground in front of a unit, one flame for each. Stone climbs up whoever is
+      rooted. White wind circles whoever has a Gust.
+    </p>
+    <div class="row" id="moves"></div>
+    <h2>What changes during a fight</h2>
+    <div class="row" id="units"></div>
+    <canvas id="states" width="1280" height="560"></canvas>
+    <h2>In a crowd, as large as in the game</h2>
+    <canvas id="crowd" width="1280" height="250"></canvas>
+    <h2>The same on a phone</h2>
+    <canvas id="phone" width="844" height="165"></canvas>
+    <h2>What units wear</h2>
+    <p>
+      From left to right: no gift, Embers, Wellspring, Gust, Rooted. Nobody gets their own element.
+    </p>
+    <canvas id="worn" width="1280" height="1560"></canvas>
+    <h2>Beside an infused building</h2>
+    <canvas id="totems" width="1280" height="200"></canvas>
+    <script type="module" src="./fine/infusions.js"></script>
+  </body>
+</html>

@@ -6,6 +6,7 @@ import { isGiant } from './data/units';
 import type { DeepReadonly, Economy, Fruit, PlayerState, SimState, Unit } from './state';
 import { frontOf, staysInFront } from './swoop';
 import { isFollower } from './tree';
+import { pushBack } from './tricks';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 type User = DeepReadonly<Pick<Economy, 'buildings'> & { units: Unit[] }>;
@@ -117,7 +118,7 @@ function throwBack({ units }: PlayerState, wallAt: number, rules: ReadonlyRules)
     if (isGiant(unit.type) || unit.landsIn !== null) continue;
     // Not those who already got past the army.
     if (LANE_LENGTH - unit.progress < wallAt - wallAhead) continue;
-    unit.progress = Math.min(unit.progress, beyond);
+    pushBack(unit, Math.max(0, unit.progress - beyond));
     unit.health -= Math.floor((unit.health * wallHitPercent) / 100);
   }
 }
