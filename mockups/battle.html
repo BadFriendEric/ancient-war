@@ -74,13 +74,8 @@
       import { useDrawnStyle } from '/src/render/fileArt';
       import { isCalm, setCalm } from '/src/render/effects/calm';
       import { MatchScene } from '/src/render/MatchScene';
-      import {
-        combatStats,
-        DEFAULT_RULES as rules,
-        ELEMENTS,
-        LANE_LENGTH,
-        UNIT_TYPES,
-      } from '/src/sim';
+      import { DEFAULT_RULES as rules, ELEMENTS, LANE_LENGTH, UNIT_TYPES } from '/src/sim';
+      import { spawnUnit } from '/src/sim/spawn';
 
       const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Crowded: 40, Extreme: 60 };
       const COMMANDS = { eruption: 'fire', springs: 'water', stampede: 'earth', wrath: 'air' };
@@ -112,20 +107,11 @@
       };
 
       function add(player, type, progress) {
-        const id = player.nextUnitId++;
+        const id = player.nextUnitId;
         const unitLevel = type === 'champion' ? 1 : levelOf(Math.floor(id / 4));
-        const unit = { type, level: unitLevel, infusion: infusionOf(type, unitLevel, id) };
-        const { health } = combatStats(unit, player.champion, rules);
-        const ready = {
-          ticksUntilAttack: id % 20,
-          attacks: 0,
-          burning: null,
-          landsIn: null,
-          swoop: null,
-          beast: null,
-        };
-        const from = { copy: false, mountain: false, risen: false };
-        player.units.push({ id, ...unit, health, progress, ...ready, ...from });
+        const infusion = infusionOf(type, unitLevel, id);
+        spawnUnit(player, { type, level: unitLevel, infusion }, rules, { progress });
+        player.units.at(-1).ticksUntilAttack = id % 20;
       }
 
       function fill(state) {
