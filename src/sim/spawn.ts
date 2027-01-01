@@ -47,7 +47,6 @@ export function spawnUnit(
     progress,
     ticksUntilAttack: 0,
     attacks: 0,
-    burning: null,
     copy,
     mountain,
     risen: false,

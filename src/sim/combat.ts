@@ -5,10 +5,31 @@ import { LINES } from './data/lines';
 import { type CombatantType, type CombatStats, isGiant, roleOf, type UnitType } from './data/units';
 import { BUDS } from './data/tree';
 import { isLodge } from './buildings';
-import { burn, hasTrick, ignite, isWalled } from './tricks';
+import {
+  addEmbers,
+  burn,
+  emberOf,
+  hasTrick,
+  isWalled,
+  joinEmbers,
+  type NewEmbers,
+  nextAttack,
+  pushBack,
+  rest,
+  rootedPercent,
+  stand,
+  wearOff,
+} from './tricks';
 import { isDevoted } from './powers';
 import { nextInt, type RngState } from './rng';
-import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
+import {
+  type ChampionStrength,
+  createEffects,
+  type DeepReadonly,
+  type PlayerState,
+  type SimState,
+  type Unit,
+} from './state';
 import { isSwooping, type Place, swoop } from './swoop';
 import { holdUp, wallLimit } from './fruit';
 import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
@@ -38,11 +59,11 @@ const TOP_SPEED = 960;
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
   damage: Map<Unit, number>;
-  /** The strongest hit on each unit that sets it on fire. */
-  fires: Map<Unit, number>;
+  embers: Map<Unit, NewEmbers>;
   /** How far each unit is pushed back. */
   pushes: Map<Unit, number>;
   baseDamage: number;
+  baseEmbers: NewEmbers | undefined;
 }
 
 /**
@@ -82,10 +103,9 @@ function unitCombatStats(
   rules: ReadonlyRules,
 ): DeepReadonly<CombatStats> {
   const { element, ...stats } = rules.units[type];
-  const { twinBladesExtra, riptideTargets } = rules.tricks;
+  const { riptideTargets } = rules.tricks;
   let { health, attack, targets } = stats;
   if (hasTrick(unit, strength, 'riptide', rules)) targets = Math.max(targets, riptideTargets);
-  if (hasTrick(unit, strength, 'gust', rules)) targets += twinBladesExtra;
   for (let reached = 1; reached < unit.level; reached++) {
     health = Math.floor((health * rules.levels.strengthPercent) / 100);
     attack = Math.floor((attack * rules.levels.strengthPercent) / 100);
@@ -121,10 +141,10 @@ export function marchSpeed(
   owner: Owner & DeepReadonly<{ champion: ChampionStrength }>,
   rules: ReadonlyRules,
 ): number {
-  const { speed } = unitStats(unit, owner, rules);
-  if (!isCarried(unit, owner)) return speed;
-  const faster = Math.floor((speed * (100 + rules.tree.tailwindPercent)) / 100);
-  return Math.max(speed, Math.min(TOP_SPEED, faster));
+  const { speed: usual } = unitStats(unit, owner, rules);
+  const faster = Math.floor((usual * (100 + rules.tree.tailwindPercent)) / 100);
+  const speed = isCarried(unit, owner) ? Math.max(usual, Math.min(TOP_SPEED, faster)) : usual;
+  return Math.ceil((speed * (100 - (unit.slowed?.percent ?? 0))) / 100);
 }
 
 /** Both sides choose targets before any damage lands, so units can kill each other. */
@@ -139,13 +159,19 @@ export function fight(
   removeDead([a, b], rules);
 }
 
-/** Once a second, everyone on fire takes damage. */
+/** Once a second, embers hurt whoever they burn on. That can be a castle. */
 export function burnUnits({ players }: Pick<SimState, 'players'>, rules: ReadonlyRules): void {
   for (const player of players) {
     for (const unit of player.units) {
-      const damage = burn(unit);
+      if (unit.embers === null) continue;
+      const { left, damage } = burn(unit.embers, rules);
+      unit.embers = left;
       if (damage > 0) unit.health -= reduceByToughness(damage, unit, player, rules);
     }
+    if (player.baseEmbers === null) continue;
+    const { left, damage } = burn(player.baseEmbers, rules);
+    player.baseEmbers = left;
+    player.baseHealth = Math.max(0, player.baseHealth - damage);
   }
   removeDead(players, rules);
 }
@@ -187,12 +213,19 @@ function attack(
   clock: number,
   rules: ReadonlyRules,
 ): Hits {
-  const hits: Hits = { damage: new Map(), fires: new Map(), pushes: new Map(), baseDamage: 0 };
+  const hits: Hits = {
+    damage: new Map(),
+    embers: new Map(),
+    pushes: new Map(),
+    baseDamage: 0,
+    baseEmbers: undefined,
+  };
   const struck: number[] = [];
 
   for (const unit of attacker.units) {
     // `mendFriends` has their turn.
     if (roleOf(unit.type) === 'healer') continue;
+    if (unit.gust > 0) unit.gust -= 1;
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
 
@@ -201,6 +234,8 @@ function attack(
     if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) continue;
     const wild = 100 + frenzyOf(unit, attacker, rules);
     const hit = (percent: number) => rollDamage(attacker.rng, stats.attack, [percent, wild], rules);
+
+    const ember = emberOf(unit, attacker.champion, rules);
 
     if (targets.length > 0) {
       const pushes =
@@ -213,16 +248,17 @@ function attack(
           addDamage(hits, one, damage);
           struck.push(one.id);
         }
-        if (hasTrick(unit, attacker.champion, 'embers', rules)) {
-          hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
-        }
+        if (ember) hits.embers.set(target, joinEmbers(hits.embers.get(target), ember));
         if (pushes && !isGiant(target.type)) {
           const push = (hits.pushes.get(target) ?? 0) + rules.tricks.whirlwindPush;
           hits.pushes.set(target, push);
         }
       }
-    } else hits.baseDamage += hit(100);
-    unit.ticksUntilAttack = stats.attackInterval;
+    } else {
+      hits.baseDamage += hit(100);
+      if (ember) hits.baseEmbers = joinEmbers(hits.baseEmbers, ember);
+    }
+    unit.ticksUntilAttack = nextAttack(unit, stats.attackInterval, attacker.champion, rules);
     unit.attacks += 1;
   }
   if (struck.length > 0) attacker.tree.lightning = { clock, struck };
@@ -289,30 +325,34 @@ export function rollDamage(
   return Math.max(1, Math.floor((attack * a * b * luck) / 1_000_000));
 }
 
-/** Burning and pushes start after the hits. Whoever died is still there. */
+/** Embers and pushes come after the hits. Whoever died is still there. */
 function applyHits(defender: PlayerState, hits: Hits, rules: ReadonlyRules): void {
   defender.baseHealth = Math.max(0, defender.baseHealth - hits.baseDamage);
+  if (hits.baseEmbers) {
+    defender.baseEmbers = addEmbers(defender.baseEmbers, hits.baseEmbers, rules);
+  }
   for (const [target, damage] of hits.damage) {
     target.health -= reduceByToughness(damage, target, defender, rules);
   }
-  for (const [target, damage] of hits.fires) ignite(target, damage, rules);
+  for (const [target, added] of hits.embers) {
+    target.embers = addEmbers(target.embers, added, rules);
+  }
   // Last, because a unit's position decides who protects it.
   for (const [target, distance] of hits.pushes) {
-    target.progress = Math.max(0, target.progress - distance);
+    pushBack(target, distance);
   }
 }
 
-/** What is left of the damage to a unit with Stone Skin, or near a Living Wall. */
+/** What is left of the damage to a unit that is Rooted, or near a Living Wall. */
 export function reduceByToughness(
   damage: number,
   unit: Unit,
   { units, champion }: PlayerState,
   rules: ReadonlyRules,
 ): number {
-  const { stoneSkinPercent, livingWallPercent } = rules.tricks;
   const less = (amount: number, percent: number) => Math.ceil((amount * (100 - percent)) / 100);
-  const own = hasTrick(unit, champion, 'rooted', rules) ? less(damage, stoneSkinPercent) : damage;
-  return isWalled(unit, units, rules) ? less(own, livingWallPercent) : own;
+  const own = less(damage, rootedPercent(unit, champion, rules));
+  return isWalled(unit, units, rules) ? less(own, rules.tricks.livingWallPercent) : own;
 }
 
 /**
@@ -420,9 +460,10 @@ function riseAgain(unit: Unit, player: PlayerState, rules: ReadonlyRules): Unit 
     // It has fought before, so no Tailwind carries it, and it doesn't fly a second time.
     attacks: Math.max(1, unit.attacks),
     swoop: unit.swoop && { ...unit.swoop, ticksLeft: 0 },
-    burning: null,
     landsIn: null,
     risen: true,
+    ...createEffects(rules),
+    second: unit.second,
   };
 }
 
@@ -438,17 +479,27 @@ function marchUnits(
   const others = player.units.filter((unit) => !isFront(unit));
   for (const unit of [...frontLine, ...others]) {
     const { range } = unitStats(unit, player, rules);
-    if (swoop(unit, range, enemies, rules)) continue;
+    if (swoop(unit, range, enemies, rules)) {
+      unit.stood = 0;
+      rest(unit, rules);
+      continue;
+    }
     const { progress } = unit;
     const isBusy =
       LANE_LENGTH - progress <= range ||
       (roleOf(unit.type) !== 'breaker' &&
         enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range));
-    if (isBusy) continue;
+    if (isBusy) {
+      stand(unit, rules);
+      continue;
+    }
+    rest(unit, rules);
     const next = Math.min(progress + marchSpeed(unit, player, rules), wallLimit(foe, progress));
     // Nobody walks back to their line.
     unit.progress = Math.max(progress, Math.min(next, placeInLine(unit, frontLine, rules)));
+    if (unit.progress > progress) unit.stood = 0;
   }
+  for (const unit of player.units) wearOff(unit);
 }
 
 /** How far a unit may walk without leaving its line behind. */

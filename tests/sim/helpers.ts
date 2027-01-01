@@ -41,7 +41,6 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     progress: 0,
     ticksUntilAttack: 0,
     attacks: 0,
-    burning: null,
     copy: false,
     mountain: false,
     risen: false,

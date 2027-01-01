@@ -14,7 +14,6 @@ const unit = (id: number, progress: number, attacks = 0): Unit => ({
   health: 10,
   ticksUntilAttack: 0,
   attacks,
-  burning: null,
   ...createEffects(),
   copy: false,
   mountain: false,
