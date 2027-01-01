@@ -92,6 +92,14 @@ Agreed, but not planned for a certain version:
 - [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
 - [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
 
+### New units, summons and champions
+
+The next big step after the Spirit Tree has been played, and only planned so far. First come [armies with a front and a back](experiments/POSITIONING.md), with fewer units and longer fights. Then follow [new units, a ritual circle and champion forms](experiments/NEW-UNITS.md), one step at a time.
+
+### Focus on a decision
+
+The owner wants to try a picture that gets slightly darker and moves slightly closer while a menu is open. [FOCUS.md](experiments/FOCUS.md) describes the experiment. It is small and changes no rules, so it can be built whenever a session is free.
+
 ### Battle numbers
 
 The owner wants **damage numbers for everything that fights**, and **totals of what each building has done**, as tower defence games such as Bloons TD show for each tower. The numbers of the Watchfire and the other three buildings in the [round of clarity](experiments/CLARITY.md) were the first try, and the owner liked them very much.
