@@ -20,6 +20,8 @@ const HIDDEN_MS = 250;
 /** From a unit's feet up to its chest. */
 const CHEST = 42;
 
+/** Those who fall at the same moment within this many pixels share a burst. */
+const TOGETHER = 75;
 /** The cloud of a Stormcaller's attack, in pixels and milliseconds. */
 const CLOUD = { above: 92, ms: 620, spread: 62, between: 45 };
 
@@ -104,7 +106,7 @@ export class Effects {
     if (type === 'ranged') {
       const hand = { x: from.x + forward * 26, y: from.y - CHEST - 14 };
       this.#blades(mix, hand, chest, flight, () => {
-        this.#burst(chest, mix, 10, 1);
+        this.burst(chest, mix, 10, 1);
         this.bloom(main, to, 1);
         this.bloom(second, { x: to.x + forward * 16, y: to.y + 4 }, 0.6, 50);
       });
@@ -112,9 +114,9 @@ export class Effects {
     }
     if (type === 'antiArmor') {
       this.#jet(main, from, chest, forward);
-      this.#burst(chest, mix, 11, 1.1, forward);
+      this.burst(chest, mix, 11, 1.1, forward);
       this.bloom(main, { x: to.x + forward * 8, y: to.y }, 1.05);
-      this.#ring(chest, second, 0.8, 1);
+      this.ring(chest, second, 0.8, 1);
       return;
     }
     if (type === 'armored') {
@@ -124,10 +126,10 @@ export class Effects {
         const at = { x: middle + forward * (i - 0.5) * 22, y: to.y + ((i % 2) - 0.5) * 10 };
         this.bloom(main, at, 0.55 + i * 0.2, i * 45);
       });
-      this.#ring({ x: middle, y: to.y }, second, 1.2, 0.36);
+      this.ring({ x: middle, y: to.y }, second, 1.2, 0.36);
       this.bloom(second, { x: middle - forward * 16, y: to.y + 7 }, 0.6, 60);
-      this.#cloud({ x: middle, y: to.y }, 'dust', 4);
-      this.#burst({ x: middle, y: to.y - 12 }, mix, 10, 1);
+      this.cloud({ x: middle, y: to.y }, 'dust', 4);
+      this.burst({ x: middle, y: to.y - 12 }, mix, 10, 1);
       return;
     }
     if (isGiant(type)) {
@@ -135,9 +137,9 @@ export class Effects {
       mix.forEach(({ element }, i) => {
         this.bloom(element, { x: to.x + (i - 1.5) * 26, y: to.y + (i % 2) * 7 }, 1.15, i * 40);
       });
-      this.#ring(chest, main, 1.5, 1);
-      this.#ring(to, second, 1.7, 0.36, 60);
-      this.#burst(chest, mix, 22, 1.4);
+      this.ring(chest, main, 1.5, 1);
+      this.ring(to, second, 1.7, 0.36, 60);
+      this.burst(chest, mix, 22, 1.4);
       this.#pop(chest, 'fire', 1);
       return;
     }
@@ -145,7 +147,7 @@ export class Effects {
     [-0.6, 0.5, 0].forEach((k, i) => {
       this.bloom(main, { x: to.x + k * 38, y: to.y + (i === 2 ? 5 : -3) }, 0.72 + i * 0.2, i * 30);
     });
-    this.#burst(chest, mix, 9, 1);
+    this.burst(chest, mix, 9, 1);
   }
 
   /** Returns whether the unit that was hit may turn white. `most` is as in `FlashLimiter`. */
@@ -162,10 +164,10 @@ export class Effects {
       const x = feet.x + (i - (shapes.length - 1) / 2) * 24 * size;
       this.bloom(element, { x, y: feet.y }, 1.25 * size, i * 50);
     });
-    this.#burst(chest, mix, big ? 46 : 20, 1.25 * size);
-    this.#cloud(feet, 'smoke', big ? 7 : 3);
+    this.burst(chest, mix, big ? 46 : 20, 1.25 * size);
+    this.cloud(feet, 'smoke', big ? 7 : 3);
     mix.slice(0, big ? 4 : 2).forEach(({ element }, i) => {
-      this.#ring(feet, element, (1.15 - i * 0.2) * size, 0.36, i * 90);
+      this.ring(feet, element, (1.15 - i * 0.2) * size, 0.36, i * 90);
     });
     // Some of it rises, as if set free.
     for (const element of divide(mix, big ? 12 : 5)) {
@@ -184,10 +186,56 @@ export class Effects {
     }
   }
 
+  /**
+   * The last blow pops, the same way for every unit. Several at once close to each other share one
+   * larger burst, in the middle of them all.
+   */
+  kills(fallen: readonly Point[]): void {
+    const groups: Point[][] = [];
+    for (const point of [...fallen].sort((a, b) => a.x - b.x)) {
+      const last = groups.at(-1);
+      const near = last?.at(-1);
+      if (last && near && point.x - near.x < TOGETHER) last.push(point);
+      else groups.push([point]);
+    }
+    for (const group of groups) this.#kill(group);
+  }
+
+  #kill(fallen: readonly Point[]): void {
+    const [first] = fallen;
+    if (first === undefined) return;
+    const calm = isCalm();
+    const count = fallen.length;
+    const mean = (of: (point: Point) => number) =>
+      fallen.reduce((sum, point) => sum + of(point), 0) / count;
+    const x = mean((point) => point.x);
+    const y = mean((point) => point.y) - CHEST;
+    const size = Math.min(2.1, 0.6 + 0.42 * Math.sqrt(count - 1));
+    const waves = calm || count === 1 ? 1 : 2;
+    for (let i = 0; i < waves; i++) {
+      this.pieces.add({
+        picture: 'pop',
+        x,
+        y,
+        life: 240 + count * 12,
+        delay: i * 80,
+        from: size * (calm ? 0.85 : 0.35) * (1 + i * 0.3),
+        to: size * (1 + i * 0.35),
+        angle: random(0, 360),
+        alpha: calm ? 0.55 : 1,
+        fadesAfter: 0.45,
+        vital: true,
+      });
+    }
+    if (calm) return;
+    this.#pop({ x, y }, 'fire', size * 0.9);
+    if (count >= 3) this.cloud({ x, y: y + CHEST }, 'dust', Math.min(10, count * 2));
+  }
+
   /** A blow against a stronghold. Its attackers' elements, and pieces of its walls. */
   siege(gate: Point): void {
     for (const picture of ['bone', 'wood', 'wood', 'bone']) this.#chip(gate, picture);
-    this.#cloud(gate, 'dust', 2);
+    this.cloud(gate, 'dust', 2);
   }
 
   // ---------- Big moments ----------
@@ -205,13 +253,13 @@ export class Effects {
   #release(show: AbilityShow, champion: Point, forward: number): void {
     if (show.spirit !== null) this.#spirit(show.spirit, champion, forward);
     show.rings.forEach((element, i) => {
-      this.#ring(champion, element, 3.4 - i * 0.45, 0.34, i * 130, 700);
+      this.ring(champion, element, 3.4 - i * 0.45, 0.34, i * 130, 700);
     });
     if (show.blow) {
       const chest = { x: champion.x, y: champion.y - CHEST };
       this.#pop(chest, 'fire', 2.6);
-      this.#burst(chest, EVERYTHING, 48, 2.1);
-      this.#cloud(champion, 'dust', 8);
+      this.burst(chest, EVERYTHING, 48, 2.1);
+      this.cloud(champion, 'dust', 8);
     }
     // All four elements stand around the champion.
     EVERYTHING.forEach(({ element }, i) => {
@@ -322,7 +370,7 @@ export class Effects {
   }
 
   /** Pieces fly out in all directions, or mostly `forward`, and fall. */
-  #burst({ x, y }: Point, mix: Mix, count: number, force: number, forward = 0): void {
+  burst({ x, y }: Point, mix: Mix, count: number, force: number, forward = 0): void {
     const shown = isCalm() ? Math.ceil(count * 0.4) : count;
     divide(mix, shown).forEach((element, i) => {
       const angle = random(-Math.PI, Math.PI);
@@ -360,7 +408,7 @@ export class Effects {
     });
   }
 
-  #cloud({ x, y }: Point, picture: 'dust' | 'smoke', count: number, delay = 0): void {
+  cloud({ x, y }: Point, picture: 'dust' | 'smoke', count: number, delay = 0): void {
     for (let i = 0; i < count; i++) {
       this.pieces.add({
         picture,
@@ -379,7 +427,7 @@ export class Effects {
     }
   }
 
-  #ring(
+  ring(
     { x, y }: Point,
     element: ElementType,
     size: number,
@@ -441,9 +489,9 @@ export class Effects {
       const from = { x: x + (i - (enemies.length - 1) / 2) * CLOUD.spread * size, y: y + 12 };
       this.#bolts.add(from, chest, i * CLOUD.between, calm);
       const main = mix[i % mix.length]?.element ?? 'fire';
-      this.#burst(chest, mix, 9, 1);
+      this.burst(chest, mix, 9, 1);
       this.bloom(main, feet, 0.8, i * CLOUD.between);
-      this.#ring(feet, main, 0.8, 0.36, i * CLOUD.between);
+      this.ring(feet, main, 0.8, 0.36, i * CLOUD.between);
     });
     const [first] = enemies;
     if (first) this.#pop({ x: first.x, y: first.y - CHEST }, 'fire', 0.9);

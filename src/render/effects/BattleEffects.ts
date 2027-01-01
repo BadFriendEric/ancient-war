@@ -20,6 +20,7 @@ import { isCalm } from './calm';
 import { DamageNumbers } from './DamageNumbers';
 import { Cheers } from './cheer';
 import { Effects } from './Effects';
+import { type Body, Falls } from './Falls';
 import type { FlashLimiter } from './FlashLimiter';
 import { Landings } from './Landings';
 import { battleMoments, type Moment, type Snapshot, snapshot, type Use } from './moments';
@@ -33,6 +34,9 @@ export interface Spot extends Point {
   shown: boolean;
   /** Stone Bearers need wider effects. */
   wide: boolean;
+  /** Its picture now, and how large it is drawn. */
+  frame: string;
+  size: number;
 }
 
 /** By unit id, for each player. */
@@ -90,6 +94,7 @@ interface Fallen {
 export class BattleEffects {
   readonly #scene: Scene;
   readonly #effects: Effects;
+  readonly #falls: Falls;
   readonly cheers = new Cheers();
   readonly #tricks: Tricks;
   readonly #landings: Landings;
@@ -114,6 +119,7 @@ export class BattleEffects {
   constructor(scene: Scene, flashes: FlashLimiter) {
     this.#scene = scene;
     this.#effects = new Effects(scene, flashes);
+    this.#falls = new Falls(scene, this.#effects);
     this.#tricks = new Tricks(scene, this.#effects, flashes);
     this.#landings = new Landings(scene, flashes);
     this.numbers = new DamageNumbers(scene);
@@ -186,8 +192,9 @@ export class BattleEffects {
     this.#now += elapsed;
     this.#effects.update(elapsed);
     this.#tricks.update(elapsed);
-    this.cheers.update(elapsed);
     this.#fall(elapsed);
+    this.#falls.update(elapsed);
+    this.cheers.update(elapsed);
     for (const [key, { at }] of this.#hits) {
       if (this.#now - at > PUSH_MS) this.#hits.delete(key);
     }
@@ -205,6 +212,14 @@ export class BattleEffects {
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
     const landing = landingOn(spots, moments);
+    // Only for those you defeat. Your own losses are quieter.
+    this.#effects.kills(
+      moments.flatMap((one) =>
+        (one.kind === 'death' || one.kind === 'lastBlaze') && one.player === 1
+          ? (spots[1].get(one.id) ?? [])
+          : [],
+      ),
+    );
     for (const moment of moments) {
       if (moment.kind === 'use') {
         this.#use(moment, spots);
@@ -229,6 +244,8 @@ export class BattleEffects {
         }
         if (atCastle) this.#effects.siege(to);
       } else if (moment.kind === 'death') {
+        const fell = this.#falls.add(type, () => this.#bodyOf(moment, spot));
+        if (fell) continue;
         this.#effects.death(spot, mix, isGiant(type));
         this.#addFallen(moment, spot);
       }
@@ -379,6 +396,20 @@ export class BattleEffects {
     if (this.#now - (this.#lastBlows.get(key) ?? -Infinity) < TOGETHER_MS) return false;
     this.#lastBlows.set(key, this.#now);
     return true;
+  }
+
+  /** Someone who fell, just as they were drawn last. */
+  #bodyOf(
+    { player, type, level, infusion }: Extract<Moment, { kind: 'death' }>,
+    { x, y, frame, size }: Spot,
+  ): Body {
+    const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion);
+    if (picture.texture.has(frame)) picture.setFrame(frame, false, false);
+    picture
+      .setPosition(x, y)
+      .setScale(size)
+      .setDepth(y / 10_000);
+    return { picture, feet: { x, y }, away: -facing(player), level };
   }
 
   /** The body is thrown back as a dark shape while its elements burst out. */

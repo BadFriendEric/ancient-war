@@ -89,6 +89,30 @@ function ring(element: ElementType): Paint {
   };
 }
 
+/** Spokes that fly apart, for the last blow against anyone. */
+function pop(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  const spokes = 11;
+  const spoke = (i: number, near: number, far: number, wide: number) => {
+    const a = ((i + ((i * 5) % 3) * 0.12) / spokes) * Math.PI * 2;
+    const at = (r: number, turn = 0): Point => [Math.cos(a + turn) * r, Math.sin(a + turn) * r];
+    return poly([at(near), at(far * 0.72, wide), at(far), at(far * 0.72, -wide)]);
+  };
+  for (let i = 0; i < spokes; i++) {
+    const far = 82 + ((i * 7) % 4) * 8;
+    pen.fill(spoke(i, 26, far + 6, 0.1), '#7a3410', lit);
+    pen.fill(spoke(i, 31, far, 0.075), '#ffc23d', lit);
+    pen.fill(spoke(i, 40, far - 12, 0.04), '#fff3c4', lit);
+  }
+}
+
+/** A flake of ash that still glows along its edge. */
+function ash(g: CanvasRenderingContext2D): void {
+  const pen = new Pen(g);
+  pen.fill(poly([[-8, 1], [-4, -6], [3, -5], [8, 0], [3, 6], [-3, 4]]), '#ff8a2e', lit);
+  pen.fill(poly([[-5, 1], [-2, -4], [3, -3], [5, 0], [2, 3], [-2, 2]]), '#40262a', lit);
+}
+
 /** One of three blades that spin around 0,0. */
 function blade(element: ElementType): Paint {
   const { deep, glow } = PALETTES[element];
@@ -295,6 +319,8 @@ export const PICTURES: readonly Picture[] = [
     ...(element === 'earth' ? [] : Array.from({ length: BLOOM_FRAMES }, (_, i): Picture => ({ name: `${element}-bloom${i}`, width: 120, height: 220, paint: bloom(element, i / (BLOOM_FRAMES - 1)) }))),
   ]),
   ...Array.from({ length: ROCKS }, (_, i): Picture => ({ name: `rock${i}`, width: 64, height: 200, paint: rock(i) })),
+  { name: 'pop', width: 230, height: 230, paint: pop },
+  { name: 'ash', width: 20, height: 16, paint: ash },
   { name: 'dust', width: 56, height: 56, paint: cloud('#c9b48c') },
   { name: 'smoke', width: 56, height: 56, paint: cloud('#4a3d52') },
   { name: 'wood', width: 34, height: 18, paint: chip(WOOD, [[-14, -4], [13, -6], [15, 3], [-12, 6]]) },
