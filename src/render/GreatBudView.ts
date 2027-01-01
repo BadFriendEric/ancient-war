@@ -319,7 +319,13 @@ function lodgesOf(player: PlayerId, { own }: PlayerView): readonly Point[] {
   });
 }
 
-function aboveFruit(bud: FruitId): Point {
+/** Where the middle of a fruit hangs, on the screen. */
+export function fruitSpot(bud: FruitId): Point {
   const [x, y] = fruitPlace(colorsOf(bud));
-  return { x: TREE.x + x * TREE_SCALE, y: TREE.y + y * TREE_SCALE - 46 };
+  return { x: TREE.x + x * TREE_SCALE, y: TREE.y + y * TREE_SCALE };
+}
+
+function aboveFruit(bud: FruitId): Point {
+  const { x, y } = fruitSpot(bud);
+  return { x, y: y - 46 };
 }

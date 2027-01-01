@@ -1,6 +1,8 @@
 import {
+  BUDS,
   type DeepReadonly,
   type ElementType,
+  type FruitId,
   isGiant,
   isLodge,
   LANE_LENGTH,
@@ -11,11 +13,17 @@ import {
   seedOf,
   TICK_MS,
 } from '../../sim';
-import { type BudMemory, budMoments, rememberBuds } from '../budMoments';
+import { type BudMemory, type BudMoment, budMoments, rememberBuds } from '../budMoments';
 import { blowsOf } from '../effects/blows';
 import { FALLEN, harmOf } from '../effects/castleHarm';
 import { Cheers } from '../effects/cheer';
 import { battleMoments, type Moment, type Snapshot, snapshot } from '../effects/moments';
+import {
+  type GreatMemory,
+  type GreatMoment,
+  greatMoments,
+  rememberGreat,
+} from '../greatBudMoments';
 import { PLOTS } from '../map';
 import { mendsIn, type Patients, patientsIn } from '../mends';
 import { offering } from '../offering';
@@ -46,6 +54,17 @@ const PAYOFF_SOUNDS: Record<Payoff['kind'], SoundName> = {
   storm: 'storm',
   strike: 'lightning',
 };
+const FRUIT_SOUNDS: Record<FruitId, SoundName> = {
+  burningDrums: 'burningDrums',
+  highTide: 'highTide',
+  wallOfAncestors: 'wallRises',
+};
+const GREAT_SOUNDS = {
+  strikes: 'lightning',
+  rises: 'tideReturns',
+  towers: 'landing',
+  echoes: 'echoes',
+} as const satisfies Partial<Record<GreatMoment['kind'], SoundName>>;
 const TICKS = {
   fire: 'fireTick',
   water: 'waterTick',
@@ -76,6 +95,7 @@ interface Memory {
   payoffs: PayoffMemory;
   patients: Patients;
   buds: BudMemory;
+  great: GreatMemory;
   village: Village;
   countdown: number;
   phase: string | null;
@@ -109,6 +129,7 @@ function remember(view: PlayerView, rules: DeepReadonly<Rules>): Memory {
     payoffs: rememberPayoffs(view),
     patients: patientsIn(view),
     buds: rememberBuds(view),
+    great: rememberGreat(view),
     village: rememberVillage(view, rules),
     countdown: view.countdown,
     phase: view.choice?.phase ?? null,
@@ -146,9 +167,8 @@ export class SoundPlan {
       ...matchCues(before, now, view),
       ...this.#battle(before, now, view, rules),
       ...villageCues(before.village, now.village),
-      ...budMoments(before.buds, view, rules)
-        .filter(({ kind }) => kind === 'opens')
-        .map((): Cue => ({ sound: 'budOpens', theirs: false, at: VILLAGE })),
+      ...budMoments(before.buds, view, rules).flatMap(openCues),
+      ...greatMoments(before.great, view).map(greatCue),
     ];
   }
 
@@ -173,8 +193,15 @@ export class SoundPlan {
       const progress = now.sides[player].units.find(({ id }) => id === healer)?.progress ?? 0;
       return { sound: 'heal', theirs: player === 1, at: across(player, progress) };
     });
+    const storms = moments.flatMap((moment): Cue[] => {
+      if (moment.kind !== 'attack' || moment.type !== 'stormcaller') return [];
+      const { player, id } = moment;
+      const progress = now.sides[player].units.find((unit) => unit.id === id)?.progress ?? 0;
+      return [{ sound: 'stormcaller', theirs: player === 1, at: across(player, progress) }];
+    });
     return [
       ...large,
+      ...storms,
       ...hitCues(before.sides, now.sides, moments, large.length > 0, rules),
       ...fallCues(before.sides, moments),
       ...healed,
@@ -201,6 +228,30 @@ export class SoundPlan {
         : []),
     ];
   }
+}
+
+/** What your tree opens. */
+function openCues(moment: BudMoment): Cue[] {
+  if (moment.kind !== 'opens') return [];
+  const { bud } = moment;
+  const sound =
+    bud === 'stormcaller' ? 'stormSeed' : BUDS[bud].size === 'great' ? 'greatBudOpens' : 'budOpens';
+  return [{ sound, theirs: false, at: VILLAGE }];
+}
+
+/** What great buds and fruit do. */
+function greatCue(moment: GreatMoment): Cue {
+  if (moment.kind === 'ripens') return { sound: 'fruitRipe', theirs: false, at: VILLAGE };
+  const { player } = moment;
+  const theirs = player === 1;
+  const home = theirs ? 0.9 : 0.1;
+  if (moment.kind === 'uses') return { sound: FRUIT_SOUNDS[moment.bud], theirs, at: home };
+  if (moment.kind === 'hurries') return { sound: 'bloodlust', theirs, at: home };
+  const at =
+    moment.kind === 'strikes'
+      ? across(player === 0 ? 1 : 0, moment.struck[0] ?? 0)
+      : across(player, moment.at);
+  return { sound: GREAT_SOUNDS[moment.kind], theirs, at };
 }
 
 /** The beginning, each Ascension, and what breaks off the castles. */

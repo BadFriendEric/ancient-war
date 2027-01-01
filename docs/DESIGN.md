@@ -390,6 +390,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 | The first enemy unit                               | Such as: Water beats Fire. Build a Tide Spear lodge    |
 | All four baskets are full                          | Your baskets are full. Tap the tree to call a gatherer |
 | A seed is ready                                    | A seed is ready. Tap the tree and choose what grows    |
+| The first ripe fruit that does something           | A fruit is ripe. Tap it on the tree to use it          |
 | The enemy reaches your castle for the first time   | Your castle is under attack. Build what beats them     |
 
 ## Sound **(proposed)**

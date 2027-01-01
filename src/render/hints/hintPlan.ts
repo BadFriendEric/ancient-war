@@ -3,6 +3,7 @@ import {
   canApply,
   type DeepReadonly,
   type ElementType,
+  type FruitId,
   isGiant,
   isLodge,
   losesTo,
@@ -14,9 +15,14 @@ import { plantable } from '../budInfo';
 import type { PlaceId } from '../map';
 import { BUILDING_NAMES, ELEMENT_NAMES } from '../names';
 
-/** Where the light is: a place, a gatherer or an enemy unit by its ID, or your castle. */
+/** Where the light is: a place, a fruit of your tree, a gatherer or an enemy unit by its ID, or your castle. */
 export type Light =
-  { place: PlaceId } | { gatherer: number } | { enemy: number } | { castle: true } | null;
+  | { place: PlaceId }
+  | { fruit: FruitId }
+  | { gatherer: number }
+  | { enemy: number }
+  | { castle: true }
+  | null;
 
 /** A word or more, or the symbol of an element. At most 12 words together. */
 export type Words = readonly (string | { symbol: ElementType })[];
@@ -93,6 +99,20 @@ const LESSONS = {
       own.tree.grown.length + own.gatherers.filter(({ planting }) => planting !== null).length,
     isOnce: true,
     lasts: 30_000,
+  },
+  fruit: {
+    when: (view, rules) => {
+      const ripe = view.own.tree.fruit.find(({ bud }) =>
+        canApply(view, { type: 'useFruit', bud }, rules),
+      );
+      if (ripe === undefined) return null;
+      const words = ['A fruit is ripe. Tap it on the tree to use it'];
+      return { words, light: { fruit: ripe.bud } };
+    },
+    // Also if the tree used it by itself.
+    deeds: ({ own }) => Object.values(own.tree.atWork).filter((left) => left > 0).length,
+    isOnce: true,
+    lasts: 20_000,
   },
   lodge: {
     when: (view, rules) => {

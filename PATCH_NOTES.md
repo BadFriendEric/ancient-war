@@ -35,13 +35,8 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
   - **Echo:** your Commands have one more spot, and are ready again sooner.
 - **Choose well: one great bud for each bough.** When one opens, the other closes for the rest of the match. Its name says so before you decide.
 - **Three great buds grow fruit.** It ripens for a minute, and then one tap on the tree uses it. If you forget it, the tree uses it by itself.
+- **You hear them too.** Each great bud, a ripe fruit and the Stormcaller have a sound of their own.
 - **The Stormcaller is back.** Let one gatherer learn at least 40 Fire and 40 Air, then plant its storm seed.
-
-**Changed**
-
-- **A seed now always takes a full ring of work.** When a bough is finished, what gatherers learned for it turns grey, and makes room for something new.
-- **Tap the tree to see all 16 buds,** with what each one does and what has closed.
-- **The opponent** grows a tree that suits its playstyle.
 
 **The special units get their real looks**
 
@@ -55,6 +50,12 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Each special unit has a lodge of its own:** a kennel in a volcano, a spring house, an eyrie and a horned hill. The Stormcaller's lodge floats on a thundercloud.
 - **The Thunderhead** holds its storm on ropes. The cloud grows darker until it is ready.
+
+**Changed**
+
+- **A seed now always takes a full ring of work.** When a bough is finished, what gatherers learned for it turns grey, and makes room for something new.
+- **Tap the tree to see all 16 buds,** with what each one does and what has closed.
+- **The opponent** grows a tree that suits its playstyle.
 
 ## 0.6: A living village (1 January 2027)
 

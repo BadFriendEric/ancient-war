@@ -1,6 +1,7 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import type { DeepReadonly, PlayerView, Rules } from '../../sim';
 import { isCalm } from '../effects/calm';
+import { fruitSpot } from '../GreatBudView';
 import { addIcon } from '../landArt';
 import { areaOf, CASTLES, placePosition, type Point } from '../map';
 import { changeSettings } from '../settings';
@@ -130,6 +131,7 @@ function areaFor(light: Light, places: Places): Area | undefined {
     const isPlot = typeof light.place === 'number';
     return isPlot ? { x, y: y + 12, width: 128, height: 66 } : { x, y, width, height };
   }
+  if ('fruit' in light) return { ...fruitSpot(light.fruit), width: 100, height: 100 };
   if ('castle' in light) return { ...CASTLES[0], width: 150, height: 130 };
   const feet = 'enemy' in light ? places.enemy(light.enemy) : places.gatherer(light.gatherer);
   return feet && { x: feet.x, y: feet.y - 32, width: 74, height: 86 };

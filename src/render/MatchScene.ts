@@ -54,7 +54,7 @@ import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
 import { changeSettings } from './settings';
-import { MatchSounds } from './sound/MatchSounds';
+import { MatchSounds, NOT_POSSIBLE } from './sound/MatchSounds';
 import { addResult } from './start/result';
 import type { StartChoice } from './start/StartScene';
 import { addTerrain } from './Terrain';
@@ -441,6 +441,7 @@ export class MatchScene extends Scene {
     if (fruit !== null) {
       const command = this.greatBuds.tapFruit(fruit, this.view(), this.runner.rules);
       if (command !== null) this.send(command);
+      else this.events.emit(NOT_POSSIBLE);
       return;
     }
     const site = place !== null && isSite(place) ? place : null;

@@ -90,6 +90,21 @@ describe('hints in the first match', () => {
     expect(plan.shown).toBe('seed');
   });
 
+  it('show the first ripe fruit, once it does something, until it is used', () => {
+    const state = createStarted(1);
+    const [you] = state.players;
+    you.tree.fruit = [{ bud: 'burningDrums', ripensIn: 0, waitsFor: 900, picked: false }];
+    const { plan, look, order } = watch(state);
+    look();
+    expect(plan.shown).toBeNull();
+    you.resources.fire = DEFAULT_RULES.lodgePrice;
+    order({ type: 'build', building: 'melee', slot: 0 });
+    expect(look()?.light).toEqual({ fruit: 'burningDrums' });
+    order({ type: 'useFruit', bud: 'burningDrums' });
+    look(4_000);
+    expect(plan.shown).toBeNull();
+  });
+
   it('make way for an Ascension and for an attack on the castle', () => {
     const state = createSim(1);
     state.players[0].gatherers = [createGatherer(0, null)];
@@ -125,7 +140,9 @@ describe('hints in the first match', () => {
       expect(plan.update(viewFor(state, 0), DEFAULT_RULES, FRAME)).toBeNull();
     }
     // The opponents send their gatherer before anyone could read about it.
-    const others = HINT_IDS.filter((id) => id !== 'gatherer');
+    // They also use a fruit at once, if they get one at all.
+    const others = HINT_IDS.filter((id) => id !== 'gatherer' && id !== 'fruit');
+    seen.delete('fruit');
     expect([...seen].sort()).toEqual([...others].sort());
   });
 });

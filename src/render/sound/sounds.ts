@@ -427,6 +427,115 @@ const RECIPES = {
       clip.crackle(0.1, 0.14, 24, 1.4);
     },
   },
+  burningDrums: {
+    group: 'moments',
+    size: 'large',
+    length: 2.2,
+    about: 'Burning Drums: every lodge beats',
+    make: (clip) => {
+      clip.noise(0, 0.9, { from: 300, to: 1_800, q: 0.6, volume: 0.5, attack: 0.05, fade: 2 });
+      [0, 0.17, 0.34, 0.6, 0.77, 0.94, 1.2].forEach((t, i) => {
+        clip.drum(t, i % 3 === 2 ? 66 : 92, i % 3 === 2 ? 1 : 0.7, 0.16);
+        clip.knock(t, 'wood', 420, 0.2, 0.03);
+      });
+      clip.crackle(0.05, 1.4, 70, 0.8).echo(0.3);
+    },
+  },
+  highTide: {
+    group: 'moments',
+    size: 'large',
+    length: 2.6,
+    about: 'High Tide: a wave runs over the road',
+    make: (clip) => {
+      clip.noise(0, 2.1, { from: 260, to: 1_500, q: 0.6, volume: 0.9, attack: 0.55, fade: 1.6 });
+      clip.noise(0.35, 1.6, { from: 380, to: 90, pass: 'low', volume: 1, attack: 0.3, fade: 2 });
+      clip.scatter(0.5, 1.2, 22, true, (t) => clip.drip(t, clip.between(320, 900), 0.4, 0.05));
+      clip.echo(0.4);
+    },
+  },
+  wallRises: {
+    group: 'moments',
+    size: 'large',
+    length: 2.3,
+    about: 'Wall of Ancestors: stones break out of the road',
+    make: (clip) => {
+      clip.noise(0, 0.5, { from: 90, to: 260, pass: 'low', volume: 1, attack: 0.2 });
+      [0.1, 0.26, 0.42].forEach((t) => thud(clip, t, 0.8));
+      rubble(clip, 0.15, 1.3, 30, 0.35);
+      clip.growl(0.45, 0.9, {
+        from: 74,
+        to: 66,
+        volume: 0.5,
+        rough: 0.1,
+        mouth: [
+          [300, 700],
+          [420, 820],
+        ],
+      });
+      clip.echo(0.4);
+    },
+  },
+  stormSeed: {
+    group: 'moments',
+    size: 'large',
+    length: 2.9,
+    about: 'A storm seed unlocks the Stormcaller',
+    make: (clip) => {
+      thunder(clip, 0.35, 2, 0.8);
+      clip.crackle(0.3, 0.5, 40, 1).horn(0.5, 1.5, 147, 0.3, 0.7).echo(0.45);
+    },
+  },
+  stormcaller: {
+    group: 'fights',
+    size: 'medium',
+    length: 1.1,
+    about: 'A Stormcaller strikes three enemies',
+    apart: 0.5,
+    make: (clip) => {
+      clip.noise(0, 0.1, { from: 2_400, to: 6_400, q: 2, volume: 0.5, attack: 0.06 });
+      thunder(clip, 0.06, 0.75, 0.7);
+      clip.crackle(0.06, 0.3, 30, 1.1);
+    },
+  },
+  bloodlust: {
+    group: 'moments',
+    size: 'medium',
+    length: 0.8,
+    about: 'Bloodlust: a fallen enemy hurries your lodges',
+    apart: 1,
+    make: (clip) => clip.drum(0, 58, 0.9, 0.12).drum(0.17, 52, 0.7, 0.14).crackle(0, 0.2, 10, 0.4),
+  },
+  tideReturns: {
+    group: 'moments',
+    size: 'medium',
+    length: 1.1,
+    about: 'The tide brings back a fallen unit',
+    apart: 0.5,
+    make: (clip) => {
+      clip.noise(0, 0.6, { from: 300, to: 1_700, q: 0.8, volume: 0.5, attack: 0.15 });
+      for (let i = 0; i < 9; i++) clip.drip(0.05 + 0.045 * i, 330 * 1.1 ** i, 0.5, 0.05);
+      clip.echo(0.3);
+    },
+  },
+  echoes: {
+    group: 'moments',
+    size: 'medium',
+    length: 1.3,
+    about: 'Echo: a Command sounds on in the wind',
+    apart: 0.2,
+    make: (clip) => {
+      [0, 0.24, 0.48].forEach((t, i) =>
+        clip.noise(t, 0.45, {
+          from: 900 + 300 * i,
+          to: 500,
+          q: 2.5,
+          volume: 0.7 * 0.6 ** i,
+          attack: 0.08,
+        }),
+      );
+      clip.echo(0.5);
+    },
+  },
   championFalls: {
     group: 'moments',
     size: 'large',
@@ -593,6 +702,31 @@ const RECIPES = {
       clip.noise(0, 1, { from: 600, to: 2_600, q: 1.2, volume: 0.25, attack: 0.5 });
       [294, 370, 440, 587, 740].forEach((hertz, i) => plink(clip, 0.1 + 0.11 * i, hertz, 0.5));
       clip.drum(0.1, 74, 0.5, 0.25).rattle(0.4, 0.7, 40, 0.15).echo(0.6);
+    },
+  },
+  greatBudOpens: {
+    group: 'choices',
+    size: 'large',
+    length: 2.8,
+    about: 'A great bud of your tree opens',
+    make: (clip) => {
+      [0, 0.16].forEach((t) => clip.drum(t, 64, 0.8, 0.24));
+      clip.horn(0.3, 1.5, 147, 0.25, 0.6);
+      [294, 370, 440, 587, 740, 880].forEach((hertz, i) => {
+        plink(clip, 0.3 + 0.1 * i, hertz, 0.5);
+      });
+      clip.rattle(0.5, 0.9, 50, 0.15).echo(0.6);
+    },
+  },
+  fruitRipe: {
+    group: 'choices',
+    size: 'medium',
+    length: 1.3,
+    about: 'A fruit of your tree is ripe',
+    make: (clip) => {
+      clip.knock(0, 'wood', 300, 0.4, 0.05);
+      [523, 440, 659].forEach((hertz, i) => plink(clip, 0.08 + 0.13 * i, hertz, 0.5));
+      clip.echo(0.5);
     },
   },
   seedReady: {

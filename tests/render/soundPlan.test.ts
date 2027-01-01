@@ -7,6 +7,7 @@ import {
   type Command,
   createSim as createMatch,
   DEFAULT_RULES,
+  type Growth,
   LANE_LENGTH,
   type SimState,
   step,
@@ -76,6 +77,29 @@ describe('which sound plays when', () => {
     expect(meet('melee', 'melee', false)).toEqual([{ sound: 'fireTick', theirs: true, at: 0.5 }]);
     // Fire beats Air.
     expect(names(meet('melee', 'ranged', true))).toEqual(['fireCounter']);
+  });
+
+  it('hears great buds, fruit and the storm seed', () => {
+    const state = withUnits([makeUnit('melee', { id: 1 })], [makeUnit('melee', { id: 2 })]);
+    const [you, they] = state.players;
+    you.tree.fruit = [{ bud: 'highTide', ripensIn: 1, waitsFor: 9, picked: false }];
+    const { after } = listen(state);
+    const grow = (bud: Growth) => names(after(() => you.tree.grown.push(bud)));
+    expect(grow('frenzy')).toEqual(['budOpens']);
+    expect(grow('bloodlust')).toEqual(['greatBudOpens']);
+    expect(grow('stormcaller')).toEqual(['stormSeed']);
+    const ripe = after(() => {
+      for (const fruit of you.tree.fruit) fruit.ripensIn = 0;
+    });
+    expect(names(ripe)).toEqual(['fruitRipe']);
+    const used = after(() => {
+      they.tree.atWork.wallOfAncestors = 50;
+    });
+    expect(used).toEqual([{ sound: 'wallRises', theirs: true, at: 0.9 }]);
+    const struck = after(() => {
+      you.tree.lightning = { clock: 9, struck: [2] };
+    });
+    expect(names(struck)).toEqual(['lightning']);
   });
 
   it('hears who falls, champions most', () => {
