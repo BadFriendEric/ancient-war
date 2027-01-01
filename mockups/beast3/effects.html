@@ -1,0 +1,26 @@
+<!doctype html>
+<body style="margin: 0; background: #a58a63">
+  <script type="module">
+    // All pieces of battle effects, old and new next to each other. ?s=1.5 for their size.
+    import { PICTURES } from '/src/render/drawings/sparks.ts';
+    import { INK_PICTURES } from '/src/render/drawings/ink/sparks.ts';
+    const size = Number(new URLSearchParams(location.search).get('s') ?? 1.3);
+    for (const mine of INK_PICTURES) {
+      const old = PICTURES.find(({ name }) => name === mine.name);
+      for (const picture of [old, mine]) {
+        const canvas = document.createElement('canvas');
+        canvas.title = picture.name;
+        canvas.width = picture.width * size;
+        // The lower half of what stands on the ground is empty.
+        canvas.height = (picture.height > 190 ? picture.height / 2 + 14 : picture.height) * size;
+        canvas.style.marginRight = picture === mine ? '14px' : '0';
+        document.body.append(canvas);
+        const g = canvas.getContext('2d');
+        g.scale(size, size);
+        g.translate(picture.width / 2, picture.height / 2);
+        picture.paint(g);
+      }
+    }
+    document.title = 'done';
+  </script>
+</body>

@@ -51,7 +51,8 @@ The owner approved this list and its order on 1 January 2027.
 | Spirit Tree, boughs and faces                               | Repaint  | The owner likes it. The leaves look like paper cutouts                                                                  |
 | Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                           |
 | The land: road, river, trees, huts                          | Done     | Evening on your side, night on the enemy's. The road and the river lie lower than the grass                             |
-| Effects of hits: flames, spikes, whirlwinds                 | Redesign | Flat shapes that stand out from the new units. Added by the owner on 1 January 2027                                     |
+| Effects of hits: flames, spikes, whirlwinds                 | Done     | Ink behind, the colour of the element on it, and a hot heart                                                            |
+| Effects of powers and gifts: the herd, spirits, blazes      | Redesign | Still flat. They use the champion's skull, so they come after the champions                                             |
 | Small creatures, altar, baskets                             | Repaint  | Small, and last                                                                                                         |
 | Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                         |
 | `wind-market`                                               | Drop     | The game no longer uses it                                                                                              |
@@ -60,9 +61,9 @@ The owner approved this list and its order on 1 January 2027.
 
 1. **The four basic units at level 1** (done). They settle the shared bodies, and are on screen the most.
 2. **The land** (done). Units and ground have to be judged together.
-3. **The effects of hits,** in the same ink.
+3. **The effects of hits** (done), in the same ink.
 4. **Levels 2 and 3 of the four units,** with their gifts.
-5. **Champions,** then the Stormcaller and the other special units.
+5. **Champions,** then the Stormcaller, the other special units, and the effects of powers and gifts.
 6. **Lodges, castles and sites.**
 7. **The Spirit Tree, gatherers, other buildings and small things.**
 
@@ -75,6 +76,8 @@ Each step ends with a look at a real match.
 After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture. `poses.html` in the same folder shows chosen moments large, such as `?only=tide-spear/1&at=idle:0,attack:0.5`.
 
 The land is in `land.ts`, `wild.ts` (trees, stones, bones) and `village.ts`. `/ancient-war/mockups/beast3/land.html` shows it alone, and `evening` in `land.ts` is the time of day.
+
+The pieces of battle effects are in `sparks.ts`. Each replaces the one of the same name in `drawings/sparks.ts`, so how effects move stays the same in every style. `/ancient-war/mockups/beast3/effects.html` shows old and new side by side.
 
 ## What it costs
 

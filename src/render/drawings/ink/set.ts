@@ -9,6 +9,7 @@ import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
 import { type Character, recorded } from './record';
 import { paintInkLand } from './land';
+import { INK_PICTURES } from './sparks';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
 import { paintInkVillage } from './village';
@@ -48,4 +49,5 @@ export const INK: DrawnStyle = {
   artOf: (folder, look, gift = null) => (gift === null ? inkArt(folder, look) : null) ?? FINE.artOf(folder, look, gift),
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
+  effects: INK_PICTURES,
 };

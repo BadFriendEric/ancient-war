@@ -41,6 +41,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Each element answers** when you infuse a building with it.
 - **Soft sounds during a fight** tell you when an enemy is fully ablaze, when a Gust begins, and when stone closes or breaks off.
 
+**Smoother effects**
+
+- Flames, splashes and whirlwinds of a hit move more smoothly.
+
 ## 0.7: Your tree, your way (1 January 2027)
 
 **New: a start screen**

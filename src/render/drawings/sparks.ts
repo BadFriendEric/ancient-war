@@ -16,7 +16,7 @@ export interface Picture {
 }
 
 /** Pictures of a flame growing, and of a splash rising and falling. */
-export const BLOOM_FRAMES = 6;
+export const BLOOM_FRAMES = 10;
 export const ROCKS = 3;
 /** Pictures of one leap of a beast from the herd. */
 export const BEAST_FRAMES = 6;
