@@ -4,10 +4,10 @@ import { drawFineBasket } from '../../src/render/drawings/fine/baskets.ts';
 import { drawFineUnit, secondsOf } from '../../src/render/drawings/fine/units.ts';
 
 const UNITS = [
-  ['melee', ['wellspring', 'stoneSkin', 'twinBlades']],
-  ['ranged', ['kindle', 'wellspring', 'stoneSkin']],
-  ['armored', ['kindle', 'wellspring', 'twinBlades']],
-  ['antiArmor', ['kindle', 'stoneSkin', 'twinBlades']],
+  ['melee', ['wellspring', 'rooted', 'gust']],
+  ['ranged', ['embers', 'wellspring', 'rooted']],
+  ['armored', ['embers', 'wellspring', 'gust']],
+  ['antiArmor', ['embers', 'rooted', 'gust']],
 ];
 const ELEMENTS = ['fire', 'water', 'earth', 'air'];
 const given = new URLSearchParams(location.search);

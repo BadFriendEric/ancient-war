@@ -5,9 +5,10 @@ import { fineArt } from '../../src/render/drawings/fine/set.ts';
 const S = 0.4, W = 480, H = 480, X = 240, Y = 330;
 const c = new OffscreenCanvas(W, H); const g = c.getContext('2d', { willReadFrequently: true });
 const [n, of] = (new URLSearchParams(location.search).get('part') ?? '0/1').split('/').map(Number);
-// Units also wear a gift from level 2 on, but never the one of their own element.
-const GIFTS = { 'ember-dancer': ['wellspring', 'stoneSkin', 'twinBlades'], 'wind-slinger': ['kindle', 'wellspring', 'stoneSkin'], 'stone-bearer': ['kindle', 'wellspring', 'twinBlades'], 'tide-spear': ['kindle', 'stoneSkin', 'twinBlades'] };
-const all = Object.entries(FOLDERS).flatMap(([f, { levels }]) => levels.flatMap((l) => [[f, l, null], ...(l > 1 && GIFTS[f] ? GIFTS[f].map((gift) => [f, l, gift]) : [])])).filter((_, i) => i % of === n);
+// Everyone but champions also wears a gift, but never the one of their own element. Those with levels need level 2 for it.
+const OWN = { embers: ['ember-dancer', 'ash-hound', 'beast'], wellspring: ['tide-spear', 'spirit-healer'], gust: ['wind-slinger', 'hawk-rider'], rooted: ['stone-bearer', 'ram-bearer'] };
+const wears = (folder) => { const plain = folder.replace('-enemy', ''); return Object.values(OWN).flat().includes(plain) ? Object.keys(OWN).filter((gift) => !OWN[gift].includes(plain)) : []; };
+const all = Object.entries(FOLDERS).flatMap(([f, { levels }]) => levels.flatMap((l) => [[f, l, null], ...(l > 1 || levels.length === 1 ? wears(f).map((gift) => [f, l, gift]) : [])])).filter((_, i) => i % of === n);
 const only = new URLSearchParams(location.search).get('only')?.split(',');
 const rows = [];
 for (const [folder, level, gift] of all) {
