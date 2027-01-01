@@ -3,6 +3,7 @@ import {
   ORDER_BUTTONS,
   CASTLES,
   isSite,
+  nearestOnRoad,
   PLACE_AREA,
   type PlaceId,
   placePosition,
@@ -15,7 +16,7 @@ import {
   SITE_AREA,
 } from '../../src/render/map';
 import { popupPosition } from '../../src/render/popupPosition';
-import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH } from '../../src/sim';
+import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH, PLOT_PLACES, PLOT_ROWS } from '../../src/sim';
 
 const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -47,6 +48,20 @@ describe('the road', () => {
 });
 
 describe('places', () => {
+  it('puts plots beside the part of the road where the rules say they are', () => {
+    expect(PLOT_PLACES).toHaveLength(PLOTS.length);
+    PLOTS.forEach((plot, slot) => {
+      const away = Math.abs(nearestOnRoad(plot).at - (PLOT_PLACES[slot] ?? 0));
+      expect(away).toBeLessThan(3_000);
+    });
+    expect(PLOT_ROWS.flat().sort((a, b) => a - b)).toEqual([...PLOTS.keys()]);
+    // Neighbours really are next to each other on screen.
+    for (const row of PLOT_ROWS) {
+      const across = row.map((slot) => placePosition(slot).x);
+      expect(across).toEqual([...across].sort((a, b) => a - b));
+    }
+  });
+
   it('has one plot for every building slot', () => {
     expect(PLOTS).toHaveLength(DEFAULT_RULES.buildingSlots);
   });

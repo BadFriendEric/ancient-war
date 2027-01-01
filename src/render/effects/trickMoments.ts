@@ -6,6 +6,7 @@ import {
   LANE_LENGTH,
   type PlayerId,
   type Rules,
+  isGiant,
 } from '../../sim';
 import type { Moment, Snapshot } from './moments';
 
@@ -60,7 +61,7 @@ export function withTricks(
 
     const { targets, type } = moment;
     // Tricks only work against units, not against the castle.
-    if (targets.length === 0 || type === 'champion') return [moment];
+    if (targets.length === 0 || isGiant(type)) return [moment];
     const struck = before[other].units.filter((one) => targets.includes(one.id));
     const shielded = struck.filter((one) =>
       hasTrick(one, before[other].strength, 'stoneSkin', rules),

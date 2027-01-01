@@ -24,34 +24,8 @@ function start() {
 }
 
 describe('placeOptions', () => {
-  it('offers every building on an empty plot, and builds on that plot', () => {
-    const { own, view } = start();
-    own.resources = eachElement(() => 1000);
-    const options = placeOptions(4, view(), DEFAULT_RULES);
-    expect(options.map(({ building }) => building?.type)).toEqual([
-      'melee',
-      'ranged',
-      'armored',
-      'antiArmor',
-    ]);
-    for (const { building, command, possible } of options) {
-      expect(command).toEqual({ type: 'build', building: building?.type, slot: 4 });
-      expect(possible).toBe(true);
-    }
-    // What its element is strong and weak against.
-    expect(options[0]?.building).toEqual({
-      type: 'melee',
-      element: 'fire',
-      beats: 'air',
-      weakTo: 'water',
-    });
-  });
-
-  it('marks what you cannot afford as impossible', () => {
-    const { own, view } = start();
-    own.resources = { ...eachElement(() => 0), fire: DEFAULT_RULES.lodgePrice };
-    const possible = placeOptions(0, view(), DEFAULT_RULES).filter((option) => option.possible);
-    expect(possible.map(({ building }) => building?.type)).toEqual(['melee']);
+  it('leaves an empty plot to the menu for building', () => {
+    expect(placeOptions(4, start().view(), DEFAULT_RULES)).toEqual([]);
   });
 
   it('offers to sell a building for half of what was paid', () => {
@@ -123,10 +97,24 @@ describe('placeOptions', () => {
     expect(placeOptions(2, view(), DEFAULT_RULES, 'infuse')[0]?.name).toBe('Beats Air');
   });
 
-  it('offers the Stormcaller only once it is unlocked', () => {
+  it('explains a hut, offers a helper what it improves, and sells it', () => {
     const { own, view } = start();
-    own.upgrades = ['stormcaller'];
-    expect(placeOptions(4, view(), DEFAULT_RULES).at(-1)?.building?.type).toBe('stormcaller');
+    const paid = { ...eachElement(() => 0), water: 100 };
+    own.gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
+    own.buildings[2] = { type: 'healingPool', paid, ticksUntilDone: 0, awakeTicks: 0 };
+    const shown = () =>
+      placeOptions(2, view(), DEFAULT_RULES)
+        .map(({ name, lines }) => [name, ...lines].join(' '))
+        .join(' / ');
+    expect(shown()).toMatch(/Heals your units nearby.*effect.*Sell/);
+    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0 };
+    expect(placeOptions(3, view(), DEFAULT_RULES)[1]?.name).toBe('Waits');
+    own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0 };
+    expect(shown()).toMatch(/in 2 s.*speed.*Sell/);
+    expect(placeOptions(2, view(), DEFAULT_RULES).at(-1)?.command).toEqual({
+      type: 'sell',
+      slot: 2,
+    });
   });
 
   it('offers to fortify a building, and then selects whoever helps there', () => {

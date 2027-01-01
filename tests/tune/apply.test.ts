@@ -39,7 +39,7 @@ async function load(sources: Sources): Promise<Rules> {
 /** Another allowed value for every number, different for each. */
 const everything = Object.fromEntries(
   TUNABLES.map(({ path, min, max, step }, i) => {
-    const steps = Math.floor((max - min) / step);
+    const steps = Math.floor((max - min) / step) + 1;
     const options = [i % steps, (i + 1) % steps].map((count) => min + count * step);
     return [path, options.find((value) => value !== readStat(DEFAULT_RULES, path)) ?? min];
   }),

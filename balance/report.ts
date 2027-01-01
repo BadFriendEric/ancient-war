@@ -13,6 +13,7 @@ import {
   type ElementType,
   FORMS,
   infusionsFor,
+  isLodge,
   type PlayerId,
   POWER_KINDS,
   powerId,
@@ -442,7 +443,9 @@ function endings(played: readonly Played[]): string[] {
   );
   const evolved = results.flatMap(({ evolvedAt }) => evolvedAt);
   const levels = results.flatMap(({ state }) =>
-    state.players.flatMap(({ buildings }) => buildings.flatMap((lodge) => lodge?.level ?? [])),
+    state.players.flatMap(({ buildings }) =>
+      buildings.flatMap((one) => (one !== null && isLodge(one) ? one.level : [])),
+    ),
   );
   const levelRows = [1, 2, 3].map((level) => {
     const share = percent(

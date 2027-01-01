@@ -38,6 +38,7 @@ export function makeUnit(type: CombatantType, overrides: Partial<Unit> = {}): Un
     ticksUntilAttack: 0,
     attacks: 0,
     burning: null,
+    copy: false,
     ...overrides,
   };
 }
@@ -104,4 +105,31 @@ export function duel(a: UnitType, b: UnitType, seed: number): 0 | 1 | null {
   while (first.units.length > 0 && second.units.length > 0) stepWithoutGifts(state);
   if (first.units.length === second.units.length) return null;
   return first.units.length > 0 ? 0 : 1;
+}
+
+export function mirrored({
+  tick,
+  clock,
+  countdown,
+  choice,
+  draw,
+  players: [a, b],
+  tuning,
+  result,
+}: SimState): SimState {
+  const winner = result?.winner;
+  return {
+    tick,
+    clock,
+    countdown,
+    choice: choice && {
+      ...choice,
+      picks: [choice.picks[1], choice.picks[0]],
+      offered: [choice.offered[1], choice.offered[0]],
+    },
+    draw,
+    players: [b, a],
+    tuning,
+    result: result && { ...result, winner: winner === 0 ? 1 : winner === 1 ? 0 : null },
+  };
 }

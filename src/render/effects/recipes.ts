@@ -1,4 +1,4 @@
-import { type CombatantType, ELEMENTS, type ElementType } from '../../sim';
+import { type CombatantType, ELEMENTS, type ElementType, type UnitType } from '../../sim';
 
 /** The elements something is made of, largest first. The shares add up to 1. */
 export type Mix = readonly { element: ElementType; share: number }[];
@@ -7,12 +7,13 @@ export type Mix = readonly { element: ElementType; share: number }[];
 export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
 /** Their looks still show the two elements that lodges cost before the experiment in docs/experiments/ELEMENTS.md. */
-const MIXES: Readonly<Record<Exclude<CombatantType, 'champion'>, Mix>> = {
+const MIXES: Readonly<Record<UnitType | 'beast', Mix>> = {
   melee: mix('fire', 40, 'earth', 20),
   ranged: mix('air', 80, 'fire', 40),
   armored: mix('earth', 90, 'water', 50),
   antiArmor: mix('water', 60, 'air', 40),
   stormcaller: mix('air', 240, 'fire', 180),
+  beast: mix('fire', 75, 'earth', 25),
 };
 
 function mix(main: ElementType, more: number, second: ElementType, less: number): Mix {

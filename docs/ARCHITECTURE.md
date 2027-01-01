@@ -51,6 +51,8 @@ A champion on the lane is an ordinary entry in its player's `units`, so targetin
 
 A building is named after the unit it sends out, so its type is a `UnitType`. `buildingStats` returns its cost for its owner and its timer.
 
+**Huts** are the buildings that don't send out units of their own. This is an experiment, see [BUILDINGS.md](experiments/BUILDINGS.md). A `Building` is a `Lodge` or a `Hut`, and `isLodge` tells them apart. `data/huts.ts` holds the numbers of each hut and explains how to add or drop one. `hutRules.ts` holds what each does, `everySecond` or when its timer runs out (`act`). `runHuts` in `huts.ts` does the rest, just before the Commands land. A hut may change its owner's elements, health and timers at once. Damage to enemies goes through `hurt` and new units through `send`, and both only count after every hut of both players had its turn. A unit may enter the road anywhere (`entrance` in `spawn.ts` decides it for lodges), but **never behind an enemy**, because targeting relies on enemies never passing each other. `data/plots.ts` holds where each plot is along the road and which ones are neighbours. A test checks that `map.ts` agrees. The enemy's view only includes huts that are marked as `seen`.
+
 `data/elements.ts` lists the elements and has the helpers for amounts of them: `recipe`, `canAfford`, `add` and `subtract`. It also has the wheel, `BEATS`: each unit type has an `element` in `data/units.ts`, and `counterPercent` looks up the rest. The rules never name a single element outside `data`, so adding one is mostly a change to data and drawings.
 
 **Prices:** `lodgePrice` is one number for all lodges, so that no element can become a cheaper start. Only the Stormcaller has a `specialCost`. `freeIncomePercent` is what comes in of every element without a gatherer.
@@ -130,31 +132,33 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 `MatchScene` runs the match and remembers which place is selected. The rest is split up:
 
-| File                                   | Role                                                               |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `map.ts`                               | Where everything is, and the curve of the road                     |
-| `Terrain.ts`, `landArt.ts`             | The land, and pictures of buildings, sites and icons               |
-| `RoadView.ts`, `stacks.ts`, `steps.ts` | The battle, with units grouped into crowds                         |
-| `unitArt.ts`, `unitMotion.ts`          | Pictures of the units, and which movement to show                  |
-| `artSets.ts`, `fileArt.ts`             | Pictures from files, which replace drawings                        |
-| `effects/`                             | Battle effects, their speed and flash limits, and the calm version |
-| `LandView.ts`                          | Castles, plots, gathering sites and the champion's house           |
-| `lodgeChanges.ts`                      | When a building reaches its next level                             |
-| `ElementMark.ts`                       | The symbols of a unit's or lodge's element and infusion            |
-| `Countdown.ts`, `VillageSigns.ts`      | The countdown before a match, and signs for gatherers who wait     |
-| `GathererView.ts`                      | Gatherers at work and walking                                      |
-| `gathererMarks.ts`, `greatLodge.ts`    | Seeds, signs and the selected gatherer, and the great lodge        |
-| `CastlePennants.ts`, `totems.ts`       | The hint on both castles, and who helps in a building              |
-| `evolutions.ts`                        | Which combinations of elements have upgrades                       |
-| `gathererTaps.ts`                      | Which gatherer a tap is meant for                                  |
-| `PlacePopup.ts`, `placeOptions.ts`     | What you can do with the selected place or gatherer                |
-| `popupPosition.ts`                     | Puts the pop-up where it hides the least of the fighting           |
-| `StatusBar.ts`                         | Elements, the front line and the clock                             |
-| `OrderPanel.ts`, `AscensionChoice.ts`  | The buttons of Commands, and choosing cards during an Ascension    |
-| `SpotPlacer.ts`, `spotAim.ts`          | Aiming the spots of a Command at the road                          |
-| `sacredGround.ts`, `altar.ts`          | What a Devotion and your element look like on the land             |
-| `ascensionTiming.ts`                   | How far an Ascension is, for its scene and its choices             |
-| `powerInfo.ts`                         | Names and texts of all powers                                      |
+| File                                    | Role                                                               |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `map.ts`                                | Where everything is, and the curve of the road                     |
+| `Terrain.ts`, `landArt.ts`              | The land, and pictures of buildings, sites and icons               |
+| `RoadView.ts`, `stacks.ts`, `steps.ts`  | The battle, with units grouped into crowds                         |
+| `unitArt.ts`, `unitMotion.ts`           | Pictures of the units, and which movement to show                  |
+| `artSets.ts`, `fileArt.ts`              | Pictures from files, which replace drawings                        |
+| `effects/`                              | Battle effects, their speed and flash limits, and the calm version |
+| `LandView.ts`                           | Castles, plots, gathering sites and the champion's house           |
+| `lodgeChanges.ts`                       | When a building reaches its next level                             |
+| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
+| `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
+| `GathererView.ts`                       | Gatherers at work and walking                                      |
+| `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
+| `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |
+| `evolutions.ts`                         | Which combinations of elements have upgrades                       |
+| `gathererTaps.ts`                       | Which gatherer a tap is meant for                                  |
+| `PlacePopup.ts`, `placeOptions.ts`      | What you can do with the selected place or gatherer                |
+| `BuildMenu.ts`, `buildTabs.ts`          | The menu for an empty plot, and what its tabs offer                |
+| `HutView.ts`, `hutArt.ts`, `hutInfo.ts` | Huts: their reach and effects, stand-in pictures, and texts        |
+| `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
+| `StatusBar.ts`                          | Elements, the front line and the clock                             |
+| `OrderPanel.ts`, `AscensionChoice.ts`   | The buttons of Commands, and choosing cards during an Ascension    |
+| `SpotPlacer.ts`, `spotAim.ts`           | Aiming the spots of a Command at the road                          |
+| `sacredGround.ts`, `altar.ts`           | What a Devotion and your element look like on the land             |
+| `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices             |
+| `powerInfo.ts`                          | Names and texts of all powers                                      |
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
@@ -169,6 +173,8 @@ The views get the current rules together with the `PlayerView`, because testing 
 `main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel.
 
 The panel builds one row for each entry in `TUNABLES`. It never touches the state: it calls a few public methods of `MatchScene`, which sends `tune` commands, pauses, runs single ticks or changes the speed. Speed changes how many ticks run in a frame, never their length. Changed values are saved in the browser and become the starting rules of the next match.
+
+**The sandbox** is an ordinary rule, `sandbox`, so its matches replay like any other. The choice of opponent only changes how the script plays.
 
 `npm run tune -- file.json` checks an exported file and writes its values into `src/sim/data`. It finds the numbers with the TypeScript compiler, so comments and layout stay. Then it loads the result, compares every value, and puts the old files back if anything is wrong.
 

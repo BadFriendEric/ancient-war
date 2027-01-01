@@ -1,21 +1,40 @@
-import type { Building, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
+import type { Building, Lodge, DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import type { Rules } from './data/rules';
 import { eachElement, ELEMENTS, type Elements, type ElementType } from './data/elements';
+import { HUT_TYPES, type HutType } from './data/huts';
 import type { UnitType } from './data/units';
 import { bonus, type Owner } from './upgrades';
 
+export type BuildingType = UnitType | HutType;
+
+export function isHutType(type: BuildingType): type is HutType {
+  return (HUT_TYPES as readonly string[]).includes(type);
+}
+
+/** Whether a building sends out units. Only lodges have levels, infusions and a unit. */
+export function isLodge<B extends DeepReadonly<Building>>(
+  building: B,
+): building is Extract<B, { readonly type: UnitType }> {
+  return !isHutType(building.type);
+}
+
+export function isSandbox({ sandbox }: DeepReadonly<Pick<Rules, 'sandbox'>>): boolean {
+  return sandbox === 1;
+}
+
 export interface BuildingStats {
   cost: Elements;
-  /** Ticks between one unit and the next. */
+  /** Ticks between one unit, or one time it acts, and the next. 0 for a hut that always works. */
   interval: number;
 }
 
 /** Whether a player may build this at all. */
 export function isUnlocked(
-  type: UnitType,
+  type: BuildingType,
   { upgrades }: Owner,
   rules: DeepReadonly<Rules>,
 ): boolean {
+  if (isHutType(type) || isSandbox(rules)) return true;
   const { needs } = rules.units[type];
   return needs === null || upgrades.includes(needs);
 }
@@ -52,22 +71,31 @@ export function setHelp(
   };
   const before = interval();
   fortifying.arrived = helps;
-  if (building) {
+  if (building && before > 0) {
     building.ticksUntilDone = Math.ceil((building.ticksUntilDone * interval()) / before);
   }
 }
 
 /** The one place that knows what a building costs its owner and how fast it works. */
 export function buildingStats(
-  type: UnitType,
+  type: BuildingType,
   owner: Owner,
   rules: DeepReadonly<Rules>,
   fortified = false,
 ): DeepReadonly<BuildingStats> {
+  const helped = (ticks: number) =>
+    fortified ? Math.floor((ticks * 100) / (100 + rules.evolving.fortifyPercent)) : ticks;
+  if (isHutType(type)) {
+    const { element, price, interval, fortify } = rules.huts[type];
+    const cost = eachElement((one) => (one === element ? price : 0));
+    const ticks = interval ?? 0;
+    return {
+      cost: reduced(cost, owner, rules),
+      interval: fortify === 'pace' ? helped(ticks) : ticks,
+    };
+  }
   const { element, specialCost, spawnInterval } = rules.units[type];
-  const interval = fortified
-    ? Math.floor((spawnInterval * 100) / (100 + rules.evolving.fortifyPercent))
-    : spawnInterval;
+  const interval = helped(spawnInterval);
   const cost =
     specialCost === null
       ? priceIn([element], 100, owner, rules)
@@ -80,7 +108,7 @@ export function buildingStats(
  * new element, the two swap places.
  */
 export function reforge(
-  building: Building,
+  building: Lodge,
   to: UnitType,
   owner: Owner,
   fortified: boolean,
@@ -105,7 +133,7 @@ export function infusionsFor(type: UnitType, rules: DeepReadonly<Rules>): Elemen
  * pays for level 2, and must be chosen then and only then. Both elements pay for level 3.
  */
 export function levelCost(
-  { type, level, infusion }: DeepReadonly<Pick<Building, 'type' | 'level' | 'infusion'>>,
+  { type, level, infusion }: DeepReadonly<Pick<Lodge, 'type' | 'level' | 'infusion'>>,
   chosen: ElementType | null,
   owner: Owner,
   rules: DeepReadonly<Rules>,
@@ -118,6 +146,14 @@ export function levelCost(
   }
   if (chosen !== null) return null;
   return priceIn([rules.units[type].element, infusion], percent, owner, rules);
+}
+
+/** Whether someone can help in a building at all. */
+export function canBeFortified(
+  { type }: DeepReadonly<Building>,
+  rules: DeepReadonly<Rules>,
+): boolean {
+  return !isHutType(type) || rules.huts[type].fortify !== null;
 }
 
 /** The highest level a lodge can reach. */
@@ -146,6 +182,7 @@ function reduced(
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements {
+  if (isSandbox(rules)) return eachElement(() => 0);
   const discount = bonus(owner, 'building', rules);
   return eachElement((element) => Math.floor((price[element] * (100 - discount)) / 100));
 }

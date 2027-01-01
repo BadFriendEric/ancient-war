@@ -13,6 +13,7 @@ it('shows only what everyone may know about the enemy', () => {
     evolutions: [],
     champion: { growth: 0, powers: [] },
     spots: [],
+    huts: [],
   });
   expect(view.own.resources).toEqual(state.players[0].resources);
   // Knowing your own future luck would be cheating too.
