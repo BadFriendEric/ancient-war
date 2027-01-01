@@ -375,6 +375,34 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 - A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
 
+### Before and after a match **(proposed)**
+
+- **The start screen** shows the valley with a battle in it, the name of the game, and one large button: Play. Below it, you choose the gentle or the usual opponent, and switch sound, drums, hints and softer effects on or off. The game remembers every choice. New players begin with the gentle opponent, sound and hints.
+- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. The usual opponent beats it in about 95% of matches.
+- **Hints** appear in one match and then turn themselves off. Each is a line of at most 12 words, with a light around the place it means. There is never more than one. It goes as soon as you do what it says, and the match doesn't stop for it. One tap on "Skip" ends them all.
+- **After a match,** you can play again or go back to the start. The pause screen leads back too.
+
+| When                                               | Hint                                                   |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| The countdown                                      | Tap your gatherer, then a place to work                |
+| You can pay for a lodge                            | Tap an empty plot to build a lodge. It sends units     |
+| The first Ascension                                | The match waits. Choose one power                      |
+| The first enemy unit                               | Such as: Water beats Fire. Build a Tide Spear lodge    |
+| All four baskets are full                          | Your baskets are full. Tap the tree to call a gatherer |
+| A seed is ready                                    | A seed is ready. Tap the tree and choose what grows    |
+| The enemy reaches your castle for the first time   | Your castle is under attack. Build what beats them     |
+
+## Sound **(proposed)**
+
+The game sounds like its world: skin drums, bone, wood, stone, water and breath. Nothing is electronic, and there is no melody, only drums.
+
+- **Each element has a voice.** Fire crackles and snaps, Water drips and rolls, Earth knocks like stone, and Air whistles and breathes.
+- **Loudness follows what matters,** in the same three steps as the damage numbers. Ordinary hits are soft ticks. What you chose or waited for is loud: a beast that hatches, a Command that lands, a new level, a bud that opens.
+- **The enemy is quieter than you.** No sound tells you anything that the picture doesn't show too.
+- **Drums follow the fight:** silence in quiet moments, then a slow heartbeat that gains layers as a fight grows or comes near a castle.
+- **The valley is very quiet:** a river, wind, and a bird now and then.
+- Silence while the match is paused or the page is hidden. In the calm version, the largest sounds are softer.
+
 ## Information
 
 You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.

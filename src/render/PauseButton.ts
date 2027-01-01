@@ -1,4 +1,6 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
+import { changeSettings, settings } from './settings';
+import { Button, switchLook } from './start/button';
 import { COLORS, textStyle } from './style';
 
 /** Left of the switch for effects, away from the battle. */
@@ -14,7 +16,7 @@ export class PauseButton {
   readonly #button: GameObjects.Container;
   readonly #screen: GameObjects.Container;
 
-  constructor(scene: Scene, onToggle: () => void) {
+  constructor(scene: Scene, onToggle: () => void, onLeave: () => void) {
     const { x, y, width, height } = PLACE;
     const bar = (side: number) =>
       scene.add.rectangle((side * BAR.apart) / 2, 0, BAR.width, BAR.height, 0xe8e3d8).setRounded(3);
@@ -34,9 +36,10 @@ export class PauseButton {
     this.#screen = scene.add
       .container(0, 0, [
         shade,
-        scene.add.rectangle(640, 360, 460, 190, COLORS.shade, 0.96).setRounded(24),
-        scene.add.text(640, 332, 'Paused', textStyle(60)).setOrigin(0.5),
-        scene.add.text(640, 402, 'Tap to continue', textStyle(28)).setOrigin(0.5),
+        scene.add.rectangle(640, 360, 560, 420, COLORS.shade, 0.96).setRounded(24),
+        scene.add.text(640, 214, 'Paused', textStyle(60)).setOrigin(0.5),
+        scene.add.text(640, 278, 'Tap to continue', textStyle(28)).setOrigin(0.5),
+        ...createOptions(scene, onLeave),
       ])
       .setDepth(SCREEN_DEPTH);
     this.update(false, false);
@@ -47,4 +50,25 @@ export class PauseButton {
     this.#button.setVisible(available);
     this.#screen.setVisible(paused);
   }
+}
+
+/** What you may want to change in the middle of a match. */
+function createOptions(scene: Scene, onLeave: () => void): GameObjects.Container[] {
+  const place = (x: number, y: number, width: number) => ({ x, y, width, height: 88 });
+  const sound = new Button(scene, place(514, 362, 240), () => {
+    changeSettings({ sound: !settings().sound });
+    show();
+  });
+  const drums = new Button(scene, place(766, 362, 240), () => {
+    changeSettings({ drums: !settings().drums });
+    show();
+  });
+  const leave = new Button(scene, place(640, 464, 492), onLeave).show({ text: 'Back to start' });
+  const show = () => {
+    const now = settings();
+    sound.show(switchLook('Sound', now.sound));
+    drums.show(switchLook('Drums', now.sound && now.drums));
+  };
+  show();
+  return [sound.container, drums.container, leave.container];
 }

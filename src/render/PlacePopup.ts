@@ -20,6 +20,7 @@ import {
 } from './placeOptions';
 import { popupPosition } from './popupPosition';
 import { ELEMENT_NAMES } from './names';
+import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
@@ -190,6 +191,10 @@ export class PlacePopup {
           if (command !== null) this.#send(command);
           if (closes) this.#select(null);
         });
+    } else if (command !== null) {
+      background.setInteractive().on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        scene.events.emit(NOT_POSSIBLE);
+      });
     }
 
     const parts: GameObjects.GameObject[] = [background];

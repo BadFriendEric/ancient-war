@@ -18,10 +18,10 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 | **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | A choice at each level                                            |
 | **Gatherers**       | Called with an offering, learn, plant seeds, fortify                                       | One gatherer more almost always wins                              |
 | **Ascensions**      | The first clash, Devotions, Commands and three wild cards                                  | Stronger Commands, more wild cards, bigger second and third clash |
-| **The enemy**       | One scripted opponent with three plans                                                     | Difficulty levels. Playing against people                         |
+| **The enemy**       | One scripted opponent with three plans. In 0.7, a gentle one for new players               | A harder opponent. Playing against people                         |
 | **Information**     | The enemy's tree shows how far its boughs have grown                                       | Scouting, beyond Eagle's Eye                                      |
 | **Art and effects** | Beast Cloaks, effects for everything, a calm version                                       | The style may change. Menus and buttons are plain                 |
-| **Around a match**  | Nothing                                                                                    | A start screen, a way to learn the game, sound                    |
+| **Around a match**  | In 0.7: a start screen, hints in the first match, sound made by code                       | Whether new players manage with the hints. How the sounds feel    |
 
 ## Steps to 1.0 **(proposed)**
 
@@ -125,7 +125,7 @@ What to keep in mind:
 
 ### Sound
 
-The game has no sound at all. The owner wants a round of its own for it, once the visual changes are finished, because it has to fit the whole game and not only the fights. It is now part of [version 0.7](SPRINT-0.7.md#sound), with a first direction to react to.
+Version 0.7 has a first version, all of it made by code. [DESIGN.md](DESIGN.md#sound-proposed) has its direction. Nobody had heard it when it was built, so listen to `mockups/sounds.html` and name the sounds that don't convince. Single ones can be changed or replaced by recordings without touching anything else.
 
 ### Rare elements
 

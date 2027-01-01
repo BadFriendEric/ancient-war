@@ -104,7 +104,7 @@ A `tune` command changes one number of the rules for both players. It is stamped
 
 `viewFor(state, player)` returns what one player may know: their own side, the enemy's units on the lane, both bases' health and the time. The enemy's choice at an Ascension is included only from the reveal on. After that, their champion's powers are known, and with them their element. An enemy's spot is visible from the moment they place it, but not the order itself. The screen and the scripted opponents see only this. Scouting will work by adding to the view.
 
-An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks one playstyle for the whole match: the element it starts with, the bough it grows first and the huts that suit it. The others exist for the balance report.
+An opponent is a function from a view, and the rules that apply now, to at most one command. It decides once per second. `src/ai/opponents.ts` has four strategies: rusher, economist, steady and adapter. You play against the adapter, which estimates the enemy's lodges from the units it sees, and builds against their elements. The seed picks one playstyle for the whole match: the element it starts with, the bough it grows first and the huts that suit it. The others exist for the balance report. `src/ai/gentle.ts` is the gentle opponent for new players: it wraps the adapter, asks it less often, and holds back what it wants to buy.
 
 All opponents choose at random at each Ascension, so the report can compare the cards. A preference makes one always choose the same kind. With a Command, they look at the road for a moment, then place a spot each second where it does most.
 
@@ -200,11 +200,36 @@ The cards are drawn by `drawings/relics.ts` into one canvas each, again and agai
 
 The views get the current rules together with the `PlayerView`, because testing mode can change them.
 
+**The start screen** is a scene of its own, `start/StartScene.ts`. Behind its buttons, two scripted opponents play a match with their own `SimRunner`, drawn by `LandView` and `RoadView`. It begins after 75 seconds of match time and never stops for an Ascension. `settings.ts` remembers the choices in the browser. `MatchScene` only learns two things from it: whether the opponent is gentle, and whether to show hints.
+
+**Hints** are decided by `hints/hintPlan.ts`. Each one is an entry with its moment, its words, its light, and how often you have done what it asks for, which ends it. Their order in the file is their importance. `hints/HintView.ts` only draws them.
+
 **Pausing** only stops `MatchScene` from running ticks, so the rules and replays know nothing about it. `MatchScene.pauseAllowed` turns it off, which matches between people will need: set it to `false` before the match starts. Testing mode has its own pause, `paused`, which still lets taps through.
+
+## Sound
+
+Every sound is computed by code, in `src/render/sound`. Nothing is downloaded, and Phaser's own sound is off.
+
+| File             | Role                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `clip.ts`        | The instruments: struck skin, wood, bone and stone, noise, drops, horns and throats. Measures loudness too |
+| `sounds.ts`      | The recipe of every sound, its size, and when it plays                                                     |
+| `soundPlan.ts`   | Decides after each tick which sounds play, from the same moments as the effects                            |
+| `mixer.ts`       | Keeps them few: what gives way, and what is too soon after the same sound                                  |
+| `drumPlan.ts`    | How tense a fight is, and what the drums do on each beat                                                   |
+| `SoundEngine.ts` | The only file that talks to the browser. One for the whole game                                            |
+| `MatchSounds.ts` | Connects one match with all of them                                                                        |
+| `worker.ts`      | Computes all sounds beside the game when it starts, so that no frame waits for them                        |
+
+All but the last three run without a browser, so tests measure every sound: it must be as loud as its size says, and never be cut off. `mockups/sounds.html` has a button for each. It needs the dev server.
+
+**To add a sound,** write its recipe into `sounds.ts`. Tests, the worker and the page pick it up. Then say in `soundPlan.ts` when it plays. If a recording should replace a recipe one day, `SoundEngine` is the place to load it.
+
+Browsers only allow sound after a tap. `SoundEngine` tries again on every tap until it works, and drops what should have played before.
 
 ## Testing mode
 
-`main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel.
+`main.ts` loads `src/dev` in local development, and on the live site only with `?dev` in the address. It is a separate file, so other players never download the panel. Testing mode skips the start screen and plays the usual opponent without hints. Add `start` to the address, such as `?dev&start`, to begin there, or use the button in the panel.
 
 The panel builds one row for each entry in `TUNABLES`. It never touches the state: it calls a few public methods of `MatchScene`, which sends `tune` commands, pauses, runs single ticks or changes the speed. Speed changes how many ticks run in a frame, never their length. Changed values are saved in the browser and become the starting rules of the next match.
 
