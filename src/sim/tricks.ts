@@ -1,28 +1,64 @@
 import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
-import { GIFTS, type Trick } from './data/tricks';
+import { ELEMENTS, type ElementType } from './data/elements';
+import { type Gift, GIFTS, type Trick } from './data/tricks';
 import { isGiant } from './data/units';
 import { isDevoted } from './powers';
 import type { ChampionStrength, DeepReadonly, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
+const isGift = (trick: Trick): trick is Gift => (Object.values(GIFTS) as Trick[]).includes(trick);
+
 /** The level at which units learn the great trick of their type. */
 export const GREAT_LEVEL = 3;
 
-/** Whether a unit has a trick: the gift of its infusion or True Nature, or the great trick of its type. */
+/** What decides the gifts of a unit, besides its owner. */
+export type GiftHolder = DeepReadonly<
+  Pick<Unit, 'type' | 'infusion'> & Partial<Pick<Unit, 'second' | 'lent'>>
+>;
+
+/** The elements whose gifts a unit has for good. Champions never have any, and beasts only a second one. */
+export function lastingGifts(
+  { type, infusion, second = null }: GiftHolder,
+  /** Of its owner. */
+  strength: DeepReadonly<ChampionStrength>,
+  rules: ReadonlyRules,
+): ElementType[] {
+  if (type === 'champion') return [];
+  const own = isGiant(type) ? null : rules.units[type].element;
+  return ELEMENTS.filter(
+    (element) =>
+      element === second ||
+      element === infusion ||
+      (element === own && isDevoted(strength, 'trueNature', element)),
+  );
+}
+
+/** All gifts a unit has now, each once. Rules, pictures and texts all ask this. */
+export function giftsOf(
+  unit: GiftHolder,
+  strength: DeepReadonly<ChampionStrength>,
+  rules: ReadonlyRules,
+): Gift[] {
+  if (unit.type === 'champion') return [];
+  const lasting = lastingGifts(unit, strength, rules);
+  return ELEMENTS.filter((one) => lasting.includes(one) || (unit.lent?.[one] ?? 0) > 0).map(
+    (one) => GIFTS[one],
+  );
+}
+
+/** Whether a unit has a trick: one of its gifts, or the great trick of its type. */
 export function hasTrick(
-  { type, level, infusion }: DeepReadonly<Pick<Unit, 'type' | 'level' | 'infusion'>>,
+  unit: GiftHolder & { readonly level: number },
   /** Of its owner. */
   strength: DeepReadonly<ChampionStrength>,
   trick: Trick,
   rules: ReadonlyRules,
 ): boolean {
-  if (isGiant(type)) return false;
-  if (infusion !== null && GIFTS[infusion] === trick) return true;
-  const { element, greatTrick } = rules.units[type];
-  if (GIFTS[element] === trick && isDevoted(strength, 'trueNature', element)) return true;
-  return level >= GREAT_LEVEL && greatTrick === trick;
+  if (isGift(trick)) return giftsOf(unit, strength, rules).includes(trick);
+  const { type, level } = unit;
+  return !isGiant(type) && level >= GREAT_LEVEL && rules.units[type].greatTrick === trick;
 }
 
 /** Depends only on its level, so nothing about its owner matters. */

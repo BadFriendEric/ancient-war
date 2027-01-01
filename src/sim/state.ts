@@ -29,6 +29,8 @@ export interface Lodge {
 /** A building that does something else. `HUTS` has their numbers and `HUT_BEHAVIOUR` what they do. */
 export interface Hut {
   type: HutType;
+  /** The second element, if it was infused with one. */
+  infusion: ElementType | null;
   /** As for a lodge. */
   paid: Elements;
   /** Until it acts next. Always 0 for one without a timer. */
@@ -44,6 +46,8 @@ export interface Hut {
   awakeTicks: number;
   /** IDs of the enemies that the latest storm of a Thunderhead has struck. */
   struck: number[];
+  /** The same for units of its owner that its healing rain reached. */
+  rained: number[];
   /**
    * What it has done so far: damage, health healed, or units. Only for its owner to see, and no rule
    * uses it. Always 0 for those that don't count yet.
@@ -88,6 +92,36 @@ export interface Unit {
   swoop: { target: number; to: number; ticksLeft: number } | null;
   /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
   beast: { size: number; ticksUntilBreath: number } | null;
+  /**
+   * A second gift that lasts, from War Drums, a Mirror Pool, or the nest of a beast. `giftsOf` has all
+   * gifts of a unit.
+   */
+  second: ElementType | null;
+  /** For each element, how many ticks a borrowed gift still lasts. */
+  lent: Elements;
+  /** What burns on it. `null` without any. */
+  embers: Embers | null;
+  /** For how many ticks it has fought in one place. Counts for everyone, but only helps with Rooted. */
+  stood: number;
+  /** How many ticks of its Gust are left. 0 if it has none. */
+  gust: number;
+  /**
+   * For how many ticks nobody was within reach. Once that is enough for a new fight, it stays until
+   * the next attack, which begins a Gust.
+   */
+  rested: number;
+  /** It walks slower by this percentage, for so long. `null` if it doesn't. */
+  slowed: { percent: number; ticksLeft: number } | null;
+}
+
+/** Burning on a unit or a castle. The damage comes once a second. */
+export interface Embers {
+  /** From 1 to 5. The more, the hotter each of them burns. */
+  count: number;
+  /** In percent. The hottest ember decides for the whole pile. */
+  heat: number;
+  /** All go out together. */
+  ticksLeft: number;
 }
 
 /** A power that can be used again and again. */
@@ -205,6 +239,8 @@ export interface PlayerState extends Economy {
   /** What gatherers brought in beyond whole numbers, in hundredths. */
   fractions: Elements;
   baseHealth: number;
+  /** What burns on the castle. */
+  baseEmbers: Embers | null;
   /** In spawn order. */
   units: Unit[];
   nextUnitId: number;
@@ -271,6 +307,22 @@ export function createTree(): Tree {
   };
 }
 
+/** What nobody has yet who just entered the road. */
+export function createEffects(
+  rules: DeepReadonly<Rules> = DEFAULT_RULES,
+): Pick<Unit, 'second' | 'lent' | 'embers' | 'stood' | 'gust' | 'rested' | 'slowed'> {
+  return {
+    second: null,
+    lent: eachElement(() => 0),
+    embers: null,
+    stood: 0,
+    gust: 0,
+    // Whoever comes fresh has rested enough.
+    rested: rules.tricks.gustRestTicks,
+    slowed: null,
+  };
+}
+
 /** Any number, so that the draw is unlike every player's luck. */
 const DRAW_SEED = 0x6f4a91c3;
 
@@ -278,6 +330,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const seeds = createRng(seed);
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
+    baseEmbers: null,
     resources: eachElement(() => rules.startingAmount),
     fractions: eachElement(() => 0),
     gatherers: Array.from({ length: rules.startingGatherers }, (_, id) => createGatherer(id, null)),

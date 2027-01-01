@@ -123,6 +123,13 @@ export const TUNABLES: readonly Tunable[] = [
     kindleTicks: { label: 'Kindle: burns for', min: 20, max: 200, step: 20, unit: 'ticks' },
     lastBlazePercent: { label: 'Last Blaze: % of its damage', ...PERCENT, max: 1_000 },
     wellspringPercent: { label: 'Wellspring: healing a second (%)', min: 0, max: 20, step: 1 },
+    gustRestTicks: {
+      label: 'Gust: again after this long without a fight',
+      min: 0,
+      max: 400,
+      step: 5,
+      unit: 'ticks',
+    },
     twinBladesExtra: { label: 'Twin Blades: more enemies hit', min: 0, max: 10, step: 1 },
     whirlwindEvery: { label: 'Whirlwind: every so many throws', min: 1, max: 20, step: 1 },
     whirlwindPush: { label: 'Whirlwind: push back', min: 0, max: 20_000, step: 500 },

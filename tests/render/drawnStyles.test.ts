@@ -102,7 +102,7 @@ describe('Beast Cloaks 2', () => {
     useDrawnStyle(null);
     expect(drawnStyle()).toBeNull();
     expect(fileSheet(['stone-bearer'], 3)).toBeNull();
-    expect(giftedSheet('stone-bearer', 3, 'kindle')).toBeNull();
+    expect(giftedSheet('stone-bearer', 3, 'embers')).toBeNull();
   });
 
   it('lends the tree and the creatures to every other style', () => {
