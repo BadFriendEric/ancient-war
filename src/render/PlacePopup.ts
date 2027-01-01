@@ -38,6 +38,8 @@ const GAP = 4;
 const BANNER_WIDTH = 700;
 /** For a symbol and its number. */
 const AMOUNT_WIDTH = 84;
+/** For a symbol and two numbers, such as 48/75. */
+const OF_WIDTH = 116;
 const PADDING = 8;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
@@ -182,8 +184,9 @@ export class PlacePopup {
         scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
         ...this.#amountsInRow(
           amounts,
-          width - (amounts.length / 2) * AMOUNT_WIDTH - 16,
+          width - (amounts.length / 2) * (experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH) - 16,
           experience.length === 0 ? height / 2 : 32,
+          experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH,
         ),
         ...this.#sharesInRow(experience, width - 16, 62),
       );
@@ -282,7 +285,12 @@ export class PlacePopup {
     );
   }
 
-  #amountsInRow(amounts: readonly Amount[], middle: number, y: number): GameObjects.GameObject[] {
+  #amountsInRow(
+    amounts: readonly Amount[],
+    middle: number,
+    y: number,
+    apart = AMOUNT_WIDTH,
+  ): GameObjects.GameObject[] {
     // Symbols that share one word need less room: the last of them is next to it.
     if (amounts.length > 1 && amounts[0]?.text === '') {
       const word = amounts.at(-1)?.text === '' ? 0 : 76;
@@ -290,7 +298,7 @@ export class PlacePopup {
       return amounts.flatMap((amount, i) => this.#amount(amount, first + i * 30, y));
     }
     return amounts.flatMap((amount, i) =>
-      this.#amount(amount, middle + (i - amounts.length / 2) * AMOUNT_WIDTH + 22, y),
+      this.#amount(amount, middle + (i - amounts.length / 2) * apart + 22, y),
     );
   }
 

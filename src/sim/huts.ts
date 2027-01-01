@@ -40,10 +40,10 @@ export function runHuts(
   if (turns.length === 0) return;
 
   const arrivals: (() => void)[] = [];
-  const blows: { unit: Unit; damage: number; enemy: PlayerState }[] = [];
+  const blows: { hut: Hut; unit: Unit; damage: number; enemy: PlayerState }[] = [];
   for (const { turn, enemy } of turns) {
     const { hut } = turn;
-    turn.hurt = (unit, damage) => blows.push({ unit, damage, enemy });
+    turn.hurt = (unit, damage) => blows.push({ hut, unit, damage, enemy });
     turn.send = (unit, arrival) =>
       arrivals.push(() => {
         spawnUnit(turn.owner, unit, rules, arrival);
@@ -64,7 +64,12 @@ export function runHuts(
   const damages = blows.map(({ unit, damage, enemy }) =>
     reduceByToughness(damage, unit, enemy, rules),
   );
-  blows.forEach(({ unit }, i) => (unit.health -= damages[i] ?? 0));
+  blows.forEach(({ hut, unit }, i) => {
+    const damage = damages[i] ?? 0;
+    // No more than was left to burn.
+    if (hut.type === 'watchfire') hut.done += Math.max(0, Math.min(damage, unit.health));
+    unit.health -= damage;
+  });
   if (blows.length > 0) removeDead([a, b], rules);
 }
 

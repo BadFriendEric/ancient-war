@@ -36,7 +36,7 @@ const MIDDLE = 2;
 const FAR = 3;
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
-  return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0 };
+  return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0, done: 0 };
 }
 
 /** An enemy that never moves, at this distance from your castle. */
@@ -505,5 +505,57 @@ describe('the sandbox', () => {
     // Selling what was free returns nothing.
     send({ type: 'sell', slot: 0 });
     expect(player.resources).toEqual(eachElement(() => 0));
+  });
+});
+
+describe('what huts have done', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const done = (state: SimState, slot = MIDDLE) => {
+    const building = state.players[0].buildings[slot];
+    return building && !isLodge(building) ? building.done : null;
+  };
+
+  it('is the damage of a Watchfire, but no more than there was health', () => {
+    const enemy = enemyAt(at, 'armored');
+    const state = withHut('watchfire', [], [enemy]);
+    const full = enemy.health;
+    run(state, 2 * TICK_RATE);
+    expect(done(state)).toBe(full - enemy.health);
+
+    const weak = { ...enemyAt(at, 'armored'), health: 3 };
+    const last = withHut('watchfire', [], [weak]);
+    last.players[0].buildings[MIDDLE + 4] = hut('watchfire');
+    run(last, TICK_RATE);
+    expect((done(last) ?? 0) + (done(last, MIDDLE + 4) ?? 0)).toBe(3);
+  });
+
+  it('is the health that a Healing Pool really gave back', () => {
+    const [hurt, healthy] = [makeUnit('armored'), makeUnit('armored', { id: 1 })];
+    for (const unit of [hurt, healthy]) unit.progress = at;
+    hurt.health -= 2;
+    const state = withHut('healingPool', [hurt, healthy], []);
+    run(state, 3 * TICK_RATE);
+    expect(done(state)).toBe(2);
+  });
+
+  it('is the units of War Drums and the copies of a Mirror Pool', () => {
+    const drums = withHut('warDrums', [], []);
+    for (const slot of [1, 3]) drums.players[0].buildings[slot] = lodge();
+    run(drums, 1);
+    expect(done(drums)).toBe(drums.players[0].units.length);
+    expect(done(drums)).toBe(2);
+    const pool = withHut('mirrorPool', [], [enemyAt(at)]);
+    run(pool, 1);
+    expect(done(pool)).toBe(1);
+  });
+
+  it('stays hidden from the enemy', () => {
+    const state = withHut('watchfire', [], [enemyAt(at, 'armored')]);
+    const before = JSON.stringify(viewFor(state, 1));
+    const fire = state.players[0].buildings[MIDDLE];
+    if (!fire || isLodge(fire)) throw new Error('No hut');
+    fire.done = 987_654;
+    expect(JSON.stringify(viewFor(state, 1))).toBe(before);
+    expect(viewFor(state, 0).own.buildings[MIDDLE]).toMatchObject({ done: 987_654 });
   });
 });

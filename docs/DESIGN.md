@@ -144,6 +144,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
 - **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
 - **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
+- **The Watchfire, Healing Pool, War Drums and Mirror Pool count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
 - Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers
@@ -201,7 +202,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### Ascensions
 
-- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 7 to choose one of three powers, and 1.5 in which both choices are shown.
+- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 10 to choose one of three powers, and 1.5 in which both choices are shown.
 - You can change your choice until time runs out. If you don't choose, chance does.
 - Nobody wins the clash. Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
 - There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
@@ -256,21 +257,25 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the great lodge.
-- Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
+- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns the element there, and is closed at 100 experience.
 - A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
 - The great lodge stands beside the gathering sites, because gatherers go there to evolve. It shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
-- Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
+- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar for each element, and what learning more brings. Their two upgrades appear above the sites if they are ready. The names are only for show.
+- **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- You call a new gatherer by tapping the great lodge. They are selected at once, so your next tap can be their site.
+- Four baskets in front of the great lodge, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits in the door. Without room for another, they are gone.
+- You call a new gatherer by tapping the great lodge, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
 - Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
-- Tapping a building shows its level, the price of the next one, and what it can do.
+- Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
+- What these buildings do rises as a short text where it happens: damage and healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
-- During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture and one short sentence.
+- During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
+- Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 - A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.

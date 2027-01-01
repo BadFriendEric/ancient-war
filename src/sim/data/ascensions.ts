@@ -69,7 +69,7 @@ export interface AscensionRules {
 export const ASCENSION_RULES: AscensionRules = {
   times: [400, 3_600, 7_200],
   clashTicks: 60,
-  choiceTicks: 140,
+  choiceTicks: 200,
   revealTicks: 30,
   formOrder: 0,
 };

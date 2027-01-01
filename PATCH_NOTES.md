@@ -4,6 +4,25 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: cards and powers that explain themselves**
+
+- **10 seconds to choose a card** instead of 7.
+- **Cards are quicker to read:** a few words on what each does, and a line about you, such as "You have 3 Fire lodges". Hold a card to read the details. A card is now chosen when you let go.
+- **Your powers stay on screen** at the lower right, each with its name and symbol. Tap one to read what it does, or hold a Command.
+- **Symbols light up when their power works,** such as when Twin Birth sends out a second unit. Its name appears above the lodge now and then.
+
+**New: buildings that show their work**
+
+- **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
+- **Tap one of these four to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
+
+**New: your gatherers at a glance**
+
+- **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
+- **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
+- **Four baskets at the great lodge** show how close you are to calling the next gatherer. When all are full, someone waits in the door.
+- The great lodge says how much you have saved, such as 48/75, and which element you need most.
+
 **New: buildings that do something else**
 
 - **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.

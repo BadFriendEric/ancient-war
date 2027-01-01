@@ -5,6 +5,7 @@ import { createEffectArt } from './effects/effectArt';
 import { createGathererArt } from './GathererView';
 import { createGreatLodgeArt } from './greatLodge';
 import { createLandArt } from './landArt';
+import { createPowerSymbols } from './powerSymbol';
 import { createTotemArt } from './totems';
 import { createUnitArt } from './unitArt';
 
@@ -21,6 +22,7 @@ export class PreloadScene extends Scene {
     createGreatLodgeArt(this);
     createTotemArt(this);
     createAltarArt(this);
+    createPowerSymbols(this);
     createEffectArt(this);
     try {
       createClashArt(this);
