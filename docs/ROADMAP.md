@@ -51,7 +51,7 @@ After full playtests by the owner and a friend. The owner chose the round of cla
 1. **The round of clarity,** without new mechanics. Built and liked, apart from its part about lodges, which is still open.
 2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). Built, and waiting for the owner to play it.
 3. **The Spirit Tree,** as an experiment.
-4. **Plan the [battle numbers](#battle-numbers),** once the first buds of the tree have been played.
+4. **[Combat feel](#combat-feel),** at the same time as the tree. [Sound](#sound) follows.
 5. **More buildings that build up to something,** and a look at the layout of the plots.
 6. Balance and polish.
 
@@ -100,28 +100,32 @@ The next big step after the Spirit Tree has been played, and only planned so far
 
 The owner wants to try a picture that gets slightly darker and moves slightly closer while a menu is open. [FOCUS.md](experiments/FOCUS.md) describes the experiment. It is small and changes no rules, so it can be built whenever a session is free.
 
+### Combat feel
+
+**Ready to build,** beside the Spirit Tree, because it only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
+
 ### Battle numbers
 
-The owner wants **damage numbers for everything that fights**, and **totals of what each building has done**, as tower defence games such as Bloons TD show for each tower. The numbers of the Watchfire and the other three buildings in the [round of clarity](experiments/CLARITY.md) were the first try, and the owner liked them very much.
+The owner wants **totals of what each building has done**, as tower defence games such as Bloons TD show for each tower. The numbers that rise in a fight are now part of [combat feel](#combat-feel). This is the second half, for after the [new positions](experiments/POSITIONING.md), because they change who does damage.
 
-**This needs a planning step before building it.** Write a short document in `experiments` and mock up a full fight first. Everything below is **(proposed)**.
+Agreed:
 
-What to plan:
+- **Totals don't only count damage.** They also show damage absorbed and health healed. Otherwise a lodge of Stone Bearers would look useless beside one of Tide Spears.
 
-- **Which numbers rise.** Units, champions, Commands and castles all do damage. One number for each hit would hide the fight. One way is a single number a second for each target, as the Watchfire has now.
-- **Whose numbers.** Damage you do, damage you take, or both, and how to tell them apart without relying on colour alone.
-- **Big moments.** Hits that beat an element, Commands and champions could have larger numbers, which also teaches the wheel.
-- **Totals for lodges.** Damage done and enemies defeated by all the units a lodge has sent out. Units don't remember their lodge yet, so the simulation needs that.
-- **Totals for powers and upgrades,** such as the damage of a Command or the extra units of Twin Birth.
-- **A summary after the match:** what did the most damage, healed the most, and was worth its price.
-- **A way to turn numbers down or off,** perhaps with the switch for calm effects.
+**(proposed)**
+
+- **Each lodge shows in its panel** what all its units did: damage dealt, damage absorbed, health healed and enemies defeated. Units don't remember their lodge yet, so the simulation needs that.
+- **Powers and buds of the tree** count as well, such as the damage of a Command or the extra units of Twin Birth.
+- **The full comparison comes after the match:** your best lodge, your biggest hit, and what was worth its price. During a fight it would only distract.
 
 What to keep in mind:
 
-- **Plan it after the first buds of the Spirit Tree have been played,** because they change who does damage. Leave room for what each bud has done.
 - Totals belong to their owner. During a match, the enemy's view must never include them, because they give away hidden buildings. After the match, they could be shown for both.
-- Count in the simulation, in whole numbers, and let no rule use the totals. `done` of a hut, `hutWork.ts` and `RisingText.ts` are the start.
-- Test a full road on a phone, both for reading it and for speed.
+- Count in the simulation, in whole numbers, and let no rule use the totals. `done` of a hut and `hutWork.ts` are the start.
+
+### Sound
+
+The game has no sound at all. The owner wants a round of its own for it, once the visual changes are finished, because it has to fit the whole game and not only the fights. It needs some brainstorming first.
 
 ### Rare elements
 
