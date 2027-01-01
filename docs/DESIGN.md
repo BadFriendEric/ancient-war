@@ -144,6 +144,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
 - **A Sky Sling** also throws the extra units of War Drums. With nobody on the road, units start at the castle.
 - **Whoever has nothing to do waits,** and acts as soon as they can: a pool or giant without enemies, drums without a lodge, and a market while you have about as much of everything.
+- **The Watchfire, Healing Pool, War Drums and Mirror Pool count their work,** such as health healed or extra units sent. Only their owner sees this. The others will change soon, so they don't count yet.
 - Timers start full when a building is finished, and stop during an Ascension.
 
 ### Gatherers
@@ -269,11 +270,12 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Tapping a place on your land opens its options next to it.
 - Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
-- Tapping a building shows its level, the price of the next one, and what it can do.
+- Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
+- What these buildings do rises as a short text where it happens: damage and healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
-- Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
+- Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 - A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.

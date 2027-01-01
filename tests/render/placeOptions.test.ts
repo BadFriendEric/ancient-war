@@ -101,16 +101,16 @@ describe('placeOptions', () => {
     const { own, view } = start();
     const paid = { ...eachElement(() => 0), water: 100 };
     own.gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
-    own.buildings[2] = { type: 'healingPool', paid, ticksUntilDone: 0, awakeTicks: 0 };
+    own.buildings[2] = { type: 'healingPool', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
     const shown = () =>
       placeOptions(2, view(), DEFAULT_RULES)
         .map(({ name, lines }) => [name, ...lines].join(' '))
         .join(' / ');
-    expect(shown()).toMatch(/Heals your units nearby.*effect.*Sell/);
-    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0 };
-    expect(placeOptions(3, view(), DEFAULT_RULES)[1]?.name).toBe('Waits');
-    own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0 };
-    expect(shown()).toMatch(/in 2 s.*speed.*Sell/);
+    expect(shown()).toMatch(/Heals your units nearby.*Healed 1,240 health so far.*effect.*Sell/);
+    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
+    expect(placeOptions(3, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
+    own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0, done: 1 };
+    expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Sell/);
     expect(placeOptions(2, view(), DEFAULT_RULES).at(-1)?.command).toEqual({
       type: 'sell',
       slot: 2,

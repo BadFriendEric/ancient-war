@@ -14,6 +14,12 @@ import {
 /** `flash` is for a single moment. `soft` is for what works all the time while units fight. */
 export type Glow = 'flash' | 'soft';
 
+/** `at` is where its name can stand: above a building, or above one of your units. */
+export interface PowerMoment {
+  glow: Glow;
+  at?: { slot: number } | { progress: number };
+}
+
 /** What has to be remembered of a tick to notice what the next one changes. */
 export interface PowerMemory {
   clock: number;
@@ -49,7 +55,7 @@ export function powerGlows(
   before: PowerMemory,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
-): (Glow | null)[] {
+): (PowerMoment | null)[] {
   const now = remember(view, rules);
   return view.own.champion.powers.map((power) => glowOf(power, before, now, view, rules));
 }
@@ -60,33 +66,33 @@ function glowOf(
   now: PowerMemory,
   { own, enemy, clock }: PlayerView,
   rules: DeepReadonly<Rules>,
-): Glow | null {
+): PowerMoment | null {
   if (power.kind === 'wildCard') {
     const worked = {
       earlyWisdom: now.steps > before.steps,
       sixthSoul: now.gatherers > before.gatherers && now.gatherers > rules.gatherers.most,
       reforge: now.reforged > before.reforged,
     }[power.card];
-    return worked ? 'flash' : null;
+    return worked ? { glow: 'flash' } : null;
   }
   const { element } = power;
   if (power.kind === 'order') {
     const landed = own.spots.filter((spot) => spot.element === element && spot.landsAt <= clock);
     if (landed.length === 0) return null;
-    return landed.some(({ landsAt }) => landsAt > before.clock) ? 'flash' : 'soft';
+    return { glow: landed.some(({ landsAt }) => landsAt > before.clock) ? 'flash' : 'soft' };
   }
   if (power.form === 'twinBirth') {
     const { twinEvery } = rules.devotions;
-    const twins = own.buildings.some((one, slot) => {
+    const slot = own.buildings.findIndex((one, i) => {
       if (one === null || !isLodge(one) || rules.units[one.type].element !== element) return false;
-      const sent = before.sent[slot];
+      const sent = before.sent[i];
       return sent !== null && sent !== undefined && one.sent > sent && one.sent % twinEvery === 0;
     });
-    return twins ? 'flash' : null;
+    return slot === -1 ? null : { glow: 'flash', at: { slot } };
   }
 
   const some = (changed: (was: { health: number; attacks: number }, is: Fighter) => boolean) =>
-    own.units.some((unit) => {
+    own.units.find((unit) => {
       const was = before.units.get(unit.id);
       if (was === undefined || isGiant(unit.type)) return false;
       return rules.units[unit.type].element === element && changed(was, unit);
@@ -98,7 +104,7 @@ function glowOf(
     const meets = enemy.units.some(
       ({ type }) => !isGiant(type) && rules.units[type].element === rival,
     );
-    return meets && hurt() ? 'soft' : null;
+    return meets ? softAt(hurt()) : null;
   }
   const gift = GIFTS[element];
   const works =
@@ -107,7 +113,10 @@ function glowOf(
       : gift === 'wellspring'
         ? some((was, is) => is.health > was.health)
         : fights();
-  return works ? 'soft' : null;
+  return softAt(works);
 }
+
+const softAt = (unit: Fighter | undefined): PowerMoment | null =>
+  unit === undefined ? null : { glow: 'soft', at: { progress: unit.progress } };
 
 type Fighter = PlayerView['own']['units'][number];

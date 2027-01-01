@@ -37,7 +37,7 @@ function glowAfter(
   const memory = remember(viewFor(state, 0), DEFAULT_RULES);
   state.clock += 1;
   change(state);
-  return powerGlows(memory, viewFor(state, 0), DEFAULT_RULES);
+  return powerGlows(memory, viewFor(state, 0), DEFAULT_RULES).map((one) => one?.glow ?? null);
 }
 
 describe('the moment in which a power works', () => {

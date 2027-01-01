@@ -24,11 +24,13 @@ import {
 import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
 import { HUT_ART } from './hutArt';
+import { HUT_WORK } from './hutWork';
 import { ACTS, BOLT_MS, hutMove, windUpTicks } from './hutMoves';
 import { HutPictures } from './HutPictures';
 import { addIcon } from './landArt';
 import { LandMarks } from './LandMarks';
 import { placePosition, type Point, ROAD_WIDTH, roadPosition } from './map';
+import type { RisingText } from './RisingText';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 
 /** From the middle of a plot to the foot of its hut. */
@@ -38,6 +40,12 @@ const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
 /** From the foot of a hut up to where what it does comes from. */
 const TOP = { standIn: 52, picture: 80 };
 const PULSE_MS = 700;
+/** From the feet of a unit up to where a number about it rises. */
+const NUMBER_UP = 84;
+const WORK_COLORS: Partial<Record<HutType, string>> = {
+  watchfire: '#ffb27a',
+  healingPool: '#9dffb0',
+};
 /** A fist of stone begins to fall this many ticks before it lands. */
 const FIST_TICKS = 3;
 /** Units that walked further than this are where a sling throws the others. */
@@ -81,6 +89,9 @@ interface Life {
   stageAge: number;
   /** Milliseconds of play since it began to act, or `null` if it never did. */
   acting: number | null;
+  /** What it had done, and where it was about to work, both on the last tick. Only for your own. */
+  done: number;
+  aim: Point | null;
 }
 
 /**
@@ -91,6 +102,7 @@ export class HutView {
   readonly #scene: Scene;
   readonly #marks: LandMarks;
   readonly #pictures: HutPictures;
+  readonly #rising: RisingText;
   readonly #huts: GameObjects.Graphics;
   readonly #shows: GameObjects.Graphics;
   readonly #hint: GameObjects.Text;
@@ -105,8 +117,9 @@ export class HutView {
   /** Your elements on the last tick, to notice what a market traded. */
   #resources: Elements | null = null;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, rising: RisingText) {
     this.#scene = scene;
+    this.#rising = rising;
     this.#marks = new LandMarks(scene, MARK_DEPTH);
     this.#pictures = new HutPictures(scene);
     this.#huts = scene.add.graphics({ lineJoin: 'round' }).setDepth(HUT_DEPTH);
@@ -122,6 +135,7 @@ export class HutView {
     const huts = standing(view);
     for (const hut of huts) this.#recordHut(hut, view, rules);
     this.#recordNewUnits(huts, view);
+    this.#recordWork(view, rules);
     this.#known = new Set(unitsOf(view).map(({ key }) => key));
     this.#timers = view.own.buildings.map((building) => building?.ticksUntilDone ?? null);
     this.#resources = { ...view.own.resources };
@@ -179,6 +193,33 @@ export class HutView {
       life.stageAge = 0;
     }
     if (player === 0) this.#recordTimer(hut, life, view, rules);
+  }
+
+  /** Shows how much your huts did on this tick, as one number for all that do the same there. */
+  #recordWork(view: PlayerView, rules: DeepReadonly<Rules>): void {
+    const sums = new Map<string, { type: HutType; amount: number; at: Point }>();
+    view.own.buildings.forEach((building, slot) => {
+      if (building === null || isLodge(building)) return;
+      const { type, done } = building;
+      const hut: Standing = { player: 0, type, slot, stage: hutStage(building) };
+      const life = this.#lifeOf(hut);
+      const amount = done - life.done;
+      life.done = done;
+      if (amount > 0) {
+        const at = life.aim ?? this.#topOf(hut);
+        const key = `${type} ${at.x} ${at.y}`;
+        sums.set(key, { type, amount: amount + (sums.get(key)?.amount ?? 0), at });
+      }
+      // Whoever falls on the next tick is gone by then, so remember where they are.
+      if ((view.clock + 1) % TICK_RATE === 0) life.aim = workplace(type, slot, view, rules);
+    });
+    for (const { type, amount, at } of sums.values()) {
+      const text = HUT_WORK[type]?.rises(amount);
+      const color = WORK_COLORS[type];
+      if (text) {
+        this.#rising.show(text, at, color ?? COLORS.highlightText, color ? 'number' : 'word');
+      }
+    }
   }
 
   /** What only the owner of a hut can know. */
@@ -241,7 +282,14 @@ export class HutView {
     const key = keyOf(hut);
     const known = this.#lives.get(key);
     if (known?.type === hut.type) return known;
-    const life = { type: hut.type, stage: hut.stage, stageAge: Infinity, acting: null };
+    const life: Life = {
+      type: hut.type,
+      stage: hut.stage,
+      stageAge: Infinity,
+      acting: null,
+      done: 0,
+      aim: null,
+    };
     this.#lives.set(key, life);
     return life;
   }
@@ -414,6 +462,27 @@ export class HutView {
 function land(life: Life): void {
   const { ms = 0, windUp = 0 } = ACTS[life.type] ?? {};
   if (life.acting === null || life.acting >= ms) life.acting = windUp;
+}
+
+/** Above those it works on, or `null` for huts whose work shows above themselves. */
+function workplace(
+  type: HutType,
+  slot: number,
+  { own, enemy }: PlayerView,
+  rules: DeepReadonly<Rules>,
+): Point | null {
+  const above = (player: PlayerId, progress: number): Point => {
+    const { x, y } = roadPosition(player, progress);
+    return { x, y: y - NUMBER_UP };
+  };
+  if (type === 'watchfire') {
+    const [target] = foesNear(type, slot, own.units, enemy.units, rules);
+    return target ? above(1, target.progress) : null;
+  }
+  if (type !== 'healingPool') return null;
+  const friends = friendsNear(type, slot, own.units, rules);
+  if (friends.length === 0) return null;
+  return above(0, friends.reduce((sum, { progress }) => sum + progress, 0) / friends.length);
 }
 
 /** Every hut on screen. Of the enemy's, only what the view shows. */

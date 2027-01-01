@@ -38,6 +38,7 @@ import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
+import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
@@ -84,6 +85,7 @@ export class MatchScene extends Scene {
   private corner!: InfoCorner;
   private status!: StatusBar;
   private powers!: PowerRow;
+  private rising!: RisingText;
   private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
@@ -130,8 +132,10 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
+    this.rising = new RisingText(this);
     this.powers = new PowerRow(
       this,
+      this.rising,
       (command) => {
         this.send(command);
         // Nothing may hide the road now.
@@ -145,7 +149,7 @@ export class MatchScene extends Scene {
     this.placer = new SpotPlacer(this, (at) => {
       this.send({ type: 'placeSpot', at });
     });
-    this.huts = new HutView(this);
+    this.huts = new HutView(this, this.rising);
     this.menu = new BuildMenu(this, (command) => {
       this.send(command);
       this.selected = null;
@@ -209,6 +213,7 @@ export class MatchScene extends Scene {
           : null,
     );
     this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
+    this.rising.update(elapsed);
     this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));

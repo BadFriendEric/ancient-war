@@ -54,17 +54,19 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   healingPool: {
-    everySecond: ({ friends, owner, power, rules }) => {
+    everySecond: ({ hut, friends, owner, power, rules }) => {
       for (const unit of friends) {
         const { health: full } = unitStats(unit, owner, rules);
         const healed = Math.floor((full * rules.huts.healingPool.percent * power) / 10_000);
-        unit.health = Math.min(full, unit.health + Math.max(1, healed));
+        const before = unit.health;
+        unit.health = Math.min(full, before + Math.max(1, healed));
+        hut.done += Math.max(0, unit.health - before);
       }
     },
   },
 
   warDrums: {
-    act: ({ slot, owner, rules, send }) => {
+    act: ({ hut, slot, owner, rules, send }) => {
       const lodges = neighboursOf(slot).flatMap((other) => {
         const lodge = owner.buildings[other] ?? null;
         return lodge !== null && isLodge(lodge)
@@ -74,6 +76,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       for (const { lodge, progress } of lodges) {
         for (let i = 0; i < rules.huts.warDrums.units; i++) send(lodge, { progress });
       }
+      hut.done += lodges.length * rules.huts.warDrums.units;
       // Without a lodge beside them, they wait.
       return lodges.length > 0;
     },
@@ -97,7 +100,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   },
 
   mirrorPool: {
-    act: ({ at, near, enemy, rules, send }) => {
+    act: ({ hut, at, near, enemy, rules, send }) => {
       const health = (unit: Unit) => unitStats(unit, enemy, rules).health;
       const [first, ...others] = near.filter(({ type }) => !isGiant(type));
       if (first === undefined) return false;
@@ -110,6 +113,7 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       const front = Math.max(0, ...enemy.units.map(({ progress }) => progress));
       const free = LANE_LENGTH - front - rules.huts.mirrorPool.gap;
       send({ type, level, infusion }, { progress: Math.max(0, Math.min(at, free)), copy: true });
+      hut.done += 1;
       return true;
     },
   },

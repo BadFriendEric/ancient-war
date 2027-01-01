@@ -1,6 +1,6 @@
 # A round of clarity
 
-Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Gatherers, cards and the row with your powers are built,** on the branch `feature/clarity`. Buildings and lodges follow.
+Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Everything except the lodges is built,** on the branch `feature/clarity`.
 
 It comes before the [Spirit Tree](SPIRIT-TREE.md), so that new things are added to a game that is already clear. Everything except the findings is **(proposed)**.
 
@@ -29,7 +29,7 @@ The owner and a friend each played full matches after the new buildings were add
 
 ### Powers you have
 
-**Built,** in the place of the buttons for Commands. Tapping a Command still uses it, so you hold it for the explanation. Unbowed and True Nature work almost all the time, so they only glow softly while it matters. Still to come, with the numbers that rise from buildings: the name of a power appears where it happens, such as "Twin Birth!" above the lodge.
+**Built,** in the place of the buttons for Commands. Tapping a Command still uses it, so you hold it for the explanation. Unbowed and True Nature work almost all the time, so they only glow softly while it matters. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds.
 
 - **A small row with your powers,** each with its symbol and its name below, stays on screen for the rest of the match. Tapping one explains it.
 - **A symbol lights up when its power does something,** such as when Twin Birth sends out a second unit.
@@ -51,6 +51,8 @@ The owner and a friend each played full matches after the new buildings were add
 - Tapping the lodge shows the numbers, such as 48 of 75, and which element is missing most.
 
 ### Buildings that don't send out units
+
+**Built.** Damage and healing are one number a second. Selling a building forgets its count.
 
 Only for the Watchfire, Healing Pool, War Drums and Mirror Pool. The Wind Market will be replaced, and the Beast Nest, Sleeping Giant and Sky Sling will change, so they wait.
 

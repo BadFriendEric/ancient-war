@@ -39,6 +39,7 @@ import {
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
 import { HUT_INFO } from './hutInfo';
+import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { offering } from './offering';
@@ -397,10 +398,13 @@ function hutOptions(
     name: held ? 'Works now' : 'Waits',
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
+  const work = workCard(hut.type, hut.done);
+  const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
     { ...EMPTY, name: 'What it does', lines: [...lines] },
-    ...(interval === null ? [] : timer()),
-    ...(rules.huts[hut.type].kind === 'defence' && isAcross ? [army] : []),
+    ...(work === null ? [] : [{ ...EMPTY, ...work }]),
+    // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
+    ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
     ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
     sellOption(slot, hut, view, rules),
   ];

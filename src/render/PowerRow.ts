@@ -9,15 +9,17 @@ import {
   type Power,
   powerId,
   type Rules,
+  TICK_RATE,
 } from '../sim';
 import { PALETTES } from './drawings/drawFigure';
 import { isCalm } from './effects/calm';
 import { colorOf } from './effects/clash/Brush';
 import { formatClock, formatSeconds } from './format';
-import { POWER_ROW } from './map';
+import { placePosition, type Point, POWER_ROW, roadPosition } from './map';
 import { POWER_NAMES, powerElement } from './powerInfo';
-import { type Glow, type PowerMemory, powerGlows, remember } from './powerMoments';
+import { type PowerMemory, type PowerMoment, powerGlows, remember } from './powerMoments';
 import { addPowerSymbol, setPowerSymbol } from './powerSymbol';
+import type { RisingText } from './RisingText';
 import { COLORS, outlinedTextStyle, textStyle } from './style';
 import { TapOrHold } from './TapOrHold';
 
@@ -26,6 +28,10 @@ const WILD = 0xb98cff;
 /** Above the dusk of a Command, below pop-ups. */
 const DEPTH = 0.25;
 const GLOW_MS = 1100;
+/** A name appears where its power works, but at most this often, or nobody would read it. */
+const NAME_EVERY = 20 * TICK_RATE;
+/** From a plot or the feet of a unit up to the name. */
+const NAME_UP = { slot: 40, unit: 100 };
 /** How bright what always works can get, so that it stays calm. */
 const SOFT = 0.5;
 const SIZE = { order: 0.95, lasting: 1.15, grows: 0.3 };
@@ -42,6 +48,8 @@ interface Slot {
   status: GameObjects.Text;
   glow: number;
   flashes: boolean;
+  /** Match time until which its name doesn't appear again. */
+  quietUntil: number;
 }
 
 /**
@@ -52,11 +60,18 @@ export class PowerRow {
   readonly #slots: Slot[];
   readonly #next: GameObjects.Text;
   readonly #touch: TapOrHold;
+  readonly #rising: RisingText;
   #view: PlayerView | null = null;
   #usable: boolean[] = [];
   #memory: PowerMemory | null = null;
 
-  constructor(scene: Scene, give: (command: Command) => void, explain: (index: number) => void) {
+  constructor(
+    scene: Scene,
+    rising: RisingText,
+    give: (command: Command) => void,
+    explain: (index: number) => void,
+  ) {
+    this.#rising = rising;
     this.#next = scene.add
       .text(POWER_ROW.right, POWER_ROW.y - 26, '', outlinedTextStyle(24))
       .setOrigin(1, 0.5);
@@ -82,7 +97,17 @@ export class PowerRow {
       const container = scene.add
         .container(0, 0, [light, back, symbol, name, status])
         .setDepth(DEPTH);
-      return { container, light, back, symbol, name, status, glow: 0, flashes: false };
+      return {
+        container,
+        light,
+        back,
+        symbol,
+        name,
+        status,
+        glow: 0,
+        flashes: false,
+        quietUntil: 0,
+      };
     });
   }
 
@@ -91,17 +116,28 @@ export class PowerRow {
     const { powers } = view.own.champion;
     if (powers.length === 0) return;
     if (this.#memory !== null) {
-      powerGlows(this.#memory, view, rules).forEach((glow, i) => {
-        this.#light(i, glow);
+      powerGlows(this.#memory, view, rules).forEach((moment, i) => {
+        this.#light(i, moment);
+        this.#name(i, moment, view);
       });
     }
     this.#memory = remember(view, rules);
   }
 
-  #light(index: number, glow: Glow | null): void {
+  /** So that you learn the symbol by playing. */
+  #name(index: number, moment: PowerMoment | null, { own, clock }: PlayerView): void {
     const slot = this.#slots[index];
-    if (slot === undefined || glow === null) return;
-    if (glow === 'flash') {
+    const power = own.champion.powers[index];
+    if (!slot || !power || moment?.at === undefined || clock < slot.quietUntil) return;
+    slot.quietUntil = clock + NAME_EVERY;
+    const name = `${POWER_NAMES[powerId(power)]}!`;
+    this.#rising.show(name, placeOf(moment.at), COLORS.highlightText, 'word');
+  }
+
+  #light(index: number, moment: PowerMoment | null): void {
+    const slot = this.#slots[index];
+    if (slot === undefined || moment === null) return;
+    if (moment.glow === 'flash') {
       slot.glow = 1;
       slot.flashes = true;
     } else if (slot.glow < SOFT) {
@@ -169,6 +205,15 @@ export class PowerRow {
       .setAlpha(glow * 0.9);
     return status?.usable === true;
   }
+}
+
+function placeOf(at: NonNullable<PowerMoment['at']>): Point {
+  if ('slot' in at) {
+    const { x, y } = placePosition(at.slot);
+    return { x, y: y - NAME_UP.slot };
+  }
+  const { x, y } = roadPosition(0, at.progress);
+  return { x, y: y - NAME_UP.unit };
 }
 
 interface Status {
