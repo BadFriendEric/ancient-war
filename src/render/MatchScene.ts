@@ -352,8 +352,9 @@ export class MatchScene extends Scene {
     const view = viewFor(this.runner.state, OPPONENT);
     // Only gets their pictures ready. You still don't learn what the enemy has built.
     for (const building of view.own.buildings) {
-      if (building !== null && isLodge(building))
-        prepareUnitArt(this, building.type, building.level);
+      if (building === null || !isLodge(building)) continue;
+      const { type, level, infusion } = building;
+      prepareUnitArt(this, type, level, { infusion });
     }
     const command = this.opponent(view, this.runner.rules);
     if (command !== null) this.runner.send(OPPONENT, command);

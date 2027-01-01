@@ -27,6 +27,10 @@ const BOUGH = { levels: ONE_LEVEL, movements: ['idle', 'one', 'two', 'three', 'f
 const BUD = { levels: ONE_LEVEL, movements: ['idle', 'opening'] } as const;
 /** `idle` is how it ripens, from the first picture to the last. */
 const FRUIT = { levels: ONE_LEVEL, movements: ['idle', 'ripe'] } as const;
+/** `idle` is how it fills, from the first picture to the last. */
+const BASKET = { levels: ONE_LEVEL, movements: ['idle', 'full'] } as const;
+/** What follows once `idle` has reached its end. Without pictures, they hold its last one. */
+const HELD = ['ripe', 'full'];
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -98,10 +102,10 @@ export const FOLDERS = {
   'river-fish': PLACE,
   altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
   /** What is saved for the next gatherer. The first picture is empty, and the last one full. */
-  'fire-basket': PLACE,
-  'water-basket': PLACE,
-  'earth-basket': PLACE,
-  'air-basket': PLACE,
+  'fire-basket': BASKET,
+  'water-basket': BASKET,
+  'earth-basket': BASKET,
+  'air-basket': BASKET,
   // The buildings from docs/experiments/BUILDINGS.md, and what belongs to them. Without the
   // pictures for the enemy, both players' look the same.
   watchfire: WATCHFIRE,
@@ -244,7 +248,8 @@ export function readSet(
     const all = Object.fromEntries(
       movements.map((movement) => {
         const urls = inOrder(movement);
-        return [movement, urls.length > 0 ? urls : idle];
+        if (urls.length > 0) return [movement, urls];
+        return [movement, HELD.includes(movement) ? idle.slice(-1) : idle];
       }),
     );
     const info = checkInfo(given.get(id), movements.includes('walk'), inOrder('attack').length);

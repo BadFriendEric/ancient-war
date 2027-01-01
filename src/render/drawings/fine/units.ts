@@ -1,5 +1,6 @@
 // The four units in version 2, at every level. They move exactly like in version 1, but cloth, ears and feathers follow
 // a little later. Level 2 has caught its element, and at level 3 only a dark shell is left with the element around it.
+import type { Gift } from '../../../sim';
 import { clamp, type Limb, reach } from '../draw';
 import { type Build, BUILDS } from '../drawFigure';
 import { DANCER_SCALE } from '../levelDancer';
@@ -7,6 +8,7 @@ import { type Look, pick } from '../levels';
 import { BODY, type LevelledUnit, type Moving, moveOf, SHELL } from '../levelUnits';
 import { type Action, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, Brush, type Cloth, CLOTHS, type Color, curve, DARK, disc, LEATHER, mix, type Point, poly, TAU, tube, WOOD } from './brush';
+import { WORN } from './gifts';
 import { beakedSkull, blades, boulder, broadSkull, ear, fangedSkull, fin, fireWheel, funnel, greatWave, hornedSkull, monolith, type Skull, STONE, wideHorns } from './parts';
 
 const { fire: FIRE, water: WATER, earth: EARTH, air: AIR } = CLOTHS;
@@ -96,15 +98,15 @@ function bodyOf(type: LevelledUnit, level: Look, action: Action, phase: number, 
 const COLORS: Record<LevelledUnit, readonly [cloth: Cloth, trim: Cloth]> = { melee: [FIRE, EARTH], ranged: [AIR, FIRE], armored: [EARTH, WATER], antiArmor: [WATER, AIR] };
 const SHELLS: Record<LevelledUnit, string> = { melee: '#3a1420', ...SHELL };
 
-/** `phase` runs from 0 up to 1. Feet stand at 0,0, as in version 1. */
-export function drawFineUnit(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, action: Action, phase: number): void {
+/** `phase` runs from 0 up to 1. Feet stand at 0,0, as in version 1. It wears the gift of its lodge, if there is one. */
+export function drawFineUnit(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, action: Action, phase: number, gift: Gift | null = null): void {
   const seconds = secondsOf(type, action);
   const time = phase * seconds;
   const before = (ago: number): Body => {
     const then = action === 'attack' ? Math.max(0, phase - ago) : (phase - ago + 1) % 1;
     return bodyOf(type, level, action, then, then * seconds);
   };
-  drawBody(new Brush(g), type, level, action, phase, time, bodyOf(type, level, action, phase, time), before);
+  drawBody(new Brush(g), type, level, action, phase, time, bodyOf(type, level, action, phase, time), before, gift);
 }
 
 /** A Wind Slinger in a pose of its own, with empty hands. Everything repeats every two seconds. */
@@ -113,7 +115,7 @@ export function drawFineCaster(brush: Brush, pose: Pose, time: number): void {
   drawBody(brush, 'ranged', 2, 'attack', 0.8, time, body, () => body);
 }
 
-function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action, phase: number, time: number, now: Body, before: (ago: number) => Body): void {
+function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action, phase: number, time: number, now: Body, before: (ago: number) => Body, gift: Gift | null = null): void {
   const { g } = brush;
   const { b, hip, lean, pose, local } = now;
   const neck = local(0, -b.torso);
@@ -125,12 +127,15 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
     sway: (k) => Math.sin(time * TAU * (action === 'idle' ? 0.5 : 1) + k) * 4,
   };
   const style = STYLES[type];
+  const worn = gift === null ? {} : WORN[gift];
   const heavy = type === 'armored';
   g.save();
   g.scale(pose.flip * b.scale, b.scale);
   style.ground?.(c);
   brush.at(hip, lean, () => { style.behind(c); });
   if (action === 'attack') style.trail(c);
+  // In front of flames, waves and cloaks, which would hide it.
+  worn.behind?.(c);
   style.weapon?.(c, 'far');
   if (!heavy) armOf(c, c.far, true);
   if (!(type === 'ranged' && level === 3)) { legOf(c, c.legs[1], true); legOf(c, c.legs[0], false); }
@@ -141,6 +146,7 @@ function drawBody(brush: Brush, type: LevelledUnit, level: Look, action: Action,
   armOf(c, c.near, false);
   if (type === 'antiArmor') hand(c, c.far.end, false);
   style.front?.(c);
+  worn.front?.(c);
   g.restore();
 }
 
