@@ -218,6 +218,18 @@ function breathe(base: Joints, phase: number): Joints {
   };
 }
 
+const KNEELS: Partial<Joints> = { lean: 0.46, x: 0.05, crouch: 0.5, head: 0.42, near: [-0.95, 0.1], far: [0.62, 0.95], nearTurn: -1.72, feet: [-0.92, 0.5] };
+
+/** A champion that falls to its knees and holds on to its staff. `phase` runs from 0 to 1. */
+export function kneelingPose(phase: number): Pose {
+  const base = { ...REST, ...MOVES.champion.base };
+  const hit = { ...base, lean: -0.24, x: -0.1, head: -0.3, crouch: 0.86 };
+  const down = { ...base, ...KNEELS };
+  // Thrown back by the last blow, and then its legs give way.
+  const joints = phase < 0.25 ? blend(base, hit, smooth(phase / 0.25)) : blend(hit, down, ((phase - 0.25) / 0.75) ** 1.7);
+  return { ...joints, action: 'idle', phase, time: phase, angry: false };
+}
+
 /** `phase` runs from 0 up to 1. */
 export function poseOf(type: Figure, action: Action, phase: number, time: number): Pose {
   const moves = MOVES[type];

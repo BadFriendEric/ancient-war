@@ -181,20 +181,27 @@ export class Tricks {
   // ---------- Wind Slinger ----------
 
   /** Twin Blades: a blade flies to the enemy it adds, and leaves a cut. */
-  twinBlades(player: PlayerId, from: Point, targets: readonly Point[], forward: number): void {
+  twinBlades(
+    player: PlayerId,
+    from: Point,
+    targets: readonly Point[],
+    forward: number,
+    /** How long it is in the air, in milliseconds. */
+    flight: number,
+  ): void {
     if (!this.#turn('twinBlades', player, 330)) {
       for (const { x, y } of targets) {
         this.#bits('air-shard', { x, y: y - CHEST }, 2, { forward });
       }
       return;
     }
-    const seconds = 0.2;
+    const seconds = flight / 1000;
     targets.slice(0, 2).forEach((to, i) => {
       const fiery = i === 1;
       const element = fiery ? 'fire' : 'air';
       const start = { x: from.x + forward * 26, y: from.y - CHEST - 12 };
       const end = { x: to.x, y: to.y - CHEST };
-      const gravity = fiery ? -3000 : 3000;
+      const gravity = (fiery ? -600 : 600) / seconds;
       const cut = () => {
         this.#add({
           picture: fiery ? 'cut-fire' : 'cut',

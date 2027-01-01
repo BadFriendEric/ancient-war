@@ -310,7 +310,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
-- What these buildings do rises as a short text where it happens: damage and healing once a second as one number, and words for extra units and copies.
+- What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.

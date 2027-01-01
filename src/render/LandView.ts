@@ -27,6 +27,7 @@ import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { addIcon, addLandArt, type LandPicture, lodgeLook, prepareLodge } from './landArt';
 import { budOnTree, plantable } from './budInfo';
+import { followHealth, type HealthTrail, startTrail } from './healthTrail';
 import { type Built, hasLevelledUp } from './lodgeChanges';
 import {
   areaOf,
@@ -88,6 +89,9 @@ export class LandView {
   readonly #scene: Scene;
   readonly #castles: {
     fill: GameObjects.Rectangle;
+    /** What was just lost, behind the fill. */
+    pale: GameObjects.Rectangle;
+    trail: HealthTrail | null;
     health: GameObjects.Text;
   }[];
   readonly #selection: GameObjects.Rectangle;
@@ -121,6 +125,8 @@ export class LandView {
       addLandArt(scene, player === 0 ? 'castle0' : 'castle1').setPosition(x, doorstep.y);
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
+        pale: scene.add.rectangle(x - 50, y + 64, 100, 12, COLORS.lost).setOrigin(0, 0.5),
+        trail: null,
         fill: scene.add.rectangle(x - 50, y + 64, 100, 12, color).setOrigin(0, 0.5),
         // In front of the horns of the champion's lodge.
         health: scene.add
@@ -227,8 +233,13 @@ export class LandView {
   ): void {
     const { clock, own, enemy } = view;
     [own, enemy].forEach(({ baseHealth }, player) => {
-      this.#castles[player]?.fill.setScale(baseHealth / rules.baseHealth, 1);
-      this.#castles[player]?.health.setText(String(baseHealth));
+      const castle = this.#castles[player];
+      if (castle === undefined) return;
+      const share = baseHealth / rules.baseHealth;
+      castle.trail = castle.trail ? followHealth(castle.trail, share, elapsed) : startTrail(share);
+      castle.fill.setScale(castle.trail.shown, 1);
+      castle.pale.setScale(castle.trail.pale, 1);
+      castle.health.setText(String(baseHealth));
     });
 
     this.#selection.setVisible(selected !== null);

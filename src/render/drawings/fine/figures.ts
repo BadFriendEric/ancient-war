@@ -3,7 +3,7 @@ import type { ElementType } from '../../../sim';
 import { clamp, type Limb, reach } from '../draw';
 import { type Build, BUILDS, FOUR, TRIBES, type Tribe } from '../drawFigure';
 import { boltPoints, STORM_STRIKE } from '../evolving';
-import { type Action, type Figure, GATHERING, type Pose, poseOf } from '../poses';
+import { type Action, type Figure, GATHERING, kneelingPose, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, both, Brush, CLOTHS, type Color, curve, DARK, disc, furry, LEATHER, mix, OLD_BONE, type Point, poly, TAU, tube, WOOD } from './brush';
 import { cloud } from './parts';
 import { drawFineCaster } from './units';
@@ -54,10 +54,12 @@ const swayOf = (time: number, action: Action) => (k: number) => Math.sin(time * 
 /** The hide of its beast. Dark, so that its bone and light stand out. */
 const HIDE = { light: '#7d4f8c', main: '#5d3970', mid: '#472a5a', dark: '#331d47', deep: '#231333' };
 
-/** Champion and beast are one. `tribe` 0 is yours, with blue light, and 1 the enemy's, with red. */
-export function drawFineChampion(g: CanvasRenderingContext2D, action: Action, phase: number, tribe: Tribe): void {
+/** Champion and beast are one. It falls to its knees, with `phase` from 0 to 1. `tribe` 0 is yours, with blue light, and 1 the enemy's, with red. */
+export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'fall', phase: number, tribe: Tribe): void {
+  const falls = doing === 'fall';
+  const action = falls ? 'idle' : doing;
   const time = phase * (action === 'idle' ? 2 : 1);
-  const pose = poseOf('champion', action, phase, time);
+  const pose = falls ? kneelingPose(phase) : poseOf('champion', action, phase, time);
   const body = bodyOf('champion', pose);
   const { b, hip, local, chest, near, far, legs } = body;
   const { torso: h, shoulders: sw, hips: hw, limb: w } = b;
@@ -65,7 +67,8 @@ export function drawFineChampion(g: CanvasRenderingContext2D, action: Action, ph
   const brush = new Brush(g);
   const [hot, warm, deep] = TRIBES[tribe];
   const glow = TRIBES[tribe];
-  const [dx, dy] = dragOf('champion', body, action, phase);
+  // Its cape settles on the ground behind it.
+  const [dx, dy]: Point = falls ? [-6 * phase, -46 * phase] : dragOf('champion', body, action, phase);
   const sway = swayOf(time, action);
 
   const arm = ({ from, joint, end }: Limb, isFar: boolean) => {

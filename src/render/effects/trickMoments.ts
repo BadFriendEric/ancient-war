@@ -8,7 +8,7 @@ import {
   type Rules,
   isGiant,
 } from '../../sim';
-import type { Moment, Snapshot } from './moments';
+import { attackBy, type Moment, type Snapshot } from './moments';
 
 /** Only a champion's strength would matter. */
 const NOBODY = { growth: 0, powers: [] };
@@ -86,6 +86,28 @@ export function withTricks(
       ),
     ];
   });
+}
+
+/**
+ * What everyone who throws will do in this many ticks, if nothing changes until then. Their blades
+ * leave early, so that they arrive together with the damage.
+ */
+export function throwsAhead(
+  now: readonly [Snapshot, Snapshot],
+  ticks: number,
+  rules: DeepReadonly<Rules>,
+): (Moment | TrickMoment)[] {
+  const ready = ([0, 1] as const).flatMap((player) =>
+    now[player].units
+      .filter((unit) => unit.type === 'ranged' && unit.ticksUntilAttack === ticks)
+      .flatMap((unit) => attackBy(player, unit, now, rules) ?? []),
+  );
+  if (ready.length === 0) return [];
+  const next = ({ units, ...rest }: Snapshot): Snapshot => ({
+    ...rest,
+    units: units.map((unit) => ({ ...unit, attacks: unit.attacks + 1 })),
+  });
+  return withTricks(ready, now, [next(now[0]), next(now[1])], rules);
 }
 
 /** A part of the lane, as progress from a player's castle. */

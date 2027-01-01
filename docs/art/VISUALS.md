@@ -84,7 +84,7 @@ What it showed:
 | A gatherer evolves | Its `evolving` in `own.gatherers` is no longer `null`. It walks until `walkTicksLeft` is 0, then stays in the lodge until `ticksLeft` is 0                              |
 | An upgrade arrives | `own.upgrades` gets longer, and `evolved` of the gatherer names the upgrade. The enemy's are hidden                                                                     |
 
-Damage lands the moment a unit attacks. An effect that flies across the road therefore arrives after the health bar has dropped. Keep ordinary attacks very quick, or delay the health bar on screen. Don't delay the rules.
+Damage lands the moment a unit attacks. An effect that flies across the road would therefore arrive too late. So whatever is thrown leaves early: `throwsAhead` looks three ticks into the future. Don't delay the rules.
 
 Several ticks can run in one frame, so record moments per tick and play them in `draw`.
 
@@ -425,6 +425,19 @@ The tree at every height, the buds, planting and fruit are ready. Try them in [m
 - **Taps:** `tapped` and `tappedFruit` say what a tap is meant for. Those on offer are at least 88 pixels apart.
 - **Places and times** are in `treePlan.ts`, without Phaser. A bud is an element, `army` or `village`, and small or great.
 - **Not included:** names beside the buds, the dark background while you choose, the corner that explains them, and the gatherer who walks to the roots (`seedPlace`). The words depend on your rules. `mockups/spirit/story.js` shows how all of it can look together.
+
+## Combat feel
+
+[COMBAT-FEEL.md](../experiments/COMBAT-FEEL.md) has the plan. **Part 1, hits, is built, and the first half of part 2, kills.**
+
+- `effects/blows.ts` compares two ticks and says who lost how much, how large the blow was, and whether it was the last one. Use it for everything that reacts to damage. The view doesn't name a cause, so it is worked out from the attacks, Commands and buildings of that tick.
+- `effects/numberPlan.ts` has every size, time and limit of the numbers, and `effects/DamageNumbers.ts` draws them. The digits are drawn once, so changing numbers cost almost nothing.
+- `healthTrail.ts` is the two-step bar, for units and castles.
+- `effects/Falls.ts` chooses how each unit falls, and `effects/falls/` has one file for each way. To add one, write a function for `WAYS`, which needs an entry for every type. It gets the last picture of the unit and may do anything with it. `stoneBearer.ts` shows how to cut it into pieces, which works in every style.
+- Champions and beasts have a drawn `fall` movement of 10 pictures in `drawings/fine`, which is about 15 to 20% more memory for them. `Body.falling` shows it, and returns `false` in styles that have none.
+- `effects/cheer.ts` decides who cheers. The pictures are the `cheer` movement in `drawings/fine/units.ts`, 8 for each look, which is about 12% more memory for units. Sets of files can't bring their own yet, so they show a picture of the attack.
+- **The jolt, the white flash and the number** start together in `#land` in `BattleEffects.ts`. New reactions to a hit belong there.
+- **Speed:** 60 units at level 1 to 3 in a full match at phone size run at 144 frames per second, the limit, before and after this change. With the processor slowed 4 times, both reach about 34. That is far below the 116 measured earlier on the test page, so the whole match needs a closer look at some point.
 
 ## Changes to the plan
 

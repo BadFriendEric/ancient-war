@@ -17,6 +17,14 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Champions, beasts and Commands are twice as strong,** to match.
 - War Drums and Mirror Pools act every 60 seconds instead of 30, and a Sleeping Giant wakes for three enemies instead of four.
 
+**New: hits you can feel**
+
+- **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
+- **Units fall in their own way.** Ember Dancers burn up, Stone Bearers crumble, Tide Spears burst into water, Wind Slingers scatter like leaves, and the cloud of a Stormcaller collapses with a last bolt. Beasts crash to the ground and make it shake. Champions fall to their knees, and a light flies home, because they will return. Everyone you defeat goes with a burst, and several at once share a larger one.
+- **Your units cheer after a won fight,** while they walk on. So do the enemy's, but less.
+- **Every wounded unit has a health bar,** on both sides. What was just lost stays pale for a moment before it drains away.
+- **Strong blows knock enemies back further,** and the blades of Wind Slingers now arrive exactly when they hurt.
+
 **New: buildings worth the wait**
 
 - **The Beast Nest hatches real giants.** From 2 minutes on, the nest glows: tap it to hatch a Beast, or let the egg grow into a Great Beast (3 minutes) or an Ancient One (4 minutes). They have 2, 3 or 4 times your champion's health.
@@ -48,7 +56,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **New: buildings that show their work**
 
-- **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
+- **Numbers rise where a building helps:** healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
 - **Tap any of the new buildings to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
 
 **New: your gatherers at a glance**

@@ -40,7 +40,7 @@ export { stormFront } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
 export { EARLIER_NUMBERS } from './data/earlier';
 export { type Line, LINES } from './data/lines';
-export { frontOf, isSwooping } from './swoop';
+export { frontOf, isSwooping, staysInFront } from './swoop';
 export { mostWounded } from './mend';
 export { DEFAULT_RULES, type Rules } from './data/rules';
 export {

@@ -66,7 +66,7 @@ function bodyOf(type: LevelledUnit, level: Look, action: Action, phase: number, 
   let b: Build;
   let hover = 0;
   if (type === 'melee') {
-    pose = { ...poseOf('melee', action, phase, time), up: 0, flip: 1 };
+    pose = { ...(given ?? poseOf('melee', action, phase, time)), up: 0, flip: 1 };
     b = { ...BUILDS.melee, scale: DANCER_SCALE[level], shoulders: level === 3 ? 52 : BUILDS.melee.shoulders };
     if (level === 3) {
       hover = FLOAT + Math.sin(time * Math.PI) * 5;
@@ -107,6 +107,28 @@ export function drawFineUnit(g: CanvasRenderingContext2D, type: LevelledUnit, le
     return bodyOf(type, level, action, then, then * seconds);
   };
   drawBody(new Brush(g), type, level, action, phase, time, bodyOf(type, level, action, phase, time), before, gift);
+}
+
+/** Both arms up after a won fight. Hands and turns as in `poses.ts`. */
+const CHEERS: Record<LevelledUnit, Pick<Pose, 'near' | 'far' | 'nearTurn' | 'farTurn'>> = {
+  melee: { near: [-0.86, -0.5], far: [0.94, -0.46], nearTurn: -2.05, farTurn: -1.05 },
+  ranged: { near: [-0.92, -0.56], far: [0.9, -0.6], nearTurn: 0, farTurn: 0 },
+  armored: { near: [-0.98, -0.5], far: [0.98, -0.52], nearTurn: 0, farTurn: 0 },
+  antiArmor: { near: [0.5, 0.2], far: [0.86, -0.42], nearTurn: -1.3, farTurn: -1.3 },
+};
+
+/** `phase` runs from 0 up to 1 through one pump of the arms, which repeats. */
+export function drawFineCheer(g: CanvasRenderingContext2D, type: LevelledUnit, level: Look, phase: number, gift: Gift | null = null): void {
+  const at = (p: number): Body => {
+    const pump = Math.sin(p * Math.PI) ** 2;
+    const arms = CHEERS[type];
+    const pose: Pose = {
+      ...poseOf(type, 'idle', p, p), lean: -0.1, crouch: 0.9 + pump * 0.08, head: -0.16 - pump * 0.06, angry: true,
+      near: [arms.near[0], arms.near[1] + 0.3 * (1 - pump)], far: [arms.far[0], arms.far[1] + 0.3 * (1 - pump)], nearTurn: arms.nearTurn, farTurn: arms.farTurn,
+    };
+    return bodyOf(type, level, 'idle', p, p, pose);
+  };
+  drawBody(new Brush(g), type, level, 'idle', phase, phase, at(phase), (ago) => at((phase - ago + 1) % 1), gift);
 }
 
 /** A Wind Slinger in a pose of its own, with empty hands. Everything repeats every two seconds. */

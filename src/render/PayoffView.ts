@@ -31,8 +31,11 @@ const LAND_MS = 650;
 const FLASH_MS = 350;
 /** The picture stands still for this long, and the shaking can still be seen. */
 const FREEZE_MS = 250;
+/** The same for a single huge blow. Too short to notice, but it makes the blow feel heavy. */
+const STOP_MS = 50;
 /** Never more often than this, or the match would stutter. */
 const FREEZE_EVERY_MS = 2_500;
+const STOP_EVERY_MS = 1_500;
 /** The jaws of the largest beast: above the road in pixels, and ahead of it in lane units. */
 const JAWS = { up: 108, ahead: 3_500 };
 /** From white heat at the jaws to smoke at the far end. */
@@ -63,6 +66,7 @@ export class PayoffView {
   #flashAge = FLASH_MS;
   #frozen = 0;
   #sinceFreeze = FREEZE_EVERY_MS;
+  #sinceStop = STOP_EVERY_MS;
 
   constructor(scene: Scene, flashes: FlashLimiter) {
     this.#scene = scene;
@@ -96,12 +100,20 @@ export class PayoffView {
     for (const moment of payoffs(memory, view)) this.#begin(moment, rules);
   }
 
+  /** Call right after a huge blow was drawn. */
+  stop(): void {
+    if (isCalm() || this.#sinceFreeze < FREEZE_EVERY_MS || this.#sinceStop < STOP_EVERY_MS) return;
+    this.#frozen = Math.max(this.#frozen, STOP_MS);
+    this.#sinceStop = 0;
+  }
+
   /**
    * Call once a frame, with real milliseconds. While this is `true`, leave the picture as it is. The
    * match goes on, and the picture catches up afterwards.
    */
   isFrozen(delta: number): boolean {
     this.#sinceFreeze += delta;
+    this.#sinceStop += delta;
     this.#frozen = Math.max(0, this.#frozen - delta);
     return this.#frozen > 0;
   }

@@ -61,10 +61,11 @@ const INTRO_BAKING_MS = 30;
 
 /** One match against the scripted opponent. You are player 0, on the left. */
 export class MatchScene extends Scene {
-  /** What the next match starts with. This, `speed` and `paused` only change in testing mode. */
+  /** What the next match starts with. Like the next three, it only changes in testing mode. */
   startRules: DeepReadonly<Rules> = DEFAULT_RULES;
   speed = 1;
   paused = false;
+  damageNumbers = true;
   /**
    * Whether the player may pause. Turn it off for matches between people: the button disappears,
    * its keys do nothing, and a match that is paused goes on.
@@ -223,7 +224,9 @@ export class MatchScene extends Scene {
     const stopped = view.result !== null || this.paused;
     const elapsed = paused ? 0 : delta * this.speed;
     const between = stopped ? 1 : alpha;
+    this.road.effects.numbers.visible = this.damageNumbers;
     const units = this.road.draw(view, rules, between, elapsed);
+    if (this.road.effects.takeHuge()) this.moments.stop();
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
     const gatherer =
       this.selected?.kind === 'gatherer' || this.selected?.kind === 'seed'
