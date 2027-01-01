@@ -359,13 +359,16 @@ It is the default for now. Still in version 1: the effects, the clash, the cards
 
 Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md), all on one page: [mockups/spirit-tree.html](../../mockups/spirit-tree.html). Nothing is in the game yet.
 
-1. **Ready to look at:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
-2. **After the owner's reaction:** directions for the Spirit Tree, then its buds, planting and fruit.
+1. **Shown to the owner:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
+2. **Next:** directions for the Spirit Tree, then its buds, planting and fruit.
 
-**Chosen so far:** nothing yet. Open questions:
+Chosen by the owner on 31 December 2026:
 
-- The ring of a gatherer: A, on the ground, or B, a coin over the head.
-- Which symbols can't be guessed.
+- **The baskets:** yes, try them in the game.
+- **The ring of a gatherer:** A, on the ground, with the seed appearing over the head.
+- **The symbols:** they look nice, but nobody could guess what they do without having played a lot. So a symbol must never stand alone where a player has to understand it.
+
+Open: what the ring shows when a gatherer has learned several elements. That depends on the rules for experience.
 
 What the first round showed:
 
