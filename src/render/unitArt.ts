@@ -322,7 +322,7 @@ export function createUnitArt(scene: Scene): void {
 }
 
 /**
- * Starts to draw how a unit looks at this level, if that hasn't happened yet. All of them together
+ * Gets the pictures of a unit at this level, if they aren't there yet. All of them together
  * would fill the memory of a phone, and most matches don't need them all.
  */
 export function prepareUnitArt(

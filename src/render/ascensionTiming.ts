@@ -34,6 +34,18 @@ export function choicesRisen(
   return isRising ? 1 - left : left;
 }
 
+/** How long before an Ascension its pictures are loaded, in seconds. */
+const NEAR_SECONDS = 15;
+
+/** Whether the next Ascension comes soon, or has just begun. */
+export function isAscensionNear(
+  { clock, choice }: Pick<PlayerView, 'clock' | 'choice'>,
+  { ascensions: { times } }: DeepReadonly<Rules>,
+): boolean {
+  const near = NEAR_SECONDS * TICK_RATE;
+  return choice !== null || times.some((time) => time >= clock && time - clock <= near);
+}
+
 /** What the full-screen scene shows now, or `null` outside an Ascension. */
 export function cinematicMoment(
   { choice, own: you, enemy: other }: PlayerView,

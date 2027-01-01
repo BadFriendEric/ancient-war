@@ -1,4 +1,4 @@
-import { Renderer, type Scene, Textures } from 'phaser';
+import { GameObjects, Renderer, type Scene, Textures } from 'phaser';
 import {
   type Frame,
   frameKey,
@@ -20,10 +20,14 @@ import {
   placeAt,
   type Places,
 } from './pictures';
+import { type Kept, memoryLimit, releasable } from './sheetMemory';
 
 // Every sheet of pictures has a texture with a frame for each of them, which stays for the whole session. What those
 // frames show comes and goes: nothing, a single still picture, or the whole sheet. So whoever holds a frame never has to
 // know about it. Sheets come from files that the build painted ahead. What has no file is drawn here, while the game runs.
+//
+// `tend` looks at what is on screen. It gets the sheets of everything there, and lets go of others once all of them
+// together need too much memory.
 
 type Source = Textures.TextureSource;
 
@@ -37,6 +41,10 @@ interface Sheet {
   still: { source: Source; place: Place } | null;
   whole: Source | null;
   isRequested: boolean;
+  /** When it was last on screen or asked for, in milliseconds. */
+  usedAt: number;
+  /** Whether it may never be let go, because it has to be there at once whenever it is needed. */
+  stays: boolean;
   /** What the build painted ahead. Null if there is nothing, or if it couldn't be loaded. */
   file: { file: string; places: Places } | null;
 }
@@ -62,6 +70,12 @@ const URGENT = -1;
 
 /** What the build painted for the chosen style, and the page with everything for the start. */
 let painted: { style: PaintedStyle; start: Source } | null = null;
+
+/** How often to look at what is on screen. */
+const TEND_MS = 250;
+let tendedAt = -Infinity;
+/** Which game already calls `renew`. */
+let renewing: unknown = null;
 
 const NOTHING: Place = { x: 0, y: 0, left: 0, top: 0, width: 1, height: 1 };
 
@@ -132,6 +146,7 @@ function sheetFor(scene: Scene, recipe: Recipe): Sheet | null {
   const file = painted?.style.sheets[key] ?? null;
   const sheet: Sheet = {
     ...{ recipe, shots, texture, frames, still: null, whole: null, isRequested: false },
+    ...{ usedAt: performance.now(), stays: false },
     file: file?.places.length === shots.length * 6 ? file : null,
   };
   sheets.set(key, sheet);
@@ -182,10 +197,12 @@ function showWhole(sheet: Sheet, source: Source, places: Places): void {
 
 function showPainted(scene: Scene, sheet: Sheet, made: Painted): void {
   if (sheet.whole !== null) return;
+  info.drawn += 1;
   showWhole(sheet, upload(scene, sheet.texture, made.canvas), numbersOf(made.places));
 }
 
 function request(sheet: Sheet, rank: number): void {
+  sheet.usedAt = performance.now();
   if (sheet.isRequested || sheet.whole !== null) return;
   sheet.isRequested = true;
   // Behind everything that is at least as important.
@@ -199,6 +216,11 @@ export function isBaked(key: string): boolean {
   return sheet !== undefined && (sheet.whole !== null || sheet.still !== null);
 }
 
+/** Creates the texture of a sheet, so that pictures can be made from it. It stays empty until they are on screen. */
+export function reserve(scene: Scene, recipe: Recipe): void {
+  sheetFor(scene, recipe);
+}
+
 /** Whether all pictures of a sheet are there. */
 export const isWhole = (key: string): boolean => (sheets.get(key)?.whole ?? null) !== null;
 
@@ -208,7 +230,9 @@ export const isWhole = (key: string): boolean => (sheets.get(key)?.whole ?? null
  */
 export function bake(scene: Scene, recipe: Recipe): void {
   const sheet = sheetFor(scene, recipe);
-  if (sheet === null || sheet.whole !== null) return;
+  if (sheet === null) return;
+  sheet.stays = true;
+  if (sheet.whole !== null) return;
   if (sheet.file !== null) {
     request(sheet, URGENT);
     return;
@@ -227,7 +251,8 @@ export function bakeLater(scene: Scene, recipe: Recipe, rank: number = URGENT): 
 
 /**
  * Shows only the first picture now, also for all the others until the whole sheet is there. So the
- * game starts quickly, and everything begins to move soon after. A lower `rank` has its turn earlier.
+ * game starts quickly, and everything begins to move soon after. What has to be drawn starts now, and
+ * a lower `rank` has its turn earlier. Files only take a moment, so they wait until someone is seen.
  */
 export function bakeStill(scene: Scene, recipe: Recipe, rank: number): void {
   const sheet = sheetFor(scene, recipe);
@@ -242,21 +267,132 @@ export function bakeStill(scene: Scene, recipe: Recipe, rank: number): void {
       showStill(scene, sheet);
     }
   }
-  request(sheet, rank);
+  if (sheet.file === null) request(sheet, rank);
 }
 
-/** Resolves once all pictures of this sheet are there. */
+/** Resolves once all pictures of this sheet are there, for what nobody may miss. */
 export async function wholeSheet(scene: Scene, recipe: Recipe): Promise<void> {
   bake(scene, recipe);
-  while (sheets.has(recipe.key) && !isWhole(recipe.key)) {
+  while (sheets.get(recipe.key)?.isRequested === true) {
     work(scene, 50);
     await new Promise((resolve) => setTimeout(resolve, 4));
   }
+  info.readyAt ??= performance.now();
 }
 
-/** Call every frame. Gets at least one waiting sheet further, and stops after about this long. */
+/**
+ * Call every frame. Gets at least one waiting sheet further, and stops after about this long. Also
+ * takes care that everything on screen has its pictures, and that the others don't fill the memory.
+ */
 export function bakeWaiting(scene: Scene, ms: number): void {
+  tend(scene);
   work(scene, ms);
+}
+
+function tend(scene: Scene): void {
+  const now = performance.now();
+  if (now - tendedAt < TEND_MS) return;
+  tendedAt = now;
+  const { game } = scene;
+  if (renewing !== game) {
+    renewing = game;
+    game.renderer.on(Renderer.Events.RESTORE_WEBGL, () => {
+      void renew(scene);
+    });
+  }
+  const seen = new Set<string>();
+  look(scene.children.list, seen);
+  for (const key of seen) {
+    const sheet = sheets.get(key);
+    if (sheet) request(sheet, URGENT);
+  }
+  // The page for the start always stays.
+  const limit = memoryLimit() - (painted === null ? 0 : bytesOf(painted.start));
+  for (const key of releasable(kept(), now, limit)) {
+    const sheet = sheets.get(key);
+    if (sheet) release(scene, sheet);
+  }
+}
+
+/** Collects the textures of everything that is visible. */
+function look(objects: readonly GameObjects.GameObject[], seen: Set<string>): void {
+  for (const one of objects) {
+    if (one instanceof GameObjects.Container) {
+      if (one.visible) look(one.list, seen);
+    } else if (one instanceof GameObjects.Sprite) {
+      // They move by themselves, so nobody asks for their pictures again before they come back.
+      seen.add(one.texture.key);
+    } else if (one instanceof GameObjects.Image && one.visible) seen.add(one.texture.key);
+  }
+}
+
+/** All whole sheets that have a texture of their own. */
+const kept = (): Kept[] =>
+  [...sheets.values()].flatMap(({ recipe: { key }, whole, usedAt, stays }) =>
+    whole === null || whole === painted?.start
+      ? []
+      : [{ key, bytes: bytesOf(whole), usedAt, stays }],
+  );
+
+const bytesOf = ({ width, height }: Source) => width * height * 4;
+
+/** Numbers for testing mode. */
+export interface PictureInfo {
+  /** Memory of all pictures on the graphics card, now and at most so far. */
+  bytes: number;
+  most: number;
+  /** How many whole sheets there are now. */
+  sheets: number;
+  /** Whether the build painted this style, and how many sheets still had to be drawn here. */
+  isPainted: boolean;
+  drawn: number;
+  /** When the land was there, in milliseconds after the page was opened. */
+  readyAt: number | null;
+}
+
+const info = { most: 0, drawn: 0, readyAt: null as number | null };
+
+export function pictureInfo(): PictureInfo {
+  const all = kept();
+  const start = painted === null ? 0 : bytesOf(painted.start);
+  const bytes = all.reduce((sum, one) => sum + one.bytes, start);
+  info.most = Math.max(info.most, bytes);
+  return { ...info, bytes, sheets: all.length, isPainted: painted !== null };
+}
+
+/** Lets go of a whole sheet. Its frames show its still picture again, or nothing. */
+function release(scene: Scene, sheet: Sheet): void {
+  const { whole } = sheet;
+  if (whole === null) return;
+  sheet.whole = null;
+  showStill(scene, sheet);
+  whole.destroy();
+}
+
+/** Phones sometimes take the graphics card away, such as from a page in the background. Then all textures are empty. */
+async function renew(scene: Scene): Promise<void> {
+  const before = painted?.start;
+  for (const sheet of sheets.values()) {
+    if (sheet.whole === null || sheet.whole === before) continue;
+    release(scene, sheet);
+    if (sheet.stays) request(sheet, URGENT);
+  }
+  if (painted === null || before === undefined) return;
+  try {
+    const { style } = painted;
+    const picture = await loadPicture(style.start.file, isWebGL(scene));
+    const start = upload(scene, before.texture, picture);
+    painted = { style, start };
+    for (const sheet of sheets.values()) {
+      if (sheet.still?.source === before) sheet.still.source = start;
+      const places = style.start.places[sheet.recipe.key];
+      if (sheet.whole === before && places !== undefined) showWhole(sheet, start, places);
+      else if (sheet.whole === null) showStill(scene, sheet);
+    }
+    before.destroy();
+  } catch (error) {
+    console.warn('The pictures could not be loaded again.', error);
+  }
 }
 
 function work(scene: Scene, ms: number): void {

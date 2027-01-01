@@ -1,8 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { PlayerId } from '../../../sim';
-import { addPiece, type Piece, piecesIn, RANKS, type Recipe } from '../../bake';
+import { addPiece, type Piece, piecesIn, type Recipe } from '../../bake';
 import { championPieces, ELEMENT_PIECES, PLACE_PIECES } from '../../drawings/clash';
-import { bakeLater } from '../../sheets';
+import { bakeLater, reserve } from '../../sheets';
 
 const PLACE = 'clash-place';
 export const LIGHTS = 'clash-lights';
@@ -23,9 +23,14 @@ export const clashSheets = (): Recipe[] => [
   ),
 ];
 
-/** Gets everything the clash needs, after what is on screen from the start. */
+/** Everything for the clash takes much memory, so it stays empty until `prepareClash`. */
 export function createClashArt(scene: Scene): void {
-  for (const sheet of clashSheets()) bakeLater(scene, sheet, RANKS.later);
+  for (const sheet of clashSheets()) reserve(scene, sheet);
+}
+
+/** Gets everything for the clash. Call it some seconds before. */
+export function prepareClash(scene: Scene): void {
+  for (const sheet of clashSheets()) bakeLater(scene, sheet);
 }
 
 /** False if the drawings could not be made. The choices then have to do without the scene. */

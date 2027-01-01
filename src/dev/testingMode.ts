@@ -4,6 +4,8 @@ import { HUT_INFO } from '../render/hutInfo';
 import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
+import { limitMemory, memoryLimit } from '../render/sheetMemory';
+import { pictureInfo } from '../render/sheets';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -30,6 +32,8 @@ const REFRESH_MS = 200;
 
 /** Adds the button and panel for changing the game while playing it. Call before the game starts. */
 export async function addTestingMode(match: MatchScene): Promise<void> {
+  const megabytes = Number(new URL(location.href).searchParams.get('memory'));
+  if (megabytes > 0) limitMemory(megabytes);
   let values = loadValues();
   match.startRules = withStats(DEFAULT_RULES, values);
 
@@ -118,6 +122,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   const time = document.createElement('output');
   const clock = document.createElement('span');
   const seed = document.createElement('code');
+  const pictures = document.createElement('output');
   const refresh = () => {
     const { info, paused } = match;
     pause.textContent = paused ? 'Resume' : 'Pause';
@@ -130,6 +135,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     setText(time, paused ? 'Changes and taps wait for the next tick' : 'Running');
     setText(clock, formatClock(info.clock));
     setText(seed, String(info.seed));
+    setText(pictures, describePictures());
   };
 
   const resetAll = createButton('Reset all', () => {
@@ -173,6 +179,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     createLine(pause, tick, ...speeds),
     time,
     createLine(seedLine),
+    pictures,
     createLine(
       createButton('Restart, same seed', () => {
         match.restart(match.info.seed);
@@ -197,6 +204,17 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   showChanges();
   refresh();
   setInterval(refresh, REFRESH_MS);
+}
+
+/** How long the pictures took, and how much memory they need. */
+function describePictures(): string {
+  const { bytes, most, sheets, isPainted, drawn, readyAt } = pictureInfo();
+  const mb = (one: number) => String(Math.round(one / 1_000_000));
+  return [
+    `Pictures: ${mb(bytes)} of ${mb(memoryLimit())} MB in ${sheets} sheets, at most ${mb(most)} MB`,
+    readyAt === null ? 'loading' : `ready after ${(readyAt / 1000).toFixed(1)} s`,
+    isPainted ? `painted ahead, ${drawn} drawn here` : `${drawn} drawn here`,
+  ].join(' · ');
 }
 
 /** How the opponent plays, from now on. */

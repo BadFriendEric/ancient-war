@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { choicesRisen, cinematicMoment } from '../../src/render/ascensionTiming';
+import { choicesRisen, cinematicMoment, isAscensionNear } from '../../src/render/ascensionTiming';
 import {
   type DeepReadonly,
   DEFAULT_RULES,
   type Rules,
   type SimState,
   step,
+  TICK_RATE,
   viewFor,
   withStats,
 } from '../../src/sim';
@@ -99,5 +100,24 @@ describe('choicesRisen', () => {
     expect(risen('clash', 5, 0, 5)).toBe(0);
     expect(risen('clash', 1, 1, 5)).toBe(1);
     expect(risen('choosing', 140, 0, 0)).toBe(1);
+  });
+});
+
+describe('isAscensionNear', () => {
+  const [first = 0] = DEFAULT_RULES.ascensions.times;
+  const isNear = (clock: number) => isAscensionNear({ clock, choice: null }, DEFAULT_RULES);
+
+  it('is true shortly before an Ascension, so that its pictures can be loaded', () => {
+    expect(isNear(0)).toBe(false);
+    expect(isNear(first - 16 * TICK_RATE)).toBe(false);
+    expect(isNear(first - 15 * TICK_RATE)).toBe(true);
+    expect(isNear(first)).toBe(true);
+    expect(isNear(first + 1)).toBe(false);
+  });
+
+  it('stays true while you choose', () => {
+    const { clock, choice } = viewFor(atFirstAscension(), 0);
+    expect(choice).not.toBeNull();
+    expect(isAscensionNear({ clock: clock + 1, choice }, DEFAULT_RULES)).toBe(true);
   });
 });
