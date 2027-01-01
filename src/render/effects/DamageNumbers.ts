@@ -1,0 +1,127 @@
+import type { GameObjects, Scene } from 'phaser';
+import type { BlowTone } from './blows';
+import { isCalm } from './calm';
+import {
+  addBlows,
+  ageNumbers,
+  type DamageNumber,
+  DIGIT_WIDTH,
+  type Landed,
+  MOST_NUMBERS,
+  poseOf,
+} from './numberPlan';
+
+/** Above the units and their bars, and below the row with your powers. */
+const DEPTH = 0.24;
+const DIGITS = 'damage-digits';
+/** Height of a drawn digit, twice as large as the largest number. */
+const DRAWN = 116;
+const CELL = { width: 112, height: 150 };
+const INK = '#14161c';
+const TONES: Record<BlowTone, number> = {
+  plain: 0xf6eedc,
+  gold: 0xffc933,
+  fire: 0xff9a4d,
+  water: 0x7fcdff,
+  earth: 0xb4e35c,
+  air: 0xd2fff4,
+};
+
+interface Shown {
+  box: GameObjects.Container;
+  digits: GameObjects.Image[];
+}
+
+/** Numbers that are knocked out of whoever you hit. `numberPlan.ts` says how they move. */
+export class DamageNumbers {
+  readonly #scene: Scene;
+  /** Reused for every number. */
+  readonly #shown: Shown[] = [];
+  #numbers: DamageNumber[] = [];
+  /** Testing mode can hide them. */
+  visible = true;
+
+  constructor(scene: Scene) {
+    this.#scene = scene;
+    drawDigits(scene);
+  }
+
+  add(blows: readonly Landed[]): void {
+    if (blows.length > 0) this.#numbers = addBlows(this.#numbers, blows, Math.random);
+  }
+
+  /** Call before this frame's blows are added, so that they start at their largest. */
+  age(elapsed: number): void {
+    this.#numbers = ageNumbers(this.#numbers, elapsed);
+  }
+
+  draw(): void {
+    const numbers = this.visible ? this.#numbers : [];
+    for (let i = 0; i < MOST_NUMBERS; i++) {
+      const number = numbers[i];
+      if (number === undefined) this.#shown[i]?.box.setVisible(false);
+      else this.#show((this.#shown[i] ??= this.#create()), number);
+    }
+  }
+
+  #create(): Shown {
+    return { box: this.#scene.add.container(0, 0).setDepth(DEPTH), digits: [] };
+  }
+
+  #show({ box, digits }: Shown, number: DamageNumber): void {
+    const { x, y, scale, angle, alpha } = poseOf(number, isCalm());
+    const text = String(number.amount);
+    const look = number.size === 'huge' ? 'heavy' : 'plain';
+    for (let i = 0; i < Math.max(text.length, digits.length); i++) {
+      let digit = digits[i];
+      if (digit === undefined) {
+        digit = this.#scene.make.image({ key: DIGITS }, false);
+        digits.push(digit);
+        box.add(digit);
+      }
+      const character = text[i];
+      digit.setVisible(character !== undefined);
+      if (character === undefined) continue;
+      digit
+        .setFrame(`${look}${character}`)
+        .setX((i - (text.length - 1) / 2) * DRAWN * DIGIT_WIDTH)
+        .setTint(TONES[number.tone]);
+    }
+    box
+      .setVisible(true)
+      .setPosition(x, y)
+      .setScale((number.height / DRAWN) * scale)
+      .setAngle(angle)
+      .setAlpha(alpha);
+  }
+}
+
+/** White digits with a dark edge, so that a tint only changes their inside. */
+function drawDigits({ textures }: Scene): void {
+  if (textures.exists(DIGITS)) return;
+  const texture = textures.createCanvas(DIGITS, CELL.width * 10, CELL.height * 2);
+  if (texture === null) return;
+  const g = texture.getContext();
+  g.font = `900 ${DRAWN}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  (['plain', 'heavy'] as const).forEach((look, row) => {
+    for (let i = 0; i < 10; i++) {
+      const digit = String(i);
+      const x = (i + 0.5) * CELL.width;
+      const y = row * CELL.height + CELL.height / 2 + DRAWN * 0.36;
+      g.strokeStyle = INK;
+      g.lineJoin = 'round';
+      g.lineWidth = look === 'heavy' ? 24 : 18;
+      g.strokeText(digit, x, y);
+      const light = g.createLinearGradient(0, y - DRAWN * 0.72, 0, y);
+      light.addColorStop(0, '#ffffff');
+      light.addColorStop(0.55, '#ffffff');
+      light.addColorStop(1, look === 'heavy' ? '#d98a5a' : '#cfc8bd');
+      g.fillStyle = light;
+      g.fillText(digit, x, y);
+      texture.add(`${look}${digit}`, 0, i * CELL.width, row * CELL.height, CELL.width, CELL.height);
+    }
+  });
+  texture.refresh();
+}

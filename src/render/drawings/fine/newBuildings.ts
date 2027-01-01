@@ -378,7 +378,7 @@ const TRIBE_EYES = [['#f1fbff', '#7fd2ff', '#2b7fe0'], ['#fff1df', '#ff7a55', '#
 
 // ---------- The beast ----------
 
-interface Moving { action: 'idle' | 'walk' | 'attack'; phase: number }
+interface Moving { action: 'idle' | 'walk' | 'attack' | 'fall'; phase: number }
 /** How far one round of its walk goes, in the units of its drawing. */
 export const BEAST_STRIDE = 148;
 
@@ -394,19 +394,22 @@ function beast(brush: Brush, { action, phase }: Moving, tribe: Tribe): void {
   const [CRUST, DEEP, LIT] = ['#6a3a42', '#2c1524', '#a85a4a'];
   const walking = action === 'walk';
   const turn = phase * TAU;
+  // When it falls, it rears up, hangs in the air, and crashes onto its belly.
+  const falls = action === 'fall';
+  const down = falls ? span(phase, 0.46, 0.68) ** 2 : 0;
   // Rears up, and comes down with all its weight when the blow lands.
-  const up = action !== 'attack' ? 0 : phase < 0.34 ? smooth(phase / 0.34) : phase < 0.46 ? 1 - span(phase, 0.34, 0.46) ** 2 * 1.12 : -0.12 * (1 - span(phase, 0.5, 0.9));
+  const up = falls ? smooth(span(phase, 0, 0.3)) * 1.08 - down * 1.16 : action !== 'attack' ? 0 : phase < 0.34 ? smooth(phase / 0.34) : phase < 0.46 ? 1 - span(phase, 0.34, 0.46) ** 2 * 1.12 : -0.12 * (1 - span(phase, 0.5, 0.9));
   const lunge = action !== 'attack' ? 0 : phase < 0.34 ? -18 * smooth(phase / 0.34) : phase < 0.46 ? lerp(-18, 34, span(phase, 0.34, 0.46)) : 34 * (1 - smooth(span(phase, 0.6, 1)));
-  const jaw = action !== 'attack' ? 0.14 + 0.05 * wave(time) : clamp(0.14 + bump(phase, 0.1, 0.46) * 1.1);
+  const jaw = falls ? 0.14 + smooth(span(phase, 0, 0.2)) * 0.8 * (1 - span(phase, 0.6, 1) * 0.9) : action !== 'attack' ? 0.14 + 0.05 * wave(time) : clamp(0.14 + bump(phase, 0.1, 0.46) * 1.1);
   const bob = walking ? Math.abs(Math.sin(turn)) * 5 : wave(time) * 2;
-  const back: Point = [-66 + lunge, -94 - bob];
+  const back: Point = [-66 + lunge, -94 - bob + down * 56];
   const pitch = -up * 0.62;
   const on = (x: number, y: number): Point => [back[0] + x * Math.cos(pitch) - y * Math.sin(pitch), back[1] + x * Math.sin(pitch) + y * Math.cos(pitch)];
   const swing = (k: number): Point => { const p = (phase + k) % 1; const a = BEAST_STRIDE / 4; return p < 0.5 ? [lerp(a, -a, p * 2), 0] : [lerp(-a, a, smooth(p * 2 - 1)), -26 * Math.sin((p * 2 - 1) * Math.PI)]; };
   const leg = (front: boolean, far: boolean) => {
     const from = front ? on(124, 6) : on(4, 8);
     const [sx, sy] = walking ? swing((front ? 0.25 : 0) + (far ? 0.5 : 0)) : [0, 0];
-    const rest = (front ? 68 : -62) + (far ? 24 : 0) + lunge * 0.3;
+    const rest = (front ? 68 : -62) + (far ? 24 : 0) + lunge * 0.3 + down * (front ? 62 : -26);
     const foot: Point = front && up > 0 ? [rest + 34 * up, -10 - 118 * up + (far ? 10 : 0)] : [rest + sx, -10 + sy];
     const knee: Point = front ? [(from[0] + foot[0]) / 2 + 10 + up * 20, (from[1] + foot[1]) / 2 + up * 14] : [(from[0] + foot[0]) / 2 - 13, (from[1] + foot[1]) / 2 - 4];
     const dark = (c: Color) => (far ? mix(c, '#180a20', 0.45) : c);

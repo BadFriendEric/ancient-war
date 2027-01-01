@@ -126,7 +126,7 @@ describe('the moments of tricks', () => {
       moments([{ 0: { type: 'melee', level } }, enemies], [{}, enemies]);
     expect(dies(3)).toEqual([{ kind: 'lastBlaze', player: 0, id: 0, reached: [1] }]);
     expect(dies(2)).toEqual([
-      { kind: 'death', player: 0, id: 0, type: 'melee', level: 2, infusion: null },
+      { kind: 'death', player: 0, id: 0, type: 'melee', level: 2, infusion: null, copy: false },
     ]);
   });
 

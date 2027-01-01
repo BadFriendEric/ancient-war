@@ -17,7 +17,6 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
-  stormFront,
   TICK_MS,
   TICK_RATE,
 } from '../sim';
@@ -50,10 +49,7 @@ const PULSE_MS = 700;
 /** From the feet of a unit up to where a number about it rises. */
 const NUMBER_UP = 84;
 const WORK_COLORS: Partial<Record<HutType, string>> = {
-  watchfire: '#ffb27a',
   healingPool: '#9dffb0',
-  sleepingGiant: '#ffe0a0',
-  thunderhead: '#bfe0ff',
 };
 /** Above the land and its road, and below the units. */
 const MARK_DEPTH = 0.00005;
@@ -209,9 +205,7 @@ export class HutView {
         sums.set(key, { type, amount: amount + (sums.get(key)?.amount ?? 0), at });
       }
       // Whoever falls on the next tick is gone by then, so remember where they are.
-      const isCrossing = type === 'thunderhead' && building.awakeTicks > 0;
-      if (isCrossing || (view.clock + 1) % TICK_RATE === 0)
-        life.aim = workplace(type, slot, view, rules);
+      if ((view.clock + 1) % TICK_RATE === 0) life.aim = workplace(type, slot, view, rules);
     });
     for (const { type, amount, at } of sums.values()) {
       const text = HUT_WORK[type]?.rises?.(amount);
@@ -429,27 +423,15 @@ function land(life: Life): void {
 function workplace(
   type: HutType,
   slot: number,
-  { own, enemy }: PlayerView,
+  { own }: PlayerView,
   rules: DeepReadonly<Rules>,
 ): Point | null {
-  const above = (player: PlayerId, progress: number): Point => {
-    const { x, y } = roadPosition(player, progress);
-    return { x, y: y - NUMBER_UP };
-  };
-  const reach = hutReach(type, hasBud(own, 'longArms'), rules);
-  if (type === 'watchfire') {
-    const [target] = foesNear(reach, slot, own.units, enemy.units);
-    return target ? above(1, target.progress) : null;
-  }
-  if (type === 'thunderhead') {
-    const hut = own.buildings[slot] ?? null;
-    if (hut === null || isLodge(hut) || hut.awakeTicks === 0) return null;
-    return above(0, stormFront(hut.awakeTicks, rules));
-  }
   if (type !== 'healingPool') return null;
-  const friends = friendsNear(reach, slot, own.units);
+  const friends = friendsNear(hutReach(type, hasBud(own, 'longArms'), rules), slot, own.units);
   if (friends.length === 0) return null;
-  return above(0, friends.reduce((sum, { progress }) => sum + progress, 0) / friends.length);
+  const middle = friends.reduce((sum, { progress }) => sum + progress, 0) / friends.length;
+  const { x, y } = roadPosition(0, middle);
+  return { x, y: y - NUMBER_UP };
 }
 
 /** Every hut on screen. Of the enemy's, only what the view shows. */
