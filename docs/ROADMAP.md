@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.7. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.8. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -12,7 +12,7 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Where we are
 
-| Part                | In 0.7                                                                                     | Still open                                                        |
+| Part                | In 0.8                                                                                     | Still open                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | **Fights**          | Four elements that beat each other, eight units in three lines, tricks                     | Balance                                                           |
 | **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | Upgrades for all buildings. Something to buy late                 |

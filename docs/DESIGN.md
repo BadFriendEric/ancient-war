@@ -1,6 +1,6 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.7 and the changes since then. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.8. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
 The documents in [experiments](experiments) explain why rules are the way they are: [the wheel and lodges](experiments/ELEMENTS.md), [infusions](experiments/INFUSIONS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 

@@ -2,7 +2,7 @@
 
 What changed for players, newest first. Version 1.0 will be the public beta, and the [roadmap](docs/ROADMAP.md) shows the way there. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
 
-## Next
+## 0.8: Every building has a second element (1 January 2027)
 
 **New: infuse every building**
 
