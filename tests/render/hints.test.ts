@@ -105,6 +105,23 @@ describe('hints in the first match', () => {
     expect(plan.shown).toBeNull();
   });
 
+  it('say once that a lodge can be infused, as soon as you can pay for it', () => {
+    const state = createStarted(1);
+    const { plan, look, order } = watch(state);
+    const [you] = state.players;
+    you.resources.fire = DEFAULT_RULES.lodgePrice;
+    order({ type: 'build', building: 'melee', slot: 3 });
+    look(4_000);
+    expect(plan.shown).toBeNull();
+    you.resources.water = 100;
+    const hint = look();
+    expect(textOf(hint)).toBe('Tap a lodge to infuse it with a second element');
+    expect(hint?.light).toEqual({ place: 3 });
+    order({ type: 'levelUp', slot: 3, infusion: 'water' });
+    look(4_000);
+    expect(plan.shown).toBeNull();
+  });
+
   it('make way for an Ascension and for an attack on the castle', () => {
     const state = createSim(1);
     state.players[0].gatherers = [createGatherer(0, null)];

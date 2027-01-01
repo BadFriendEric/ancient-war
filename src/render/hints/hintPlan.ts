@@ -4,6 +4,7 @@ import {
   type DeepReadonly,
   type ElementType,
   type FruitId,
+  infusionsFor,
   isGiant,
   isLodge,
   losesTo,
@@ -45,6 +46,8 @@ interface Lesson {
 
 const lodges = ({ own }: PlayerView) =>
   own.buildings.flatMap((one) => (one !== null && isLodge(one) ? [one] : []));
+const infused = ({ own }: PlayerView) =>
+  own.buildings.filter((one) => one !== null && one.infusion !== null).length;
 /** Buildings and levels. */
 const built = (view: PlayerView) =>
   view.own.buildings.filter((one) => one !== null).length +
@@ -161,6 +164,24 @@ const LESSONS = {
           }
         : null,
     deeds: ({ own }) => own.gatherersBought,
+    isOnce: true,
+    lasts: 20_000,
+  },
+  infuse: {
+    when: (view, rules) => {
+      const slot = view.own.buildings.findIndex(
+        (one, slot) =>
+          one !== null &&
+          isLodge(one) &&
+          infusionsFor(one.type, rules).some((infusion) =>
+            canApply(view, { type: 'levelUp', slot, infusion }, rules),
+          ),
+      );
+      if (slot === -1) return null;
+      const words = ['Tap a lodge to infuse it with a second element'];
+      return { words, light: { place: slot } };
+    },
+    deeds: infused,
     isOnce: true,
     lasts: 20_000,
   },
