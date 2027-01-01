@@ -1,6 +1,6 @@
 # Combat feel
 
-Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Nothing is built yet.**
+Every hit, every kill and every victory should feel good to watch. Only the picture changes, not the rules. **Part 1 is built** and waits for the owner to play it. Parts 2 and 3 are not built yet.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -21,13 +21,16 @@ Everything below is **(proposed)**.
 ### Damage numbers
 
 - They rise from enemy units and the enemy's castle, for damage from anything of yours: units, the champion, Commands and buildings.
-- **What one enemy takes within half a second becomes one number.** One for every hit would hide the fight.
+- **What one enemy takes within half a second becomes one number.** One for every hit would hide the fight. It appears with the first hit, and each further hit raises it and makes it land again.
+- **Everyone who is hit has their own number,** also when one blow hits a dozen. Then the numbers are smaller, go sooner, and stand above everyone's head, so that the fight stays visible. In a group of more than nine, only the nine who are drawn have one.
 
-| Size       | When                                                  | Looks like                            |
-| ---------- | ----------------------------------------------------- | ------------------------------------- |
-| **Normal** | Any other hit                                         | Small, pale, and soon gone            |
-| **Double** | Mostly from hits that beat the enemy's element        | Larger, in the colour of your element |
-| **Huge**   | Commands, champions, beasts and buildings that go off | Largest, golden, with a rough outline |
+| Size       | When                                           | Looks like                            |
+| ---------- | ---------------------------------------------- | ------------------------------------- |
+| **Normal** | Any other hit                                  | Small, pale, and soon gone            |
+| **Double** | Mostly from hits that beat the enemy's element | Larger, in the colour of your element |
+| **Huge**   | Commands, beasts and buildings that go off     | Largest, golden, with a rough outline |
+
+**Champions** hit about once a second, so a huge number each time would soon be ordinary. Theirs are golden, but only as large as a double one. A Watchfire burns every second, so its numbers are normal, or double against Air.
 
 Numbers stay readable without colour, because their size already tells them apart.
 
@@ -42,12 +45,14 @@ It must feel like a blow, and not like a label that fades in.
 - **Double** also tilts on impact, and the enemy jolts back a little further.
 - **Huge** starts at 200%, shakes for a moment and stays twice as long. The picture may stop for a twentieth of a second.
 - **The hit, the white flash, the jolt and the number all happen at the same moment.** This matters more than any single effect.
+- **White flashes** are limited to three a second, so the strongest hits come first. The jolt and the number always come.
+- **Blades of a Wind Slinger** leave 0.15 seconds before the damage, so that they arrive together with it. The first at a new target can't be foreseen, so it flies faster.
 - In the calm version, numbers appear at their normal size, rise and fade.
 
 ### Health bars
 
 - **Two steps:** the bar drops at once. The part that was lost stays pale for 0.3 seconds, and then slides away. Several hits in a row add up in the pale part.
-- **Every wounded unit has a bar,** on both sides. Unhurt ones have none, which keeps the road calm.
+- **Every wounded unit has a bar** at its feet, on both sides. Champions and beasts have a larger one above their head. Castles drain in two steps too. Unhurt ones have none, which keeps the road calm.
 - A healing unit's bar grows smoothly, without the pale part.
 
 ## Part 2: Kills
@@ -116,9 +121,9 @@ The way a unit falls belongs to the unit: its character and its own element. An 
 - It only changes the picture. Nothing in `src/sim` changes.
 - **Damage** is the drop in an enemy's health between two ticks. Whoever heals in the same tick hides a part, which is fine. For a last blow, show the health that was left.
 - **What caused it** can't be seen in the drop. `battleMoments` and the tricks already say who attacked whom, and `powerMoments.ts` and `payoffs.ts` name the big moments.
-- **Don't show anything twice.** The Watchfire, Sleeping Giant and Thunderhead already show numbers through `hutWork.ts`. Use one system for all of them, and keep what they count.
+- **Don't show anything twice.** The Watchfire, Sleeping Giant and Thunderhead already show numbers through `hutWork.ts`. Use one system for all of them, and keep what they count. **Done:** each enemy they hit has a number, and the card still shows the total.
 - `RisingText.ts` is the start, but it stacks texts into a column. Numbers here need their own movement, and should reuse their text objects.
 - Slow motion and stops freeze only the picture, as `PayoffView.ts` does. The simulation keeps its pace.
 - Deaths are in `BattleEffects.ts` today: a dark shape is thrown back and its element bursts out. Movements that come from picture files, such as in `moonlit-ink`, have none for falling, so build falls out of effects and the last picture of the unit.
-- Testing mode gets a switch for the numbers. A setting for players can come with a real settings screen.
+- Testing mode has a switch for the numbers. A setting for players can come with a real settings screen.
 - Measure the speed with a full road, as `VISUALS.md` describes.

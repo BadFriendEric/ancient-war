@@ -4,6 +4,12 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: hits you can feel**
+
+- **Numbers show the damage you deal.** They are knocked out of the enemy the moment you hit. Blows that beat the enemy's element are larger and have the colour of yours, and Commands, beasts, storms and giants show huge golden ones.
+- **Every wounded unit has a health bar,** on both sides. What was just lost stays pale for a moment before it drains away.
+- **Strong blows knock enemies back further,** and the blades of Wind Slingers now arrive exactly when they hurt.
+
 **New: buildings worth the wait**
 
 - **The Beast Nest hatches real giants.** From 2 minutes on, the nest glows: tap it to hatch a Beast, or let the egg grow into a Great Beast (3 minutes) or an Ancient One (4 minutes). They have 2, 3 or 4 times your champion's health.
@@ -35,7 +41,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 **New: buildings that show their work**
 
-- **Numbers rise where a building helps:** damage from a Watchfire, healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
+- **Numbers rise where a building helps:** healing from a Healing Pool, extra units from War Drums and copies from a Mirror Pool.
 - **Tap any of the new buildings to see what it has done so far,** such as "Healed 1,240 health". Your enemy can't see this.
 
 **New: your gatherers at a glance**

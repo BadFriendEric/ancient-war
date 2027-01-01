@@ -102,7 +102,7 @@ The owner wants to try a picture that gets slightly darker and moves slightly cl
 
 ### Combat feel
 
-**Ready to build,** beside the Spirit Tree, because it only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
+**Hits are built and wait for the owner's verdict.** Kills and weight follow. It only changes the picture. [COMBAT-FEEL.md](experiments/COMBAT-FEEL.md) describes damage numbers that land like a blow, better health bars, a way to fall for each unit, a cheer, and castles that suffer.
 
 ### Battle numbers
 
