@@ -5,7 +5,7 @@ import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
 import type { CombatantType, UnitType } from './data/units';
-import type { BudId, Growth } from './data/tree';
+import { FRUIT_IDS, type FruitId, type Growth } from './data/tree';
 import { createGatherer } from './gatherers';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
@@ -74,6 +74,10 @@ export interface Unit {
   burning: { damage: number; ticksLeft: number } | null;
   /** Whether it climbed out of a Mirror Pool. It fights like any other. */
   copy: boolean;
+  /** One of the giants of Walking Mountain. */
+  mountain: boolean;
+  /** Whether Return of the Tide brought it back. That happens only once. */
+  risen: boolean;
   /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
   landsIn: number | null;
   /**
@@ -139,8 +143,8 @@ export interface Gatherer {
   experience: Elements;
   /** Decides between equal parts. */
   lastLearned: ElementType | null;
-  /** The bud to which it carries its seed. `null` otherwise. */
-  planting: { bud: BudId; ticksLeft: number } | null;
+  /** What its seed will open once it reaches the tree. `null` otherwise. */
+  planting: { bud: Growth; ticksLeft: number } | null;
   /** The building it helps in or is walking to. `null` otherwise. */
   fortifying: { slot: number; walkTicksLeft: number; arrived: boolean } | null;
 }
@@ -150,6 +154,28 @@ export interface Tree {
   grown: Growth[];
   /** It takes the next seed once this is 0. */
   ticksUntilReady: number;
+  /** One for each open bud that bears fruit. */
+  fruit: Fruit[];
+  /** How much longer each kind of fruit does what it does, in ticks. */
+  atWork: Record<FruitId, number>;
+  /** Where the latest Wall of Ancestors rose, as distance from its owner's castle. */
+  wallAt: number;
+  /** Since their bud opened: units sent out for Walking Mountain, units that fell, and hits. */
+  sent: number;
+  fallen: number;
+  hits: number;
+  /** Whom Thunder struck last, by ID, and the match time of that. */
+  lightning: { clock: number; struck: number[] } | null;
+}
+
+export interface Fruit {
+  bud: FruitId;
+  /** Ripe at 0. */
+  ripensIn: number;
+  /** Only counts down while it is ripe. At 0, it is used as soon as it would do something. */
+  waitsFor: number;
+  /** Its owner tapped it, and it is used on this tick. */
+  picked: boolean;
 }
 
 /** What a player owns besides units. */
@@ -231,6 +257,20 @@ export type DeepReadonly<T> = T extends object
   ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
   : T;
 
+export function createTree(): Tree {
+  return {
+    grown: [],
+    ticksUntilReady: 0,
+    fruit: [],
+    atWork: Object.fromEntries(FRUIT_IDS.map((id) => [id, 0])) as Record<FruitId, number>,
+    wallAt: 0,
+    sent: 0,
+    fallen: 0,
+    hits: 0,
+    lightning: null,
+  };
+}
+
 /** Any number, so that the draw is unlike every player's luck. */
 const DRAW_SEED = 0x6f4a91c3;
 
@@ -244,7 +284,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     gatherersBought: 0,
     freeGatherers: 0,
     gathered: eachElement(() => 0),
-    tree: { grown: [], ticksUntilReady: 0 },
+    tree: createTree(),
     buildings: Array.from({ length: rules.buildingSlots }, () => null),
     reforged: 0,
     orders: [],

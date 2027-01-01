@@ -134,7 +134,7 @@ describe('levels of a lodge', () => {
     const at = (level: number) =>
       unitStats(
         { type: 'armored', level, infusion: null },
-        { tree: { grown: [], ticksUntilReady: 0 }, champion },
+        { tree: { grown: [] }, champion },
         DEFAULT_RULES,
       );
     const { champion } = createSim(1).players[0];

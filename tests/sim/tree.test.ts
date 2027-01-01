@@ -14,6 +14,7 @@ import {
   gatherPercent,
   LANE_LENGTH,
   marchSpeed,
+  greyOf,
   nextSeed,
   openBuds,
   recipe,
@@ -98,28 +99,56 @@ describe('the ring of a gatherer', () => {
     expect(seed({ fire: 50, water: 50 }, 'fire')).toBe('fire');
   });
 
-  it('falls back on the next part if its bough has no bud left', () => {
-    const fire: BudId[] = ['frenzy', 'spoils'];
-    expect(seed({ fire: 60, water: 30, air: 10 }, 'fire', fire)).toBe('water');
-    expect(seed({ fire: 100 }, 'fire', fire)).toBeNull();
+  it('needs a full ring of work on boughs that still have a bud left', () => {
+    const fire: BudId[] = ['frenzy', 'spoils', 'bloodlust'];
+    expect(seed({ fire: 60, water: 30, air: 10 }, 'fire', fire)).toBeNull();
+    expect(seed({ water: 60, air: 40 }, 'fire', fire)).toBe('water');
+    // Only a great bud finishes a bough.
+    expect(seed({ fire: 100 }, 'fire', ['frenzy', 'spoils'])).toBe('fire');
   });
 
-  it('can only change its seed if that has nowhere to go', () => {
+  it('only changes once its bough is finished, and then the old work makes room first', () => {
     const full = () => [withRing(0, 'air', { fire: 100 })];
     const kept = village(full());
     run(kept, 10 * learning.experienceInterval);
     expect(find(kept, 0).experience).toEqual(recipe({ fire: 10_000 }));
-    const changed = village(full(), ['frenzy', 'spoils']);
-    run(changed, 10 * learning.experienceInterval);
-    expect(seedOf(find(changed, 0), changed.players[0], DEFAULT_RULES)).toBe('air');
-    const { fire, air } = find(changed, 0).experience;
-    expect(fire + air).toBe(10_000);
+    const changed = village(full(), ['frenzy', 'spoils', 'burningDrums']);
+    const [player] = changed.players;
+    run(changed, 99 * learning.experienceInterval);
+    expect(find(changed, 0).experience).toEqual(recipe({ fire: 100, air: 9_900 }));
+    expect(greyOf(find(changed, 0), player)).toBe(100);
+    expect(gatherPercent(find(changed, 0), DEFAULT_RULES)).toBe(100 + learning.learnedPercent);
+    expect(seedOf(find(changed, 0), player, DEFAULT_RULES)).toBeNull();
+    run(changed, learning.experienceInterval);
+    expect(seedOf(find(changed, 0), player, DEFAULT_RULES)).toBe('air');
+  });
+
+  it('teaches nothing at a site whose bough is finished', () => {
+    const state = village([withRing(0, 'fire', { water: 50 })], ['frenzy', 'spoils', 'bloodlust']);
+    run(state, 5 * learning.experienceInterval);
+    expect(find(state, 0).experience).toEqual(recipe({ water: 5_000 }));
+    const next = nextSeed(find(state, 0), state.players[0], DEFAULT_RULES);
+    expect(next).toEqual({ seed: null, ticks: 0 });
+  });
+
+  it('is a storm seed with enough Fire and Air, until the Stormcaller is unlocked', () => {
+    const { stormPercent } = tree;
+    const rest = 100 - 2 * stormPercent;
+    const parts = { fire: stormPercent, air: stormPercent, water: rest };
+    expect(seed(parts, 'water')).toBe('storm');
+    expect(seed({ ...parts, fire: stormPercent - 1, water: rest + 1 }, 'water')).toBe('air');
+    const [player] = village([withRing(0, 'air', parts)]).players;
+    player.tree.grown = ['stormcaller'];
+    const [gatherer] = player.gatherers;
+    expect(gatherer && seedOf(gatherer, player, DEFAULT_RULES)).toBe('fire');
+    // Grey work counts for nothing.
+    expect(seed(parts, 'air', ['tailwind', 'eaglesEye', 'thunder'])).toBeNull();
   });
 
   it('knows which seed comes next, and when', () => {
     const state = village([withRing(0, 'water', { fire: 45, water: 35 })]);
     const next = nextSeed(find(state, 0), state.players[0], DEFAULT_RULES);
-    expect(next).toEqual({ element: 'water', ticks: 20 * learning.experienceInterval });
+    expect(next).toEqual({ seed: 'water', ticks: 20 * learning.experienceInterval });
   });
 });
 
@@ -179,6 +208,7 @@ describe('planting', () => {
     const { enemy } = viewFor(state, 1);
     expect(enemy.boughs).toEqual(recipe({ fire: 2, air: 1 }));
     expect(JSON.stringify(enemy)).not.toContain('frenzy');
+    expect(Object.keys(enemy)).not.toContain('tree');
   });
 
   it('shows the enemy what units on the road show anyway, and nothing about the village', () => {
@@ -186,9 +216,7 @@ describe('planting', () => {
     state.players[0].units = [makeUnit('champion')];
     expect(viewFor(state, 1).enemy.budsAtWork).toEqual([]);
     state.players[0].units.push(makeUnit('melee', { id: 1 }));
-    expect(viewFor(state, 1).enemy.budsAtWork).toEqual(
-      BUD_IDS.filter((id) => !['flowingWisdom', 'longArms', 'eaglesEye'].includes(id)),
-    );
+    expect(viewFor(state, 1).enemy.budsAtWork).toEqual(BUD_IDS.filter((id) => BUDS[id].seen));
   });
 
   it('takes no time in the sandbox, where a ring fills in seconds', () => {

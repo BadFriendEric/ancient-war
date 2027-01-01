@@ -6,6 +6,7 @@ import { buildingStats, isFortified, isLodge } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
+import { runFruit } from './fruit';
 import { runHuts } from './huts';
 import { landUnits } from './landings';
 import { mendFriends } from './mend';
@@ -57,6 +58,7 @@ export function step(
   if ((state.clock + 1) % rules.gatherers.experienceInterval === 0) {
     for (const player of state.players) gainExperience(player, rules);
   }
+  runFruit(state, rules);
   for (const player of state.players) {
     runLodges(player, rules);
     returnChampion(player, rules);
@@ -80,6 +82,7 @@ export function step(
 }
 
 function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
+  const pace = player.tree.atWork.burningDrums > 0 ? rules.tree.drumsPace : 1;
   for (const [slot, building] of player.buildings.entries()) {
     if (building === null || !isLodge(building)) continue;
     // Checked before counting down, so the first unit takes one full interval.
@@ -98,7 +101,7 @@ function runLodges(player: PlayerState, rules: DeepReadonly<Rules>): void {
       const fortified = isFortified(player, slot);
       building.ticksUntilDone = buildingStats(building.type, rules, fortified).interval;
     }
-    building.ticksUntilDone -= 1;
+    building.ticksUntilDone = Math.max(0, building.ticksUntilDone - pace);
   }
 }
 

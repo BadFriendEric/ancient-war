@@ -13,6 +13,7 @@ import type {
   PlayerState,
   SimState,
   Spot,
+  Tree,
   Unit,
 } from './state';
 import { BUD_IDS, type BudId, BUDS } from './data/tree';
@@ -47,6 +48,11 @@ export type PlayerView = DeepReadonly<{
     boughs: Elements;
     /** Those with `seen` in `BUDS`, while they have units on the road that show them. */
     budsAtWork: BudId[];
+    /** What their fruit does now, as in `Tree`. Everyone sees that. */
+    atWork: Tree['atWork'];
+    wallAt: number;
+    /** Whom of your units their Thunder struck last. */
+    lightning: Tree['lightning'];
     /** No secret, because every Ascension shows what both players chose. */
     champion: Pick<Champion, 'growth' | 'powers'>;
     spots: Spot[];
@@ -139,6 +145,9 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       units: enemy.units,
       boughs: eachElement((element) => budsOn(enemy, element)),
       budsAtWork: budsAtWork(enemy),
+      atWork: enemy.tree.atWork,
+      wallAt: enemy.tree.wallAt,
+      lightning: enemy.tree.lightning,
       champion: {
         growth: enemy.champion.growth,
         powers: enemy.champion.powers,

@@ -4,10 +4,11 @@ import { TICK_RATE } from './constants';
 import { eachElement, ELEMENTS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
-import type { BudId } from './data/tree';
+import type { Growth } from './data/tree';
 import type { DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import { hasWildCard } from './powers';
-import { isCalmBlooded, learn, ringOf } from './tree';
+import { createFruit } from './fruit';
+import { echoed, isCalmBlooded, isFruit, learn, ringOf } from './tree';
 import { hasTrick } from './tricks';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -102,10 +103,16 @@ export function leaveBuilding(player: PlayerState, gatherer: Gatherer, rules: Re
 }
 
 /** Units on the lane benefit at once, and keep the same share of their health. */
-function openBud(player: PlayerState, bud: BudId, rules: ReadonlyRules): void {
+function openBud(player: PlayerState, bud: Growth, rules: ReadonlyRules): void {
   const fullHealth = () => player.units.map((unit) => unitStats(unit, player, rules).health);
   const before = fullHealth();
   player.tree.grown.push(bud);
+  if (isFruit(bud)) player.tree.fruit.push(createFruit(bud, rules));
+  const { cooldownTicks } = echoed(player, rules);
+  for (const order of player.orders) {
+    const longest = rules.orders.placeTicks + cooldownTicks;
+    order.ticksUntilReady = Math.min(order.ticksUntilReady, longest);
+  }
   const after = fullHealth();
   player.units.forEach((unit, i) => {
     unit.health = keepShare(unit.health, before[i] ?? 1, after[i] ?? 1);

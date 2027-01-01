@@ -4,8 +4,6 @@ import {
   type ElementType,
   experienceIn,
   gatherPercent,
-  isRingFull,
-  ringShare,
   type SimState,
   step,
 } from '../../src/sim';
@@ -56,13 +54,10 @@ describe('experience', () => {
     step(state, []);
     expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(110);
     runTo(state, learnedAt * experienceInterval - 1);
-    expect(isRingFull(gatherer(state, 0), DEFAULT_RULES)).toBe(false);
     step(state, []);
     expect(gatherPercent(gatherer(state, 0), DEFAULT_RULES)).toBe(120);
-    expect(isRingFull(gatherer(state, 0), DEFAULT_RULES)).toBe(true);
     runTo(state, (learnedAt + 20) * experienceInterval);
     expect(experienceIn(gatherer(state, 0), 'fire')).toBe(learnedAt);
-    expect(ringShare(gatherer(state, 0), DEFAULT_RULES)).toBe(1);
   });
 
   it('adds up fractions of an element exactly', () => {
