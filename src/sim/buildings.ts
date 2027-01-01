@@ -18,6 +18,10 @@ export function isLodge<B extends DeepReadonly<Building>>(
   return !isHutType(building.type);
 }
 
+export function isSandbox({ sandbox }: DeepReadonly<Pick<Rules, 'sandbox'>>): boolean {
+  return sandbox === 1;
+}
+
 export interface BuildingStats {
   cost: Elements;
   /** Ticks between one unit, or one time it acts, and the next. 0 for a hut that always works. */
@@ -30,7 +34,7 @@ export function isUnlocked(
   { upgrades }: Owner,
   rules: DeepReadonly<Rules>,
 ): boolean {
-  if (isHutType(type)) return true;
+  if (isHutType(type) || isSandbox(rules)) return true;
   const { needs } = rules.units[type];
   return needs === null || upgrades.includes(needs);
 }
@@ -178,6 +182,7 @@ function reduced(
   owner: Owner,
   rules: DeepReadonly<Rules>,
 ): Elements {
+  if (isSandbox(rules)) return eachElement(() => 0);
   const discount = bonus(owner, 'building', rules);
   return eachElement((element) => Math.floor((price[element] * (100 - discount)) / 100));
 }

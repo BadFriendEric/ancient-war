@@ -60,6 +60,8 @@ export interface Rules {
   /** Share of what was paid for a building that is returned when it is sold. */
   refundPercent: number;
   buildingSlots: number;
+  /** 1 in the sandbox of testing mode: for both players, everything is free and works at once. */
+  sandbox: number;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -89,4 +91,5 @@ export const DEFAULT_RULES: Rules = {
   gathererPriceIncrease: 15,
   refundPercent: 50,
   buildingSlots: 8,
+  sandbox: 0,
 };

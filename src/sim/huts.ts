@@ -4,7 +4,8 @@ import { LANE_LENGTH, TICK_RATE } from './constants';
 import { PLOT_PLACES } from './data/plots';
 import type { Rules } from './data/rules';
 import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
-import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
+import type { HutType } from './data/huts';
+import type { DeepReadonly, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
 
@@ -64,7 +65,8 @@ function turnsOf(
       at: PLOT_PLACES[slot] ?? 0,
       owner,
       enemy,
-      near: enemiesNear(hut, slot, owner, enemy, rules),
+      near: foesNear(hut.type, slot, owner.units, enemy.units, rules),
+      friends: friendsNear(hut.type, slot, owner.units, rules),
       power: 100 + (helped ? rules.evolving.fortifyPercent : 0),
       rules,
       hurt: () => undefined,
@@ -73,17 +75,32 @@ function turnsOf(
   });
 }
 
-/** Enemies that a defence reaches now, closest to it first. */
-function enemiesNear(
-  { type }: DeepReadonly<Hut>,
+/** Enemies that a defence reaches now, closest to it first. The screen uses this too. */
+export function foesNear<U extends DeepReadonly<Unit>>(
+  type: HutType,
   slot: number,
-  owner: PlayerState,
-  enemy: PlayerState,
+  own: readonly DeepReadonly<Unit>[],
+  enemies: readonly U[],
   rules: ReadonlyRules,
-): Unit[] {
+): U[] {
   const { reach } = rules.huts[type];
-  if (reach === null || !isHeld(slot, owner.units)) return [];
+  if (reach === null || !isHeld(slot, own)) return [];
   const at = PLOT_PLACES[slot] ?? 0;
-  const away = ({ progress }: Unit) => Math.abs(LANE_LENGTH - progress - at);
-  return enemy.units.filter((unit) => away(unit) <= reach).sort((x, y) => away(x) - away(y));
+  const away = ({ progress }: U) => Math.abs(LANE_LENGTH - progress - at);
+  return enemies.filter((unit) => away(unit) <= reach).sort((x, y) => away(x) - away(y));
+}
+
+/** Units of its owner that a defence reaches now, but never the champion. */
+export function friendsNear<U extends DeepReadonly<Unit>>(
+  type: HutType,
+  slot: number,
+  own: readonly U[],
+  rules: ReadonlyRules,
+): U[] {
+  const { reach } = rules.huts[type];
+  if (reach === null || !isHeld(slot, own)) return [];
+  const at = PLOT_PLACES[slot] ?? 0;
+  return own.filter(
+    ({ type: unit, progress }) => unit !== 'champion' && Math.abs(progress - at) <= reach,
+  );
 }

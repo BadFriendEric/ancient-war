@@ -12,12 +12,16 @@ import {
   isLodge,
   LANE_LENGTH,
   neighboursOf,
+  nextTrade,
   PLOT_PLACES,
   type SimState,
   step,
   TICK_RATE,
   type Unit,
+  type UnitType,
+  unitStats,
   viewFor,
+  withStats,
 } from '../../src/sim';
 import { makeUnit, withUnits } from './helpers';
 
@@ -153,5 +157,141 @@ describe('a Watchfire', () => {
     const [a, b] = state.players;
     expect(a.units).toEqual(b.units);
     expect(a.buildings.filter((one) => one && !isLodge(one))).toHaveLength(1);
+  });
+});
+
+/** A lodge that doesn't send out anyone by itself during a test. */
+function lodge(type: UnitType = 'melee', level = 1): Building {
+  const paid = eachElement(() => 0);
+  return { type, level, infusion: null, paid, ticksUntilDone: 100_000, sent: 0 };
+}
+
+describe('a Healing Pool', () => {
+  const at = PLOT_PLACES[MIDDLE] ?? 0;
+  const { percent } = huts.healingPool;
+  /** How much of its health a unit of yours gets back in the first second, in percent. */
+  const healed = (type: Unit['type'], place = at, setup?: (state: SimState) => void): number => {
+    const unit = makeUnit(type, { progress: place });
+    const state = withHut('healingPool', [unit], []);
+    const { health: full } = unitStats(unit, state.players[0], DEFAULT_RULES);
+    unit.health = Math.floor(full / 2);
+    const before = unit.health;
+    setup?.(state);
+    run(state, TICK_RATE);
+    return ((unit.health - before) * 100) / full;
+  };
+
+  it('heals your units nearby, but never your champion', () => {
+    expect(healed('armored')).toBeCloseTo(percent, 0);
+    expect(healed('armored', at + 2 * (huts.healingPool.reach ?? 0))).toBe(0);
+    expect(healed('champion')).toBe(0);
+  });
+
+  it('adds up with others, and does more with a helper', () => {
+    const two = healed('armored', at, ({ players: [player] }) => {
+      player.buildings[MIDDLE + 4] = hut('healingPool');
+    });
+    expect(two).toBeCloseTo(2 * percent, 0);
+    const helped = healed('armored', at, ({ players: [player] }) => {
+      player.gatherers = [helper(MIDDLE)];
+    });
+    expect(helped).toBeCloseTo((percent * (100 + evolving.fortifyPercent)) / 100, 0);
+  });
+
+  it('never heals above full health', () => {
+    const unit = makeUnit('armored', { progress: at });
+    const full = unit.health;
+    run(withHut('healingPool', [unit], []), TICK_RATE);
+    expect(unit.health).toBe(full);
+  });
+});
+
+describe('War Drums', () => {
+  const beat = (slots: Partial<Record<number, Building>>): SimState => {
+    const state = withHut('warDrums', [], []);
+    for (const [slot, building] of Object.entries(slots)) {
+      state.players[0].buildings[Number(slot)] = building ?? null;
+    }
+    run(state, 1);
+    return state;
+  };
+  const sent = ({ players: [player] }: SimState) => player.units.map(({ type }) => type).sort();
+  const timer = ({ players: [player] }: SimState) => player.buildings[MIDDLE]?.ticksUntilDone;
+
+  it('make only the lodges beside them send out a unit, and start again', () => {
+    const state = beat({ 0: lodge('ranged'), 1: lodge('melee'), 3: lodge('armored') });
+    expect(sent(state)).toEqual(['armored', 'melee']);
+    expect(timer(state)).toBe((huts.warDrums.interval ?? 0) - 1);
+  });
+
+  it('add up on both sides of a lodge', () => {
+    expect(sent(beat({ 1: lodge(), 0: hut('warDrums') }))).toEqual(['melee', 'melee']);
+  });
+
+  it('wait until there is a lodge beside them', () => {
+    const state = beat({ 0: lodge() });
+    expect(sent(state)).toEqual([]);
+    expect(timer(state)).toBe(0);
+    state.players[0].buildings[1] = lodge();
+    run(state, 1);
+    expect(sent(state)).toEqual(['melee']);
+  });
+
+  it('beat more often with a helper', () => {
+    const state = withHut('warDrums', [], []);
+    state.players[0].buildings[1] = lodge();
+    state.players[0].gatherers = [helper(MIDDLE)];
+    run(state, 1);
+    expect(timer(state)).toBeLessThan((huts.warDrums.interval ?? 0) - 1);
+  });
+});
+
+describe('a Wind Market', () => {
+  const { gives, gets, interval } = huts.windMarket;
+  const purse = (fire: number, water: number) => ({ fire, water, earth: 100, air: 100 });
+
+  it('turns what you have most of into what you have least of', () => {
+    expect(nextTrade(purse(200, 20), DEFAULT_RULES)).toEqual({ from: 'fire', to: 'water' });
+    const state = withHut('windMarket', [], []);
+    state.players[0].resources = purse(200, 20);
+    run(state, 1);
+    const { resources, buildings } = state.players[0];
+    expect(resources).toEqual(purse(200 - gives, 20 + gets));
+    expect(buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+  });
+
+  it('waits when you have about as much of everything', () => {
+    const state = withHut('windMarket', [], []);
+    state.players[0].resources = purse(100, 100 - gives);
+    run(state, 1);
+    expect(state.players[0].resources).toEqual(purse(100, 100 - gives));
+    expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(0);
+  });
+});
+
+describe('the sandbox', () => {
+  const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
+
+  it('makes everything free, unlocked and ready at once', () => {
+    const state = withUnits([], []);
+    const [player] = state.players;
+    player.resources = eachElement(() => 0);
+    const send = (command: Command) => {
+      step(state, [{ tick: state.tick, player: 0, command }], rules);
+    };
+    send({ type: 'build', building: 'melee', slot: 0 });
+    expect(player.units.map(({ type }) => type)).toEqual(['melee']);
+    send({ type: 'build', building: 'warDrums', slot: 1 });
+    expect(player.units).toHaveLength(2);
+    send({ type: 'levelUp', slot: 0, infusion: 'air' });
+    expect(player.buildings[0]).toMatchObject({ level: 2 });
+    const { length } = player.gatherers;
+    send({ type: 'buyGatherer' });
+    expect(player.gatherers).toHaveLength(length + 1);
+    send({ type: 'build', building: 'stormcaller', slot: 5 });
+    expect(player.buildings[5]).toMatchObject({ type: 'stormcaller' });
+    // Selling what was free returns nothing.
+    send({ type: 'sell', slot: 0 });
+    expect(player.resources).toEqual(eachElement(() => 0));
   });
 });

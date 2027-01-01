@@ -1,6 +1,10 @@
 import { counterFactor, unitStats } from './combat';
+import { isLodge } from './buildings';
+import { ELEMENTS, type ElementType, type Elements } from './data/elements';
 import type { HutType } from './data/huts';
+import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
+import { spawnUnit } from './spawn';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
 /** What a hut knows when it acts, and how it changes the match. */
@@ -13,6 +17,8 @@ export interface HutTurn {
   enemy: DeepReadonly<PlayerState>;
   /** Enemies on its stretch of road, closest to the hut first. Empty for a village hut. */
   near: readonly Unit[];
+  /** Your own units there, but not your champion. */
+  friends: readonly Unit[];
   /** More than 100 with a helper, for huts that then do more. */
   power: number;
   rules: DeepReadonly<Rules>;
@@ -42,7 +48,55 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       hurt(target, share(turn, target, (percent * counter) / 100, giantPercent));
     },
   },
+
+  healingPool: {
+    everySecond: ({ friends, owner, power, rules }) => {
+      for (const unit of friends) {
+        const { health: full } = unitStats(unit, owner, rules);
+        const healed = Math.floor((full * rules.huts.healingPool.percent * power) / 10_000);
+        unit.health = Math.min(full, unit.health + Math.max(1, healed));
+      }
+    },
+  },
+
+  warDrums: {
+    act: ({ slot, owner, rules }) => {
+      const lodges = neighboursOf(slot).flatMap((other) => {
+        const building = owner.buildings[other] ?? null;
+        return building !== null && isLodge(building) ? [building] : [];
+      });
+      for (const lodge of lodges) {
+        for (let i = 0; i < rules.huts.warDrums.units; i++) spawnUnit(owner, lodge, rules);
+      }
+      // Without a lodge beside them, they wait.
+      return lodges.length > 0;
+    },
+  },
+
+  windMarket: {
+    act: ({ owner: { resources }, rules }) => {
+      const trade = nextTrade(resources, rules);
+      if (trade === null) return false;
+      resources[trade.from] -= rules.huts.windMarket.gives;
+      resources[trade.to] += rules.huts.windMarket.gets;
+      return true;
+    },
+  },
 };
+
+/** What a Wind Market would trade now, or `null` if you have about as much of everything. */
+export function nextTrade(
+  resources: DeepReadonly<Elements>,
+  rules: DeepReadonly<Rules>,
+): { from: ElementType; to: ElementType } | null {
+  const { gives } = rules.huts.windMarket;
+  const pick = (better: (a: number, b: number) => boolean) =>
+    ELEMENTS.reduce((best, one) => (better(resources[one], resources[best]) ? one : best));
+  const from = pick((a, b) => a > b);
+  const to = pick((a, b) => a < b);
+  // Never so much that it would soon trade back.
+  return resources[from] - resources[to] > gives && resources[from] >= gives ? { from, to } : null;
+}
 
 /** A part of an enemy's full health, which is less for giants. */
 function share(

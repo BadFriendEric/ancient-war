@@ -54,6 +54,13 @@ const COST = { min: 0, max: 600, step: 5 };
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
 const SHARE = { min: 0, max: 100, step: 1 };
 const GIANT = { label: 'How much of it champions take (%)', min: 0, max: 100, step: 5 };
+const HUT_INTERVAL = {
+  label: 'Time between two times',
+  min: 20,
+  max: 6_000,
+  step: 20,
+  unit: 'ticks',
+} as const;
 const PERCENT = { min: 0, max: 300, step: 5 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
@@ -114,6 +121,22 @@ export const TUNABLES: readonly Tunable[] = [
     reach: REACH,
     percent: { label: 'Damage each second (% of health)', ...SHARE },
     giantPercent: GIANT,
+  }),
+  ...group('Healing Pool', 'huts.healingPool.', {
+    price: { label: 'Price', ...COST },
+    reach: REACH,
+    percent: { label: 'Healing each second (% of health)', ...SHARE },
+  }),
+  ...group('War Drums', 'huts.warDrums.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    units: { label: 'Extra units from each neighbour', min: 0, max: 5, step: 1 },
+  }),
+  ...group('Wind Market', 'huts.windMarket.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
+    gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
   }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },
@@ -211,6 +234,7 @@ export const TUNABLES: readonly Tunable[] = [
     'times.2': { label: 'Third', min: 6_020, max: 12_000, ...ASCENSION_TIME },
   }),
   ...group('Match', '', {
+    sandbox: { label: 'Sandbox (1 is on)', min: 0, max: 1, step: 1 },
     matchTicks: { label: 'Length', min: 600, max: 36_000, step: 100, unit: 'ticks' },
     countdownTicks: {
       label: 'Countdown before the start',

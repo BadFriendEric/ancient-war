@@ -37,6 +37,10 @@ import {
   UNIT_TYPES,
   unitStats,
   type UnitType,
+  HUT_TYPES,
+  type HutType,
+  isSandbox,
+  PLOT_PLACES,
   UPGRADES,
   waiting,
   WILD_CARDS,
@@ -77,6 +81,12 @@ export interface Preferences {
    * levels. With `Infinity`, never buy any.
    */
   lodgesFirst?: number | undefined;
+  /** Whether to do nothing but gather and choose powers. */
+  asleep?: boolean | undefined;
+  /** Whether to build huts now and then. Not with `units`, which are then all it builds. */
+  huts?: boolean | undefined;
+  /** Builds this hut again and again, between its lodges. */
+  favourite?: HutType | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
   /** Whether to call a gatherer before the first lodge. */
@@ -165,6 +175,16 @@ const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
 
+/** From this building on, some are huts instead of lodges: one of this many. */
+const HUTS_AFTER = 3;
+const HUT_CHANCE = 4;
+/** Any number, so that these rolls are unlike the others. */
+const HUT_SEED = 0x2b7e1516;
+/** Defences go as close to here as possible, where most fights happen. */
+const DEFENCE_AT = 0.45 * LANE_LENGTH;
+/** In the sandbox, where everything is free, it buys only one thing in this time. */
+const SANDBOX_TICKS = 10 * TICK_RATE;
+
 const LODGES_FIRST = 4;
 /** How much each level counts against selling a lodge. */
 const LEVEL_BONUS = 2;
@@ -209,6 +229,17 @@ export function createOpponent(
   const coin = nextInt(rng, 2) === 1;
   const growsFirst = preferences.growsFirst ?? plan.growsFirst ?? coin;
   const purchases = growsFirst ? gathererFirst(plan.opening) : plan.opening;
+  const hutRng = createRng(seed ^ HUT_SEED);
+  const { favourite } = preferences;
+  const buildsHuts = preferences.huts ?? preferences.units === undefined;
+  /** By how many buildings it has: the hut to build next, or `null` for a lodge. */
+  const hutPlan = Array.from({ length: PLOT_PLACES.length }, (_, built) => {
+    const roll = nextInt(hutRng, HUT_CHANCE);
+    const hut = HUT_TYPES[nextInt(hutRng, HUT_TYPES.length)] ?? null;
+    if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
+    return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
+  });
+  let lastPurchase = -SANDBOX_TICKS;
   let lastSale = -TICKS_BETWEEN_SALES;
   let lastMove = -TICKS_BETWEEN_MOVES;
   /** When each enemy unit was first seen, by ID. */
@@ -225,7 +256,7 @@ export function createOpponent(
     return move;
   };
 
-  return (view, rules) => {
+  const decide: Opponent = (view, rules) => {
     if (view.choice !== null) {
       const { ascension, phase, ticksLeft } = view.choice;
       // A command counts on the next tick, so with little time, the last chance is 1 tick before.
@@ -245,7 +276,7 @@ export function createOpponent(
       const to = own.gatherersBought === 0 ? first : mostNeeded(own);
       return { type: 'moveGatherer', gatherer: idle.id, to };
     }
-    if (view.countdown > 0) return null;
+    if (view.countdown > 0 || preferences.asleep === true) return null;
     const built = own.buildings.filter((building) => building !== null).length;
     const response = plan.adapts ? bestResponse(view, plan.units, enemies, rules) : null;
 
@@ -315,6 +346,14 @@ export function createOpponent(
         saveFor(view, gathererCost(own, rules), rules)
       );
     }
+    const hut = hutPlan[built] ?? null;
+    if (hut !== null) {
+      const command = { type: 'build', building: hut, slot: hutSlot(own, hut, rules) } as const;
+      return (
+        ifPossible(view, command, rules) ??
+        saveFor(view, buildingStats(hut, own, rules).cost, rules)
+      );
+    }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
     // The first lodge follows the opening, whatever the enemy sends.
     const building = built === 0 ? nextUnit : (response ?? nextUnit);
@@ -323,6 +362,23 @@ export function createOpponent(
       saveFor(view, buildingStats(building, own, rules).cost, rules)
     );
   };
+
+  return (view, rules) => {
+    const command = decide(view, rules);
+    if (command === null || !isSandbox(rules) || !PURCHASES.includes(command.type)) return command;
+    if (view.clock - lastPurchase < SANDBOX_TICKS) return null;
+    lastPurchase = view.clock;
+    return command;
+  };
+}
+
+const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'sell'];
+
+/** The free slot where a hut does most. */
+function hutSlot(own: PlayerView['own'], hut: HutType, rules: DeepReadonly<Rules>): number {
+  const free = own.buildings.flatMap((building, slot) => (building === null ? [slot] : []));
+  if (free.length === 0 || rules.huts[hut].kind === 'village') return free[0] ?? -1;
+  return least(free, (slot) => Math.abs((PLOT_PLACES[slot] ?? 0) - DEFENCE_AT));
 }
 
 /** The same purchases, but starting with a gatherer. */

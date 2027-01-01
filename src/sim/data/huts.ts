@@ -7,7 +7,7 @@ import type { ElementType } from './elements';
  * `src/sim/hutRules.ts`, its texts in `src/render/hutInfo.ts` and its picture in
  * `src/render/hutArt.ts`. To drop one, delete those. The compiler points at each place.
  */
-export const HUT_TYPES = ['watchfire'] as const;
+export const HUT_TYPES = ['watchfire', 'healingPool', 'warDrums', 'windMarket'] as const;
 
 export type HutType = (typeof HUT_TYPES)[number];
 
@@ -36,6 +36,20 @@ export interface HutRules {
     /** How much of that a champion takes, as a percentage. */
     giantPercent: number;
   };
+  healingPool: HutStats & {
+    /** Healing each second, as a percentage of full health. */
+    percent: number;
+  };
+  warDrums: HutStats & {
+    /** Units that each neighbouring lodge sends out with every beat. */
+    units: number;
+  };
+  windMarket: HutStats & {
+    /** Of the element you have most of. */
+    gives: number;
+    /** Of the one you have least of. */
+    gets: number;
+  };
 }
 
 export const HUTS: HutRules = {
@@ -49,5 +63,36 @@ export const HUTS: HutRules = {
     seen: true,
     percent: 5,
     giantPercent: 20,
+  },
+  healingPool: {
+    kind: 'defence',
+    element: 'water',
+    price: 100,
+    interval: null,
+    reach: 12_000,
+    fortify: 'power',
+    seen: true,
+    percent: 5,
+  },
+  warDrums: {
+    kind: 'village',
+    element: 'earth',
+    price: 100,
+    interval: 600,
+    reach: null,
+    fortify: 'pace',
+    seen: false,
+    units: 1,
+  },
+  windMarket: {
+    kind: 'village',
+    element: 'air',
+    price: 100,
+    interval: 200,
+    reach: null,
+    fortify: 'pace',
+    seen: false,
+    gives: 30,
+    gets: 25,
   },
 };

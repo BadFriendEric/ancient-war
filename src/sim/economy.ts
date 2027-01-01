@@ -7,6 +7,7 @@ import {
   isFortified,
   isHutType,
   isLodge,
+  isSandbox,
   isUnlocked,
   levelCost,
   reforge,
@@ -38,7 +39,8 @@ export function gathererCost(
   rules: ReadonlyRules,
 ): Elements {
   const { gathererPrice, gathererPriceIncrease } = rules;
-  const price = freeGatherers > 0 ? 0 : gathererPrice + gatherersBought * gathererPriceIncrease;
+  const free = freeGatherers > 0 || isSandbox(rules);
+  const price = free ? 0 : gathererPrice + gatherersBought * gathererPriceIncrease;
   return eachElement(() => price);
 }
 
@@ -162,9 +164,10 @@ export function applyCommand(
       subtract(resources, cost);
       const { building: type } = command;
       const paid = { ...cost };
+      const ticksUntilDone = isSandbox(rules) ? 0 : interval;
       buildings[command.slot] = isHutType(type)
-        ? { type, paid, ticksUntilDone: interval }
-        : { type, level: 1, infusion: null, paid, ticksUntilDone: interval, sent: 0 };
+        ? { type, paid, ticksUntilDone }
+        : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
       break;
     }
     case 'levelUp': {

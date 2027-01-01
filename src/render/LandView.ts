@@ -310,7 +310,16 @@ export class LandView {
     const fortified = isFortified(own, slot);
     const upgrade = fortified ? fortifierOf(own, slot)?.evolved : null;
     plot.totem.update(upgrade ? UPGRADES[upgrade].elements : null);
-    if (building === null) {
+    if (building !== null) {
+      // `HutView` draws huts on top of the empty plot.
+      const isTimed = isLodge(building) || rules.huts[building.type].interval !== null;
+      plot.plus.setVisible(false);
+      plot.bar.setVisible(isTimed);
+      plot.progress.setVisible(isTimed);
+    } else {
+      plot.plus.setVisible(true);
+      plot.bar.setVisible(false);
+      plot.progress.setVisible(false);
       plot.mark.hide();
       return;
     }
@@ -347,12 +356,8 @@ export class LandView {
 
   #redrawPlot(plot: PlotView, slot: number, picture: LandPicture): void {
     const position = placePosition(slot);
-    const isEmpty = picture === 'emptyPlot';
     plot.shown = picture;
     plot.art?.destroy();
-    plot.plus.setVisible(isEmpty);
-    plot.bar.setVisible(!isEmpty);
-    plot.progress.setVisible(!isEmpty);
     plot.art = addLandArt(this.#scene, picture).setPosition(position.x, position.y + DOORSTEP);
     // New objects are drawn on top, so move this one down to the labels of its plot.
     this.#scene.children.moveBelow(plot.art, plot.plus);

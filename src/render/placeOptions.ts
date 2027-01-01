@@ -1,6 +1,5 @@
 import {
   BEATS,
-  buildingStats,
   canApply,
   canBeFortified,
   championStats,
@@ -18,13 +17,16 @@ import {
   isLodge,
   isReady,
   isTaken,
-  isUnlocked,
   levelCost,
   learningShare,
   lodgeGuest,
   leadingElements,
   losesTo,
   mostGatherers,
+  isHeld,
+  LANE_LENGTH,
+  nextTrade,
+  PLOT_PLACES,
   offeredUpgrades,
   type PlayerView,
   powerId,
@@ -162,7 +164,8 @@ export function placeOptions(
       return [];
     default: {
       const building = view.own.buildings[id] ?? null;
-      if (building === null) return buildOptions(id, view, rules);
+      // `BuildMenu` shows what can be built here.
+      if (building === null) return [];
       if (!isLodge(building)) return hutOptions(id, building, view, rules);
       if (menu === 'infuse' && building.level === 1) {
         return infusionOptions(id, building, view, rules);
@@ -357,23 +360,6 @@ function lodgeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption
   return [...callOptions(view, rules), ...upgrades];
 }
 
-function buildOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  return UNIT_TYPES.filter((type) => isUnlocked(type, view.own, rules)).map((building) => {
-    const { element } = rules.units[building];
-    return option(
-      view,
-      rules,
-      { type: 'build', building, slot },
-      {
-        name: BUILDING_NAMES[building],
-        building: { type: building, element, beats: BEATS[element], weakTo: losesTo(element) },
-        amounts: amounts(buildingStats(building, view.own, rules).cost),
-        closes: true,
-      },
-    );
-  });
-}
-
 function buildingOptions(
   slot: number,
   building: OwnLodge,
@@ -404,8 +390,39 @@ function hutOptions(
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
-  const help = canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : [];
-  return [...help, sellOption(slot, hut, view, rules)];
+  const { lines } = HUT_INFO[hut.type];
+  const { interval } = rules.huts[hut.type];
+  const seconds = Math.ceil(hut.ticksUntilDone / TICK_RATE);
+  const trade = hut.type === 'windMarket' ? nextTrade(view.own.resources, rules) : null;
+  const { gives, gets } = rules.huts.windMarket;
+  const swap: Amount[] =
+    trade === null
+      ? []
+      : [
+          { element: trade.from, text: `-${gives}` },
+          { element: trade.to, text: `+${gets}` },
+        ];
+  const timer = (): PlaceOption[] => {
+    if (seconds > 0) {
+      return [{ ...EMPTY, name: 'Timer', lines: ['Next time', `in ${seconds} s`], amounts: swap }];
+    }
+    const waits = hut.type === 'warDrums' ? 'for a lodge' : 'for a difference';
+    return [{ ...EMPTY, name: 'Waits', lines: [waits] }];
+  };
+  const isAcross = 2 * (PLOT_PLACES[slot] ?? 0) > LANE_LENGTH;
+  const held = isHeld(slot, view.own.units);
+  const army: PlaceOption = {
+    ...EMPTY,
+    name: held ? 'Works now' : 'Waits',
+    lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
+  };
+  return [
+    { ...EMPTY, name: 'What it does', lines: [...lines] },
+    ...(interval === null ? [] : timer()),
+    ...(rules.huts[hut.type].kind === 'defence' && isAcross ? [army] : []),
+    ...(canBeFortified(hut, rules) ? helpOptions(slot, view, rules) : []),
+    sellOption(slot, hut, view, rules),
+  ];
 }
 
 function sellOption(
@@ -529,7 +546,10 @@ function levelOptions(
 /** Who helps in a building, or who could. */
 function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
   const { own } = view;
-  const faster = `+${rules.evolving.fortifyPercent}% speed`;
+  const building = own.buildings[slot] ?? null;
+  const isStronger =
+    building !== null && !isLodge(building) && rules.huts[building.type].fortify === 'power';
+  const faster = `+${rules.evolving.fortifyPercent}% ${isStronger ? 'effect' : 'speed'}`;
   const helper = fortifierOf(own, slot);
   if (helper !== undefined) {
     const status = isFortified(own, slot) ? 'helps here' : 'on the way';

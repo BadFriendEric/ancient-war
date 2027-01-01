@@ -1,0 +1,113 @@
+import type { GameObjects } from 'phaser';
+import type { ElementType, HutType } from '../sim';
+import { COLORS } from './style';
+
+/**
+ * Stand-ins for the pictures of huts, drawn again every frame. Simple on purpose, but unlike any
+ * lodge. They don't use pictures, so they look the same in every art set.
+ */
+export interface HutLook {
+  /** Its foot, in the middle. */
+  x: number;
+  y: number;
+  /** 1 on a plot, and smaller for the enemy's beside the road. */
+  size: number;
+  /** In seconds. Stands still in the calm version. */
+  time: number;
+  /** How close it is to acting, from 0 to 1. Always 1 without a timer, and for the enemy's. */
+  ready: number;
+  /** Just acted: from 1 down to 0. */
+  pulse: number;
+}
+
+type Draw = (g: GameObjects.Graphics, look: HutLook) => void;
+
+const WOOD = 0x6b4527;
+const DARK = 0x2a1c14;
+const HIDE = 0xe6cfa0;
+const STONE = 0x8a8f98;
+
+/** Shapes measured in game pixels from the foot of the hut, before its size. */
+function pen(g: GameObjects.Graphics, { x, y, size }: HutLook) {
+  const at = (dx: number, dy: number): [number, number] => [x + dx * size, y + dy * size];
+  return {
+    line: (color: number, width: number, a: [number, number], b: [number, number]) =>
+      g.lineStyle(width * size, color).lineBetween(...at(...a), ...at(...b)),
+    oval: (color: number, dx: number, dy: number, w: number, h: number, alpha = 1) =>
+      g.fillStyle(color, alpha).fillEllipse(...at(dx, dy), w * size, h * size),
+    ring: (
+      color: number,
+      width: number,
+      [dx, dy]: [number, number],
+      w: number,
+      h: number,
+      alpha = 1,
+    ) => g.lineStyle(width * size, color, alpha).strokeEllipse(...at(dx, dy), w * size, h * size),
+    triangle: (color: number, a: [number, number], b: [number, number], c: [number, number]) =>
+      g.fillStyle(color).fillTriangle(...at(...a), ...at(...b), ...at(...c)),
+  };
+}
+
+export const HUT_ART: Record<HutType, Draw> = {
+  /** A tall tripod with a burning bowl. */
+  watchfire: (g, look) => {
+    const p = pen(g, look);
+    const flicker = Math.sin(look.time * 9) * 4;
+    for (const foot of [-26, 0, 26]) p.line(WOOD, 7, [foot, 0], [foot * -0.2, -42]);
+    p.triangle(COLORS.fire, [-20, -44], [20, -44], [flicker, -82]);
+    p.triangle(0xffd35a, [-11, -44], [11, -44], [-flicker, -68]);
+    p.oval(DARK, 0, -42, 52, 16);
+  },
+  /** Still water between stones. */
+  healingPool: (g, look) => {
+    const p = pen(g, look);
+    p.oval(STONE, 0, -14, 100, 52);
+    p.oval(COLORS.water, 0, -16, 82, 38);
+    for (const i of [0, 1]) {
+      const wave = (look.time * 0.5 + i / 2) % 1;
+      p.ring(0xffffff, 3, [0, -16], 78 * wave, 36 * wave, 1 - wave);
+    }
+    p.oval(0xffffff, 0, -46, 8, 26, 0.9);
+    p.oval(0xffffff, 0, -46, 26, 8, 0.9);
+  },
+  /** Two drums. Shortly before the beat, they shake. */
+  warDrums: (g, look) => {
+    const p = pen(g, look);
+    const shake = look.ready > 0.9 ? Math.sin(look.time * 40) * 3 : 0;
+    for (const [dx, tall] of [
+      [-24, 44],
+      [22, 58],
+    ] as const) {
+      const top = -tall - shake + look.pulse * 10;
+      g.fillStyle(WOOD);
+      g.fillRect(
+        look.x + (dx - 20) * look.size,
+        look.y + top * look.size,
+        40 * look.size,
+        -top * look.size,
+      );
+      p.oval(WOOD, dx, 0, 40, 14);
+      p.oval(HIDE, dx, top, 44, 18);
+      p.ring(COLORS.earth, 5, [dx, top], 44, 18);
+    }
+  },
+  /** A mast with sails that turn faster and faster, above a stall. */
+  windMarket: (g, look) => {
+    const p = pen(g, look);
+    p.line(WOOD, 7, [0, 0], [0, -54]);
+    const turn = look.time * (1 + look.ready * 3) + look.pulse * 4;
+    for (let i = 0; i < 4; i++) {
+      const a = turn + (i * Math.PI) / 2;
+      const tip = (angle: number, r: number): [number, number] => [
+        Math.cos(angle) * r,
+        -54 + Math.sin(angle) * r,
+      ];
+      p.triangle(COLORS.air, [0, -54], tip(a, 28), tip(a + 0.6, 20));
+    }
+    p.triangle(HIDE, [-44, -18], [44, -18], [0, -36]);
+    p.line(WOOD, 6, [-36, 0], [-36, -20]);
+    p.line(WOOD, 6, [36, 0], [36, -20]);
+  },
+};
+
+export const colorFor = (element: ElementType): number => COLORS[element];
