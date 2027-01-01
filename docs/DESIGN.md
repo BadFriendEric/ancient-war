@@ -273,6 +273,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture and one short sentence.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
+- A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
 
 ## Information
 

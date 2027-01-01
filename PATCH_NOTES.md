@@ -16,6 +16,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - The pictures of the buildings are still simple. Better ones will follow.
 - The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.
 
+**New: pause**
+
+- **A pause button** below the front line bar stops the match, also during an Ascension. Tap anywhere to continue. On a keyboard, P and Escape do the same.
+
 **Changed**
 
 - Gatherers walk faster: 2 seconds instead of 5, wherever they go.
