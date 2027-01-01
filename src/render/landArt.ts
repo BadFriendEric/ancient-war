@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType, UNIT_TYPES, type UnitType } from '../sim';
 import type { Folder } from './artSets';
+import { BUILD_TABS, type BuildTab } from './buildTabs';
 import {
   bake,
   bakeLater,
@@ -20,6 +21,7 @@ import { drawStormLodge } from './drawings/evolving';
 import { drawIcon } from './drawings/icons';
 import { drawLevelLodge } from './drawings/levelLodges';
 import { type Look, lookOf, LOOKS } from './drawings/levels';
+import { drawTabIcon } from './drawings/marks';
 import type { LevelledUnit } from './drawings/levelUnits';
 import { drawSite } from './drawings/sites';
 import { fileSheet } from './fileArt';
@@ -76,6 +78,9 @@ export const CASTLE_SCALE = 0.4;
 const ICON: Frame = { width: 72, height: 72, x: 36, y: 36 };
 /** Texture pixels per game pixel, so that they stay sharp on large screens. */
 const ICON_SHARPNESS = 2;
+/** The symbols of the building menu's tabs are about 52 game pixels tall. */
+const TAB_ICON = frameAround({ left: 32, up: 32, right: 32, down: 32 }, ICON_SHARPNESS);
+const tabKey = (tab: BuildTab) => `tab-${tab}`;
 
 type Paint = (g: CanvasRenderingContext2D, time: number) => void;
 
@@ -217,6 +222,12 @@ export function createLandArt(scene: Scene): void {
       },
     ]);
   }
+  for (const tab of BUILD_TABS) {
+    const paint = (g: CanvasRenderingContext2D) => {
+      drawTabIcon(g, tab);
+    };
+    bake(scene, tabKey(tab), TAB_ICON, ICON_SHARPNESS, [{ name: LOOP, count: 1, paint }]);
+  }
 }
 
 function lodgePaint(type: UnitType, look: Look): Paint {
@@ -262,6 +273,11 @@ export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Spri
 /** About 28 game pixels tall at scale 1. */
 export function addIcon(scene: Scene, icon: ElementType): GameObjects.Image {
   return scene.add.image(0, 0, iconKey(icon), frameKey(LOOP, 0)).setScale(1 / ICON_SHARPNESS);
+}
+
+/** The symbol of a tab in the building menu, about 52 game pixels tall at scale 1. */
+export function addTabIcon(scene: Scene, tab: BuildTab): GameObjects.Image {
+  return scene.add.image(0, 0, tabKey(tab), frameKey(LOOP, 0)).setScale(1 / ICON_SHARPNESS);
 }
 
 /** Changes which element a symbol from `addIcon` shows. */

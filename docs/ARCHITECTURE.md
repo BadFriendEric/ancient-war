@@ -156,6 +156,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `StatusBar.ts`                          | Elements, the front line and the clock                             |
 | `OrderPanel.ts`, `AscensionChoice.ts`   | The buttons of Commands, and choosing cards during an Ascension    |
 | `SpotPlacer.ts`, `spotAim.ts`           | Aiming the spots of a Command at the road                          |
+| `LandMarks.ts`, `reachLayout.ts`        | How far defences reach, and which plots are neighbours             |
 | `sacredGround.ts`, `altar.ts`           | What a Devotion and your element look like on the land             |
 | `ascensionTiming.ts`                    | How far an Ascension is, for its scene and its choices             |
 | `powerInfo.ts`                          | Names and texts of all powers                                      |

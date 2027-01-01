@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type CombatantType, isGiant, type PlayerId, UNIT_TYPES } from '../sim';
+import { type CombatantType, type PlayerId, UNIT_TYPES } from '../sim';
 import type { Folder } from './artSets';
 import {
   bake,
@@ -15,6 +15,7 @@ import { drawStormcaller } from './drawings/evolving';
 import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
+import { watery } from './drawings/watery';
 import { fileSheet, standOnFeet } from './fileArt';
 
 /** How large units are on the road. */
@@ -29,9 +30,12 @@ export const IDLE_SECONDS = 2;
 /** The cloud of a Stormcaller always takes this long to float up and down. */
 const CLOUD_SECONDS = 2;
 
-/** A stand-in: a beast borrows the champion's pictures, but it is larger and glows like embers. */
-/** Copies out of a Mirror Pool look like water. */
+/** Until the pictures of a copy are ready. */
 const COPY_TINT = 0x62bcff;
+/**
+ * Without pictures of its own, a beast borrows those of the champion, but it is larger and glows
+ * like embers.
+ */
 const BEAST = { size: 1.4, tint: 0xff8a4a };
 
 /** Those with pictures of their own. */
@@ -104,19 +108,21 @@ interface Sheet {
   /** How far one round of the walk goes on the road, in game pixels. */
   stride: number;
   pictureOf: (action: Action, phase: number) => string;
+  /** What its pictures are multiplied by. */
+  tint?: number;
 }
 
 const sheets = new Map<string, Sheet>();
 
-/** Which texture shows a unit at this level. Only champions differ between the players. */
+/** Which texture shows a unit at this level. Only champions and beasts differ between the players. */
 function sheetOf(type: CombatantType, look: Look, player: PlayerId): Sheet {
+  // It has one look, however strong it is.
+  if (type === 'beast' && look > 1) return sheetOf(type, 1, player);
   const id = `${type}-${look}-${player}`;
   let sheet = sheets.get(id);
   if (sheet !== undefined) return sheet;
   if (type === 'beast') {
-    const borrowed = sheetOf('champion', 1, player);
-    const { size, stride } = borrowed;
-    sheet = { ...borrowed, size: size * BEAST.size, stride: stride * BEAST.size };
+    sheet = fileSheet(player === 1 ? ['beast-enemy', 'beast'] : ['beast']) ?? borrowedBeast(player);
   } else {
     const folders: Folder[] =
       type === 'champion' && player === 1 ? ['champion-enemy', 'champion'] : [FILES[type]];
@@ -124,6 +130,27 @@ function sheetOf(type: CombatantType, look: Look, player: PlayerId): Sheet {
   }
   sheets.set(id, sheet);
   return sheet;
+}
+
+function borrowedBeast(player: PlayerId): Sheet {
+  const champion = sheetOf('champion', 1, player);
+  const { size, stride } = champion;
+  const { tint } = BEAST;
+  return { ...champion, size: size * BEAST.size, stride: stride * BEAST.size, tint };
+}
+
+const copies = new Map<string, Sheet>();
+
+/** The same unit made of water, as it climbs out of a Mirror Pool. */
+function copyOf(sheet: Sheet): Sheet {
+  let copy = copies.get(sheet.key);
+  if (copy === undefined) {
+    const { key, frame, scale, movements } = sheet;
+    const extent = { up: frame.y / scale, down: (frame.height - frame.y) / scale };
+    copy = { ...sheet, key: `${key}-water`, movements: () => watery(movements(), extent) };
+    copies.set(key, copy);
+  }
+  return copy;
 }
 
 function drawnSheet(type: Drawn, look: Look, player: PlayerId): Sheet {
@@ -177,12 +204,16 @@ export function createUnitArt(scene: Scene): void {
  * Starts to draw how a unit looks at this level, if that hasn't happened yet. All of them together
  * would fill the memory of a phone, and most matches don't need them all.
  */
-export function prepareUnitArt(scene: Scene, type: CombatantType, level: number): void {
-  const look = lookOf(level);
-  // Their pictures are ready from the start.
-  if (isGiant(type)) return;
-  const { key, frame, scale, movements } = sheetOf(type, look, 0);
-  bakeLater(scene, key, frame, scale, movements);
+export function prepareUnitArt(
+  scene: Scene,
+  type: CombatantType,
+  level: number,
+  { player = 0, copy = false }: { player?: PlayerId; copy?: boolean } = {},
+): void {
+  const sheet = sheetOf(type, lookOf(level), player);
+  for (const { key, frame, scale, movements } of copy ? [sheet, copyOf(sheet)] : [sheet]) {
+    bakeLater(scene, key, frame, scale, movements);
+  }
 }
 
 /** Positioned by its feet, whatever its size. At scale 1 most units are about 70 game pixels tall. */
@@ -196,15 +227,16 @@ export function addUnitArt(
   const { key, frame } = sheetOf(type, 1, player);
   const picture = scene.add.image(0, 0, key, frameKey('idle', 0)).setFlipX(player === 1);
   standOnFeet(picture, frame);
-  const size = showUnit(picture, type, level, 'idle', 0);
-  return picture.setScale((size * scale) / UNIT_SCALE);
+  const { size, tint } = showUnit(picture, type, level, 'idle', 0);
+  return picture.setTint(tint).setScale((size * scale) / UNIT_SCALE);
 }
 
 /**
  * Turns a picture into this unit, with `phase` from 0 up to 1 through its movement. While a level
  * is still being drawn, it wears the look of the one below. Apart from champions, both players'
  * units look the same, so the road marks whose they are. The enemy's pictures are flipped. Returns
- * what to scale the picture by on the road, because not all sheets are equally sharp.
+ * what to scale the picture by on the road, because not all sheets are equally sharp, and the colour
+ * to multiply it by.
  */
 export function showUnit(
   picture: GameObjects.Image,
@@ -212,24 +244,23 @@ export function showUnit(
   level: number,
   action: Action,
   phase: number,
-): number {
+  copy = false,
+): { size: number; tint: number } {
   const { textures } = picture.scene;
   const player = picture.flipX ? 1 : 0;
   let look = lookOf(level);
   while (look > 1 && !textures.exists(sheetOf(type, look, player).key)) look = lookOf(look - 1);
-  const { key, frame, size, pictureOf } = sheetOf(type, look, player);
+  let sheet = sheetOf(type, look, player);
+  // A beast that hatches before its pictures are ready borrows the champion's for a moment.
+  if (!textures.exists(sheet.key)) sheet = borrowedBeast(player);
+  const isReady = copy && textures.exists(copyOf(sheet).key);
+  const { key, frame, size, pictureOf, tint = 0xffffff } = isReady ? copyOf(sheet) : sheet;
   if (picture.texture.key !== key) {
     picture.setTexture(key, frameKey('idle', 0));
     standOnFeet(picture, frame);
   }
   picture.setFrame(pictureOf(action, phase), false, false);
-  return size;
-}
-
-/** The colour that a unit's picture is multiplied by. */
-export function tintOf(type: CombatantType, copy: boolean): number {
-  if (copy) return COPY_TINT;
-  return type === 'beast' ? BEAST.tint : 0xffffff;
+  return { size, tint: copy && !isReady ? COPY_TINT : tint };
 }
 
 /** How many game pixels one repeat of the walk covers. */

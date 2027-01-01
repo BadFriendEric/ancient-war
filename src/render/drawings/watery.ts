@@ -5,9 +5,9 @@ import type { Movement } from '../bake';
 
 const LIGHT = 'rgba(190, 240, 255, 0.9)';
 const WATER = [
-  [0, 'rgba(140, 222, 255, 0.82)'],
-  [0.5, 'rgba(46, 142, 240, 0.82)'],
-  [1, 'rgba(14, 62, 168, 0.86)'],
+  [0, 'rgba(140, 222, 255, 0.58)'],
+  [0.5, 'rgba(40, 140, 240, 0.68)'],
+  [1, 'rgba(14, 62, 168, 0.72)'],
 ] as const;
 
 export function watery(

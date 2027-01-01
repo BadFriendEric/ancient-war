@@ -62,18 +62,21 @@ art/sets/<name of the set>/
 
 Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
 
-| Folders                                  | Movements                                     |
-| ---------------------------------------- | --------------------------------------------- |
-| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                               |
-| `watchfire-bolt`                         | `idle`, flying to the right                   |
-| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                |
-| `war-drums`                              | `idle`, `beat`                                |
-| `wind-market`                            | `idle`, `trade`                               |
-| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch` |
-| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                      |
-| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                       |
-| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)  |
-| `sky-sling`                              | `idle`, `throw`                               |
+| Folders                                  | Movements                                      |
+| ---------------------------------------- | ---------------------------------------------- |
+| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                                |
+| `watchfire-bolt`                         | `idle`, flying to the right                    |
+| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                 |
+| `war-drums`                              | `idle`, `beat`                                 |
+| `wind-market`                            | `idle`, `trade`                                |
+| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch`  |
+| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                       |
+| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                        |
+| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)   |
+| `sky-sling`                              | `idle`, `throw`                                |
+| `reach-mark`, `reach-mark-enemy`         | `idle` (gold), `fire`, `water`, `earth`, `air` |
+| `reach-end`, `reach-end-enemy`           | the same                                       |
+| `neighbour-mark`, `neighbour-link`       | the same                                       |
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
@@ -186,10 +189,29 @@ if (sheet !== null) {
 
 - Every `idle`, and the stages of the egg, take 2 seconds and repeat.
 - The pictures for both players have banners, so the ring or square under a stand-in isn't needed.
-- **Copies from a Mirror Pool:** `watery` in `src/render/drawings/watery.ts` turns the movements of any unit into water, in every style. Bake the result under a key of its own.
+- **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
 - Bake only what is built, with `bakeLater`. Each building takes between 6 and 23 MB.
 - A picture for its card is the first frame of `idle`, scaled down.
-- Not drawn yet: symbols for the three tabs of the menu, and the marks for reach and neighbours.
+- **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
+
+### Marks for reach and neighbours
+
+`LandMarks` in `src/render/LandMarks.ts` shows them in every style. It replaces `#markReach` in `HutView`, and the lines and frames in `#showPreview`. Create it once with `new LandMarks(scene, MARK_DEPTH)`, then call it every frame:
+
+```ts
+this.#land.begin();
+// For every defence that stands, and for the one you could build:
+const at = PLOT_PLACES[slot] ?? 0;
+this.#land.reach({ player, at, reach, element, strength: held ? 0.9 : 0.35 });
+// For a village building you could build:
+this.#land.neighbours(slot, element);
+this.#land.end();
+```
+
+- Without an element (`null`), marks are gold. That suits the preview of a tab, which isn't about one building yet.
+- Yours are smooth stones, and the enemy's are fangs that lie further out.
+- Where several defences reach, the marks of their elements take turns. `reachLayout.ts` decides where each one goes.
+- The colour on the road itself isn't part of it. The marks are clear without it.
 
 ## What a set can't replace yet
 

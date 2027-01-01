@@ -4,6 +4,7 @@ import { FOLDERS } from '../../src/render/artSets.ts';
 import { fineArt } from '../../src/render/drawings/fine/set.ts';
 import { paintFineLand } from '../../src/render/drawings/fine/land.ts';
 import { paintLand } from '../../src/render/drawings/land.ts';
+import { drawNeighbour, drawNeighbourLink, drawReachEnd, drawReachMark, drawTabIcon } from '../../src/render/drawings/marks.ts';
 import { watery } from '../../src/render/drawings/watery.ts';
 import { landShape } from '../../src/render/Terrain.ts';
 import { drawCurrent } from '../artset/current.js';
@@ -132,6 +133,19 @@ for (const folder of ['ember-dancer', 'wind-slinger', 'stone-bearer', 'tide-spea
     add(copies, `${title(folder)}, level ${level}`, ['idle', 'walk', 'attack'], art, [paintOf(art), paintOf(art, watery(art.movements, art.extent))]);
   }
 }
+
+const marks = section('Marks and symbols, the same in every style');
+const around = (x, y) => ({ scale: 1, extent: { left: x, up: y, right: x, down: y } });
+const SHADES = [null, 'fire', 'water', 'earth', 'air'];
+for (const [name, x, y, paint] of [
+  ['Where yours reach', 12, 12, (g, one) => drawReachMark(g, 0, one)],
+  ['Where theirs reach', 12, 12, (g, one) => drawReachMark(g, 1, one)],
+  ['The end of yours', 13, 56, (g, one) => drawReachEnd(g, 0, one)],
+  ['The end of theirs', 13, 56, (g, one) => drawReachEnd(g, 1, one)],
+  ['A neighbour', 74, 74, drawNeighbour],
+  ['The way to a neighbour', 14, 16, drawNeighbourLink],
+]) add(marks, name, ['idle'], around(x, y), SHADES.map((one) => (g) => paint(g, one)));
+add(marks, 'The tabs', ['idle'], around(32, 32), ['units', 'defence', 'village'].map((tab) => (g) => drawTabIcon(g, tab)));
 
 const lands = section('The land');
 lands.style.gridTemplateColumns = '1fr';

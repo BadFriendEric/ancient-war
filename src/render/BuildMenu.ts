@@ -9,7 +9,7 @@ import {
 import { BUILD_TABS, type BuildCard, buildCards, type BuildTab, TAB_NAMES } from './buildTabs';
 import { HUT_ART } from './hutArt';
 import type { Preview } from './HutView';
-import { addIcon } from './landArt';
+import { addIcon, addTabIcon } from './landArt';
 import { COLORS, textStyle } from './style';
 import { addUnitArt } from './unitArt';
 
@@ -18,6 +18,8 @@ const PANEL = { x: 4, y: 462, width: 912, height: 256 };
 const PADDING = 6;
 const GAP = 4;
 const TAB_HEIGHT = 88;
+/** How much room the symbol of a tab takes beside its name. */
+const TAB_SYMBOL = 70;
 const CARD_HEIGHT = PANEL.height - TAB_HEIGHT - 2 * PADDING - GAP;
 const FAINT = '#b8bfcc';
 
@@ -92,11 +94,15 @@ export class BuildMenu {
         tab = one;
       });
     const name = scene.add
-      .text(width / 2, TAB_HEIGHT / 2, TAB_NAMES[one], {
+      .text(0, TAB_HEIGHT / 2, TAB_NAMES[one], {
         ...textStyle(32, isOpen ? COLORS.highlightText : undefined),
       })
-      .setOrigin(0.5);
-    return scene.add.container(0, 0, [back, name]);
+      .setOrigin(0, 0.5);
+    // The symbol and the name are in the middle together.
+    const left = (width - TAB_SYMBOL - name.width) / 2;
+    name.setX(left + TAB_SYMBOL);
+    const symbol = addTabIcon(scene, one).setPosition(left + 28, TAB_HEIGHT / 2);
+    return scene.add.container(0, 0, [back, symbol, name]);
   }
 
   #createCard(card: BuildCard, width: number): GameObjects.Container {

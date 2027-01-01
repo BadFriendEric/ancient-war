@@ -13,7 +13,8 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
 - **You see the enemy's defences,** and the egg in their Beast Nest as it cracks.
 - Evolved gatherers can help in most of the new buildings too.
-- Their pictures are still simple. Better ones will follow.
+- The pictures of the buildings are still simple. Better ones will follow.
+- The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.
 
 **Changed**
 

@@ -353,6 +353,8 @@ After playing with `moonlit-ink`, the owner still liked the original style best,
 
 Still in version 1: the effects, the clash, the cards of an Ascension, symbols, totems, pennants and the signs on gatherers' backs.
 
+**Marks and symbols for the new buildings** (`drawings/marks.ts`) are the same in every style: river stones show how far your defences reach and fangs how far the enemy's do, claws and arrows show which neighbours a building helps, and each tab of the building menu has a symbol. On the road, the beast has its own pictures in version 2, and copies are made of water in every style.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

@@ -11,6 +11,11 @@ const PLACE = { levels: ONE_LEVEL, movements: ['idle'] } as const;
 const GATHERER = { levels: ONE_LEVEL, movements: ['idle', 'walk', 'work'] } as const;
 const WATCHFIRE = { levels: ONE_LEVEL, movements: ['idle', 'throw'] } as const;
 const POOL = { levels: ONE_LEVEL, movements: ['idle', 'heal'] } as const;
+/** Marks on the land. `idle` is for no element, and is gold. */
+const MARK = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'fire', 'water', 'earth', 'air'],
+} as const;
 /** The egg, from quiet to nearly open. */
 const NEST = {
   levels: ONE_LEVEL,
@@ -69,10 +74,19 @@ export const FOLDERS = {
   'sleeping-giant': GIANT,
   'sleeping-giant-enemy': GIANT,
   'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
+  /** How far a defence reaches: along the edge of the road, and across it at both ends. */
+  'reach-mark': MARK,
+  'reach-mark-enemy': MARK,
+  'reach-end': MARK,
+  'reach-end-enemy': MARK,
+  /** Around a plot that a building helps, and the links that lead there. */
+  'neighbour-mark': MARK,
+  'neighbour-link': MARK,
 } as const satisfies Record<string, { levels: readonly Look[]; movements: readonly string[] }>;
 export type Folder = keyof typeof FOLDERS;
 
-/** What `info.json` says. */ export interface ArtInfo {
+/** What `info.json` says. */
+export interface ArtInfo {
   /** How tall a whole picture is in the game, in game pixels, with everything empty around it. */
   height: number;
   /** Where it touches the ground in every picture, in pixels of the picture from the top left. */
