@@ -66,9 +66,9 @@ export interface TreeRules {
 
 export const TREE: TreeRules = {
   growTicks: 900,
-  frenzyPercent: 4,
+  frenzyPercent: 7,
   frenzyMostPercent: 40,
-  spoilsAmount: 4,
+  spoilsAmount: 8,
   calmBloodPercent: 5,
   flowingWisdomPercent: 50,
   thickHidesPercent: 20,

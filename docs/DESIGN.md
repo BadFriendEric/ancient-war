@@ -2,7 +2,7 @@
 
 This describes the game as it is today, in version 0.5. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
-The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
+The documents in [experiments](experiments) explain why rules are the way they are: [the wheel, lodges and infusions](experiments/ELEMENTS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -44,7 +44,7 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 - One lane, fully automated. Units move along a single line, and only their distance along it matters.
 - **No global waves and no march command.** Each building produces on its own timer, so encounters vary with what was built and when.
-- Units attack the closest enemy in range, and march when nothing is in range. They attack the base only when no enemy unit is in range.
+- Units attack the closest enemy in range, in front of them or behind them, and turn to face it. They march when nothing is in range. They attack the base only when no enemy unit is in range.
 - Each element beats one other, and does double damage to its units. See [the wheel](#the-wheel).
 - Luck: each hit's damage varies by up to 10% either way.
 - For now, only units and bases can be damaged or destroyed. Other buildings cannot.
@@ -57,17 +57,42 @@ Timed events that both players share give a match its shape. They are a tool we 
 - Every unit has one element, which never changes. Champions and bases have none.
 - There is no extra protection the other way round, only double damage for the one who beats the other. **(proposed)**
 
+### Lines
+
+An army has a **front**, a **middle** and a **back**. The front takes the hits, the middle strikes past it, and the back does steady damage from far behind.
+
+- While marching, the middle stays 8% of the road behind the front, and the back 16%. They follow the foremost front unit that is at most 20% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
+- In a fight, their reach keeps them apart. Nobody walks back.
+- Champions and beasts belong to the front.
+- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
+- **Ram Bearers belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
+- Where a rule asks for the foremost unit of an army, Ram Bearers and whoever has flown over the enemy don't count.
+
 ### Units
 
 Each unit has its own character. These are the numbers at level 1. **(proposed)**
 
-| Unit         | Element | Lodge sends one every | Health | Damage | Attacks every | Reach | Crosses the road in | Character                        |
-| ------------ | ------- | --------------------- | ------ | ------ | ------------- | ----- | ------------------- | -------------------------------- |
-| Ember Dancer | Fire    | 11 s                  | 60     | 10     | 1 s           | 3%    | 19 s                | Fast, frequent and weak          |
-| Wind Slinger | Air     | 32 s                  | 55     | 11     | 1.1 s         | 16%   | 29 s                | Fragile, but hits from far away  |
-| Stone Bearer | Earth   | 24 s                  | 240    | 12     | 1.5 s         | 3%    | 50 s                | Slow and very hard to kill       |
-| Tide Spear   | Water   | 24 s                  | 100    | 38     | 3 s           | 5%    | 33 s                | One heavy hit, then a long pause |
-| Stormcaller  | Air     | 32 s                  | 200    | 80     | 2 s           | 10%   | 31 s                | Hits three enemies at once       |
+| Unit         | Element | Line   | Lodge sends one every | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ember Dancer | Fire | Front | 22 s | 150 | 26 | 1 s | 3% | 13 s | Charges in before the rest |
+| Stone Bearer | Earth | Front | 48 s | 900 | 20 | 1.5 s | 3% | 60 s | Slow and very hard to kill |
+| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 11% | 35 s | One heavy hit, then a long pause |
+| Wind Slinger | Air | Back | 60 s | 120 | 26 | 1.1 s | 22% | 32 s | Fragile, but hits from far away |
+| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 16% | 32 s | Hits three enemies at once |
+| Hawk Riders | Air | None | 48 s | 240 | 135 | 2.2 s | 3% | 21 s | Fly over the front and attack those behind it |
+
+- The first unit of a new lodge comes after a third of this time.
+
+**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level and are open from the start.
+
+| Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
+| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
+| Ram Bearers | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
+
+- **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
+- War Drums send a whole pack of Ash Hounds.
 
 ## Economy
 
@@ -81,7 +106,7 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, the same for all four. **(proposed)** So where your gatherers work decides which army you can afford.
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
@@ -89,7 +114,7 @@ There are four elements. They pay for everything, and they decide which units be
 
 ### Levels
 
-- Every lodge except the Stormcaller's has three levels.
+- Every lodge except those of Stormcallers and special units has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
 - **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
 
@@ -109,7 +134,7 @@ There are four elements. They pay for everything, and they decide which units be
 | Stone Bearer | **Living Wall:** your other units nearby take 25% less damage                      |
 | Tide Spear   | **Riptide:** hits the three closest enemies                                        |
 
-- "Nearby" is 5% of the road in both directions.
+- "Nearby" is 9% of the road in both directions.
 - Burning doesn't stack: a new hit starts it again if it is at least as strong. Several Living Walls don't stack either, and none protects itself.
 - Last Blaze ignores the wheel, hurts champions but not bases, and can set off other explosions.
 - Whirlwind doesn't move champions. Twin Blades adds to Riptide, so such a Tide Spear hits four enemies.
@@ -131,9 +156,9 @@ Eight buildings don't send out units of their own. The owner played them and kee
 | ------------------ | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Watchfire**      | Fire    | Defence | Burns the closest enemy nearby for 5% of its full health each second, or 10% if it is Air                                                     |
 | **Healing Pool**   | Water   | Defence | Heals your units nearby by 5% of their full health each second                                                                                |
-| **Mirror Pool**    | Water   | Defence | Every 30 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
-| **Sleeping Giant** | Earth | Defence | Wakes for four enemies nearby, or when you wake it. Three great blows hit every enemy nearby. Then it sleeps for a minute |
-| **War Drums**      | Earth   | Village | Every 30 seconds, each neighbouring lodge sends out an extra unit                                                                             |
+| **Mirror Pool**    | Water   | Defence | Every 60 seconds, copies the strongest enemy unit nearby. The copy fights for you, at full health and with the same level and infusion         |
+| **Sleeping Giant** | Earth | Defence | Wakes for three enemies nearby, or when you wake it. Three great blows hit every enemy nearby. Then it sleeps for a minute |
+| **War Drums**      | Earth   | Village | Every 60 seconds, each neighbouring lodge sends out an extra unit                                                                             |
 | **Thunderhead** | Air | Village | A storm cloud grows for 2 minutes, then crosses the valley and strikes every enemy on the road once. From 90 seconds on, you can release it |
 | **Beast Nest**     | Fire    | Village | An egg grows for 4 minutes and hatches into a giant beast. From 2 minutes on, you can hatch it earlier, but smaller                           |
 | **Sky Sling** | Air | Village | Units of all your lodges fly to your foremost unit instead of walking, and strike everyone where they land |
@@ -151,7 +176,7 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - **When it hatches, its roar** throws every enemy unit on the road back by 5%, but no champions or beasts.
 - **A beast** walks like a champion and bites from 8% of the road away. Each bite hits everyone within that distance. It has no element and no powers, stays as strong as it hatched, and doesn't return when it falls. Selling the nest loses the egg.
 - **An Ancient One breathes fire** every 6 seconds: all enemies in the next 10% of the road lose 30% of their full health. Champions and beasts take a fifth.
-- **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least four enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
+- **A Sleeping Giant** is ready as soon as it is built. It wakes by itself for at least three enemies nearby, or for a champion or beast. With two taps, you wake it for anyone nearby. Its first blow lands after 1.5 seconds, and two more follow, 3 seconds apart. Each does 35% of their full health and throws enemies back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
 - **A Mirror Pool** picks the unit with the most health when unhurt, and the closest of those. The copy starts beside the pool, or in front of the foremost enemy if they have passed it.
 - **A Sky Sling** also throws the extra units of War Drums, but no champion or beast. Whoever lands strikes every enemy within 8% of the road once, for three times their own damage. The wheel counts. With nobody on the road, units start at the castle. A second Sky Sling changes nothing.
 - **A Thunderhead** is ready after 90 seconds, and two taps release its storm. Left alone, it breaks loose after 2 minutes. It crosses the valley from your castle to the enemy's in 4 seconds, and its lightning strikes every enemy once for 40% of their full health. Champions and beasts take a fifth. A new cloud starts growing at once. It can't be released while no enemy is on the road. Selling it loses the cloud.
@@ -203,7 +228,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 200 health and does 80 damage to each. **(proposed)**
+- It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 450 health and does 150 damage to each. **(proposed)**
 - It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
 ## Champion
@@ -216,7 +241,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 - Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 10 to choose one of three powers, and 1.5 in which both choices are shown.
 - You can change your choice until time runs out. If you don't choose, chance does.
-- Nobody wins the clash. Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
+- Nobody wins the clash. Both champions grow by the same amount at the second and third: 1,200 more health and 40 more damage, as much as they arrive with. **(proposed)**
 - There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
 - Devotions and Commands build on **your element**, so specialising is rewarded. Nobody can have a luckier draw than their opponent.
 
@@ -263,7 +288,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 | 3:00 | **Sixth Soul:** you can have six gatherers, and the next one is free                                          |
 | 6:00 | **Reforge:** turn up to three of your lodges into another type, whenever you like, from the lodge's own panel |
 
-- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Stormcallers can't be reforged, and nothing can become one.
+- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Only lodges that cost 100 of one element can be reforged, and only into each other.
 
 ## Screen
 
@@ -282,7 +307,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
 - You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
-- Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
+- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
@@ -320,7 +345,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - One map, one lane, two bases
 - One format of 10 minutes
 - Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
-- Four elements, with a unit for each, and the Stormcaller
+- Four elements, with a unit for each, the Stormcaller, and four special units
 - One champion per player, who grows at three Ascensions
 - Buildings that send out units, and a few that do something else
 - One way to scout

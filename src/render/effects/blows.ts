@@ -38,7 +38,7 @@ export interface Blow {
   tone: BlowTone;
   /** It fell. */
   fatal: boolean;
-  /** Thrown towards its own castle, or towards the enemy's if a Command landed behind it. */
+  /** Thrown towards its own castle, or towards the enemy's if it was hit from behind. */
   away: 1 | -1;
 }
 
@@ -135,10 +135,10 @@ function causesOn(
       for (const id of moment.targets) {
         const unit = units.get(id);
         if (unit === undefined) continue;
-        add(
-          id,
-          own ?? (isGiant(type) ? plain : byElement(rules.units[type].element, unit, attack)),
-        );
+        const cause =
+          own ?? (isGiant(type) ? plain : byElement(rules.units[type].element, unit, attack));
+        const isBehind = fighter.progress > LANE_LENGTH - unit.progress;
+        add(id, { ...cause, away: isBehind ? -1 : 1 });
       }
     } else if (moment.kind === 'use' && moment.ability !== 'sacredSprings') {
       const spot = attacker.spots.find((one) => ORDERS[one.element] === moment.ability);

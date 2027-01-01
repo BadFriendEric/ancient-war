@@ -39,6 +39,8 @@ import {
   spotDamage,
   spotTargets,
   TICK_RATE,
+  SPECIAL_TYPES,
+  type SpecialType,
   UNIT_TYPES,
   unitStats,
   type UnitType,
@@ -98,6 +100,8 @@ export interface Preferences {
   favourite?: HutType | undefined;
   /** The only unit types to build. */
   units?: readonly UnitType[] | undefined;
+  /** The special unit to add to its army, or `null` for none. Otherwise random. Not with `units`. */
+  special?: SpecialType | null | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -184,6 +188,11 @@ const STORM = 'stormcaller';
 /** How many of these to build once they are unlocked, before anything else. */
 const STORM_BUILDINGS = 3;
 
+/** By how many lodges of a special unit it has: after how many buildings it adds another. */
+const SPECIALS_AFTER = [2, 5];
+/** Any number, so that this roll is unlike the others. */
+const SPECIAL_SEED = 0x510e527f;
+
 /** From this building on, some are huts instead of lodges: one of this many. */
 const HUTS_AFTER = 3;
 const HUT_CHANCE = 4;
@@ -199,8 +208,6 @@ const SPECIALIST_AFTER = 3;
 const MOST_NEEDED_AT_WORK = 3;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
 const PATIENCE_SEED = 0x1f83d9ab;
-/** It wakes a giant for this many enemies, and doesn't wait for more. */
-const WORTH_WAKING = 3;
 /** It releases a storm for this many on the whole road. */
 const WORTH_A_STORM = 5;
 /** Once an enemy has come this far, it no longer waits for a larger egg. */
@@ -270,6 +277,10 @@ export function createOpponent(
     if (favourite !== undefined) return built % 2 === 1 ? favourite : null;
     return buildsHuts && built >= HUTS_AFTER && roll === 0 ? hut : null;
   });
+  // Half of them have none.
+  const some = SPECIAL_TYPES[nextInt(createRng(seed ^ SPECIAL_SEED), 2 * SPECIAL_TYPES.length)];
+  const favoured = preferences.special === undefined ? (some ?? null) : preferences.special;
+  const special = preferences.units === undefined ? favoured : null;
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
@@ -392,7 +403,10 @@ export function createOpponent(
     }
     const nextUnit = plan.units[(firstUnit + built) % plan.units.length] ?? 'melee';
     // The first lodge follows the opening, whatever the enemy sends.
-    const building = built === 0 ? nextUnit : (response ?? nextUnit);
+    const specials = own.buildings.filter((building) => building?.type === special).length;
+    const addsSpecial = special !== null && built >= (SPECIALS_AFTER[specials] ?? Infinity);
+    const usual = built === 0 ? nextUnit : (response ?? nextUnit);
+    const building = addsSpecial ? special : usual;
     return (
       ifPossible(view, { type: 'build', building, slot: own.buildings.indexOf(null) }, rules) ??
       saveFor(view, buildingStats(building, rules).cost, rules)
@@ -426,7 +440,8 @@ function nextUnleash(
         ? beastSize(building.stage) >= patience
         : building.type === 'thunderhead'
           ? view.enemy.units.length >= WORTH_A_STORM
-          : foesNear(reach, slot, view.own.units, view.enemy.units).length >= WORTH_WAKING;
+          : foesNear(reach, slot, view.own.units, view.enemy.units).length >=
+            rules.huts.sleepingGiant.wakesFor - 1;
     if (isThreatened || isGood) return command;
   }
   return null;
@@ -718,8 +733,8 @@ function recentEnemies(
   const counts = eachElement(() => 0);
   for (const sighting of sightings.values()) {
     if (clock - sighting.seenAt <= MEMORY_TICKS) {
-      const { element, spawnInterval } = rules.units[sighting.type];
-      counts[element] += spawnInterval / MEMORY_TICKS;
+      const { element, spawnInterval, pack } = rules.units[sighting.type];
+      counts[element] += spawnInterval / pack / MEMORY_TICKS;
     }
   }
   return counts;
@@ -764,14 +779,20 @@ function sellWeakest(
   return { type: 'sell', slot };
 }
 
-/** The building with the worst matchup. Never a rare one, which took a whole plan to unlock. */
+/**
+ * The building with the worst matchup. Never one that it has for another reason: a rare one, or one
+ * with special units.
+ */
 function weakest(
   { own }: PlayerView,
   enemies: Elements,
   rules: DeepReadonly<Rules>,
 ): { slot: number; score: number } {
   const scores = own.buildings.map((building) =>
-    building === null || !isLodge(building) || rules.units[building.type].needs !== null
+    building === null ||
+    !isLodge(building) ||
+    rules.units[building.type].needs !== null ||
+    SPECIAL_TYPES.some((type) => type === building.type)
       ? Infinity
       : matchup(building.type, enemies, rules) + (building.level - 1) * LEVEL_BONUS,
   );

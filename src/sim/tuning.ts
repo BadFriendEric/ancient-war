@@ -5,6 +5,7 @@ import type { ScheduledCommand } from './commands';
 import { giantAwakeTicks } from './data/huts';
 import type { Rules } from './data/rules';
 import { type Tunable, TUNABLES } from './data/tunables';
+import { isGiant } from './data/units';
 import { keepShare } from './gatherers';
 import type { DeepReadonly, SimState } from './state';
 
@@ -95,6 +96,10 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       }
       if (unit.landsIn !== null) {
         unit.landsIn = Math.min(unit.landsIn, after.huts.skySling.flightTicks);
+      }
+      if (unit.swoop !== null && !isGiant(unit.type)) {
+        const ticks = after.units[unit.type].swoop?.ticks ?? 0;
+        unit.swoop.ticksLeft = Math.min(unit.swoop.ticksLeft, ticks);
       }
       if (unit.beast !== null) {
         const { breathInterval } = after.huts.beastNest;

@@ -120,7 +120,7 @@ function cutUp(
           (crop.x + crop.width / 2) / frame.realWidth,
           (crop.y + crop.height / 2) / frame.realHeight,
         )
-        .setScale(picture.flipX ? -wide : wide, tall)
+        .setScale(picture.flipX !== scaleX < 0 ? -wide : wide, tall)
         .setTint(picture.tintTopLeft)
         .setDepth(picture.depth + row * 0.000001);
       const across = (middle.x - feet.x) / (box.width / 2);

@@ -35,9 +35,11 @@ export interface Spot extends Point {
   shown: boolean;
   /** Stone Bearers need wider effects. */
   wide: boolean;
-  /** Its picture now, and how large it is drawn. */
+  /** Its picture now, and how large it is drawn. Negative while it is turned around. */
   frame: string;
   size: number;
+  /** How far above the road it flies, in game pixels. */
+  high: number;
 }
 
 /** By unit id, for each player. */
@@ -260,7 +262,8 @@ export class BattleEffects {
       }
       // Only what you deal. In a large group, only those who are drawn have a number.
       if (player === 0 || ('shown' in spot && !spot.shown)) return [];
-      const at = { x: spot.x, y: spot.y - (id === null ? NUMBER_UP.castle : NUMBER_UP.unit) };
+      const up = 'high' in spot ? NUMBER_UP.unit + spot.high : NUMBER_UP.castle;
+      const at = { x: spot.x, y: spot.y - up };
       return [{ key, at, damage, size, tone, fatal, side }];
     });
     this.numbers.add(landed);
@@ -389,16 +392,17 @@ export class BattleEffects {
   /** Someone who fell, just as they were drawn last. */
   #bodyOf(
     { player, type, level, infusion, copy }: Extract<Moment, { kind: 'death' }>,
-    { x, y, frame, size }: Spot,
+    { x, y: ground, frame, size, high }: Spot,
     home: Point,
   ): Body {
+    const y = ground - high;
     const picture = addUnitArt(this.#scene, type, level, player, UNIT_SCALE, infusion);
     if (copy) picture.setTint(showUnit(picture, { type, level, infusion, copy }, 'idle', 0).tint);
     if (picture.texture.has(frame)) picture.setFrame(frame, false, false);
     picture
       .setPosition(x, y)
-      .setScale(size)
-      .setDepth(y / 10_000);
+      .setScale(size, Math.abs(size))
+      .setDepth(ground / 10_000);
     const falling = (phase: number) => showFall(picture, type, phase);
     const away = -facing(player);
     return { picture, player, feet: { x, y }, away, level, home, falling };

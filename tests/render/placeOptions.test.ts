@@ -221,7 +221,7 @@ describe('placeOptions', () => {
     ]);
     expect(options()[0]?.experience).toContainEqual({ element: 'fire', share: 0.5 });
     expect(options()[0]?.amounts).toContainEqual({ element: 'air', text: '10' });
-    expect(options()[1]?.lines).toEqual(['1200 health', '40 damage']);
+    expect(options()[1]?.lines).toEqual(['2400 health', '80 damage']);
     expect(options().every(({ command }) => command === null)).toBe(true);
   });
 
@@ -243,7 +243,11 @@ describe('placeOptions', () => {
     expect(card?.opens).toEqual({ kind: 'place', place: 2, menu: 'reforge' });
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'reforge');
     expect(cards.map(({ command }) => command)).toEqual(
-      ['ranged', 'armored', 'antiArmor'].map((to) => ({ type: 'reforge', slot: 2, to })),
+      ['ranged', 'armored', 'antiArmor', 'ashHound', 'hawkRider'].map((to) => ({
+        type: 'reforge',
+        slot: 2,
+        to,
+      })),
     );
     expect(cards.every(({ possible, closes }) => possible && closes)).toBe(true);
     own.reforged = DEFAULT_RULES.wildCards.reforges;

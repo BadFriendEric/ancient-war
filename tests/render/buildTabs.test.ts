@@ -7,6 +7,7 @@ import {
   eachElement,
   HUT_TYPES,
   type Rules,
+  SPECIAL_TYPES,
   UNIT_TYPES,
   viewFor,
   withStats,
@@ -37,6 +38,14 @@ describe('buildCards', () => {
   it('says what the element of a lodge is strong and weak against', () => {
     const about = { kind: 'lodge', unit: 'melee', beats: 'air', weakTo: 'water' };
     expect(start().cards('units')[0]?.about).toEqual(about);
+  });
+
+  it('says what a special unit does instead', () => {
+    const abouts = start()
+      .cards('special')
+      .map(({ about }) => about);
+    expect(abouts).toHaveLength(SPECIAL_TYPES.length);
+    for (const about of abouts) expect(about).toMatchObject({ kind: 'special' });
   });
 
   it('marks what you cannot afford as impossible', () => {

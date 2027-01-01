@@ -1,12 +1,12 @@
 // How the characters move.
-import type { CombatantType } from '../../sim';
+import type { CombatantType, SpecialType } from '../../sim';
 import { clamp, lerp } from './draw';
 
 /**
  * Everyone who can be drawn. A gatherer's attack is its work. The Stormcaller is a Ranged figure on
  * a cloud, in `evolving.ts`.
  */
-export type Figure = Exclude<CombatantType, 'stormcaller' | 'beast'> | 'gatherer';
+export type Figure = Exclude<CombatantType, 'stormcaller' | SpecialType | 'beast'> | 'gatherer';
 
 export type Action = 'idle' | 'walk' | 'attack';
 

@@ -365,5 +365,5 @@ describe('the buds', () => {
 });
 
 it('everyone nearby counts within the same distance as for the great tricks', () => {
-  expect(tricks.nearby).toBe(5_000);
+  expect(tricks.nearby).toBe(9_000);
 });

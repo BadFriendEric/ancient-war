@@ -1,5 +1,5 @@
 // Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
-import { ELEMENTS, type ElementType, type Gift, type UnitType } from '../../../sim';
+import { ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType, type UnitType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -20,6 +20,7 @@ import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold 
 import { drawFineSite } from './sites';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
 import { drawFineCheer, drawFineUnit } from './units';
+import { STAND_INS } from '../standIns';
 import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
@@ -61,7 +62,7 @@ const beast = (tribe: Tribe) => (): Made => ({
   sharpness: 1.15,
 });
 const place = (scale: number, paint: (g: G, time: number) => void) => (): Made => ({ scale, movements: [loop('idle', paint)] });
-const lodge = (type: UnitType) => (look: Look): Made => place(SCALES.lodge, (g, time) => { drawFineLodge(g, type, look, time); })();
+const lodge = (type: Exclude<UnitType, SpecialType>) => (look: Look): Made => place(SCALES.lodge, (g, time) => { drawFineLodge(g, type, look, time); })();
 const site = (element: ElementType) => place(SCALES.site, (g, time) => { drawFineSite(g, element, time); });
 const gatherer = (element: ElementType) => (): Made => ({
   scale: SCALES.gatherer, stride: strideOf('gatherer') * SCALES.gatherer,
@@ -71,6 +72,10 @@ const gatherer = (element: ElementType) => (): Made => ({
     move('work', COUNT.work, (g, phase) => { drawFineGatherer(g, element, 'attack', phase); }),
   ],
 });
+/** Special units and their lodges, until they have their own art. */
+const standIn = (type: SpecialType) => (): Made => acting((g, action, phase) => { STAND_INS[type].paint(g, action, phase, phase * LOOP_SECONDS, () => { drawFineUnit(g, 'ranged', 1, 'idle', phase, null); }); }, SCALES.unit, strideOfUnit(type, 1));
+const standInLodge = (type: SpecialType) => place(SCALES.lodge, (g, time) => { const { lodge: under, sign } = STAND_INS[type]; drawFineLodge(g, under, 1, time); sign(g, time); });
+const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
 /** The enemy's tree uses the same pictures, only smaller. `spiritTree.ts` adds the light when yours wakes up. */
@@ -110,6 +115,7 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   'stone-bearer': unit('armored'),
   'tide-spear': unit('antiArmor'),
   stormcaller: () => acting((g, action, phase) => { drawFineStormcaller(g, action === 'attack' ? phase : null, phase * LOOP_SECONDS); }, SCALES.unit, strideOf('ranged')),
+  ...Object.fromEntries(SPECIAL_TYPES.flatMap((type) => [[SPECIAL_FOLDERS[type], standIn(type)], [`${SPECIAL_FOLDERS[type]}-lodge`, standInLodge(type)]])),
   champion: champion(0),
   'champion-enemy': champion(1),
   'ember-dancer-lodge': lodge('melee'),
