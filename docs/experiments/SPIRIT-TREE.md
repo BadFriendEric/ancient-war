@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. Steps 2 and 3 are still to come.
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. **Step 1 is built and kept:** the tree, the single ring, seeds and the eight small buds, which replace evolving. The owner played it and calls it a huge success. [DESIGN.md](../DESIGN.md#the-spirit-tree) describes the rules as they are now, and this document explains the reasons. Step 2 is part of [version 0.7](../SPRINT-0.7.md).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -73,6 +73,7 @@ Details **(proposed)**:
 - **Four boughs,** one for each element. Each has two twigs: **army** and **village**.
 - **Each twig has a small bud and then a great one.** So a seed never offers more than two buds.
 - That makes 16 buds. In a match of 10 minutes, one gatherer could plant about 5 seeds, and a large village at most about 11. Nobody gets everything.
+- **One great bud for each bough.** When one opens, the other closes for the rest of the match. Agreed on 1 January 2027, because most trees ended up alike. So a tree has at most 12 buds and the storm seed. [SPRINT-0.7.md](../SPRINT-0.7.md#a-the-tree-part-2) has the details.
 - **You see only what you can take now.** Tapping the tree without a gatherer shows all of it, with what each bud does.
 
 ### What the enemy sees
@@ -266,4 +267,4 @@ From the owner, on 31 December 2026:
 - **The time until the next seed was unclear.** Done: the tree goes dark, light rises through it like the baskets fill, and its crown shows the seconds.
 - **A seed can feel wrong.** A gatherer had worked on Fire for a long time, moved to Air and had an Air seed almost at once. Both Fire buds were open, so one second of Air was the largest part that still had a bud.
 
-**For the last one (proposed):** a seed always takes a full ring of work that counts. Once all buds of an element are open, its parts on every ring turn grey, and work on that element adds nothing more. Other work replaces the grey first, and the seed only appears when no grey is left. The faster gathering stays. This is not built yet.
+**For the last one (proposed):** a seed always takes a full ring of work that counts. Once all buds of an element are open, its parts on every ring turn grey, and work on that element adds nothing more. Other work replaces the grey first, and the seed only appears when no grey is left. The faster gathering stays. This is part of [version 0.7](../SPRINT-0.7.md#a-the-tree-part-2).
