@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LANE_LENGTH } from '../sim';
-import { paintLand } from './drawings/land';
-import { landFile } from './fileArt';
+import { type Land, paintLand } from './drawings/land';
+import { drawnStyle, landFile } from './fileArt';
 import {
   CASTLES,
   MEADOW,
@@ -17,6 +17,8 @@ import {
 
 const TEXTURE = 'terrain';
 const SIZE = { width: 1280, height: 720 };
+/** Texture pixels per game pixel, for a style that brings its own land. */
+const LAND_SHARPNESS = 1.5;
 
 /** The land, road and river. Painted into one image, because it never changes. */
 export function addTerrain(scene: Scene): GameObjects.Image {
@@ -30,9 +32,23 @@ function paint(scene: Scene): void {
     scene.textures.addImage(TEXTURE, file);
     return;
   }
-  const texture = scene.textures.createCanvas(TEXTURE, SIZE.width, SIZE.height);
+  const style = drawnStyle();
+  const sharpness = style === null ? 1 : LAND_SHARPNESS;
+  const texture = scene.textures.createCanvas(
+    TEXTURE,
+    SIZE.width * sharpness,
+    SIZE.height * sharpness,
+  );
   if (texture === null) return;
-  paintLand(texture.getContext(), {
+  const g = texture.getContext();
+  g.scale(sharpness, sharpness);
+  (style?.paintLand ?? paintLand)(g, landShape());
+  texture.refresh();
+}
+
+/** Where everything on the land is, for whoever paints it. */
+export function landShape(): Land {
+  return {
     ...SIZE,
     road: [CASTLES[0], ...ROAD.filter((_, i) => i % 4 === 0), CASTLES[1]],
     roadWidth: ROAD_WIDTH,
@@ -41,8 +57,7 @@ function paint(scene: Scene): void {
     paths: PLOTS.map((plot) => [plot, nearest(ROAD, plot)] as const),
     trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES]),
     meadow: MEADOW,
-  });
-  texture.refresh();
+  };
 }
 
 function nearest(points: readonly Point[], { x, y }: Point): Point {

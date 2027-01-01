@@ -347,6 +347,14 @@ The owner sent three pictures of polished anime characters as the new target, an
 - Still missing: finer clothes with real folds, better hands, and a livelier pose.
 - She is still too thin at game size. Units on the road need a bigger head and weapon.
 
+### Sixth round: Beast Cloaks, version 2
+
+After playing with `moonlit-ink`, the owner still liked the original style best, and chose "Fine craft" from the three directions in [mockups/beast-cloaks-2.html](../../mockups/beast-cloaks-2.html). The whole game is drawn in it now, with the eight buildings of [BUILDINGS.md](../experiments/BUILDINGS.md). See [ART-SETS.md](ART-SETS.md#a-second-style-drawn-by-code), and compare both versions in [mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html).
+
+Still in version 1: the effects, the clash, the cards of an Ascension, symbols, totems, pennants and the signs on gatherers' backs.
+
+**Marks and symbols for the new buildings** (`drawings/marks.ts`) are the same in every style: river stones show how far your defences reach and fangs how far the enemy's do, claws and arrows show which neighbours a building helps, and each tab of the building menu has a symbol. On the road, the beast has its own pictures in version 2, and copies are made of water in every style.
+
 ## Changes to the plan
 
 From the owner, on 31 December 2026:

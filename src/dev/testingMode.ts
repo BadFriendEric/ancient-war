@@ -1,7 +1,7 @@
 import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { formatClock } from '../render/format';
-import { useArtSet } from '../render/fileArt';
+import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -13,6 +13,7 @@ import {
   withStats,
 } from '../sim';
 import { loadArtSet, SET_NAMES } from './artFiles';
+import { DRAWN_STYLES } from './drawnStyles';
 import './testingMode.css';
 import { changedValues, defaultOf, exportJson, parseSaved } from './values';
 
@@ -176,16 +177,18 @@ function createOpponentChoice(match: MatchScene): HTMLElement {
   return label;
 }
 
-/** Shows the set of pictures named in the address, and lets you choose another one. */
+/** Shows the art style named in the address, and lets you choose another one. */
 async function createArtChoice(): Promise<HTMLElement[]> {
   const address = new URL(location.href);
   const chosen = address.searchParams.get('art') ?? '';
   const select = document.createElement('select');
   select.append(
     new Option('Beast Cloaks (drawn by the game)', ''),
+    ...DRAWN_STYLES.map(({ id, name }) => new Option(name, id)),
     ...SET_NAMES.map((name) => new Option(name)),
   );
-  select.value = SET_NAMES.includes(chosen) ? chosen : '';
+  const drawn = DRAWN_STYLES.find(({ id }) => id === chosen);
+  select.value = drawn !== undefined || SET_NAMES.includes(chosen) ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -196,6 +199,10 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   label.append('Art style ', select);
   if (chosen === '') return [createLine(label)];
 
+  if (drawn !== undefined) {
+    useDrawnStyle(await drawn.load());
+    return [createLine(label)];
+  }
   const { set, problems } = await loadArtSet(chosen);
   useArtSet(set);
   const files = [...set.arts.keys(), ...(set.land === null ? [] : ['land'])].sort();

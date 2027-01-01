@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beast Cloaks, version 2: three directions</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1320px;
+        padding: 20px;
+        background: #1c1826;
+        color: #f1eaf4;
+        font:
+          17px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 26px 0 0;
+        font-size: 22px;
+      }
+      p {
+        margin: 2px 0 10px;
+        max-width: 80ch;
+        color: #cabfd4;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      nav i {
+        width: 12px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid #5b4d70;
+        border-radius: 8px;
+        background: #2b2439;
+        color: inherit;
+        font: inherit;
+      }
+      button[aria-pressed='true'] {
+        border-color: #ff9b35;
+        background: #d5462a;
+        color: #fff;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 12px;
+      }
+      #small {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 8px;
+      }
+      figcaption {
+        margin-top: 4px;
+        color: #cabfd4;
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Beast Cloaks, version 2: three directions</h1>
+    <p>
+      Drawn by code, like today's art. The poses are the same too, so only the drawing differs, and
+      how cloth and fire follow.
+    </p>
+    <nav>
+      <span id="moves" style="display: contents"></span><i></i
+      ><span id="speeds" style="display: contents"></span>
+    </nav>
+    <div id="versions"></div>
+    <h2>As large as in the game</h2>
+    <p>
+      A fire site with gatherers, a lodge and some units on the road. On the right, the same as
+      black shapes.
+    </p>
+    <div id="small"></div>
+    <script type="module" src="./beast2/main.js"></script>
+  </body>
+</html>

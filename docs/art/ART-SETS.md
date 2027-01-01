@@ -13,6 +13,8 @@ Or put the name into the address: <http://localhost:5173/ancient-war/?art=blende
 
 **`moonlit-ink`** fills every folder below. [REVIEW.md](REVIEW.md) shows it, and [art/README.md](../../art/README.md) explains the scripts that made it.
 
+**Beast Cloaks 2** is a third choice, `?art=beast-cloaks-2`. It is the same style drawn with more care, also by code, and it has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
+
 **Beast Cloaks,** today's style, is always there. Below the choice, testing mode lists what comes from files, and any mistakes it found. Everything else keeps its look from today, so **a set with a single unit already works.**
 
 ## How the two kinds of art differ
@@ -57,6 +59,24 @@ art/sets/<name of the set>/
 | `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                          |
 | `great-lodge`                                                                                         | 1      | `idle`, `awake`, `roar`                         |
 | `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air` |
+
+Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
+
+| Folders                                  | Movements                                      |
+| ---------------------------------------- | ---------------------------------------------- |
+| `watchfire`, `watchfire-enemy`           | `idle`, `throw`                                |
+| `watchfire-bolt`                         | `idle`, flying to the right                    |
+| `healing-pool`, `healing-pool-enemy`     | `idle`, `heal`                                 |
+| `war-drums`                              | `idle`, `beat`                                 |
+| `wind-market`                            | `idle`, `trade`                                |
+| `beast-nest`, `beast-nest-enemy`         | `idle`, `warm`, `cracked`, `opening`, `hatch`  |
+| `beast`, `beast-enemy`                   | `idle`, `walk`, `attack`                       |
+| `mirror-pool`, `mirror-pool-enemy`       | `idle`, `ready`, `copy`                        |
+| `sleeping-giant`, `sleeping-giant-enemy` | `idle` (asleep), `wake`, `awake` (two blows)   |
+| `sky-sling`                              | `idle`, `throw`                                |
+| `reach-mark`, `reach-mark-enemy`         | `idle` (gold), `fire`, `water`, `earth`, `air` |
+| `reach-end`, `reach-end-enemy`           | the same                                       |
+| `neighbour-mark`, `neighbour-link`       | the same                                       |
 
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
@@ -125,6 +145,73 @@ Compare in a real match, not only in close-up:
 4. Do new and old pictures fit together, and do both fit the effects?
 
 `npm test` checks every set in the folder for mistakes.
+
+## A second style drawn by code
+
+Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function that gives the movements of each folder above, and one that paints the land. `fileSheet` asks it first, so whatever can show an art set can show a style too.
+
+- **The drawings** are in `src/render/drawings/fine`. `set.ts` lists them with their sizes and numbers of pictures, and `brush.ts` has the shared tools.
+- **The list of styles** is `src/dev/drawnStyles.ts`. Only whoever chooses a style downloads it.
+- **After changing a drawing,** open `/ancient-war/mockups/fine/measure.html` on the dev server and copy its numbers into `extents.ts`. Otherwise parts of the drawing can be cut off.
+- **[mockups/beast-cloaks-2-set.html](../../mockups/beast-cloaks-2-set.html)** shows versions 1 and 2 side by side.
+- **To make it the style for everyone,** call `useDrawnStyle(FINE)` in `main.ts` before the game starts.
+
+With all units at all levels on the road, its textures take about 460 MB. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
+
+## For the gameplay session: the new buildings
+
+All eight buildings are drawn in Beast Cloaks 2. `HutView` can show them instead of its stand-ins, which are still needed for the other styles.
+
+```ts
+const sheet = fileSheet(player === 1 ? ['watchfire-enemy', 'watchfire'] : ['watchfire']);
+if (sheet !== null) {
+  // Once, before the match or with `bakeLater`:
+  bake(scene, sheet.key, sheet.frame, sheet.scale, sheet.movements());
+  // One image for each building, placed by its foot:
+  const image = scene.add.image(x, y, sheet.key, sheet.pictureOf('idle', 0)).setScale(sheet.size);
+  image.setOrigin(sheet.frame.x / sheet.frame.width, sheet.frame.y / sheet.frame.height);
+  // Every frame, with `phase` from 0 up to 1:
+  image.setFrame(sheet.pictureOf('throw', phase), false, false);
+}
+```
+
+| Folder           | When to play what                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `watchfire`      | `throw` takes about 0.9 seconds, and the fire leaves after 40% of it. Then `watchfire-bolt` flies, turned towards its target |
+| `healing-pool`   | `heal` about 1 second                                                                                                        |
+| `war-drums`      | `beat` about 1.2 seconds. The blow lands after 48%                                                                           |
+| `wind-market`    | `trade` about 1.6 seconds. It always shows Fire becoming Water, so keep the floating symbols that say what was really traded |
+| `beast-nest`     | `idle`, `warm`, `cracked` and `opening` for the four quarters of the wait, then `hatch` for 2.5 seconds                      |
+| `beast`          | Like a unit. It is wider than a champion, and its blow lands at the usual moment                                             |
+| `mirror-pool`    | `ready` while it waits for an enemy, `copy` for 1.5 seconds                                                                  |
+| `sleeping-giant` | `wake` once in 1.5 seconds, and backwards to fall asleep. `awake` repeats: the fists land after 20% and 70%                  |
+| `sky-sling`      | `throw` about 1.2 seconds. Whoever it throws leaves after 46%                                                                |
+
+- Every `idle`, and the stages of the egg, take 2 seconds and repeat.
+- The pictures for both players have banners, so the ring or square under a stand-in isn't needed.
+- **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
+- Bake only what is built, with `bakeLater`. Each building takes between 6 and 23 MB.
+- A picture for its card is the first frame of `idle`, scaled down.
+- **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
+
+### Marks for reach and neighbours
+
+`LandMarks` in `src/render/LandMarks.ts` shows them in every style. It replaces `#markReach` in `HutView`, and the lines and frames in `#showPreview`. Create it once with `new LandMarks(scene, MARK_DEPTH)`, then call it every frame:
+
+```ts
+this.#land.begin();
+// For every defence that stands, and for the one you could build:
+const at = PLOT_PLACES[slot] ?? 0;
+this.#land.reach({ player, at, reach, element, strength: held ? 0.9 : 0.35 });
+// For a village building you could build:
+this.#land.neighbours(slot, element);
+this.#land.end();
+```
+
+- Without an element (`null`), marks are gold. That suits the preview of a tab, which isn't about one building yet.
+- Yours are smooth stones, and the enemy's are fangs that lie further out.
+- Where several defences reach, the marks of their elements take turns. `reachLayout.ts` decides where each one goes.
+- The colour on the road itself isn't part of it. The marks are clear without it.
 
 ## What a set can't replace yet
 
