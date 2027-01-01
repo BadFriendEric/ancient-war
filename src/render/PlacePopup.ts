@@ -26,6 +26,8 @@ import { TapOrHold } from './TapOrHold';
 import { addUnitArt } from './unitArt';
 import { wrapText } from './wrapText';
 
+/** Fits 17 letters. */
+const CARD_WIDTH = 204;
 const CARD_HEIGHT = 144;
 /** Three rows of these fit between the road and the lower edge. */
 const SMALL_CARD_HEIGHT = 88;
@@ -146,7 +148,7 @@ export class PlacePopup {
       : infusing
         ? INFUSION_WIDTH
         : wide
-          ? 196
+          ? CARD_WIDTH
           : BUD_WIDTH;
     const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
     const perRow = place === 'tree' ? PER_ROW_AT_TREE : PER_ROW;
