@@ -1,14 +1,16 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
-import type {
-  ChampionStrength,
-  CombatantType,
-  DeepReadonly,
-  ElementType,
-  PlayerId,
-  PlayerView,
-  Rules,
+import {
+  type ChampionStrength,
+  type CombatantType,
+  type DeepReadonly,
+  type ElementType,
+  isGiant,
+  type PlayerId,
+  type PlayerView,
+  type Rules,
 } from '../../sim';
 import { MOST_EMBERS, STONE_STEPS } from '../drawings/fine/giftEffects';
+import { drawnStyle } from '../fileArt';
 import { CASTLES, type Point } from '../map';
 import { isCalm } from './calm';
 import type { Effects } from './Effects';
@@ -24,7 +26,10 @@ const LAYERS = {
   front: 0.000_003,
   fire: 0.000_004,
 };
-const STONE = { color: 0x9e9c94, alpha: 0.66 };
+/** Takes most of the colour out of a picture and puts stone in, so that its shapes stay. */
+const STONE = { keeps: 0x4c4c4c, adds: 0x6c6a62, alpha: 0.85 };
+/** From its middle to both sides. Beyond that lie weapons and flames, and the standing stones hide its edge. */
+const BODY = 31;
 /** From the feet up to the top of the head, in game pixels, for the stone that climbs up. */
 const TALL: Record<CombatantType, number> = {
   melee: 92,
@@ -200,26 +205,32 @@ export class GiftView {
 
   /** The body turns to stone from its feet up, and stones rise around it. */
   #stone({ unit, picture, size }: Shown, step: number, at: Spot, wide: number): void {
+    const share = STONE_STEPS[step - 1] ?? 0;
+    this.#add(`stone${step}`, at, LAYERS.stone, wide, Math.min(wide, TALLEST * size), 0);
+    // Beasts and the bodies of other styles have light around them, which would turn into stone too.
+    if (drawnStyle() === null || isGiant(unit.type)) return;
     const { texture, frame, flipX, originX, originY, scaleX, scaleY } = picture;
     const skin = (this.#skins[this.#skinned] ??= this.#scene.add.image(0, 0, texture.key));
     this.#skinned += 1;
-    const share = STONE_STEPS[step - 1] ?? 0;
     const feet = originY * frame.height;
     const top = Math.max(0, feet - (TALL[unit.type] * size * share) / Math.abs(scaleY));
+    const across = (BODY * wide) / Math.abs(scaleX);
+    // Phaser puts a cropped picture in the wrong place while it is flipped, so its scale turns it around.
+    const middle = flipX ? 1 - originX : originX;
+    const left = Math.max(0, middle * frame.width - across);
     skin
       .setTexture(texture.key, frame.name)
-      .setFlipX(flipX)
-      .setOrigin(originX, originY)
-      .setScale(scaleX, scaleY)
+      .setOrigin(middle, originY)
+      .setScale(flipX ? -scaleX : scaleX, scaleY)
       .setAngle(picture.angle)
       .setPosition(picture.x, picture.y)
       .setDepth(at.depth + LAYERS.skin)
-      .setTint(STONE.color)
-      .setTintMode(TintModes.FILL)
+      .setTint(STONE.keeps)
+      .setTint2(STONE.adds)
+      .setTintMode(TintModes.MULTIPLY_ADD)
       .setAlpha(STONE.alpha * picture.alpha)
-      .setCrop(0, top, frame.width, frame.height - top)
+      .setCrop(left, top, 2 * across, frame.height - top)
       .setVisible(true);
-    this.#add(`stone${step}`, at, LAYERS.stone, wide, Math.min(wide, TALLEST * size), 0);
   }
 
   /** A second gift circles someone as two sparks of its element, and a borrowed one as a single spark. */
