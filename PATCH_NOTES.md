@@ -4,6 +4,27 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: great buds**
+
+- **Each bough of the Spirit Tree can now end in a great bud.** It needs the small bud of its own twig, and changes how you play:
+  - **Bloodlust:** each fallen enemy hurries all your lodges by 2 seconds.
+  - **Burning Drums** (fruit): your lodges work three times as fast for 10 seconds.
+  - **Return of the Tide:** every third fallen unit of yours stands up again, made of water.
+  - **High Tide** (fruit): for 8 seconds, none of your units can fall.
+  - **Walking Mountain:** every fifth unit from your lodges is a giant.
+  - **Wall of Ancestors** (fruit): a wall of stone rises, throws enemies back and stops them for 8 seconds.
+  - **Thunder:** every tenth hit of your units strikes three more enemies with lightning.
+  - **Echo:** your Commands have one more spot, and are ready again sooner.
+- **Choose well: one great bud for each bough.** When one opens, the other closes for the rest of the match. Its name says so before you decide.
+- **Three great buds grow fruit.** It ripens for a minute, and then one tap on the tree uses it. If you forget it, the tree uses it by itself.
+- **The Stormcaller is back.** Let one gatherer learn at least 40 Fire and 40 Air, then plant its storm seed.
+
+**Changed**
+
+- **A seed now always takes a full ring of work.** When a bough is finished, what gatherers learned for it turns grey, and makes room for something new.
+- **Tap the tree to see all 16 buds,** with what each one does and what has closed.
+- **The opponent** grows a tree that suits its playstyle.
+
 ## 0.6: A living village (1 January 2027)
 
 **New: the Spirit Tree**
