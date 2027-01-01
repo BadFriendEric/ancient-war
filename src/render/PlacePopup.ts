@@ -34,7 +34,7 @@ const BUILDING_CARD = { width: 176, height: 178 };
 /** Of something to choose whose short line names who gets it. */
 const INFUSION_WIDTH = 332;
 /** What it does in plain numbers, above the cards while you hold one. */
-const DETAILS = { width: 700, letters: 54, line: 28, top: 68 };
+const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
 const PER_ROW = 5;
 /** One column for each bough, wide enough for what a bud does. */
 const PER_ROW_AT_TREE = ELEMENTS.length;
@@ -331,7 +331,8 @@ export class PlacePopup {
       );
     }
     // Buildings stay easy to read, because you plan the next one while you save for it.
-    const faded = building === null && !option.banner ? 0.5 : 0.8;
+    const isPlanned = building !== null || option.details !== null || option.banner;
+    const faded = isPlanned ? 0.8 : 0.5;
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
   }
 

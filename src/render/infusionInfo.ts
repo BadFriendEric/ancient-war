@@ -143,11 +143,11 @@ export function infusionDetails(
   const gift = giftDetails(element, numbers, type === 'beastNest');
   switch (type) {
     case 'warDrums':
-      return `On top of the gift of their lodge. ${gift}`;
+      return `${gift} They keep the gift of their lodge.`;
     case 'mirrorPool':
-      return `On top of the gift it copies. ${gift}`;
+      return `${gift} It keeps the gift it copies.`;
     case 'healingPool':
-      return `While they are near, and ${lent.healingPool} s longer. ${gift}`;
+      return `For your units near it, and ${lent.healingPool} s after they leave. ${gift}`;
     case 'skySling':
       return `For ${lent.skySling} s after landing. ${gift}`;
     case 'beastNest':
@@ -186,7 +186,7 @@ export function giftDetails(
 }
 
 const embersHurt = ({ embers }: InfusionNumbers) =>
-  `1 to ${embers.length} on one enemy burn for ${either(embers)} a second.`;
+  `1 to ${embers.length} on one enemy do ${either(embers)} damage a second.`;
 
 function strikeDetails(type: Striker, element: ElementType, numbers: InfusionNumbers): string {
   const { watchfire, sleepingGiant, thunderhead, emberSeconds } = numbers;

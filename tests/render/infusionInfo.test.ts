@@ -39,7 +39,7 @@ describe('every infusion of every building', () => {
 
   it.each(PAIRS)('explains $element for $type in plain numbers', ({ type, element }) => {
     const details = infusionDetails(type, element, numbers);
-    expect(wrapText(details, 54).length, details).toBeLessThanOrEqual(5);
+    expect(wrapText(details, 60).length, details).toBeLessThanOrEqual(4);
     expect(details).toMatch(type === 'sleepingGiant' && element === 'air' ? /twice/ : /\d/);
   });
 

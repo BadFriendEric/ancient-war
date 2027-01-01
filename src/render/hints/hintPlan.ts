@@ -169,7 +169,8 @@ const LESSONS = {
   },
   infuse: {
     when: (view, rules) => {
-      const slot = view.own.buildings.findIndex(
+      // The last ones are below the road, where the hint hides nothing of them.
+      const slot = view.own.buildings.findLastIndex(
         (one, slot) =>
           one !== null &&
           isLodge(one) &&
