@@ -8,8 +8,10 @@ import type { Look } from '../levels';
 import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
 import { type Character, recorded } from './record';
+import { paintInkLand } from './land';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
+import { paintInkVillage } from './village';
 import { SLINGER_STRIDE, windSlinger } from './windSlinger';
 
 /** Game pixels per unit of a drawing. They are drawn taller than those of version 2, and shown about as large. */
@@ -44,5 +46,6 @@ export function inkArt(folder: Folder, look: Look): DrawnArt | null {
 
 export const INK: DrawnStyle = {
   artOf: (folder, look, gift = null) => (gift === null ? inkArt(folder, look) : null) ?? FINE.artOf(folder, look, gift),
-  paintLand: FINE.paintLand,
+  paintLand: paintInkLand,
+  paintVillage: paintInkVillage,
 };

@@ -45,7 +45,7 @@ function paint(scene: Scene): void {
   const g = texture.getContext();
   g.scale(sharpness, sharpness);
   (style?.paintLand ?? paintLand)(g, landShape());
-  paintVillage(g);
+  (style?.paintVillage ?? paintVillage)(g);
   texture.refresh();
 }
 

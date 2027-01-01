@@ -15,6 +15,8 @@ The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
 - **Bone stays bright.** In the first try the skulls were grey, and a crowd became one dark clump. The skull is the lightest large shape of every unit.
 - **Each element has its own light.** Fire, water, wind and moss light the front of whoever carries them, and the eyes glow in the same way.
 - **No fan of upright feathers around a head,** because that is the dress of real peoples. The crest of the Wind Slinger lies flat and points back, like that of a secretary bird.
+- **The ground is of middle brightness,** so that dark figures and glowing things both stand out. No outlines on it, and nothing glows.
+- **Huts are low domes over ribs.** The earlier ones looked like tipis, and we don't borrow from real peoples.
 - **Hidden faces.** Only eyes show. The owner didn't like visible faces.
 - **A fantasy, but a somewhat realistic world.** Real animals, real materials, and weight in every step. Nothing alien.
 - **Cloth, hair and fire follow the movement.** They swing and arrive late, because each movement is played for a while before its pictures are taken.
@@ -48,7 +50,8 @@ The owner approved this list and its order on 1 January 2027.
 | Gatherers                                                   | Redesign | Simple dolls, and always on screen                                                                                      |
 | Spirit Tree, boughs and faces                               | Repaint  | The owner likes it. The leaves look like paper cutouts                                                                  |
 | Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                           |
-| The land: road, river, trees, huts                          | Redesign | Bright and flat, so dark units look pasted onto it. Needs evening light and painted ground                              |
+| The land: road, river, trees, huts                          | Done     | Evening on your side, night on the enemy's. The road and the river lie lower than the grass                             |
+| Effects of hits: flames, spikes, whirlwinds                 | Redesign | Flat shapes that stand out from the new units. Added by the owner on 1 January 2027                                     |
 | Small creatures, altar, baskets                             | Repaint  | Small, and last                                                                                                         |
 | Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                         |
 | `wind-market`                                               | Drop     | The game no longer uses it                                                                                              |
@@ -56,11 +59,12 @@ The owner approved this list and its order on 1 January 2027.
 ## Order
 
 1. **The four basic units at level 1** (done). They settle the shared bodies, and are on screen the most.
-2. **The land.** Units and ground have to be judged together.
-3. **Levels 2 and 3 of the four units,** with their gifts.
-4. **Champions,** then the Stormcaller and the other special units.
-5. **Lodges, castles and sites.**
-6. **The Spirit Tree, gatherers, other buildings and small things.**
+2. **The land** (done). Units and ground have to be judged together.
+3. **The effects of hits,** in the same ink.
+4. **Levels 2 and 3 of the four units,** with their gifts.
+5. **Champions,** then the Stormcaller and the other special units.
+6. **Lodges, castles and sites.**
+7. **The Spirit Tree, gatherers, other buildings and small things.**
 
 Each step ends with a look at a real match.
 
@@ -69,6 +73,8 @@ Each step ends with a look at a real match.
 `src/render/drawings/ink`. `set.ts` lists what exists. `body.ts` has the parts that all characters share, `kit.ts` the materials, `motion.ts` the skeleton and hanging things, and `record.ts` plays a movement and keeps its pictures.
 
 After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture. `poses.html` in the same folder shows chosen moments large, such as `?only=tide-spear/1&at=idle:0,attack:0.5`.
+
+The land is in `land.ts`, `wild.ts` (trees, stones, bones) and `village.ts`. `/ancient-war/mockups/beast3/land.html` shows it alone, and `evening` in `land.ts` is the time of day.
 
 ## What it costs
 

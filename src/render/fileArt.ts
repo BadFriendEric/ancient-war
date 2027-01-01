@@ -27,6 +27,8 @@ export interface DrawnStyle {
   /** Null for what this style doesn't have. Only units wear a gift, and not in every style. */
   artOf: (folder: Folder, look: Look, gift?: Gift | null) => DrawnArt | null;
   paintLand: (g: CanvasRenderingContext2D, land: Land) => void;
+  /** What stands around the Spirit Tree, on top of the land. Without it, the usual village. */
+  paintVillage?: (g: CanvasRenderingContext2D) => void;
 }
 
 /** Something from a set or another style, ready to be put into a texture like a drawing. */
