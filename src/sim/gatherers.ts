@@ -3,6 +3,7 @@ import { unitStats } from './combat';
 import { TICK_RATE } from './constants';
 import { eachElement, ELEMENTS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
+import { isGiant } from './data/units';
 import { type UpgradeId, UPGRADES } from './data/upgrades';
 import type { DeepReadonly, Economy, Gatherer, PlayerState } from './state';
 import { hasWildCard } from './powers';
@@ -215,7 +216,7 @@ export function healUnits(player: PlayerState, clock: number, rules: ReadonlyRul
       ? rules.tricks.wellspringPercent
       : 0;
     const percent = forAll + own;
-    if (unit.type === 'champion' || percent === 0) continue;
+    if (isGiant(unit.type) || percent === 0) continue;
     const { health: full } = unitStats(unit, player, rules);
     const healed = (until: number) => Math.floor((full * percent * until) / 100);
     unit.health = Math.min(full, unit.health + healed(seconds) - healed(seconds - 1));

@@ -8,6 +8,7 @@ import {
   type PlayerView,
   type Rules,
   TICK_RATE,
+  isGiant,
 } from '../../sim';
 import type { Point } from '../map';
 import { addUnitArt, UNIT_SCALE } from '../unitArt';
@@ -197,7 +198,7 @@ export class BattleEffects {
         const white = this.#effects.hit(spot, mix);
         this.#hits.set(`${player}-${id}`, { at: this.#now, white });
       } else {
-        this.#effects.death(spot, mix, type === 'champion');
+        this.#effects.death(spot, mix, isGiant(type));
         this.#addFallen(moment, spot);
       }
     }

@@ -164,7 +164,11 @@ export function applyCommand(
       subtract(resources, cost);
       const { building: type } = command;
       const paid = { ...cost };
-      const ticksUntilDone = isSandbox(rules) ? 0 : interval;
+      const ticksUntilDone = !isSandbox(rules)
+        ? interval
+        : isHutType(type)
+          ? (rules.huts[type].sandboxTicks ?? 0)
+          : 0;
       buildings[command.slot] = isHutType(type)
         ? { type, paid, ticksUntilDone }
         : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };

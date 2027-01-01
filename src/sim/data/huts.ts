@@ -7,7 +7,13 @@ import type { ElementType } from './elements';
  * `src/sim/hutRules.ts`, its texts in `src/render/hutInfo.ts` and its picture in
  * `src/render/hutArt.ts`. To drop one, delete those. The compiler points at each place.
  */
-export const HUT_TYPES = ['watchfire', 'healingPool', 'warDrums', 'windMarket'] as const;
+export const HUT_TYPES = [
+  'watchfire',
+  'healingPool',
+  'warDrums',
+  'windMarket',
+  'beastNest',
+] as const;
 
 export type HutType = (typeof HUT_TYPES)[number];
 
@@ -27,6 +33,8 @@ export interface HutStats {
   fortify: 'power' | 'pace' | null;
   /** Whether the enemy sees it. */
   seen: boolean;
+  /** In the sandbox, ticks until it acts for the first time. Otherwise, it does at once. */
+  sandboxTicks?: number;
 }
 
 export interface HutRules {
@@ -50,6 +58,15 @@ export interface HutRules {
     /** Of the one you have least of. */
     gets: number;
   };
+  beastNest: HutStats & { sandboxTicks: number };
+}
+
+/** Ticks left at which an egg shows the next crack, which everyone can see. */
+const EGG_CRACKS = [1_800, 1_200, 600, 200] as const;
+
+/** From 0, a quiet egg, to 4, when it is about to hatch. */
+export function eggStage(ticksLeft: number): number {
+  return EGG_CRACKS.filter((crack) => ticksLeft <= crack).length;
 }
 
 export const HUTS: HutRules = {
@@ -94,5 +111,15 @@ export const HUTS: HutRules = {
     seen: false,
     gives: 30,
     gets: 25,
+  },
+  beastNest: {
+    kind: 'village',
+    element: 'fire',
+    price: 100,
+    interval: 2_400,
+    reach: null,
+    fortify: 'pace',
+    seen: true,
+    sandboxTicks: 200,
   },
 };

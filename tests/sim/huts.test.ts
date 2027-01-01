@@ -3,6 +3,7 @@ import {
   type Building,
   type Command,
   canApply,
+  championStats,
   createGatherer,
   DEFAULT_RULES,
   eachElement,
@@ -91,7 +92,7 @@ describe('huts', () => {
   it('show the enemy only what they may see', () => {
     for (const type of HUT_TYPES) {
       const { huts: seen } = viewFor(withHut(type, [], []), 1).enemy;
-      if (huts[type].seen) expect(seen).toEqual([{ type, slot: MIDDLE }]);
+      if (huts[type].seen) expect(seen).toMatchObject([{ type, slot: MIDDLE }]);
       else expect(seen).toEqual([]);
     }
   });
@@ -266,6 +267,75 @@ describe('a Wind Market', () => {
     run(state, 1);
     expect(state.players[0].resources).toEqual(purse(100, 100 - gives));
     expect(state.players[0].buildings[MIDDLE]?.ticksUntilDone).toBe(0);
+  });
+});
+
+describe('a Beast Nest', () => {
+  const { interval } = huts.beastNest;
+  const hatched = (setup?: (state: SimState) => void): SimState => {
+    const state = withHut('beastNest', [], []);
+    setup?.(state);
+    run(state, 1);
+    return state;
+  };
+
+  it('hatches a beast as strong as the champion is then, and lays a new egg', () => {
+    const state = hatched(({ players: [player] }) => {
+      player.champion.growth = 2;
+    });
+    const [player] = state.players;
+    const [beast] = player.units;
+    if (!beast) throw new Error('No beast');
+    const expected = championStats({ growth: 2, powers: [] }, DEFAULT_RULES);
+    expect(beast).toMatchObject({ type: 'beast', health: expected.health });
+    expect(player.buildings[MIDDLE]?.ticksUntilDone).toBe((interval ?? 0) - 1);
+    // It stays as it is when the champion grows.
+    player.champion.growth = 3;
+    expect(unitStats(beast, player, DEFAULT_RULES)).toEqual(expected);
+  });
+
+  it('sends out a beast that fights, but never returns', () => {
+    const state = hatched();
+    const [player] = state.players;
+    player.champion.ticksUntilReturn = 100_000;
+    run(state, 20);
+    const [beast] = player.units;
+    expect(beast?.progress).toBeGreaterThan(0);
+    if (beast) beast.health = 0;
+    run(state, 1);
+    expect(player.units).toEqual([]);
+    expect(player.champion.ticksUntilReturn).toBeGreaterThan(1_000);
+  });
+
+  it('shows everyone only how far the egg has cracked', () => {
+    const stages = [2_400, 1_800, 1_000, 300, 10].map((left) => {
+      const state = withHut('beastNest', [], []);
+      state.players[0].buildings[MIDDLE] = hut('beastNest', left);
+      return viewFor(state, 1).enemy.huts;
+    });
+    expect(stages).toEqual(
+      [0, 1, 2, 3, 4].map((stage) => [{ type: 'beastNest', slot: MIDDLE, stage }]),
+    );
+  });
+
+  it('makes a giant that Watchfires hardly hurt and Healing Pools ignore', () => {
+    const at = PLOT_PLACES[MIDDLE] ?? 0;
+    const beast = enemyAt(at, 'beast');
+    const full = beast.health;
+    run(withHut('watchfire', [], [beast]), TICK_RATE);
+    const { percent, giantPercent } = huts.watchfire;
+    expect(((full - beast.health) * 100) / full).toBeCloseTo((percent * giantPercent) / 100, 0);
+    const own = makeUnit('beast', { progress: at, health: 1_000 });
+    run(withHut('healingPool', [own], []), TICK_RATE);
+    expect(own.health).toBe(1_000);
+  });
+
+  it('takes a moment in the sandbox, so that you can watch the egg', () => {
+    const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
+    const state = withUnits([], []);
+    const command = { type: 'build', building: 'beastNest', slot: 0 } as const;
+    step(state, [{ tick: 0, player: 0, command }], rules);
+    expect(state.players[0].buildings[0]?.ticksUntilDone).toBe(huts.beastNest.sandboxTicks - 1);
   });
 });
 

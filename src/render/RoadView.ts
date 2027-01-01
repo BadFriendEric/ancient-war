@@ -4,6 +4,7 @@ import {
   type CombatantType,
   combatStats,
   type DeepReadonly,
+  isGiant,
   type PlayerId,
   type PlayerView,
   type Rules,
@@ -23,6 +24,7 @@ import {
   IDLE_SECONDS,
   prepareUnitArt,
   showUnit,
+  tintOf,
   UNIT_SCALE,
   walkLength,
 } from './unitArt';
@@ -207,7 +209,7 @@ export class RoadView {
     for (const stack of stacks) {
       const { type, level, infusion, count, progress, units } = stack;
       const drawn: Point[] = [];
-      const element = type === 'champion' ? null : this.#rules.units[type].element;
+      const element = isGiant(type) ? null : this.#rules.units[type].element;
       const devotions = element === null ? 0 : devotionsTo(element, strength);
       const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
@@ -240,7 +242,7 @@ export class RoadView {
           .setPosition(x + reaction.x, y + FEET + reaction.y)
           .setDepth(y / 10_000)
           .setAngle(reaction.tilt + (isCalm() ? 0 : lean + sway))
-          .setTint(tint ?? 0xffffff)
+          .setTint(tint ?? tintOf(type))
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
@@ -280,8 +282,7 @@ export class RoadView {
   ): number {
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE));
-    const { attackInterval } =
-      type === 'champion' ? this.#rules.champion.stats : this.#rules.units[type];
+    const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
     const movement = motion && movementOf(motion, alpha, stride, { type, attackInterval });
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
@@ -294,7 +295,7 @@ export class RoadView {
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType): void {
-    const wide = type === 'champion' || type === 'armored' ? WIDE : 1;
+    const wide = type === 'beast' ? WIDE * WIDE : isGiant(type) || type === 'armored' ? WIDE : 1;
     const [width, height] = [RING.width * wide, RING.height * wide];
     const ground = this.#rings.fillStyle(COLORS.shade, 0.35).lineStyle(3, PLAYER_COLORS[player]);
     if (player === 0) {

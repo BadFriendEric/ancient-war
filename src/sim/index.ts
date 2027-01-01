@@ -32,7 +32,7 @@ export {
   levelCost,
   topLevel,
 } from './buildings';
-export { HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
+export { eggStage, HUT_TYPES, type HutKind, HUTS, type HutType } from './data/huts';
 export { foesNear, friendsNear, isHeld } from './huts';
 export { nextTrade } from './hutRules';
 export { neighboursOf, PLOT_PLACES, PLOT_ROWS } from './data/plots';
@@ -49,7 +49,7 @@ export {
 } from './data/elements';
 export { type Gift, GIFTS, type Trick, type TrickRules } from './data/tricks';
 export { TUNABLES, type Tunable } from './data/tunables';
-export { type CombatantType, UNIT_TYPES, type UnitType } from './data/units';
+export { type CombatantType, isGiant, UNIT_TYPES, type UnitType } from './data/units';
 export { UPGRADE_IDS, type UpgradeId, UPGRADES } from './data/upgrades';
 export { canApply, gathererCost, refund } from './economy';
 export {

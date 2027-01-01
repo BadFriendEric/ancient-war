@@ -1,7 +1,7 @@
 import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
-import type { CombatantType, CombatStats, UnitType } from './data/units';
+import { type CombatantType, type CombatStats, isGiant, type UnitType } from './data/units';
 import type { Strength } from './data/upgrades';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
@@ -33,10 +33,12 @@ export function combatStats(
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): CombatStats {
-  if (unit.type !== 'champion') return unitCombatStats(unit.type, unit, strength, rules);
+  if (!isGiant(unit.type)) return unitCombatStats(unit.type, unit, strength, rules);
+  // A beast stays as strong as the champion was when it hatched.
+  const growth = unit.type === 'beast' ? unit.level - 1 : strength.growth;
   const { stats, ...added } = rules.champion;
   const raise = (value: number, growthPercent: number) =>
-    Math.floor((value * (100 + growthPercent * strength.growth)) / 100);
+    Math.floor((value * (100 + growthPercent * growth)) / 100);
   return {
     ...stats,
     health: raise(stats.health, added.growthHealthPercent),
@@ -78,7 +80,7 @@ export function unitStats(
   rules: ReadonlyRules,
 ): CombatStats {
   const stats = combatStats(unit, owner.champion, rules);
-  if (unit.type === 'champion' || owner.upgrades.length === 0) return stats;
+  if (isGiant(unit.type) || owner.upgrades.length === 0) return stats;
   const raise = (value: number, id: Strength) =>
     Math.floor((value * (100 + bonus(owner, id, rules))) / 100);
   return {
@@ -155,7 +157,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
     if (unit.ticksUntilAttack > 0) continue;
 
     const stats = unitStats(unit, attacker, rules);
-    const upgraded = unit.type === 'champion' ? 100 : 100 + bonus(attacker, 'damage', rules);
+    const upgraded = isGiant(unit.type) ? 100 : 100 + bonus(attacker, 'damage', rules);
     const hit = (percent: number) =>
       rollDamage(attacker.rng, stats.attack, [percent, upgraded], rules);
 
@@ -170,7 +172,7 @@ function attack(attacker: PlayerState, defender: PlayerState, rules: ReadonlyRul
         if (hasTrick(unit, attacker.champion, 'kindle', rules)) {
           hits.fires.set(target, Math.max(hits.fires.get(target) ?? 0, damage));
         }
-        if (pushes && target.type !== 'champion') {
+        if (pushes && !isGiant(target.type)) {
           const push = (hits.pushes.get(target) ?? 0) + rules.tricks.whirlwindPush;
           hits.pushes.set(target, push);
         }
@@ -198,7 +200,7 @@ export function counterPercent(
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): number {
-  if (attacker === 'champion' || target === 'champion' || target === null) return 100;
+  if (isGiant(attacker) || target === null) return 100;
   return counterFactor(rules.units[attacker].element, target, strength, rules);
 }
 
@@ -209,7 +211,7 @@ export function counterFactor(
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): number {
-  if (target === 'champion') return 100;
+  if (isGiant(target)) return 100;
   const beaten = rules.units[target].element;
   if (BEATS[element] !== beaten || isDevoted(strength, 'unbowed', beaten)) return 100;
   return rules.counterPercent;

@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox and the four easy buildings are built** (steps 1 and 2 below). The four mad ones come next.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. The branch is `feature/new-buildings`. **The menu, the sandbox, the four easy buildings and the Beast Nest are built.**
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -89,7 +89,7 @@ First answers, so that nobody has to guess. Change them if another one is more f
 - **Several of the same add up.** Two Healing Pools in reach of each other heal 10%, and a lodge between two War Drums sends out two extra units. Each Watchfire, nest, pool and giant works on its own.
 - **Fortified,** a Watchfire, Healing Pool or Sleeping Giant has 50% more effect. War Drums, a Wind Market, a Beast Nest or a Mirror Pool work 50% faster. A Sky Sling can't be fortified.
 - **Champions and beasts** only take a fifth of the damage of a Watchfire or a Sleeping Giant, because they have so much health.
-- **The beast** has the health and damage your champion has when it hatches, without any powers. It walks and fights like a champion, but doesn't return when it falls.
+- **The beast** has the health and damage your champion has when it hatches, without any powers, and stays that strong. It walks and fights like a champion, but doesn't return when it falls.
 - **The copy** of a Mirror Pool starts beside the pool with full health and fights until it falls. The strongest unit is the one with the most health when unhurt, and the closest of those. If no enemy is near, the pool waits, and copies the next one that comes.
 - **A Sleeping Giant** does 8% of their full health each second to every enemy nearby while it is awake. It can't be attacked.
 - **War Drums** wait until there is a lodge beside them. The extra units don't change the lodge's own timer.
@@ -151,6 +151,7 @@ Tapping an empty plot opens three tabs at the bottom of the screen, where they n
 
 - Defences by their effect: their reach on the road is marked in the colour of their element, with jagged edges. Yours are smooth. The building itself stands small at the edge of the road.
 - Anything big that builds up, such as the egg of a Beast Nest. Seeing it come is half the fun.
+- The enemy only sees how far an egg has cracked: in five stages, with 90, 60, 30 and 10 seconds left.
 - Not your other village buildings, just as they don't see your lodges.
 
 ## How we test it

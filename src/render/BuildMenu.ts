@@ -129,7 +129,7 @@ export class BuildMenu {
       );
     } else {
       const picture = scene.add.graphics({ lineJoin: 'round' });
-      const look = { x: width - 44, y: 58, size: 0.52, time: 0, ready: 0, pulse: 0 };
+      const look = { x: width - 44, y: 58, size: 0.52, time: 0, ready: 0, pulse: 0, stage: 2 };
       HUT_ART[about.hut](picture, look);
       parts.push(picture, ...about.lines.map((line, i) => text(102 + i * 27, line, FAINT)));
     }

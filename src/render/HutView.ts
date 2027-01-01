@@ -2,11 +2,13 @@ import type { GameObjects, Scene } from 'phaser';
 import {
   buildingStats,
   type DeepReadonly,
+  eggStage,
   ELEMENTS,
   type Elements,
   type ElementType,
   foesNear,
   friendsNear,
+  type Hut,
   type HutType,
   isFortified,
   isHeld,
@@ -48,11 +50,13 @@ interface Standing {
   player: PlayerId;
   type: HutType;
   slot: number;
+  /** As in `SeenHut`, also for your own. */
+  stage: number;
 }
 
 /** Something short that a hut does, moving from one point to another. */
 interface Show {
-  kind: 'flame' | 'heal' | 'beat';
+  kind: 'flame' | 'heal' | 'beat' | 'burst';
   from: Point;
   to: Point;
   age: number;
@@ -70,6 +74,8 @@ export class HutView {
   #floating: { objects: (GameObjects.Text | GameObjects.Image)[]; age: number }[] = [];
   /** By player and slot: the timer on the last tick, and time since the hut last acted. */
   readonly #timers = new Map<string, { left: number; since: number }>();
+  /** How far each egg had cracked on the last tick. */
+  #stages = new Map<string, number>();
   /** Whom each fire aimed at on the last tick, before they may have fallen. */
   #aims = new Map<string, Point>();
   /** Your elements on the last tick, to notice what a market traded. */
@@ -90,6 +96,7 @@ export class HutView {
   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
     const isSecond = view.clock % TICK_RATE === 0 && view.choice === null && view.countdown === 0;
     const aims = new Map<string, Point>();
+    const stages = new Map<string, number>();
     for (const hut of standing(view)) {
       const key = `${hut.player}-${hut.slot}`;
       const [own, foes] = hut.player === 0 ? [view.own, view.enemy] : [view.enemy, view.own];
@@ -107,8 +114,13 @@ export class HutView {
         }
       }
       if (hut.player === 0) this.#recordTimer(key, hut, view, rules);
+      stages.set(key, hut.stage);
+      if (hut.type === 'beastNest' && hut.stage < (this.#stages.get(key) ?? 0)) {
+        this.#show('burst', from, from, 900);
+      }
     }
     this.#aims = aims;
+    this.#stages = stages;
     this.#resources = { ...view.own.resources };
     // A new match, or a hut that was sold.
     for (const key of this.#timers.keys()) {
@@ -183,7 +195,7 @@ export class HutView {
       if (timer) timer.since += elapsed;
       const pulse = Math.max(0, 1 - (timer?.since ?? PULSE_MS) / PULSE_MS);
       const ready = hut.player === 0 ? readiness(view, hut.slot, rules) : 1;
-      HUT_ART[hut.type](this.#huts, { x, y, size, time, ready, pulse });
+      HUT_ART[hut.type](this.#huts, { x, y, size, time, ready, pulse, stage: hut.stage });
     }
     this.#showPreview(preview, view);
     this.#play(elapsed);
@@ -262,6 +274,18 @@ export class HutView {
         g.fillStyle(0x9dffb0, 1 - t)
           .fillRect(x - 10, y - 3, 20, 6)
           .fillRect(x - 3, y - 10, 6, 20);
+      } else if (kind === 'burst') {
+        // Pieces of the shell fly off, and a ring of fire spreads.
+        g.lineStyle(10 * (1 - t), COLORS.fire, 1 - t).strokeEllipse(x, y + 20, 240 * t, 130 * t);
+        for (let i = 0; i < 10; i++) {
+          const angle = (i / 10) * Math.PI * 2;
+          const [px, py] = [
+            x + Math.cos(angle) * 110 * t,
+            y + Math.sin(angle) * 80 * t + 90 * t * t,
+          ];
+          g.fillStyle(i % 2 === 0 ? 0x8c4630 : 0xffe28a, 1 - t * t);
+          g.fillTriangle(px - 8, py + 6, px + 9, py + 4, px, py - 9);
+        }
       } else {
         g.lineStyle(7, COLORS.highlight, 1 - t * 0.5).strokeEllipse(x, y, 60, 60);
         g.lineStyle(4, 0xffffff, 1 - t).strokeEllipse(from.x, from.y, 60 + 120 * t, 40 + 80 * t);
@@ -284,9 +308,13 @@ function standing({ own, enemy }: PlayerView): Standing[] {
   const yours = own.buildings.flatMap((building, slot) =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot } as const],
+      : [{ player: 0, type: building.type, slot, stage: stageOf(building) } as const],
   );
-  return [...yours, ...enemy.huts.map(({ type, slot }) => ({ player: 1, type, slot }) as const)];
+  return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
+}
+
+function stageOf({ type, ticksUntilDone }: DeepReadonly<Hut>): number {
+  return type === 'beastNest' ? eggStage(ticksUntilDone) : 0;
 }
 
 function footOf({ player, slot }: Standing): Point {

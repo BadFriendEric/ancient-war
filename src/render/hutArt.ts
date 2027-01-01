@@ -18,6 +18,8 @@ export interface HutLook {
   ready: number;
   /** Just acted: from 1 down to 0. */
   pulse: number;
+  /** As in `SeenHut`. */
+  stage: number;
 }
 
 type Draw = (g: GameObjects.Graphics, look: HutLook) => void;
@@ -107,6 +109,54 @@ export const HUT_ART: Record<HutType, Draw> = {
     p.triangle(HIDE, [-44, -18], [44, -18], [0, -36]);
     p.line(WOOD, 6, [-36, 0], [-36, -20]);
     p.line(WOOD, 6, [36, 0], [36, -20]);
+  },
+  /** A huge egg in embers. It cracks, glows and rocks more and more. */
+  beastNest: (g, look) => {
+    const p = pen(g, look);
+    const { stage, time } = look;
+    const rock = stage >= 3 ? Math.sin(time * (stage === 4 ? 26 : 9)) * (stage === 4 ? 4 : 2) : 0;
+    p.oval(DARK, 0, -6, 104, 32);
+    for (const dx of [-38, -16, 10, 34]) {
+      const flame = 20 + stage * 3 + Math.sin(time * 7 + dx) * 4;
+      p.triangle(COLORS.fire, [dx - 9, -6], [dx + 9, -6], [dx, -6 - flame]);
+    }
+    if (stage > 0) p.oval(0xffb04a, rock, -40, 62 + stage * 7, 80 + stage * 7, 0.12 * stage);
+    // Just hatched, the new egg grows out of the embers.
+    const grown = 1 - look.pulse;
+    p.oval(0x5b2b22, rock, -38 * grown, 56 * grown, 74 * grown);
+    p.oval(0x8c4630, rock - 5, -43 * grown, 36 * grown, 52 * grown);
+    const cracks: [number, number][][] = [
+      [
+        [-4, -72],
+        [4, -60],
+        [-3, -50],
+        [5, -40],
+      ],
+      [
+        [5, -40],
+        [16, -34],
+        [12, -22],
+        [20, -14],
+      ],
+      [
+        [-3, -50],
+        [-15, -44],
+        [-10, -32],
+        [-20, -24],
+      ],
+      [
+        [4, -60],
+        [16, -58],
+        [20, -46],
+        [26, -42],
+      ],
+    ];
+    for (const crack of cracks.slice(0, look.pulse > 0 ? 0 : stage)) {
+      crack.slice(1).forEach(([x, y], i) => {
+        const [fromX, fromY] = crack[i] ?? [0, 0];
+        p.line(0xffe28a, 4, [fromX + rock, fromY], [x + rock, y]);
+      });
+    }
   },
 };
 

@@ -4,6 +4,7 @@ import { ELEMENTS, type ElementType, type Elements } from './data/elements';
 import type { HutType } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
+import { isGiant } from './data/units';
 import { spawnUnit } from './spawn';
 import type { DeepReadonly, Hut, PlayerState, Unit } from './state';
 
@@ -17,7 +18,7 @@ export interface HutTurn {
   enemy: DeepReadonly<PlayerState>;
   /** Enemies on its stretch of road, closest to the hut first. Empty for a village hut. */
   near: readonly Unit[];
-  /** Your own units there, but not your champion. */
+  /** Your own units there, but no champion or beast. */
   friends: readonly Unit[];
   /** More than 100 with a helper, for huts that then do more. */
   power: number;
@@ -82,6 +83,13 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
       return true;
     },
   },
+
+  beastNest: {
+    act: ({ owner, rules }) => {
+      spawnUnit(owner, { type: 'beast', level: owner.champion.growth + 1, infusion: null }, rules);
+      return true;
+    },
+  },
 };
 
 /** What a Wind Market would trade now, or `null` if you have about as much of everything. */
@@ -106,6 +114,6 @@ function share(
   giantPercent: number,
 ): number {
   const { health: full } = unitStats(unit, enemy, rules);
-  const giant = unit.type === 'champion' ? giantPercent : 100;
+  const giant = isGiant(unit.type) ? giantPercent : 100;
   return Math.max(1, Math.floor((full * percent * power * giant) / 1_000_000));
 }

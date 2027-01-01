@@ -17,6 +17,7 @@ import {
   hasWildCard,
   infusionsFor,
   isFlowing,
+  isGiant,
   isHealing,
   isTaken,
   isLodge,
@@ -659,7 +660,7 @@ function recentEnemies(
   sightings: Map<number, Sighting>,
 ): Elements {
   for (const { id, type } of enemy.units) {
-    if (type !== 'champion' && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
+    if (!isGiant(type) && !sightings.has(id)) sightings.set(id, { type, seenAt: clock });
   }
   const counts = eachElement(() => 0);
   for (const sighting of sightings.values()) {

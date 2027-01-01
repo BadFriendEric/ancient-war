@@ -53,7 +53,7 @@ const COST = { min: 0, max: 600, step: 5 };
 /** How far a defence reaches, and how much it does each second. */
 const REACH = { label: 'Reach, both ways', min: 1_000, max: 50_000, step: 1_000 };
 const SHARE = { min: 0, max: 100, step: 1 };
-const GIANT = { label: 'How much of it champions take (%)', min: 0, max: 100, step: 5 };
+const GIANT = { label: 'How much of it champions and beasts take (%)', min: 0, max: 100, step: 5 };
 const HUT_INTERVAL = {
   label: 'Time between two times',
   min: 20,
@@ -137,6 +137,11 @@ export const TUNABLES: readonly Tunable[] = [
     interval: HUT_INTERVAL,
     gives: { label: 'Gives of your most', min: 5, max: 300, step: 5 },
     gets: { label: 'Brings of your least', min: 0, max: 300, step: 5 },
+  }),
+  ...group('Beast Nest', 'huts.beastNest.', {
+    price: { label: 'Price', ...COST },
+    interval: HUT_INTERVAL,
+    sandboxTicks: { ...HUT_INTERVAL, label: 'First egg in the sandbox' },
   }),
   ...group('Gathering', '', {
     freeIncomePercent: { label: 'Without a gatherer (% of one)', ...PERCENT },

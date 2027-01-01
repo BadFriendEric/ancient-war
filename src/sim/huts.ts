@@ -3,6 +3,7 @@ import { reduceByToughness, removeDead } from './combat';
 import { LANE_LENGTH, TICK_RATE } from './constants';
 import { PLOT_PLACES } from './data/plots';
 import type { Rules } from './data/rules';
+import { isGiant } from './data/units';
 import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
 import type { HutType } from './data/huts';
 import type { DeepReadonly, PlayerState, SimState, Unit } from './state';
@@ -90,7 +91,7 @@ export function foesNear<U extends DeepReadonly<Unit>>(
   return enemies.filter((unit) => away(unit) <= reach).sort((x, y) => away(x) - away(y));
 }
 
-/** Units of its owner that a defence reaches now, but never the champion. */
+/** Units of its owner that a defence reaches now, but no champion or beast. */
 export function friendsNear<U extends DeepReadonly<Unit>>(
   type: HutType,
   slot: number,
@@ -101,6 +102,6 @@ export function friendsNear<U extends DeepReadonly<Unit>>(
   if (reach === null || !isHeld(slot, own)) return [];
   const at = PLOT_PLACES[slot] ?? 0;
   return own.filter(
-    ({ type: unit, progress }) => unit !== 'champion' && Math.abs(progress - at) <= reach,
+    ({ type: unit, progress }) => !isGiant(unit) && Math.abs(progress - at) <= reach,
   );
 }

@@ -42,7 +42,10 @@ export interface Unit {
   /** Unique per player, not across players. */
   id: number;
   type: CombatantType;
-  /** Both are those of its lodge when it was sent out. Always 1 and `null` for a champion. */
+  /**
+   * Both are those of its lodge when it was sent out. Always 1 and `null` for a champion. A beast
+   * has one level more than the champion had grown when it hatched.
+   */
   level: number;
   infusion: ElementType | null;
   health: number;
