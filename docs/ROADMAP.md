@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                                  |
-| -------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                         |
-| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                            |
-| **0.8**  | Summons and deeper upgrades | The ritual circle and [upgrades for every building](#after-version-07), depending on what new players say about 0.7. Then [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
-| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                           |
-| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                              |
-| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                                 |
+| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                                          |
+| -------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                                 |
+| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                                    |
+| **0.8**  | Summons and deeper upgrades | The ritual circle and [infusions for every building](experiments/INFUSIONS.md), depending on what new players say about 0.7. Then [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
+| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                                   |
+| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                                      |
+| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                                         |
 
 **1.0 is ready when (proposed):**
 
@@ -49,8 +49,8 @@ Each step is one release with its own patch notes. The order can change, and so 
 Version 0.7 is out for playtesting. After it, the order is **(proposed)**:
 
 1. **Watch new players,** and fix where they get stuck.
-2. **The ritual circle,** so that there is always something worth buying late.
-3. **Upgrades for special lodges,** then for the other buildings. Champion forms come after them.
+2. **[Infusions for every building](experiments/INFUSIONS.md),** starting with the special lodges, because most of it exists already.
+3. **The ritual circle,** so that there is always something worth buying late. Champion forms come after it.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
 5. **A round of balance,** once these have settled.
 
@@ -59,7 +59,8 @@ Version 0.7 is out for playtesting. After it, the order is **(proposed)**:
 The owner played a full match and is happy with the state of the game. What they said:
 
 - **Too many elements late, and too little to spend them on.** All plots were full, and only selling a building made room for a new one. Few new buildings were worth that.
-- **The ritual circle will help.** Upgrades for all buildings would be excellent, although they need much more content.
+- **The ritual circle will help.**
+- **All buildings should be open to infusions,** like the basic lodges. An element gives the same gift everywhere: Fire always burns. So finding a pair that fits well feels like your own clever idea. The owner likes this rule, but stays open to a better one.
 - **Deeper upgrades and more synergies** should lead to sharper moments of power.
 - **Creative strategies must stay accessible.** The game should not turn into copying the one best plan.
 - Spending well late in a match is a skill, and may stay one.
@@ -80,8 +81,8 @@ Two levels make a unit almost four times as strong, counting health and damage t
 
 **Ideas for it (proposed):**
 
-- **Special lodges get levels first.** Level 2 can use the infusions and gifts that exist already. Only level 3 needs something new: one great trick for each of the four.
-- **Then one upgrade for each of the eight other buildings.** It should change what the building does, not only its numbers.
+- **[Every building can be infused](experiments/INFUSIONS.md),** first the special lodges, then the eight other buildings. It reuses the four gifts, so it needs little new content.
+- **A level 3 for special lodges** comes later, with one great trick for each of the four units.
 - **Synergies come from simple, shared words,** such as burning, healing or falling. An upgrade says in one line what it works with, so that players can find combinations by reading, not by looking them up.
 - **No plan should be best against everything.** The balance report can check this, as it does for playstyles now.
 
