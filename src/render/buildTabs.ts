@@ -5,22 +5,24 @@ import {
   canApply,
   type Command,
   type DeepReadonly,
-  ELEMENTS,
   type ElementType,
   HUT_TYPES,
   type HutType,
   isSpecial,
   isUnlocked,
   losesTo,
+  refund,
+  swapCost,
   type PlayerView,
   type Rules,
   type SpecialType,
   UNIT_TYPES,
   type UnitType,
 } from '../sim';
+import { isNews, nameOf, opensIn } from './chapters';
 import { HUT_INFO } from './hutInfo';
 import { BUILDING_NAMES } from './names';
-import type { Amount } from './placeOptions';
+import { type Amount, amounts } from './placeOptions';
 
 export const BUILD_TABS = ['units', 'special', 'defence', 'village'] as const;
 
@@ -45,6 +47,10 @@ export interface BuildCard {
     | { kind: 'hut'; hut: HutType; lines: readonly string[] };
   command: Command;
   possible: boolean;
+  /** How long until it opens, such as "2:05", or `null` if it is open. */
+  opensIn: string | null;
+  /** It opened during this match. */
+  isNews: boolean;
 }
 
 /** What each special unit does, which matters more than its element. */
@@ -55,27 +61,64 @@ const SPECIAL_LINES: Record<SpecialType, readonly string[]> = {
   ramBearer: ['Walk past all, to', 'break the castle'],
 };
 
-/** What a tab offers for this plot. */
+/** What stands on a plot that you choose something else for. */
+export interface SwapInfo {
+  name: string;
+  /** All of it counts towards the price of whatever replaces it. */
+  paid: Amount[];
+  sell: { command: Command; line: string; back: Amount[] };
+}
+
+/** `null` for an empty plot. */
+export function swapInfo(
+  slot: number,
+  { own }: PlayerView,
+  rules: DeepReadonly<Rules>,
+): SwapInfo | null {
+  const building = own.buildings[slot] ?? null;
+  if (building === null) return null;
+  const percent = rules.refundPercent;
+  return {
+    name: nameOf(building.type),
+    paid: amounts(building.paid),
+    sell: {
+      command: { type: 'sell', slot },
+      line: percent === 50 ? 'Get back half' : `Get back ${percent}%`,
+      back: amounts(refund(building, rules), '+'),
+    },
+  };
+}
+
+/** What a tab offers for this plot. For one that is taken, all but what stands there. */
 export function buildCards(
   tab: BuildTab,
   slot: number,
   view: PlayerView,
   rules: DeepReadonly<Rules>,
 ): BuildCard[] {
+  const old = view.own.buildings[slot] ?? null;
+  const others = (type: BuildingType) => type !== old?.type;
   const card = (
     type: BuildingType,
     details: Pick<BuildCard, 'name' | 'element' | 'about'>,
   ): BuildCard => {
-    const { cost } = buildingStats(type, rules);
-    const command = { type: 'build', building: type, slot } as const;
-    const used = ELEMENTS.filter((element) => cost[element] > 0);
-    const price = used.map((element) => ({ element, text: String(cost[element]) }));
-    return { ...details, type, price, command, possible: canApply(view, command, rules) };
+    const cost = old ? swapCost(old, type, rules) : buildingStats(type, rules).cost;
+    const command = { type: old ? 'swap' : 'build', building: type, slot } as const;
+    const price = amounts(cost);
+    return {
+      ...details,
+      type,
+      price,
+      command,
+      possible: canApply(view, command, rules),
+      opensIn: opensIn(type, view, rules),
+      isNews: isNews(type, view, rules),
+    };
   };
   if (tab === 'units' || tab === 'special') {
     const types = UNIT_TYPES.filter((type) => isSpecial(type) === (tab === 'special'));
     return types
-      .filter((type) => isUnlocked(type, view.own, rules))
+      .filter((type) => others(type) && isUnlocked(type, view.own, rules))
       .map((unit) => {
         const { element } = rules.units[unit];
         const name = BUILDING_NAMES[unit];
@@ -92,7 +135,7 @@ export function buildCards(
         return card(unit, { name, element, about });
       });
   }
-  return HUT_TYPES.filter((type) => rules.huts[type].kind === tab).map((hut) => {
+  return HUT_TYPES.filter((type) => others(type) && rules.huts[type].kind === tab).map((hut) => {
     const { name, lines: usual } = HUT_INFO[hut];
     const hasOne = view.own.buildings.some((building) => building?.type === hut);
     const lines = hut === 'skySling' && hasOne ? ['You have one. More', 'change nothing'] : usual;

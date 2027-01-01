@@ -71,6 +71,8 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     const isOn = values[SANDBOX] === 1;
     sandbox.textContent = isOn ? 'Sandbox is on' : 'Sandbox';
     sandbox.setAttribute('aria-pressed', String(isOn));
+    allOpen.textContent = isAllOpen() ? 'Everything is open' : 'Open everything';
+    allOpen.setAttribute('aria-pressed', String(isAllOpen()));
     earlier.textContent = isEarlier() ? 'Earlier numbers are on' : 'Earlier numbers';
     earlier.setAttribute('aria-pressed', String(isEarlier()));
   };
@@ -79,6 +81,13 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   const sandbox = createButton('Sandbox', () => {
     const tunable = TUNABLES.find(({ path }) => path === SANDBOX);
     if (tunable) setValue(tunable, values[SANDBOX] === 1 ? 0 : 1);
+  });
+  // To try what opens later without waiting for it.
+  const chapters = TUNABLES.map(({ path }) => path).filter((path) => path.endsWith('.chapter'));
+  const isAllOpen = () => chapters.every((path) => (values[path] ?? defaultOf(path)) === 0);
+  const allOpen = createButton('', () => {
+    const open = isAllOpen();
+    setNumbers(Object.fromEntries(chapters.map((path) => [path, open ? defaultOf(path) : 0])));
   });
   // For comparing. Everything else that was changed stays.
   const paths = Object.keys(EARLIER_NUMBERS);
@@ -173,7 +182,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
       }),
     ),
     createLine(sandbox, createOpponentChoice(match)),
-    createLine(earlier),
+    createLine(allOpen, earlier),
     createLine(numbers),
     createLine(resetAll, copy, download),
     copied,

@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createPlayers, playMatch } from '../../balance/scenarios';
 import {
   checkStat,
-  createSim as createWithCountdown,
   DEFAULT_RULES,
-  type DeepReadonly,
   EARLIER_NUMBERS,
   LANE_LENGTH,
   LINES,
   readStat,
-  type Rules,
   step,
   type Unit,
   UNIT_TYPES,
-  withStats,
 } from '../../src/sim';
 import { march } from '../../src/sim/combat';
 import { makeUnit, withUnits } from './helpers';
@@ -126,23 +121,11 @@ describe('a new lodge', () => {
 });
 
 describe('the earlier numbers', () => {
-  const rules = withStats(DEFAULT_RULES, EARLIER_NUMBERS);
-
   it('are all allowed, and different from now', () => {
     for (const [path, value] of Object.entries(EARLIER_NUMBERS)) {
       expect(checkStat(path, value), path).toBeNull();
       expect(readStat(DEFAULT_RULES, path), path).not.toBe(value);
     }
-  });
-
-  // Recorded before there were lines. If a rule changes on purpose, this test can go.
-  it.each([
-    [1, -1026791263],
-    [2, 1025504782],
-    [3, -1050327811],
-    [4, -1769719947],
-  ])('play match %i exactly as before', (seed, expected) => {
-    expect(fingerprint(seed, rules)).toBe(expected);
   });
 });
 
@@ -159,26 +142,3 @@ it('gives every unit a line', () => {
     'none',
   ]);
 });
-
-/** There were only basic units when the matches were recorded. */
-const BASIC = { special: null };
-
-/** One number for everything that happened on the road and to both castles in a match. */
-function fingerprint(seed: number, rules: DeepReadonly<Rules>): number {
-  const players = createPlayers(['adapter', 'rusher'], seed, [BASIC, BASIC]);
-  const state = createWithCountdown(seed, rules);
-  let hash = 0;
-  const watch: typeof players = [
-    (view, now) => {
-      const places = view.own.units.concat(view.enemy.units);
-      for (const { id, progress, health } of places) {
-        for (const value of [id, progress, health]) hash = (Math.imul(hash, 31) + value) | 0;
-      }
-      return players[0](view, now);
-    },
-    players[1],
-  ];
-  const end = playMatch(state, watch, rules).state;
-  for (const { baseHealth } of end.players) hash = (Math.imul(hash, 31) + baseHealth) | 0;
-  return hash;
-}

@@ -18,6 +18,7 @@ import {
   viewFor,
   walkersTo,
   workersAt,
+  opensAt,
 } from '../../src/sim';
 
 const { startingAmount, startingGatherers, lodgePrice } = DEFAULT_RULES;
@@ -179,6 +180,7 @@ describe('buildings', () => {
   it.each(UNIT_TYPES)('charges the exact cost of a %s building, refunds half', (building) => {
     const { cost } = buildingStats(building, DEFAULT_RULES);
     const state = rich(cost);
+    state.clock = opensAt(building, DEFAULT_RULES);
     state.players[0].tree.grown = ['stormcaller'];
     send(state, [{ type: 'build', building, slot: 0 }]);
     expect(state.players[0].resources).toEqual(eachElement(() => 0));

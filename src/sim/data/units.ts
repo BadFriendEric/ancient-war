@@ -63,6 +63,8 @@ export interface UnitStats extends CombatStats {
   specialCost: Elements | null;
   /** What must grow on the Spirit Tree before its lodge can be built, or `null`. */
   needs: Growth | null;
+  /** As in `HutStats`. */
+  chapter: number;
   /** What it learns at level 3. Without one, its lodge has no levels. */
   greatTrick: GreatTrick | null;
   role: Role;
@@ -84,6 +86,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'fire',
     specialCost: null,
     needs: null,
+    chapter: 0,
     greatTrick: 'lastBlaze',
     role: 'fighter',
     pack: 1,
@@ -100,6 +103,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'air',
     specialCost: null,
     needs: null,
+    chapter: 0,
     greatTrick: 'whirlwind',
     role: 'fighter',
     pack: 1,
@@ -116,6 +120,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'earth',
     specialCost: null,
     needs: null,
+    chapter: 0,
     greatTrick: 'livingWall',
     role: 'fighter',
     pack: 1,
@@ -132,6 +137,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'water',
     specialCost: null,
     needs: null,
+    chapter: 0,
     greatTrick: 'riptide',
     role: 'fighter',
     pack: 1,
@@ -148,6 +154,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'air',
     specialCost: recipe({ air: 240, fire: 180 }),
     needs: 'stormcaller',
+    chapter: 0,
     greatTrick: null,
     role: 'fighter',
     pack: 1,
@@ -162,8 +169,9 @@ export const UNITS: Record<UnitType, UnitStats> = {
     targets: 1,
     spawnInterval: 960,
     element: 'air',
-    specialCost: null,
+    specialCost: recipe({ air: 120, fire: 80 }),
     needs: null,
+    chapter: 2,
     greatTrick: null,
     role: 'fighter',
     pack: 1,
@@ -180,6 +188,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'fire',
     specialCost: null,
     needs: null,
+    chapter: 0,
     greatTrick: null,
     role: 'fighter',
     pack: 3,
@@ -196,6 +205,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'water',
     specialCost: recipe({ water: 120, earth: 80 }),
     needs: null,
+    chapter: 2,
     greatTrick: null,
     role: 'healer',
     pack: 1,
@@ -212,6 +222,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
     element: 'earth',
     specialCost: recipe({ earth: 120, fire: 80 }),
     needs: null,
+    chapter: 2,
     greatTrick: null,
     role: 'breaker',
     pack: 1,

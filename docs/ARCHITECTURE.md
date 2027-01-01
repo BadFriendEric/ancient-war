@@ -163,7 +163,8 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `villageSheet.ts`                           | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                  |
 | `gathererTaps.ts`                           | Which gatherer a tap is meant for                                                                        |
 | `PlacePopup.ts`, `placeOptions.ts`          | What you can do with the selected place or gatherer                                                      |
-| `BuildMenu.ts`, `buildTabs.ts`              | The menu for an empty plot, and what its tabs offer                                                      |
+| `BuildMenu.ts`, `buildTabs.ts`              | The menu for building on a plot or replacing what is there, and what its tabs offer                      |
+| `chapters.ts`, `ChapterNews.ts`             | What opens when, and the lines after an Ascension that say what is new                                   |
 | `HutView.ts`, `hutArt.ts`, `hutInfo.ts`     | Huts: their reach and effects, stand-in pictures, and texts                                              |
 | `hutWork.ts`, `RisingText.ts`               | What a building has done so far, and short texts that rise on the land                                   |
 | `effects/Falls.ts`, `effects/cheer.ts`      | How each unit falls, with one file for each way in `effects/falls`, and who cheers after a won fight     |

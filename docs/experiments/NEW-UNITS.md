@@ -44,7 +44,7 @@ No building summons once and then stands empty.
 | **Hawk Riders**   | 120 Air, 80 Fire    | 3:00    | Breaks the rules | Fly over the front, land among the back line and fight on there. Strong, but they fall fast   |
 | **Ram Bearers**   | 120 Earth, 80 Fire  | 3:00    | Breaks the rules | Push through without fighting, straight to the castle, and only hurt that. Slow and tough     |
 
-**All four are built** with stand-in pictures. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. For now, all lodges are open from the start, and Hawk Riders cost 100 Air.
+**All four are built** with stand-in pictures. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. **Chapters and swapping are built too,** and wait for the owner to play them. Hawk Riders now cost 120 Air and 80 Fire.
 
 | Unit          | One every | Health | Damage      | Attacks every | Reach | Crosses the road in |
 | ------------- | --------- | ------ | ----------- | ------------- | ----- | ------------------- |
@@ -76,6 +76,8 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 
 ### Phase 1: a match opens up in chapters
 
+**Built,** apart from the ritual circle and the third Ascension, which have nothing to open yet.
+
 | Time                       | New                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------- |
 | **Start**                  | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest        |
@@ -89,6 +91,8 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 - The Beast Nest opens at once, because its egg needs time.
 
 ### Phase 2: swap
+
+**Built.** One rule was added: the new building needs its whole time first. Otherwise, swapping back and forth would send out units faster than waiting.
 
 - Replace a building with another on the same plot, in one step.
 - **Everything you paid counts towards the new price,** instead of half when selling. So building something cheap early is never a mistake.
