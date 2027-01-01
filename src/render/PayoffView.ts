@@ -155,7 +155,8 @@ export class PayoffView {
     }
     if (moment.kind === 'storm') {
       const { x, y } = hutFoot(player, moment.slot);
-      this.#storms.begin(player, { x, y: y - 90 }, rules.huts.thunderhead.crossTicks * TICK_MS);
+      const ms = rules.huts.thunderhead.crossTicks * TICK_MS;
+      this.#storms.begin(player, { x, y: y - 90 }, ms, moment.infusion);
       this.#shake(900, 0.006);
       this.#freeze();
       this.#announce(

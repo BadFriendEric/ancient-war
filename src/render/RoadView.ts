@@ -22,6 +22,8 @@ import { isCalm } from './effects/calm';
 import type { CheerPose } from './effects/cheer';
 import { Beasts } from './effects/Beasts';
 import type { FlashLimiter } from './effects/FlashLimiter';
+import { wornElement } from './effects/giftMarks';
+import { GiftView } from './effects/GiftView';
 import { ElementMark } from './ElementMark';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
@@ -116,6 +118,7 @@ export class RoadView {
   readonly #ground: GameObjects.Graphics;
   readonly #sides: readonly [Side, Side];
   readonly #beasts: Beasts;
+  readonly #gifts: GiftView;
   readonly #sacred: SacredGround;
   /** Whose unit it is. Above what shines on the ground. */
   readonly #rings: GameObjects.Graphics;
@@ -135,6 +138,7 @@ export class RoadView {
     this.#rings = scene.add.graphics({ lineJoin: 'round' }).setDepth(RING_DEPTH);
     this.#bars = scene.add.graphics().setDepth(BAR_DEPTH);
     this.effects = new BattleEffects(scene, flashes);
+    this.#gifts = new GiftView(scene, this.effects.parts);
   }
 
   /** Call after every simulation tick. */
@@ -180,9 +184,11 @@ export class RoadView {
     this.#rings.clear();
     this.#bars.clear();
     this.#sacred.start();
+    this.#gifts.begin(elapsed);
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     const points = this.#withUnits(view).flatMap(([side, { units }]) => {
-      const moving = units.map((unit) => {
+      const moving = units.map((one) => {
+        const unit = { ...one, infusion: wornElement(one) };
         const { id } = unit;
         const motion = side.motions.get(id);
         if (motion === undefined) return unit;
@@ -215,7 +221,9 @@ export class RoadView {
       return stacks.map(({ progress }) => roadPosition(side.player, progress));
     });
     this.#sacred.finish();
-    this.effects.showLasting(view, progress, spots, rules);
+    this.#gifts.showCastles(view);
+    this.#gifts.end();
+    this.effects.showLasting(view, progress, rules);
     return points;
   }
 
@@ -322,17 +330,20 @@ export class RoadView {
         drawn.push(standsAt);
         wearsGift = worn;
         const arrival = this.#arrive(side, unit.id, spot);
+        const feet = {
+          x: x + reaction.x + arrival.x,
+          y: y + FEET + reaction.y + arrival.y - high - (cheer?.hop ?? 0),
+        };
         picture
           .setAlpha(arrival.alpha)
-          .setPosition(
-            x + reaction.x + arrival.x,
-            y + FEET + reaction.y + arrival.y - high - (cheer?.hop ?? 0),
-          )
+          .setPosition(feet.x, feet.y)
           .setDepth(y / 10_000)
           .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
           .setTint(tint ?? usual)
           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
           .setVisible(true);
+        const shown = { player, unit, picture, size: sizeOf(unit), feet, worn };
+        this.#gifts.show(shown, strength, this.#rules);
         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
         this.#drawRing(player, spot, type, sizeOf(unit));
         this.#drawTarget(player, unit, alpha);
@@ -366,14 +377,20 @@ export class RoadView {
 
   /** Gets pictures ready for those who don't come from a lodge, before they appear. */
   #prepareGuests({ own, enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
-    const yours = own.buildings.map((building, slot) => ({ type: building?.type, slot }));
+    const yours = own.buildings.map((building, slot) => ({
+      type: building?.type,
+      infusion: building?.infusion ?? null,
+      slot,
+    }));
     const both = [
       { player: 0, huts: yours, foes: enemy.units },
       { player: 1, huts: enemy.huts, foes: own.units },
     ] as const;
     for (const { player, huts, foes } of both) {
-      for (const { type, slot } of huts) {
-        if (type === 'beastNest') prepareUnitArt(this.#scene, 'beast', 1, { player });
+      for (const { type, slot, infusion: gift } of huts) {
+        if (type === 'beastNest') {
+          prepareUnitArt(this.#scene, 'beast', 1, { player, infusion: gift });
+        }
         if (type !== 'mirrorPool') continue;
         // Whoever comes close is likely to be copied.
         const near = 2 * (rules.huts.mirrorPool.reach ?? 0);
@@ -417,8 +434,7 @@ export class RoadView {
     const { id, type, level } = unit;
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE) * sizeOf(unit));
-    const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
-    const usually = motion && movementOf(motion, alpha, stride, { type, attackInterval });
+    const usually = motion && movementOf(motion, alpha, stride, type);
     const special = specialMove(unit, {
       rules: this.#rules,
       alpha,

@@ -14,6 +14,7 @@ const PURCHASES: ReadonlySet<Command['type']> = new Set([
   'levelUp',
   'swap',
   'buyGatherer',
+  'infuse',
 ]);
 
 /**

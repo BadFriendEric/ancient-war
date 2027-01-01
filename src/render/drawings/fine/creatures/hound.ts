@@ -1,8 +1,10 @@
 // Ash Hounds: burnt down to ash and bone, with a fire along their back that never went out.
+import type { Gift } from '../../../../sim';
 import { reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { blob, BONE, Brush, CLOTHS, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
 import { clamp, keyed, keys, luck, mixPoint, shaded, smooth, span, STRIKE } from './motion';
+import { WEARING } from '../wearing';
 import { pennant, rake, TRIBE } from './parts';
 
 const { fire: FIRE } = CLOTHS;
@@ -74,7 +76,7 @@ function dogLeg(brush: Brush, from: Point, foot: Point, hind: boolean, far: bool
 }
 
 /** At a moment `t` of its movement, from 0 to 1. */
-export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe): void {
+export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
   const brush = new Brush(g);
   let p = DOG;
   if (move === 'idle') { const b = Math.sin(time * Math.PI); p = { ...DOG, head: [78 + b * 2, -110 + Math.sin(time * TAU) * 4], turn: 0.1 + b * 0.08, tail: -0.6 + Math.sin(time * TAU) * 0.35, gape: 2 + Math.sin(time * TAU) * 1.5, chest: [34, -80 - Math.sin(time * TAU) * 1.5] }; }
@@ -91,6 +93,9 @@ export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: numbe
   const mid: Point = [(hip[0] + chest[0]) / 2, (hip[1] + chest[1]) / 2 - p.arch];
   const tilt = Math.atan2(chest[1] - hip[1], chest[0] - hip[0]);
   const neck: Point = [chest[0] + 12, chest[1] - 12];
+  const worn = gift === null || move === 'fall' ? {} : WEARING[gift];
+  const places = { time, size: 0.86, lean: tilt, tips: [[p.head[0] + 58 * Math.cos(p.turn) - 10 * Math.sin(p.turn), p.head[1] + 58 * Math.sin(p.turn) + 10 * Math.cos(p.turn)] as Point], waist: [mid[0] + 8, mid[1] + 6] as Point, round: 78, back: [mid[0], mid[1] - 22] as Point, feet: [p.farHind, p.farFront, p.nearHind, p.nearFront] };
+  worn.behind?.(brush, places);
   brush.faint(1 - gone, () => {
     // Its tail is a whip of smoke with a spark at the end.
     const tail = Array.from({ length: 5 }, (_, i): Point => { const a = Math.PI + 0.1 - p.tail * (0.4 + i * 0.12) + Math.sin(time * TAU - i) * 0.12; return [hip[0] - 12 + Math.cos(a) * i * 22, hip[1] - 8 - Math.sin(Math.PI - a) * i * 22]; });
@@ -119,6 +124,7 @@ export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: numbe
   // At the end only its skull is left.
   const last = move === 'fall' ? span(t, 0.84, 1) : 0;
   brush.faint(1 - last, () => { brush.at(p.head, p.turn, () => { houndHead(brush, { gape: p.gape, time, fire: p.fire }); }, 0.98); });
+  worn.front?.(brush, places);
   // Ash blows off behind it as it runs, and is all that remains when it falls.
   if (move === 'walk') for (let i = 0; i < 6; i++) { const k = (t + i / 6) % 1; brush.faint(0.5 * (1 - k), () => { brush.light(disc(hip[0] - 20 - k * 74, hip[1] + 8 - luck(i) * 40 - k * 10, 5 + k * 8, 4 + k * 6), i % 2 ? ASH.light : ASH.mid); }); }
   if (gone > 0) {

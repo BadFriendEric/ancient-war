@@ -8,7 +8,6 @@ import {
   type PlayerView,
   type Rules,
   TICK_MS,
-  TICK_RATE,
   isGiant,
 } from '../../sim';
 import { CASTLES, type Point } from '../map';
@@ -51,8 +50,6 @@ export type Spots = readonly [ReadonlyMap<number, Spot>, ReadonlyMap<number, Spo
 const MOST_WAITING = 60;
 /** Blows of the same kind this close together look like one, and would only hide each other. */
 const TOGETHER_MS = 90;
-/** Shots break on the slabs of Stone Skin, this far in front of the bearer. */
-const SLABS = 38;
 const PUSH_MS = 170;
 /** How far each blow knocks a unit back, and up to how many flashes in a second it may cause. */
 const PUSHES: Record<BlowSize, { distance: number; flashes: number }> = {
@@ -278,7 +275,7 @@ export class BattleEffects {
 
     const moments = this.#waiting.slice(-MOST_WAITING);
     this.#waiting = [];
-    const landing = landingOn(spots, moments);
+    const landing = landingOn(spots);
     // Only for those you defeat. Your own losses are quieter.
     this.#effects.kills(
       moments.flatMap((one) =>
@@ -349,9 +346,9 @@ export class BattleEffects {
   #throwAhead(spots: Spots, castles: readonly [Point, Point]): void {
     const throws = this.#throws.slice(-MOST_WAITING);
     this.#throws = [];
-    const landing = landingOn(spots, throws);
+    const landing = landingOn(spots);
     for (const moment of throws) {
-      if (moment.kind !== 'attack' && moment.kind !== 'twinBlades') continue;
+      if (moment.kind !== 'attack') continue;
       const { player, id, targets } = moment;
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
@@ -359,10 +356,6 @@ export class BattleEffects {
       const enemy = player === 0 ? 1 : 0;
       const flight = FLIGHT_MS.ahead;
       const struck = targets.length === 0 ? [castles[enemy]] : landing(enemy, targets);
-      if (!('type' in moment)) {
-        this.#tricks.twinBlades(player, spot, struck, facing(player), flight);
-        continue;
-      }
       const [to, ...others] = struck;
       const { type } = moment;
       if (to === undefined || !spot.shown || !this.#isNew(player, `${type} throws`)) continue;
@@ -392,41 +385,25 @@ export class BattleEffects {
     if (moment.kind === 'lastBlaze') {
       const reached = moment.reached.flatMap((one) => spots[enemy].get(one) ?? []);
       tricks.lastBlaze(spot, forward, reached, rules.tricks.nearby);
-    } else if (moment.kind === 'twinBlades') {
-      if (this.#hasThrown(player, id)) return;
-      const targets = landing(enemy, moment.targets);
-      tricks.twinBlades(player, spot, targets, forward, FLIGHT_MS.late);
     } else if ('targets' in moment) {
       tricks[moment.kind](player, spot, landing(enemy, moment.targets), forward);
-    } else if (moment.kind === 'stoneSkin') tricks.stoneSkin(standing(player, id, spot), forward);
-    else tricks.guard(standing(player, id, spot), forward);
+    } else tricks.guard(standing(player, id, spot), forward);
   }
 
   /**
-   * Call every frame after the units are drawn, with where they stand now. Shows the tricks that
-   * last: who burns, and what each Living Wall protects.
+   * Call every frame after the units are drawn, with where they stand now. Shows what each
+   * Living Wall protects.
    */
   showLasting(
     { own, enemy }: PlayerView,
     /** How far the feet of each unit are along the road. */
     progress: readonly [ReadonlyMap<number, number>, ReadonlyMap<number, number>],
-    spots: Spots,
     rules: DeepReadonly<Rules>,
   ): void {
     const sides = [
       { player: 0, units: own.units, strength: own.champion },
       { player: 1, units: enemy.units, strength: enemy.champion },
     ] as const;
-    this.#tricks.kindle(
-      sides.flatMap(({ player, units }) =>
-        units.flatMap(({ id, burning }) => {
-          const spot = spots[player].get(id);
-          if (burning === null || spot?.shown !== true) return [];
-          const ms = (burning.ticksLeft * 1000) / TICK_RATE;
-          return [{ ...standing(player, id, spot), ms }];
-        }),
-      ),
-    );
     this.#tricks.walls(
       sides.flatMap(({ player, units, strength }) => {
         const bearers = units
@@ -485,7 +462,7 @@ export class BattleEffects {
       .setPosition(x, y)
       .setScale(size, Math.abs(size))
       .setDepth(ground / 10_000);
-    const falling = (phase: number) => showFall(picture, type, phase);
+    const falling = (phase: number) => showFall(picture, { type, infusion }, phase);
     const away = -facing(player);
     return { picture, player, feet: { x, y }, away, level, home, falling };
   }
@@ -494,17 +471,12 @@ export class BattleEffects {
 const fallenAt = (spot: Spot | undefined, big: boolean) =>
   spot === undefined ? [] : [{ x: spot.x, y: spot.y, big }];
 
-/** Where an attack lands on units. Shots stop at the slabs of those with Stone Skin. */
-function landingOn(spots: Spots, moments: readonly (Moment | TrickMoment)[]) {
-  const slabs = new Set(
-    moments.flatMap((one) => (one.kind === 'stoneSkin' ? `${one.player}-${one.id}` : [])),
-  );
+/** Where an attack lands on units. */
+function landingOn(spots: Spots) {
   return (player: PlayerId, targets: readonly number[]): Point[] =>
     targets.flatMap((target) => {
       const spot = spots[player].get(target);
-      if (spot === undefined) return [];
-      const stops = slabs.has(`${player}-${target}`) ? facing(player) * SLABS : 0;
-      return [{ x: spot.x + stops, y: spot.y }];
+      return spot === undefined ? [] : [{ x: spot.x, y: spot.y }];
     });
 }
 

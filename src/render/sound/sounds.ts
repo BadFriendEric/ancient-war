@@ -216,6 +216,23 @@ const counter = (voice: Voice): Recipe => ({
   },
 });
 
+/** A building takes in a second element: a seal is set, and the element answers from inside. */
+const infused = (voice: Voice): Recipe => ({
+  group: 'choices',
+  size: 'large',
+  length: 1.9,
+  about: `You infuse a building with ${voice}`,
+  make: (clip) => {
+    clip.drum(0, 74, 0.8, 0.22);
+    VOICES[voice](clip, 0.1, 0.5, 0.45);
+    VOICES[voice](clip, 0.34, 1, 1);
+    // Low for Earth, high for Air.
+    const root = { earth: 196, water: 247, fire: 294, air: 370 }[voice];
+    [1, 1.5].forEach((ratio, i) => plink(clip, 0.36 + 0.09 * i, root * ratio, 0.35));
+    clip.echo(0.45);
+  },
+});
+
 // ---------- Everything you can hear ----------
 
 const RECIPES = {
@@ -674,7 +691,7 @@ const RECIPES = {
     group: 'choices',
     size: 'large',
     length: 1.7,
-    about: 'A lodge reaches a new level',
+    about: 'A lodge reaches level 3',
     make: (clip) => {
       [0, 0.1, 0.2].forEach((t, i) => clip.drum(t, 84 + i * 16, 0.6, 0.12));
       clip.drum(0.34, 62, 1, 0.3);
@@ -682,6 +699,10 @@ const RECIPES = {
       clip.rattle(0.34, 0.5, 46, 0.25).echo(0.4);
     },
   },
+  infusedFire: infused('fire'),
+  infusedWater: infused('water'),
+  infusedEarth: infused('earth'),
+  infusedAir: infused('air'),
   planted: {
     group: 'choices',
     size: 'medium',
@@ -798,6 +819,62 @@ const RECIPES = {
         .knock(0, 'bone', 340, 0.7, 0.09)
         .noise(0, 0.3, { from: 2_800, to: 500, q: 0.6, volume: 0.6, fade: 2.5 });
       clip.drive(1.4);
+    },
+  },
+  blaze: {
+    group: 'fights',
+    size: 'medium',
+    length: 0.9,
+    about: 'The last ember lands, and someone is ablaze',
+    apart: 0.8,
+    make: (clip) => {
+      clip
+        .noise(0, 0.55, { from: 260, to: 1_500, q: 0.6, volume: 0.8, attack: 0.05, fade: 2 })
+        .crackle(0.04, 0.7, 34, 1.2)
+        .drum(0, 92, 0.3, 0.08);
+    },
+  },
+  gustStarts: {
+    group: 'fights',
+    size: 'small',
+    length: 0.6,
+    about: 'A Gust begins',
+    apart: 0.5,
+    make: (clip) => {
+      // Three quick breaths, because the attacks come quicker.
+      [0, 0.09, 0.18].forEach((t, i) =>
+        clip.noise(t, 0.16 + 0.05 * i, {
+          from: 1_200 + 350 * i,
+          to: 2_600 + 350 * i,
+          q: 4,
+          volume: 0.7,
+          attack: 0.03,
+          fade: 1.8,
+        }),
+      );
+    },
+  },
+  stoneCloses: {
+    group: 'fights',
+    size: 'small',
+    length: 0.5,
+    about: 'Someone rooted is fully covered in stone',
+    apart: 0.8,
+    make: (clip) => {
+      [0, 0.07, 0.16].forEach((t, i) => clip.knock(t, 'stone', 420 - 90 * i, 0.5 + 0.2 * i, 0.04));
+      clip.noise(0, 0.2, { from: 900, to: 260, q: 0.8, volume: 0.35, attack: 0.04 });
+    },
+  },
+  stoneBreaks: {
+    group: 'fights',
+    size: 'small',
+    length: 0.7,
+    about: 'Their stone breaks off',
+    apart: 0.8,
+    make: (clip) => {
+      clip.knock(0, 'stone', 300, 0.9, 0.05);
+      clip.noise(0, 0.09, { from: 2_400, to: 700, q: 0.7, volume: 0.5, fade: 2 });
+      rubble(clip, 0.05, 0.35, 11, 0.45);
     },
   },
   castleHit: {

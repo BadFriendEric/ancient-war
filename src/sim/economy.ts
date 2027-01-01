@@ -10,6 +10,7 @@ import {
   isLodge,
   isSandbox,
   isUnlocked,
+  infusionCost,
   levelCost,
   opensAt,
   swapCost,
@@ -88,6 +89,12 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       const building = buildings[command.slot] ?? null;
       const cost =
         building && isLodge(building) ? levelCost(building, command.infusion, rules) : null;
+      return cost !== null && canAfford(resources, cost);
+    }
+    case 'infuse': {
+      const building = buildings[command.slot] ?? null;
+      const cost =
+        building && !isLodge(building) ? infusionCost(building, command.element, rules) : null;
       return cost !== null && canAfford(resources, cost);
     }
     case 'unleash': {
@@ -177,13 +184,16 @@ function createBuilding(type: BuildingType, paid: Elements, ticksUntilDone: numb
   return isHutType(type)
     ? {
         type,
+        infusion: null,
         paid,
         ticksUntilDone,
         stage: 0,
         unleashed: false,
         awakeTicks: 0,
         struck: [],
+        rained: [],
         done: 0,
+        healed: 0,
       }
     : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };
 }
@@ -245,6 +255,16 @@ export function applyCommand(
       add(building.paid, cost);
       building.infusion ??= command.infusion;
       building.level += 1;
+      break;
+    }
+    case 'infuse': {
+      const building = buildings[command.slot];
+      if (!building || isLodge(building)) return;
+      const cost = infusionCost(building, command.element, rules);
+      if (!cost) return;
+      subtract(resources, cost);
+      add(building.paid, cost);
+      building.infusion = command.element;
       break;
     }
     case 'unleash': {

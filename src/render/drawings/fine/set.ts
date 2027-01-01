@@ -56,9 +56,9 @@ const champion = (tribe: Tribe) => (): Made => withFall(
   acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion')),
   (g, phase) => { drawFineChampion(g, 'fall', phase, tribe); },
 );
-const beast = (tribe: Tribe) => (): Made => ({
+const beast = (tribe: Tribe) => (_: Look, gift: Gift | null): Made => ({
   ...withFall(
-    acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe); }, SCALES.beast, hut.BEAST_STRIDE),
+    acting((g, action, phase) => { hut.drawBeast(g, action, phase, tribe, gift); }, SCALES.beast, hut.BEAST_STRIDE),
     (g, phase) => { hut.drawBeast(g, 'fall', phase, tribe); },
   ),
   sharpness: 1.15,
@@ -75,9 +75,9 @@ const gatherer = (element: ElementType) => (): Made => ({
   ],
 });
 /** Special units wear the cloth of their tribe, so each player has their own pictures. Not as sharp, because they are large. */
-const special = (type: SpecialType, tribe: Tribe) => (): Made => {
+const special = (type: SpecialType, tribe: Tribe) => (_: Look, gift: Gift | null): Made => {
   const { stride, movements } = SPECIAL_ART[type];
-  return { scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.special, movements: movements(tribe) };
+  return { scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.special, movements: movements(tribe, gift) };
 };
 const specialLodge = (type: SpecialType | 'stormcaller') => place(SCALES.lodge, (g, time) => { drawSpecialLodge(g, type, time); });
 const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
