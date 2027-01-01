@@ -4,6 +4,20 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: infuse every building**
+
+- **Every building can now take a second element,** not only the four basic lodges: also the lodges of special units and all eight other buildings. Only the Stormcaller's lodge can't. It costs 100 of that element, once and for good.
+- **An element brings the same gift everywhere:**
+  - **Fire: Embers.** Each hit leaves an ember. Up to five on one enemy burn hotter and hotter, whoever they came from. Castles burn too.
+  - **Water: Wellspring.** Heals 4% of full health each second. It was 3%.
+  - **Earth: Rooted.** The longer a unit stands and fights, the less damage it takes: up to 48% less after 6 seconds. Walking or being thrown back ends it.
+  - **Air: Gust.** Attacks 80% faster for the first 3 seconds of each fight.
+- **What a building does decides who gets the gift.** Lodges, War Drums, Mirror Pools and Beast Nests give it to whoever they send out. Healing Pools and Sky Slings lend it to those they help. Watchfires, Sleeping Giants and Thunderheads put it into their own strikes.
+- **A unit can have several gifts at once,** for example one from its lodge and one from War Drums.
+- **Special lodges have a level 2,** with the same extra health and damage as other lodges. Spirit Healers pass their gift on to whomever they heal.
+- **Kindle, Twin Blades and Stone Skin are gone.** Embers, Gust and Rooted take their places.
+- **Your opponent infuses everything too,** and not always in the same way.
+
 **New: see every gift at a glance**
 
 - **Embers burn at the feet** of whoever was hit, also of champions, beasts and castles. One is a small flame, and five are a blaze: that one is nearly finished.
@@ -11,14 +25,15 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **A Gust whirls around its unit,** which really strikes faster while it lasts.
 - **Special units and beasts wear their gifts too:** a glowing coal, a ring of water, wings of wind, or stone on the back and feet.
 - **A second gift circles a unit** as two sparks of its element. A single spark is borrowed, and fades before it ends.
-- **A pole with a flag stands beside every infused building,** yours and the enemy's.
+- **A pole with a flag stands beside every infused building,** yours and the enemy's. Eagle's Eye shows it on lodges too.
+- **The marks along the road show both elements** of an infused defence.
 - **Infused buildings strike in their own way:** vines hold slowed enemies, wind races along the road, and storms bring sparks, healing rain or mud.
 
 **Choosing an infusion**
 
 - **Tap any building to infuse it,** except the lodge of the Stormcaller. Three cards say who gets something and what it does.
 - **Hold a card to read it in plain numbers,** also before you can pay for it. Once a building is infused, tap its infusion to read about it again.
-- **What a building has done so far** now stands above its cards, such as "Healing Pool: healed 1,240 health so far".
+- **What a building has done so far** now stands above its cards, such as "Healing Pool: healed 1,240 health so far". Strikes infused with Water also say how much they healed.
 - **A new hint** in your first match says when you can infuse a lodge.
 
 **New sounds**

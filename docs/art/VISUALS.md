@@ -180,15 +180,12 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 
 ### The eight tricks
 
-Version 0.8 replaced Kindle, Twin Blades and Stone Skin. See [Gifts in a fight](#gifts-in-a-fight).
+These are the great tricks. For the gifts, see [Gifts in a fight](#gifts-in-a-fight).
 
 | Trick       | What you see                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------- |
-| Kindle      | Flames cling to the target's feet and head for as long as it burns                       |
 | Last Blaze  | The burning skull rears up, and fire runs along the ground as far as it hits             |
-| Twin Blades | A blade of air goes over and one of fire goes under. Each leaves a curved cut            |
 | Whirlwind   | A tall twister runs through the targets, which slide back                                |
-| Stone Skin  | Slabs slam together in front of the bearer, and the shot breaks on them                  |
 | Living Wall | Standing stones and moss mark how far it reaches. Leaves shield whoever is hit inside it |
 | Undertow    | A whirlpool opens under the target, and arms of water pull it down                       |
 | Riptide     | A low wave runs along the road and breaks over all three targets                         |
@@ -200,7 +197,7 @@ What the test with 80 units showed:
 - **Speed in the game:** see the table below.
 - **Level 3 units take a lot of room.** With many of them, their waves and wheels hide each other and the upper lodges. The owner chose to show the large shapes everywhere anyway.
 - **Memory:** each level is drawn when it is first needed, in frames that fit it. All 12 sheets together take about 72 MB.
-- **Flames on fire:** Kindle and Last Blaze stay visible because they appear on others, or as a skull.
+- **Flames on fire:** Last Blaze stays visible because it is a skull.
 
 The game with 80 units, 41 of them at level 3, on the owner's computer without a limit on frames:
 
@@ -471,7 +468,7 @@ What to keep when you change things:
 Made for version 0.8, and seen on [mockups/infusions.html](../../mockups/infusions.html). **The test:** whoever looks at the road for two seconds knows who burns, who is rooted and who has a Gust, also on a phone and in a crowd.
 
 - **Each has a place and a colour:** fire stands on the ground in front, grey stone climbs up the body, and white wind circles it. So all three can be on one unit.
-- **One to four embers stay low.** Only the fifth also burns behind the body, higher than the head.
+- **One to four embers stay low.** Only the fifth also burns behind the body, about as high as the head. It was larger at first, but then a crowd in which everyone burned was one wall of fire.
 - **Fire you wear is small and dark.** In the first draft it was a flame, and in a crowd nobody could tell who had the gift and who burned.
 - **Stone keeps the shapes of the body.** A flat grey hid them, and also filled the light around a body. Beasts only get the stones beside them.
 - **Gifts that aren't worn are sparks:** two for a second gift that stays, one for a borrowed one.

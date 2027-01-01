@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                       | What it needs                                                                                                                                                                                                                                               |
-| -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                      |
-| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                         |
-| **0.8**  | Deeper upgrades and summons | **Planned:** [infusions for every building](SPRINT-0.8.md). Then the ritual circle and [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
-| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                        |
-| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                           |
-| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                              |
+| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                               |
+| -------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                      |
+| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                         |
+| **0.8**  | Deeper upgrades and summons | **Built, and waits for its large playtest:** [infusions for every building](SPRINT-0.8.md). Then the ritual circle and [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
+| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                        |
+| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                           |
+| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                              |
 
 **1.0 is ready when (proposed):**
 
@@ -49,7 +49,7 @@ Each step is one release with its own patch notes. The order can change, and so 
 Version 0.7 is out for playtesting. After it, the order is **(proposed)**:
 
 1. **Watch new players,** and fix where they get stuck.
-2. **[Infusions for every building](experiments/INFUSIONS.md),** with new gifts for Fire, Air and Earth. Agreed, and [planned as a sprint](SPRINT-0.8.md).
+2. **[Infusions for every building](experiments/INFUSIONS.md),** with new gifts for Fire, Air and Earth. Built as a [sprint](SPRINT-0.8.md), and waits for its large playtest.
 3. **The ritual circle,** so that there is always something worth buying late. Champion forms come after it.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
 5. **A round of balance,** once these have settled.

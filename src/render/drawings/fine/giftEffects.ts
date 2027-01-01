@@ -26,10 +26,10 @@ const FLAMES: readonly (readonly (readonly [x: number, y: number, size: number])
   [[-15, 7, 0.68], [15, 8, 0.68]],
   [[-22, 5, 0.76], [22, 5, 0.76], [0, 10, 0.8]],
   [[-27, 3, 0.92], [27, 3, 0.92], [-10, 9, 0.96], [11, 9, 0.96]],
-  [[-32, 1, 1.4], [32, 1, 1.4], [-16, 8, 1.1], [17, 8, 1.1], [0, 12, 1]],
+  [[-30, 2, 0.92], [30, 2, 0.92], [-15, 9, 0.78], [16, 9, 0.78], [0, 13, 0.7]],
 ];
 /** Behind the body, only for the blaze. In front it stays low, so that you can still see who burns. */
-const BEHIND = [[-20, -4, 2.1], [21, -4, 2.1], [0, -6, 2.7]] as const;
+const BEHIND = [[-25, -4, 1.45], [26, -4, 1.45], [0, -6, 1.95]] as const;
 export const MOST_EMBERS = FLAMES.length;
 
 function embers(count: number): GiftEffect {
@@ -45,15 +45,15 @@ function embers(count: number): GiftEffect {
         brush.faint(0.55, () => { brush.light(disc(0, 14, wide * 1.7, 15), '#3a1712'); });
         list.forEach(([x, y, size], i) => { brush.fire(x * 2, y * 2, 34 * size, 62 * size, phase + i * 0.37, -6, { sparks: isBlaze ? 2 : 1, light: 0 }); });
         // White heat.
-        if (isBlaze) for (const [x, h] of [[-62, 44], [0, 30], [64, 42]] as const) brush.light(tube([[x, 20], [x + Math.sin(phase * TAU + x) * 5, 20 - h * 0.5], [x - 4, 20 - h]], [20, 17, 1]), '#fff8d8');
+        if (isBlaze) for (const [x, h] of [[-58, 32], [0, 22], [60, 30]] as const) brush.light(tube([[x, 20], [x + Math.sin(phase * TAU + x) * 5, 20 - h * 0.5], [x - 4, 20 - h]], [20, 17, 1]), '#fff8d8');
       });
     },
   };
 }
 
 const blazeBehind: GiftEffect = {
-  name: 'embersBack', count: LOOP, reach: [62, 112, 62, 8],
-  paint(g, phase) { small(g, 0.5, (brush) => { brush.halo(0, -80, 112, 0.7, '#ff8a1c'); BEHIND.forEach(([x, y, size], i) => { brush.fire(x * 2, y * 2, 34 * size, 62 * size, phase + i * 0.29, 0, { sparks: 2, light: 0 }); }); }); },
+  name: 'embersBack', count: LOOP, reach: [62, 92, 62, 8],
+  paint(g, phase) { small(g, 0.5, (brush) => { brush.halo(0, -60, 96, 0.5, '#ff8a1c'); BEHIND.forEach(([x, y, size], i) => { brush.fire(x * 2, y * 2, 34 * size, 62 * size, phase + i * 0.29, 0, { sparks: 2, light: 0 }); }); }); },
 };
 
 /** Streaks that run around the body, on two levels. */
