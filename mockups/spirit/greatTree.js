@@ -88,8 +88,12 @@ function crown(brush, element, n, time) {
   const list = TUFTS[element];
   const paint = (i) => {
     const [x, y, r] = list[i];
-    const awake = i < AWAKE[n];
-    const size = awake ? 0.98 + n * 0.04 : 0.8;
+    // While a bud opens, `n` lies between two numbers, and the new tufts grow over the sleeping ones.
+    const low = AWAKE[Math.floor(n)];
+    const waking = i >= low && i < AWAKE[Math.ceil(n)] ? n % 1 : 0;
+    if (waking > 0 && waking < 1) { const old = tuftOf('asleep', r, i + element.length * 7); const h = (old.width / 2) * 0.8; brush.g.drawImage(old, x - h, y - h, h * 2, h * 2); }
+    const awake = i < low || waking > 0;
+    const size = awake ? (0.98 + n * 0.04) * (waking > 0 ? 0.3 + 0.7 * waking : 1) : 0.8;
     const made = tuftOf(awake ? element : 'asleep', r, i + element.length * 7);
     const half = (made.width / 2) * size;
     const dx = sway(time, i * 1.3 + x / 200) * 2.4;

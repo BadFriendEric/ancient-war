@@ -362,7 +362,7 @@ Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../expe
 1. **Shown to the owner:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
 2. **Ready to look at:** three directions for the Spirit Tree (A the Elder, B the Antlers, C the Braid), gifts that units wear, rings with several colours, and powers with their names.
 3. **Ready to look at:** a village around one great tree, with small signs of life.
-4. **After the owner has agreed to the village:** glowing buds, planting, a bud that opens, and ripe fruit.
+4. **Ready to look at:** glowing buds, planting, a bud that opens, and ripe fruit.
 
 Chosen by the owner on 31 December 2026:
 
@@ -396,6 +396,18 @@ What the third round suggests **(proposed)**:
 - **Places move:** the tree takes the place of the great lodge, the sites stand around it, and one plot moves from below the road to above it. There are still eight plots. All of this is in `mockups/spirit/village.js`.
 - **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
 - **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
+
+The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game.
+
+What the fourth round suggests **(proposed)**:
+
+- **A bud** has the petals of its element. Great buds have a golden band and twice the petals. A blade stands for the army, and a hut for the village.
+- **Choosing:** everything else goes dark, as for a Command. The two buds are large, at least 88 pixels apart, and have their names beside them. The corner at the lower right says what they do.
+- **Planting:** the gatherer buries the seed at the roots, and its light climbs along the antler into the bud.
+- **Opening:** the petals unfold in one soft glow, and the sleeping leaves around it wake.
+- **Open blossoms stay small in the crown,** and only their owner sees them. The enemy sees only how much of each quarter is awake.
+- **While the tree grows,** a violet ring around its roots fills, like the one around a gatherer.
+- **Fruit** grows and gains its colour while it ripens. Once ripe, a ring around it empties until it is used by itself.
 
 ## Changes to the plan
 

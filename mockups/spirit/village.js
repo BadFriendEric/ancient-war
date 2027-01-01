@@ -17,11 +17,11 @@ import { giftOf } from './symbols.js';
 import { STAGES } from './tree.js';
 import { drawSlot, SLOTS, text } from './words.js';
 
-const TREE = { x: 390, y: 600, scale: 0.4 };
+export const TREE = { x: 390, y: 600, scale: 0.4 };
 /** Smaller, because it is far away. */
 const THEIR_TREE = { x: 1040, y: 226, scale: 0.27 };
 /** Around the front and sides, each below its own bough. */
-const SITES = { earth: [122, 556], water: [262, 622], fire: [530, 622], air: [670, 556] };
+export const SITES = { earth: [122, 556], water: [262, 622], fire: [530, 622], air: [670, 556] };
 /** Four above the road on your side, two below it, and two across the river. Still eight. */
 const PLOTS = [[196, 142], [326, 138], [456, 139], [586, 144], [192, 388], [614, 404], [830, 150], [850, 425]];
 const CHAMPION = [74, 438];
@@ -89,14 +89,14 @@ function mark(g, x, y, element, infusion) {
   at(g, x, y, 0.85, () => { drawIcon(g, element); });
 }
 
-/** `details` is "none", "some" or "lively". */
-export function drawVillage(g, { details, stage, shares, powers }, time) {
+/** `details` is "none", "some" or "lively". `grown` replaces the stage of your tree, and nobody works at the site `hide`. */
+export function drawVillage(g, { details, stage, grown = STAGES[stage], hide = null, shares, powers }, time) {
   const still = motion.calm;
   g.drawImage(background(details), 0, 0, 1280, 720);
   const brush = new Brush(g);
   at(g, THEIR_TREE.x, THEIR_TREE.y, THEIR_TREE.scale, () => { drawGreatTree(g, STAGES[stage === 'fireEarth' ? 'waterAir' : stage], 1, time + 0.7); });
   // From the back to the front, so that whoever is lower stands in front.
-  const list = [[TREE.y, () => { at(g, TREE.x, TREE.y, TREE.scale, () => { drawGreatTree(g, STAGES[stage], 0, time); }); }]];
+  const list = [[TREE.y, () => { at(g, TREE.x, TREE.y, TREE.scale, () => { drawGreatTree(g, grown, 0, time); }); }]];
   if (details !== 'none') for (const item of FURNITURE) {
     const extra = item[0] === 'more';
     if (extra && details !== 'lively') continue;
@@ -105,6 +105,7 @@ export function drawVillage(g, { details, stage, shares, powers }, time) {
   }
   for (const e of ELEMENTS) { const [x, y] = SITES[e]; list.push([y + 26, () => { at(g, x, y + 30, 0.52, () => { drawFineSite(g, e, still ? 0.4 : time); }); }]); }
   GATHERERS.forEach(([e, dx, dy, parts], i) => {
+    if (e === hide) return;
     const [x, y] = [SITES[e][0] + dx, SITES[e][1] + dy + 24];
     list.push([y + 4, () => {
       const seed = seedOf(parts);
@@ -129,6 +130,6 @@ export function drawVillage(g, { details, stage, shares, powers }, time) {
     at(g, x, y + 14, [player ? -0.455 : 0.455, 0.455], () => { drawGifted(g, type, level, 'walk', still ? 0.2 : (time * 0.55 + progress / 9000) % 1, second && giftOf(second), time); });
     mark(g, x - 10, y + (player ? 62 : -102), e, second);
   }
-  for (const e of ELEMENTS) { const [x, y] = SITES[e]; const n = GATHERERS.filter(([one]) => one === e).length; at(g, x - 12, y + 72, 0.9, () => { drawIcon(g, e); }); text(g, String(n), x + 14, y + 73); }
+  for (const e of ELEMENTS) { const [x, y] = SITES[e]; const n = e === hide ? 1 : GATHERERS.filter(([one]) => one === e).length; at(g, x - 12, y + 72, 0.9, () => { drawIcon(g, e); }); text(g, String(n), x + 14, y + 73); }
   powers.forEach((power, i) => { at(g, ...SLOTS[i], 1, () => { drawSlot(g, power); }); });
 }
