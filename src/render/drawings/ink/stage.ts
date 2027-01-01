@@ -2,7 +2,8 @@
 import { canvas, type G, type Point, TAU } from './paint';
 
 /** How far a layer reaches from the feet, in the units of the drawing: left, up, right, down. */
-const AREA = [200, 330, 250, 40] as const;
+type Area = readonly [number, number, number, number];
+const AREA: Area = [200, 330, 250, 40];
 const [LINE, RIM] = ['#04040b', 'rgba(143,212,255,0.85)'];
 
 const layers = new Map<string, G | null>();
@@ -18,11 +19,11 @@ function layer(name: string, width: number, height: number): G | null {
 }
 
 /** Paints a character with its feet at 0,0 of `g`. */
-export function onStage(g: G, paint: (body: G) => void): void {
+export function onStage(g: G, paint: (body: G) => void, area = AREA): void {
   const sharp = g.getTransform().a;
   // Whole pixels, so that nothing blurs when the layers are put together.
-  const [left, up] = [Math.ceil(AREA[0] * sharp), Math.ceil(AREA[1] * sharp)];
-  const [w, h] = [left + Math.ceil(AREA[2] * sharp), up + Math.ceil(AREA[3] * sharp)];
+  const [left, up] = [Math.ceil(area[0] * sharp), Math.ceil(area[1] * sharp)];
+  const [w, h] = [left + Math.ceil(area[2] * sharp), up + Math.ceil(area[3] * sharp)];
   const [body, solid, copy, tinted] = ['body', 'solid', 'copy', 'tinted'].map((name) => layer(name, w, h));
   if (body == null || solid == null || copy == null || tinted == null) return;
   body.save();

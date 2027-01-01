@@ -8,6 +8,9 @@ import type { Look } from '../levels';
 import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
 import { type Character, recorded } from './record';
+import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
+import { SPEAR_STRIDE, tideSpear } from './tideSpear';
+import { SLINGER_STRIDE, windSlinger } from './windSlinger';
 
 /** Game pixels per unit of a drawing. They are drawn taller than those of version 2, and shown about as large. */
 const SCALE = 0.38;
@@ -16,13 +19,17 @@ const SHARP = 1.5;
 /** Pictures and seconds of each movement. The seconds are those that cloth and fire need in the game. */
 const MOVES = { idle: [24, 2], walk: [20, 0.84], attack: [30, 1.1], cheer: [8, 0.6] } as const;
 
-const fighter = (who: Character, stride: number) => (): Omit<DrawnArt, 'extent'> => ({
-  scale: SCALE, sharpness: SHARP, stride: stride * SCALE,
-  movements: Object.entries(MOVES).map(([name, [count, seconds]]): Movement => recorded(who, name, count, seconds)),
+/** `seconds` is how long its attack takes in the game. Those with tall horns are drawn a little smaller. */
+const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[1], scale = SCALE) => (): Omit<DrawnArt, 'extent'> => ({
+  scale, sharpness: SHARP, stride: stride * scale,
+  movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
 });
 
 const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>>> = {
   'ember-dancer/1': fighter(emberDancer, DANCER_STRIDE),
+  'stone-bearer/1': fighter(stoneBearer, BEARER_STRIDE, 1.5, 0.36),
+  'tide-spear/1': fighter(tideSpear, SPEAR_STRIDE, 2.2, 0.35),
+  'wind-slinger/1': fighter(windSlinger, SLINGER_STRIDE),
 };
 
 /** What this style has drawn itself so far. */

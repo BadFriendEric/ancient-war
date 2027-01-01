@@ -1,7 +1,7 @@
 // The parts that every character shares: limbs, hands, hoods, skulls and hides.
 import { clamp } from '../draw';
 import { cast, curve, between, angle, at, blendOf, brushed, type Corner, css, form, type G, halo, last, luck, mix, muscle, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, turned } from './paint';
-import { FIRE, furry, ink, M, type Material, part, tatters, turnedAway } from './kit';
+import { furry, ink, light, M, type Material, part, tatters, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, ease, type Grip, headAt, hipAt, type Joints, type Leg, type Limb } from './motion';
 import type { Moment } from './record';
 
@@ -10,28 +10,32 @@ const DOWN = Math.PI / 2;
 // ---------- Limbs ----------
 
 /** The toes stay flat on the ground while the heel lifts. */
-function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h }: Build, far: boolean): void {
+function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h, thick = 1 }: Build, far: boolean): void {
   const put = ([x, y]: Point): Point => plus(end, turned([x, y], roll));
   const ball: Point = [f * 0.62, h];
   const tip = ([x, y]: Point): Point => put(plus(ball, turned([x - ball[0], y - ball[1]], roll > 0 ? -roll * 0.85 : 0)));
   part(g, form([
     put([-f * 0.28, -h * 0.75]), put([-f * 0.42, h * 0.45]), put([-f * 0.3, h]), put([f * 0.16, h * 0.9]), put([ball[0], h]),
     tip([f * 1.07, h]), tip([f * 1.18, h * 0.62]), tip([f * 0.66, h * 0.02]), put([f * 0.28, -h * 0.75]),
-  ]), turnedAway(M.SKIN, far), { drop: 2, size: 0.6 });
+  ]), turnedAway(M.SKIN, far), { drop: 2, size: 0.6 * thick });
 }
+
+type Rows = readonly (readonly [number, number, number])[];
+const thicker = (rows: Rows, k: number): Rows => rows.map(([at, a, b]) => [at, a * k, b * k]);
 
 export interface Wrap { from: number; turns: number; materials: readonly Material[] }
 export function leg(g: G, l: Leg, b: Build, far: boolean, name: string, wrap: Wrap): void {
   const { from, joint, end } = l;
+  const { thick = 1 } = b;
   foot(g, l, b, far);
-  part(g, muscle(joint, end, [[-0.06, 7, 7.6], [0.2, 10.6, 6.6], [0.46, 8.8, 5.8], [0.8, 5.2, 5], [1.04, 5.4, 5.6]]), turnedAway(M.SKIN, far), { drop: 0, size: 0.8 });
+  part(g, muscle(joint, end, thicker([[-0.06, 7, 7.6], [0.2, 10.6, 6.6], [0.46, 8.8, 5.8], [0.8, 5.2, 5], [1.04, 5.4, 5.6]], thick)), turnedAway(M.SKIN, far), { drop: 0, size: 0.8 });
   for (let i = 0; i < wrap.turns; i++) {
     at(g, between(joint, end, wrap.from + (i * (0.98 - wrap.from)) / wrap.turns), angle(joint, end), () => { sprite(g, `${name}-wrap-${i}-${far}`, [-8, -14, 8, 14], (s) => {
       part(s, ribbon([[-1.4, -9.4 + i * 0.5], [1, 0], [-1, 9 - i * 0.5]], [5.4, 5.8, 5.4]), turnedAway(wrap.materials[i % wrap.materials.length] ?? M.ROPE, far), { drop: 1.5, size: 0.24, grain: 0.3 });
-    }); });
+    }); }, 1, thick);
   }
-  part(g, muscle(from, joint, [[-0.08, 10.6, 12], [0.25, 12.6, 12], [0.6, 10, 10.4], [0.95, 7.6, 8.4], [1.08, 5.6, 6.6]]), turnedAway(M.SKIN, far), { drop: 3, size: 0.9, turn: 1.4 });
-  rings(g, from, joint, [0.5, 0.64], 10, far);
+  part(g, muscle(from, joint, thicker([[-0.08, 10.6, 12], [0.25, 12.6, 12], [0.6, 10, 10.4], [0.95, 7.6, 8.4], [1.08, 5.6, 6.6]], thick)), turnedAway(M.SKIN, far), { drop: 3, size: 0.9, turn: 1.4 });
+  rings(g, from, joint, [0.5, 0.64], 10 * thick, far);
 }
 
 /** Rings of ochre that were put on with a finger. */
@@ -39,18 +43,18 @@ function rings(g: G, a: Point, b: Point, places: readonly number[], wide: number
   for (const k of places) at(g, between(a, b, k), angle(a, b), () => { brushed(g, [[-1, -wide], [1.5, 0], [-1, wide]], ink(far ? '#8a4630' : '#ffb04a', 0.85), 2.5, 0.3); });
 }
 
-export function arm(g: G, { from, joint, end }: Limb, far: boolean, name: string, guard: (s: G) => void): void {
+export function arm(g: G, { from, joint, end }: Limb, far: boolean, name: string, guard: (s: G) => void, thick = 1): void {
   const skin = turnedAway(M.SKIN, far);
   const drop = far ? 0 : 4;
-  part(g, muscle(joint, end, [[-0.05, 6, 6.2], [0.25, 8.2, 7], [0.6, 6.2, 5.8], [1, 4.6, 4.6]]), skin, { drop, size: 0.7 });
-  at(g, joint, angle(joint, end), () => { sprite(g, `${name}-guard-${far}`, [0, -20, 50, 20], guard); });
-  part(g, muscle(from, joint, [[-0.16, 7, 8], [0.12, 10, 9.4], [0.45, 8.6, 8], [0.8, 6.2, 6.6], [1.1, 4.8, 5.2]]), skin, { drop, size: 0.8 });
-  rings(g, from, joint, [0.42, 0.54], 9, far);
+  part(g, muscle(joint, end, thicker([[-0.05, 6, 6.2], [0.25, 8.2, 7], [0.6, 6.2, 5.8], [1, 4.6, 4.6]], thick)), skin, { drop, size: 0.7 });
+  at(g, joint, angle(joint, end), () => { sprite(g, `${name}-guard-${far}`, [0, -20, 50, 20], guard); }, 1, thick);
+  part(g, muscle(from, joint, thicker([[-0.16, 7, 8], [0.12, 10, 9.4], [0.45, 8.6, 8], [0.8, 6.2, 6.6], [1.1, 4.8, 5.2]], thick)), skin, { drop, size: 0.8 });
+  rings(g, from, joint, [0.42, 0.54], 9 * thick, far);
 }
 
 /** Fingers around a shaft that runs along x. */
-export function fist(g: G, { at: place, turn }: Grip, far: boolean): void {
-  at(g, place, turn, () => { sprite(g, `fist-${far}`, [-14, -14, 14, 14], (s) => {
+export function fist(g: G, { at: place, turn }: Grip, far: boolean, thick = 1): void {
+  at(g, place, turn, () => { sprite(g, `fist-${css(light.color)}-${far}`, [-14, -14, 14, 14], (s) => {
     const [r, skin] = [8.4, turnedAway(M.SKIN, far)];
     part(s, form([[-r, -r * 0.5], [-r * 0.5, -r], [r * 0.5, -r], [r, -r * 0.5], [r * 0.95, r * 0.4], [-r * 0.95, r * 0.4]]), skin, { drop: 0, size: 0.5 });
     [-0.78, -0.26, 0.26, 0.78].forEach((k, i) => {
@@ -58,7 +62,7 @@ export function fist(g: G, { at: place, turn }: Grip, far: boolean): void {
       part(s, form([[x - w, -r * 0.62], [x + w, -r * 0.66], [x + w * 1.05, low * 0.4], [x + w * 0.8, low], [x - w * 0.8, low], [x - w * 1.05, low * 0.4]]), skin, { drop: 1.4, size: 0.28 });
     });
     part(s, ribbon([[-r, -5], [0, -7], [r, -5]], [4, 4.4, 4]), turnedAway(M.ROPE, far), { drop: 1, size: 0.24 });
-  }); });
+  }); }, thick);
 }
 
 // ---------- The body ----------
@@ -132,16 +136,19 @@ export function skull(s: G, { skull: outline, teeth, seams, paint, nose }: Face)
   s.fillStyle = '#1c0812'; s.fill(form(nose).path);
 }
 
+/** Colours from the edge to the middle, the light in the skull, and eyes as x, y, half the width and tilt. */
+export interface Glow { glow: string; hot: string; core: string; sockets: readonly Point[]; eyes: readonly (readonly [number, number, number, number])[] }
+const EMBERS: Glow = { glow: '#ff6a14', hot: '#ff9a24', core: '#fff6cf', sockets: [[22, -50]], eyes: [[1, -22, 8.4, 0.3], [19, -22, 7.4, -0.26]] };
+
 /** Two eyes in the dark, and a light in the skull. */
-export function eyes(g: G, { action, phase }: Moment): void {
+export function eyes(g: G, { action, phase }: Moment, { glow, hot, core, sockets, eyes: places }: Glow = EMBERS): void {
   const angry = action === 'attack' ? ease((phase - 0.08) / 0.2) * (1 - ease((phase - 0.7) / 0.2)) : 0;
-  halo(g, 22, -50, 15, FIRE.glow, 0.8);
-  shine(g, oval(22, -50, 2.8), '#fff2c0', FIRE.glow, 7);
-  for (const [x, w, tilt] of [[1, 8.4, 0.3], [19, 7.4, -0.26]] as const) at(g, [x, -22], tilt, () => {
-    halo(g, 0, 0, 19 + angry * 6, '#ff6a14', 0.65 + angry * 0.25);
+  for (const [x, y] of sockets) { halo(g, x, y, 15, glow, 0.8); shine(g, oval(x, y, 2.8), core, glow, 7); }
+  for (const [x, y, w, tilt] of places) at(g, [x, y], tilt, () => {
+    halo(g, 0, 0, 19 + angry * 6, glow, 0.65 + angry * 0.25);
     const h = 4.8 - angry * 1.4;
-    shine(g, form([[-w, -h * 0.6, true], [w * 0.2, -h * 0.5], [w, h * 0.2, true], [w * 0.2, h], [-w * 0.6, h * 0.7]]), '#ff9a24', '#ff5a10', 5);
-    g.fillStyle = '#fff6cf'; g.fill(form([[-w * 0.6, -h * 0.3, true], [w * 0.2, -h * 0.25], [w * 0.66, h * 0.16, true], [0, h * 0.6]]).path);
+    shine(g, form([[-w, -h * 0.6, true], [w * 0.2, -h * 0.5], [w, h * 0.2, true], [w * 0.2, h], [-w * 0.6, h * 0.7]]), hot, glow, 5);
+    g.fillStyle = core; g.fill(form([[-w * 0.6, -h * 0.3, true], [w * 0.2, -h * 0.25], [w * 0.66, h * 0.16, true], [0, h * 0.6]]).path);
   });
 }
 

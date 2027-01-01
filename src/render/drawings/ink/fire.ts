@@ -65,11 +65,11 @@ function embers(g: G, now: Moment, trail: Trail): void {
 }
 
 /** The path of a weapon that moves fast: a crescent, sharp where the weapon is now. */
-function smear(g: G, trail: Trail, tick: number): void {
+export function smear(g: G, trail: Trail, tick: number, colors: readonly (readonly [string, number])[] = SMEAR): void {
   const fast = clamp((speedOf(trail, tick) - 750) / 1600);
   if (fast <= 0.02) return;
   const n = Math.round((4 + 11 * fast) / 120 / tick);
-  for (const [color, deep] of SMEAR) {
+  for (const [color, deep] of colors) {
     const outer: Point[] = []; const back: Point[] = [];
     for (let i = 0; i <= n; i++) {
       const { tip, root } = nth(trail.past, i);

@@ -14,13 +14,26 @@ export const M = {
   HIDE: { hi: '#ff8a48', base: '#cf4425', low: '#7f2029', deep: '#300b1e' },
   LINING: { hi: '#c04a38', base: '#7c2630', low: '#471626', deep: '#170616' },
   LEAF: { hi: '#cfe67c', base: '#6fa83f', low: '#31633a', deep: '#122a2a' },
-  BONE: { hi: '#fff6dd', base: '#ecd5a8', low: '#b98f63', deep: '#5a3527', pale: true },
+  BONE: { hi: '#fffaea', base: '#f2e0bb', low: '#c39c70', deep: '#5a3527', pale: true },
   LEATHER: { hi: '#c98a55', base: '#8f5433', low: '#5d3022', deep: '#2a1218' },
   ROPE: { hi: '#f6d898', base: '#cfa25e', low: '#8b6136', deep: '#3f2318' },
   WOOD: { hi: '#d9a46a', base: '#9a643b', low: '#623723', deep: '#28121a' },
+  TIDE: { hi: '#62d0ff', base: '#2472bd', low: '#163f80', deep: '#081a3c' },
+  DEEP: { hi: '#3fb2b8', base: '#1c6a80', low: '#133f5c', deep: '#07192e' },
+  RED: { hi: '#ff8a68', base: '#dc3a3a', low: '#8f1a32', deep: '#2f0818' },
+  PLUME: { hi: '#f4fff8', base: '#b4dcd4', low: '#5f97a0', deep: '#1f3a50' },
+  CLOUD: { hi: '#8ad6cf', base: '#3f8f96', low: '#235666', deep: '#0c2233' },
+  TIP: { hi: '#ffc07a', base: '#ea6430', low: '#9c2f28', deep: '#38101c' },
+  BEAK: { hi: '#ffe8ae', base: '#f2aa4a', low: '#c06a32', deep: '#40191f' },
+  MOSS: { hi: '#cbe86a', base: '#6d9c3c', low: '#3b6133', deep: '#14281c' },
+  STONE: { hi: '#dfe3e2', base: '#979ca3', low: '#5b6070', deep: '#232538' },
+  SHAG: { hi: '#cf9a62', base: '#85583a', low: '#52332c', deep: '#20111a' },
   COAL: { hi: '#6a3a34', base: '#32181f', low: '#1b0c16', deep: '#08030a' },
 } as const satisfies Record<string, Material>;
 export const FIRE = { dark: '#a3131f', main: '#ff5014', light: '#ffc04a', white: '#fffbe6', glow: '#ff7a1c' } as const;
+
+/** What lights the front of everyone. Set before painting a character, and part of the name of every shared sprite. */
+export const light: { color: Color } = { color: '#ffb878' };
 
 export const turnedAway = (m: Material, far: boolean): Material => (far ? { ...m, far } : m);
 
@@ -50,7 +63,7 @@ export function part(g: G, s: Shape, m: Material, { size = 1, paint, drop = 5, g
     inner(g, s, 8 * size, -5 * size, 8 * size, pale ? css('#3b2c4a', 0.5) : css(SHADE, 0.62));
     crescent(g, s, 2.2 * size, -1.6 * size, css(SHADE, pale ? 0.55 : 0.8));
     crescent(g, s, -3.2 * size, 2.3 * size, css(pale ? '#ffffff' : m.hi, 0.42 * dim));
-    crescent(g, s, -1.5 * size, 1.1 * size, css(pale ? '#ffffff' : '#ffb878', 0.8 * dim));
+    crescent(g, s, -1.5 * size, 1.1 * size, css(pale ? '#ffffff' : light.color, 0.8 * dim));
   });
 }
 

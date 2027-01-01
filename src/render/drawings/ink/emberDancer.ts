@@ -2,7 +2,7 @@
 import { clamp } from '../draw';
 import { arm, belt, capeLine, crestOf, ear, eyes, type Face, fist, hide, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { burning, burst } from './fire';
-import { FIRE, furry, ink, lashing, M, part, turnedAway } from './kit';
+import { FIRE, furry, ink, lashing, light, M, part, turnedAway } from './kit';
 import { type Build, gripAt, type Grip, hipAt, type Pose, posed, step, STRIDE, type Tracks } from './motion';
 import { angle, at, between, brushed, css, curve, form, type G, halo, luck, mix, nth, oval, plus, type Point, ribbon, sprite, stroke, TAU } from './paint';
 import { type Character, type FirePlan, type Moment } from './record';
@@ -164,6 +164,7 @@ export const emberDancer: Character = {
     const { joints: j, lines, trails: [near, far] } = now;
     const wrap = { from: 0.34, turns: 6, materials: [M.LEAF, M.ROPE, M.ROPE] };
     if (far !== undefined) burning(g, now, far);
+    light.color = '#ffb878';
     onStage(g, (body) => {
       back(body, now);
       torch(body, j.farGrip, true); fist(body, j.farGrip, true);

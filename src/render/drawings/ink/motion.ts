@@ -57,7 +57,7 @@ export function step(p: number): { x: number; lift: number; roll: number } {
   return { x, lift: 0.17 * Math.sin(Math.PI * v) ** 1.4, roll: lerp(0.8, -0.34, ease(v * 1.15)) };
 }
 
-export interface Build { leg: number; foot: number; ankle: number; torso: number; shoulders: number; hips: number; arm: number; neck: number; head: number }
+export interface Build { leg: number; foot: number; ankle: number; torso: number; shoulders: number; hips: number; arm: number; neck: number; head: number; /** Of limbs. */ thick?: number; /** Both hands hold one shaft. `farX` is then how far the far hand is from the near one. */ shaft?: boolean }
 export interface Limb { from: Point; joint: Point; end: Point }
 export interface Leg extends Limb { roll: number }
 export interface Grip { at: Point; turn: number }
@@ -82,6 +82,20 @@ function ankleOf(x: number, lift: number, roll: number, b: Build): Point {
   return plus([x * b.leg + pivot, -lift * b.leg], turned([-pivot, -b.ankle], roll));
 }
 
+/** A point on a shaft, as close to `along` as an arm from `from` can reach. */
+function slide(hold: Point, turn: number, along: number, from: Point, reach: number): Point {
+  let k = along;
+  while (k > 12) { const [x, y] = plus(hold, turned([k, 0], turn)); if (Math.hypot(x - from[0], y - from[1]) <= reach) break; k -= 1; }
+  return plus(hold, turned([k, 0], turn));
+}
+
+/** What hips and feet do in a walk. Everyone adds their own way of holding themselves. */
+export function walking(phase: number, high = 0.855, bounce = 0.036): Pick<Pose, 'hipX' | 'hipY' | 'nearFoot' | 'nearLift' | 'nearRoll' | 'farFoot' | 'farLift' | 'farRoll'> {
+  const a = phase * TAU;
+  const [near, far] = [step((phase + 0.5) % 1), step(phase)];
+  return { hipX: 0.03 + 0.015 * Math.sin(a * 2), hipY: high + bounce * Math.cos(2 * (a - 0.3 * TAU)), nearFoot: near.x - 0.02, nearLift: near.lift, nearRoll: near.roll, farFoot: far.x - 0.02, farLift: far.lift, farRoll: far.roll };
+}
+
 export function solve(p: Pose, b: Build): Joints {
   const near = ankleOf(p.nearFoot, p.nearLift, p.nearRoll, b);
   const far = ankleOf(p.farFoot, p.farLift, p.farRoll, b);
@@ -95,11 +109,13 @@ export function solve(p: Pose, b: Build): Joints {
   const chest = plus(plus(hip, turned([0, -b.torso * 0.42], p.lean * 0.45)), turned([0, -b.torso * 0.58], lean));
   const shoulder = (side: number) => plus(chest, turned([side * p.yaw * b.shoulders * 0.46, 3 + side * -1.5], lean));
   const reach = (side: number, x: number, y: number) => limb(shoulder(side), [chest[0] + x * b.arm, chest[1] + y * b.arm], b.arm, 1);
-  const [nearArm, farArm] = [reach(-1, p.nearX, p.nearY), reach(1, p.farX, p.farY)];
+  const nearArm = reach(-1, p.nearX, p.nearY);
+  const farArm = b.shaft === true ? limb(shoulder(1), slide(nearArm.end, p.nearTurn, p.farX * b.arm, shoulder(1), b.arm * 0.95), b.arm, 1) : reach(1, p.farX, p.farY);
+  const farTurn = b.shaft === true ? p.nearTurn : p.farTurn;
   const hipAt = (side: number): Point => [hip[0] + side * b.hips * 0.25 * clamp(0.6 + p.yaw * 0.4, 0.3, 1), hip[1] + 2];
   return {
     hip, chest, lean, hipLean: p.lean * 0.45, yaw: p.yaw, neck: plus(chest, turned([b.shoulders * 0.05, -b.neck], lean)), head: lean * 0.35 + p.head,
-    near: nearArm, far: farArm, nearGrip: { at: nearArm.end, turn: p.nearTurn }, farGrip: { at: farArm.end, turn: p.farTurn },
+    near: nearArm, far: farArm, nearGrip: { at: nearArm.end, turn: p.nearTurn }, farGrip: { at: farArm.end, turn: farTurn },
     nearLeg: { ...limb(hipAt(-1), near, b.leg, -1), roll: p.nearRoll }, farLeg: { ...limb(hipAt(1), far, b.leg, -1), roll: p.farRoll },
   };
 }

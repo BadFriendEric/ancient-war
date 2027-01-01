@@ -13,22 +13,29 @@ The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
 - **Shadows of ink, colours that survive the night.** Each form goes from a rich colour into near black, with the strokes of a dry brush.
 - **Light from two sides.** The moon draws a cool line around the back, and whatever burns lights the front.
 - **Bone stays bright.** In the first try the skulls were grey, and a crowd became one dark clump. The skull is the lightest large shape of every unit.
+- **Each element has its own light.** Fire, water, wind and moss light the front of whoever carries them, and the eyes glow in the same way.
+- **No fan of upright feathers around a head,** because that is the dress of real peoples. The crest of the Wind Slinger lies flat and points back, like that of a secretary bird.
 - **Hidden faces.** Only eyes show. The owner didn't like visible faces.
 - **A fantasy, but a somewhat realistic world.** Real animals, real materials, and weight in every step. Nothing alien.
 - **Cloth, hair and fire follow the movement.** They swing and arrive late, because each movement is played for a while before its pictures are taken.
 
-## What needs what (proposed)
+## What needs what
+
+The owner approved this list and its order on 1 January 2027.
 
 **Redesign** means a new body, pose and movement. **Repaint** means the idea stays, and the painting and movement are new.
 
 | What                                                        | Needs    | Why                                                                                                                     |
 | ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Ember Dancer, level 1                                       | Done     | A great hound with two torches                                                                                          |
+| Tide Spear, level 1                                         | Done     | A horn like the moon, scales and a red scarf. Both hands hold the spear                                                 |
+| Wind Slinger, level 1                                       | Done     | A bird with a long beak and a swept-back crest. Its arms are wings                                                      |
+| Stone Bearer, level 1                                       | Done     | A giant under a bull's skull, with a standing stone on its back and fists of rock                                       |
 | Ember Dancer, levels 2 and 3                                | Redesign | Must grow out of the new level 1. Keep the wheel of fire                                                                |
-| Tide Spear, 1 to 3                                          | Redesign | The Moonlit ink mockup is the start. Keep the long horn and the wave                                                    |
-| Wind Slinger, 1 to 3                                        | Redesign | Shares the small, stiff body of version 2. Keep the long beak and the whirlwind                                         |
-| Stone Bearer, 1 to 3                                        | Redesign | Reads as small at level 1, although it is the heaviest. Keep the very wide horns and the mountain                       |
-| Stormcaller                                                 | Redesign | Looks like a Wind Slinger on a cloud. **The flying fox would suit it,** and would give it an outline of its own         |
+| Tide Spear, 2 and 3                                         | Redesign | Grow out of level 1. Keep the long horn and the wave                                                                    |
+| Wind Slinger, 2 and 3                                       | Redesign | Grow out of level 1. Keep the long beak and the whirlwind                                                               |
+| Stone Bearer, 2 and 3                                       | Redesign | Grow out of level 1. Keep the very wide horns and the mountain                                                          |
+| Stormcaller                                                 | Redesign | Looks like a Wind Slinger on a cloud. Becomes **the flying fox** from the Ember Dancer mockup                           |
 | Champions                                                   | Redesign | The most important figure, and it stands on tiny legs. Keep the antlers with four elements, and "the skull is its face" |
 | Spirit Healer                                               | Repaint  | A clear outline already, but stiff cloth                                                                                |
 | Hawk Rider                                                  | Repaint  | The Great Hawk was chosen by the owner. It needs real feathers and wing beats                                           |
@@ -46,9 +53,9 @@ The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
 | Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                         |
 | `wind-market`                                               | Drop     | The game no longer uses it                                                                                              |
 
-## Order (proposed)
+## Order
 
-1. **The four basic units at level 1.** They settle the shared bodies, and are on screen the most.
+1. **The four basic units at level 1** (done). They settle the shared bodies, and are on screen the most.
 2. **The land.** Units and ground have to be judged together.
 3. **Levels 2 and 3 of the four units,** with their gifts.
 4. **Champions,** then the Stormcaller and the other special units.
@@ -61,7 +68,7 @@ Each step ends with a look at a real match.
 
 `src/render/drawings/ink`. `set.ts` lists what exists. `body.ts` has the parts that all characters share, `kit.ts` the materials, `motion.ts` the skeleton and hanging things, and `record.ts` plays a movement and keeps its pictures.
 
-After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture.
+After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture. `poses.html` in the same folder shows chosen moments large, such as `?only=tide-spear/1&at=idle:0,attack:0.5`.
 
 ## What it costs
 
@@ -73,6 +80,8 @@ One unit at one level, measured on the owner's computer:
 | Painting           | 0.2 s          | 1 s                        |
 | Memory             | 5.8 MB         | 15 MB                      |
 | As a packed `webp` | 0.4 MB         | about 1.1 MB (68 pictures) |
+
+The other three units are similar: about 1 to 1.3 s and 12 to 20 MB each.
 
 **Drawing during a match costs the same,** because both are finished pictures by then. Loading and memory are what has to improve before this can be for everyone.
 
