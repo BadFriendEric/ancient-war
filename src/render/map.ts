@@ -59,6 +59,12 @@ export const SITE_AREA = { width: 144, height: 128 };
 /** Where the options of a selected gatherer go: above the sites, which must stay free to tap. */
 export const GATHERER_PANEL = { x: 458, bottom: 532 };
 
+/**
+ * Explains a selected gatherer or power. This corner is empty and close to a thumb, so new panels
+ * belong here too. Between the last plot, the enemy castle and the time until the next Ascension.
+ */
+export const INFO_CORNER = { x: 912, y: 376, width: 358, height: 190 };
+
 /** For Commands. From the right, because most players have fewer than three. */
 export const ORDER_BUTTONS = [
   { x: 1122, y: 614, width: 148, height: 98 },

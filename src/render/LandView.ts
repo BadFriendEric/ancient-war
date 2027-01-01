@@ -11,7 +11,6 @@ import {
   isFortified,
   isLodge,
   leadingElements,
-  learningShare,
   lodgeGuest,
   type PlayerView,
   type Rules,
@@ -20,12 +19,12 @@ import {
   workersAt,
 } from '../sim';
 import { Altar } from './altar';
+import { Baskets } from './Baskets';
 import { CastlePennants } from './CastlePennants';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { UpgradeShows } from './effects/UpgradeShows';
 import { ElementMark } from './ElementMark';
 import { formatSeconds } from './format';
-import { SiteBar } from './gathererMarks';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
 import { GreatLodge } from './greatLodge';
@@ -103,9 +102,9 @@ export class LandView {
   readonly #sites: Record<ElementType, GameObjects.Text>;
   readonly #lodge: GreatLodge;
   readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
-  readonly #siteBars: Record<ElementType, SiteBar>;
   readonly #gatherers: GathererView;
   readonly #signs: VillageSigns;
+  readonly #baskets: Baskets;
   readonly #championStatus: GameObjects.Text;
   /** Where your element burns. */
   readonly #altar: Altar;
@@ -158,14 +157,6 @@ export class LandView {
       earth: createSite('earth'),
       air: createSite('air'),
     };
-    const createBar = (element: ElementType) =>
-      new SiteBar(scene, SITES[element].x, SITES[element].y + 70, element);
-    this.#siteBars = {
-      fire: createBar('fire'),
-      water: createBar('water'),
-      earth: createBar('earth'),
-      air: createBar('air'),
-    };
     const createHighlight = ({ x, y }: Point, width: number, height: number) =>
       scene.add
         .rectangle(x, y, width, height)
@@ -182,6 +173,7 @@ export class LandView {
     };
     this.#gatherers = new GathererView(scene);
     this.#signs = new VillageSigns(scene);
+    this.#baskets = new Baskets(scene);
 
     this.#plots = PLOTS.map(({ x, y }) => ({
       built: undefined,
@@ -237,9 +229,10 @@ export class LandView {
       this.#selection.setPosition(x, y);
     }
 
-    for (const element of ELEMENTS) this.#updateSite(element, own, rules);
+    for (const element of ELEMENTS) this.#updateSite(element, own);
     this.#gatherers.update(own, rules, gatherer, alpha);
-    this.#signs.update(view, rules, (id) => this.standing.find((one) => one.id === id));
+    this.#baskets.update(view, rules);
+    this.#signs.update(view, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
     for (const to of ELEMENTS) {
       const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
@@ -288,18 +281,8 @@ export class LandView {
     }
   }
 
-  #updateSite(
-    element: ElementType,
-    { gatherers }: PlayerView['own'],
-    rules: DeepReadonly<Rules>,
-  ): void {
-    const workers = workersAt(gatherers, element);
-    const working = workers.length;
-    const learning = workers
-      .filter(({ evolved }) => evolved === null)
-      .map((gatherer) => learningShare(gatherer, element, rules))
-      .filter((share) => share < 1);
-    this.#siteBars[element].update(learning.length === 0 ? null : Math.max(...learning));
+  #updateSite(element: ElementType, { gatherers }: PlayerView['own']): void {
+    const working = workersAt(gatherers, element).length;
     const onTheWay = walkersTo(gatherers, element).length;
     this.#sites[element].setText(onTheWay > 0 ? `${working} +${onTheWay}` : String(working));
   }

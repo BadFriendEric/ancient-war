@@ -5,6 +5,7 @@ import {
   type ElementType,
   type Gatherer,
   isReady,
+  learningShare,
   type PlayerView,
   type Rules,
   offeredUpgrades,
@@ -20,6 +21,7 @@ import { type Action, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
 import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
+import { LearningRing } from './LearningRing';
 import { type Spots, updateSpots } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
@@ -51,12 +53,12 @@ const PLACES_AT_SITE = [
 const PATH = 30;
 /** Where they drum for a building, from the middle of its plot. */
 const AT_BUILDING: Point = { x: 36, y: 40 };
-/** Where they wait to be sent, around the great lodge. Clear of the areas that react to taps. */
+/** Where they wait to be sent, beside the great lodge. Clear of its baskets, and of the areas that react to taps. */
 const WAITING: readonly Point[] = [
   { x: 156, y: 640 },
   { x: 156, y: 704 },
-  { x: 100, y: 708 },
-  { x: 44, y: 704 },
+  { x: 190, y: 708 },
+  { x: 224, y: 704 },
 ];
 const LODGE_DOOR: Point = { x: PLACES.lodge.x, y: PLACES.lodge.y + 34 };
 
@@ -75,7 +77,7 @@ interface Sheet {
 const sheets = new Map<ElementType, Sheet>();
 
 /** The cloak shows where it works. */
-function sheetOf(element: ElementType): Sheet {
+export function sheetOf(element: ElementType): Sheet {
   let sheet = sheets.get(element);
   if (sheet === undefined) {
     const files = fileSheet([`${element}-gatherer`, 'gatherer']);
@@ -138,6 +140,7 @@ export class GathererView {
   /** Reused every frame. */
   readonly #pictures: GameObjects.Image[] = [];
   readonly #marks: GathererMark[] = [];
+  readonly #rings: LearningRing[] = [];
   readonly #spots: Spots = new Map();
   /** Where each gatherer was last drawn, so that a new walk starts there. */
   readonly #last = new Map<number, Point>();
@@ -217,6 +220,10 @@ export class GathererView {
       });
       this.#last.set(id, { x, y });
       const site = movement === WORK && gatherer.fortifying === null ? element : null;
+      (this.#rings[used] ??= new LearningRing(this.#scene)).update(
+        { x, y },
+        site && { element: site, share: learningShare(gatherer, site, rules) },
+      );
       this.standing.push({ id, x, y, site });
       used += 1;
     };
@@ -288,6 +295,7 @@ export class GathererView {
     this.#selection.update(this.standing.find(({ id }) => id === selected) ?? null);
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
     for (const mark of this.#marks.slice(used)) mark.hide();
+    for (const ring of this.#rings.slice(used)) ring.hide();
   }
 
   /** Where a gatherer stands at a site, down to its feet. */

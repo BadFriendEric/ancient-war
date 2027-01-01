@@ -27,6 +27,8 @@ import { addCalmSwitch } from './effects/CalmSwitch';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
+import { gathererInfo } from './gathererInfo';
+import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
@@ -78,6 +80,7 @@ export class MatchScene extends Scene {
   private huts!: HutView;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
+  private corner!: InfoCorner;
   private status!: StatusBar;
   private orders!: OrderPanel;
   private placer!: SpotPlacer;
@@ -142,6 +145,7 @@ export class MatchScene extends Scene {
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
     });
+    this.corner = new InfoCorner(this);
     this.status = new StatusBar(this);
     this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
@@ -186,6 +190,8 @@ export class MatchScene extends Scene {
     this.menu.update(empty, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.popup.update(view, rules, this.selected, units);
+    const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
+    this.corner.update(chosen ? gathererInfo(chosen, view, rules) : null);
     this.orders.update(view, rules, this.phase === 'playing');
     this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);

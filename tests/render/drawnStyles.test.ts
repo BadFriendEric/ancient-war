@@ -6,7 +6,10 @@ import { COMBINATIONS } from '../../src/render/evolutions';
 import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
 import { brewing, roaring, STAGES } from '../../src/render/lodgeMoves';
 
-/** Gatherers are drawn for each element instead, and marks are the same in every style. */
+/**
+ * Gatherers are drawn for each element instead, marks are the same in every style, and baskets are
+ * only stand-ins so far.
+ */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
   'reach-mark',
@@ -15,6 +18,10 @@ const NOT_NEEDED: readonly string[] = [
   'reach-end-enemy',
   'neighbour-mark',
   'neighbour-link',
+  'fire-basket',
+  'water-basket',
+  'earth-basket',
+  'air-basket',
 ];
 const everything = Object.entries(FOLDERS).flatMap(([folder, { levels, movements }]) =>
   NOT_NEEDED.includes(folder)

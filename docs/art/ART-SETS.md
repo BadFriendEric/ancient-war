@@ -49,16 +49,17 @@ art/sets/<name of the set>/
       idle/0001.webp ...
 ```
 
-| Folders                                                                                               | Levels | Movements                                       |
-| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------- |
-| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                        |
-| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                        |
-| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                          |
-| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                          |
-| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                          |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                          |
-| `great-lodge`                                                                                         | 1      | `idle`, `awake`, `roar`                         |
-| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air` |
+| Folders                                                                                               | Levels | Movements                                             |
+| ----------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------- |
+| `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                          | 1 to 3 | `idle`, `walk`, `attack`                              |
+| `stormcaller`, `champion`, `champion-enemy`                                                           | 1      | `idle`, `walk`, `attack`                              |
+| `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                  | 1 to 3 | `idle`                                                |
+| `stormcaller-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot`                               | 1      | `idle`                                                |
+| `fire-site`, `water-site`, `earth-site`, `air-site`                                                   | 1      | `idle`                                                |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer` | 1      | `idle`, `walk`, `work`                                |
+| `great-lodge`                                                                                         | 1      | `idle`, `awake`, `roar`                               |
+| `altar`                                                                                               | 1      | `idle` (empty), `fire`, `water`, `earth`, `air`       |
+| `fire-basket`, `water-basket`, `earth-basket`, `air-basket`                                           | 1      | `idle`: the first picture is empty, the last one full |
 
 Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
 

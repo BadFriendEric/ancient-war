@@ -147,6 +147,9 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
 | `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
+| `InfoCorner.ts`, `gathererInfo.ts`      | The panel at the lower right, and what it says about a gatherer    |
+| `LearningRing.ts`                       | How much a gatherer has learned where it works                     |
+| `Baskets.ts`, `offering.ts`             | What you have saved for the next gatherer                          |
 | `gathererMarks.ts`, `greatLodge.ts`     | Seeds, signs and the selected gatherer, and the great lodge        |
 | `CastlePennants.ts`, `totems.ts`        | The hint on both castles, and who helps in a building              |
 | `evolutions.ts`                         | Which combinations of elements have upgrades                       |

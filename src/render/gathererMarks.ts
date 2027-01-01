@@ -1,5 +1,4 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { ElementType } from '../sim';
 import { bake, type Frame, frameKey } from './bake';
 import { drawSeed, drawSign, drawStrap, SIGN } from './drawings/evolving';
 import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
@@ -150,7 +149,7 @@ export class SelectionMark {
   readonly #arrow: GameObjects.Triangle;
 
   constructor(scene: Scene) {
-    this.#ring = scene.add.ellipse(0, 0, 58, 21).setStrokeStyle(4, 0xffffff);
+    this.#ring = scene.add.ellipse(0, 0, 72, 34).setStrokeStyle(4, 0xffffff);
     this.#arrow = scene.add
       .triangle(0, 0, 0, 0, 26, 0, 13, 17, 0xffffff)
       .setStrokeStyle(4, COLORS.shade)
@@ -165,24 +164,5 @@ export class SelectionMark {
     this.#ring.setPosition(feet.x, feet.y).setDepth(feet.y / 100_000 - 0.000_001);
     // Above the seed of someone who is ready.
     this.#arrow.setPosition(feet.x, feet.y - 100);
-  }
-}
-
-/** Shows how close the best gatherer of a site is to being ready. */
-export class SiteBar {
-  static readonly #WIDTH = 64;
-  readonly #back: GameObjects.Rectangle;
-  readonly #fill: GameObjects.Rectangle;
-
-  constructor(scene: Scene, x: number, y: number, element: ElementType) {
-    const width = SiteBar.#WIDTH;
-    this.#back = scene.add.rectangle(x, y, width + 4, 11, COLORS.shade);
-    this.#fill = scene.add.rectangle(x - width / 2, y, width, 7, COLORS[element]).setOrigin(0, 0.5);
-  }
-
-  /** `null` if nobody here is learning. */
-  update(share: number | null): void {
-    this.#back.setVisible(share !== null);
-    this.#fill.setVisible(share !== null).setScale(share ?? 0, 1);
   }
 }

@@ -190,17 +190,17 @@ describe('placeOptions', () => {
     expect(names()).not.toContain('Reforge');
   });
 
-  it('calls a gatherer at the great lodge, names what is missing, and stops at five', () => {
+  it('calls a gatherer at the great lodge, names what is missing most, and stops at five', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 1000), water: 10 };
     const call = () => placeOptions('lodge', view(), DEFAULT_RULES).find(({ banner }) => banner);
     expect(call()).toMatchObject({
       possible: false,
       command: { type: 'buyGatherer' },
-      lines: ['needs Water'],
+      lines: ['needs Water most'],
     });
     const missing = call()?.amounts.filter((amount) => amount.missing);
-    expect(missing).toEqual([{ element: 'water', text: '75', missing: true }]);
+    expect(missing).toEqual([{ element: 'water', text: '10/75', missing: true }]);
     own.resources.water = 75;
     expect(call()?.possible).toBe(true);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
@@ -266,20 +266,9 @@ describe('a selected gatherer', () => {
     expect(gathererTitle(gatherer, counting)).toMatch(/starts at Fire/);
   });
 
-  it('shows what it knows', () => {
-    const { options } = select({ learned: ['water'] });
-    expect(options.map(({ command }) => command)).toMatchObject([
-      null,
-      { type: 'evolve' },
-      { type: 'evolve' },
-    ]);
-    expect(options[0]?.experience).toEqual([{ element: 'water', share: 1 }]);
-    expect(options[0]?.name).toBe('Learned');
-  });
-
   it('is offered both upgrades when it is ready, unless they are taken', () => {
     const { options, title } = select({ learned: ['fire'] }, ['damage']);
-    const [, economy, army] = options;
+    const [economy, army] = options;
     expect(title).toContain('can evolve');
     expect(economy).toMatchObject({
       command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
@@ -299,7 +288,7 @@ describe('a selected gatherer', () => {
   it('can be told where to go after evolving, but nobody can join it on the way', () => {
     const evolving = { upgrade: 'health', walkTicksLeft: 9, ticksLeft: 190 } as const;
     const { options, title } = select({ evolving });
-    expect(options).toHaveLength(1);
+    expect(options).toEqual([]);
     expect(title).toContain('afterwards');
   });
 });

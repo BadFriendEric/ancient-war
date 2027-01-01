@@ -1,6 +1,6 @@
 # A round of clarity
 
-Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Nothing is built yet.**
+Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **The part about gatherers is built,** on the branch `feature/clarity`. Cards, buildings and lodges follow.
 
 It comes before the [Spirit Tree](SPIRIT-TREE.md), so that new things are added to a game that is already clear. Everything except the findings is **(proposed)**.
 
@@ -30,11 +30,15 @@ The owner and a friend each played full matches after the new buildings were add
 
 ### Gatherers
 
+**Built.** The panel is in the lower right corner, where it hides nothing. The owner wants to use that corner for other panels and buttons too. The ring replaces the thin bar below each site.
+
 - **Selecting one shows everything about it in one panel:** a bar with a symbol for each element, and how much it brings in each second.
 - **A ring around each gatherer** fills as it learns the element where it works, so you can compare them without tapping.
 - The panel says in a few words what learning brings, such as "20% faster at 100".
 
 ### Calling a new gatherer
+
+**Built,** with simple stand-in pictures in `Baskets.ts`.
 
 - **Four baskets beside the great lodge,** one for each element, fill up as you save. Together they are the offering.
 - When all four are full, they glow, and a gatherer waits at the door.

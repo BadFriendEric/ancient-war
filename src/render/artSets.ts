@@ -55,6 +55,11 @@ export const FOLDERS = {
   'air-gatherer': GATHERER,
   'great-lodge': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
   altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
+  /** What is saved for the next gatherer. The first picture is empty, and the last one full. */
+  'fire-basket': PLACE,
+  'water-basket': PLACE,
+  'earth-basket': PLACE,
+  'air-basket': PLACE,
   // The buildings from docs/experiments/BUILDINGS.md, and what belongs to them. Without the
   // pictures for the enemy, both players' look the same.
   watchfire: WATCHFIRE,

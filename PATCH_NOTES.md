@@ -4,6 +4,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: your gatherers at a glance**
+
+- **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
+- **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
+- **Four baskets at the great lodge** show how close you are to calling the next gatherer. When all are full, someone waits in the door.
+- The great lodge says how much you have saved, such as 48/75, and which element you need most.
+
 **New: buildings that do something else**
 
 - **Eight new buildings** that don't send out units. Each costs 100 of its element and takes a plot.

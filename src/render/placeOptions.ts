@@ -9,7 +9,6 @@ import {
   type Elements,
   type ElementType,
   fortifierOf,
-  gathererCost,
   hasWildCard,
   GIFTS,
   infusionsFor,
@@ -18,11 +17,9 @@ import {
   isReady,
   isTaken,
   levelCost,
-  learningShare,
   lodgeGuest,
   leadingElements,
   losesTo,
-  mostGatherers,
   isHeld,
   LANE_LENGTH,
   nextTrade,
@@ -44,6 +41,7 @@ import { COMBINATIONS, learnedKey } from './evolutions';
 import { HUT_INFO } from './hutInfo';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { offering } from './offering';
 import { POWER_NAMES, powerElement, powerLines } from './powerInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { UPGRADE_NAMES, upgradeEffect } from './upgradeInfo';
@@ -179,9 +177,8 @@ export function placeOptions(
 }
 
 /**
- * Nothing for someone who waits to be sent to a first site. Nothing for someone who has evolved,
- * because the panel would hide the buildings to send them to.
- * Otherwise: what a selected gatherer knows, and its upgrades if it is ready.
+ * The upgrades of a selected gatherer who is ready. `gathererInfo` says everything else about them,
+ * in a corner where it hides nothing.
  * Moving has no option here, because you tap the site itself.
  */
 export function gathererOptions(
@@ -190,21 +187,7 @@ export function gathererOptions(
   rules: DeepReadonly<Rules>,
 ): PlaceOption[] {
   if (gatherer.evolved !== null || gatherer.at === null || view.countdown > 0) return [];
-  const experience = ELEMENTS.map((element) => ({
-    element,
-    // In steps, so that the panel is not drawn again every second.
-    share: Math.floor(learningShare(gatherer, element, rules) * 20) / 20,
-  })).filter(({ share }) => share > 0);
-  return [
-    {
-      ...EMPTY,
-      name: 'Learned',
-      lines: experience.length === 0 ? ['nothing', 'yet'] : [],
-      experience,
-      small: true,
-    },
-    ...evolveOptions(gatherer, view, rules),
-  ];
+  return evolveOptions(gatherer, view, rules);
 }
 
 const EMPTY: Omit<PlaceOption, 'name'> = {
@@ -267,28 +250,25 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
 
 /** Calls a new gatherer with an offering, as long as the village has room. */
 function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { gatherers, resources } = view.own;
-  if (gatherers.length >= mostGatherers(view.own, rules)) return [];
-  const cost = gathererCost(view.own, rules);
-  const missing = ELEMENTS.filter((element) => resources[element] < cost[element]);
-  // More names than two would not fit, and the prices show them too.
-  const free = view.own.freeGatherers > 0;
-  const almost = missing.length === 1 || missing.length === 2;
-  const status = `needs ${missing.map((element) => ELEMENT_NAMES[element]).join(' and ')}`;
+  const state = offering(view, rules);
+  if (state === null) return [];
+  const { baskets, missing } = state;
+  const free = baskets.every(({ need }) => need === 0);
+  const status = missing && `needs ${ELEMENT_NAMES[missing.element]} most`;
   return [
     option(
       view,
       rules,
       { type: 'buyGatherer' },
       {
-        name: `Call ${gathererName(gatherers.length)}`,
-        lines: [free ? 'for free' : almost ? status : 'a new gatherer'],
+        name: `Call ${gathererName(view.own.gatherers.length)}`,
+        lines: [free ? 'for free' : (status ?? 'a new gatherer')],
         amounts: free
           ? []
-          : ELEMENTS.map((element) => ({
+          : baskets.map(({ element, have, need }) => ({
               element,
-              text: String(cost[element]),
-              missing: missing.includes(element),
+              text: `${have}/${need}`,
+              missing: have < need,
             })),
         closes: true,
         small: true,

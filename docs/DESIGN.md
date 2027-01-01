@@ -256,14 +256,16 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 - The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
 - It has two areas. The **war grounds** are the eight plots beside the road, around the battle, two of them across the river. The **gathering grounds** are a separate meadow with a site for each element and the great lodge.
-- Each site shows its gatherers, how many there are, and how many are on their way. A thin bar shows how close the best one still learning is to 100 experience.
+- Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns the element there, and is closed at 100 experience.
 - A seed floats above a gatherer who is ready to evolve, in the colours of what it can evolve in. One who has evolved carries the sign of its upgrade's elements on its back.
 - The great lodge stands beside the gathering sites, because gatherers go there to evolve. It shows a bar while someone evolves. Tapping it shows all upgrades and which ones you have.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
-- Selecting a gatherer also shows their name, a bar for each element they know something about, and their two upgrades if they are ready. The names are only for show.
+- Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar for each element, and what learning more brings. Their two upgrades appear above the sites if they are ready. The names are only for show.
+- **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting someone who has evolved, you can also tap one of your buildings to send them there. A totem then stands at its door. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- You call a new gatherer by tapping the great lodge. They are selected at once, so your next tap can be their site.
+- Four baskets in front of the great lodge, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits in the door. Without room for another, they are gone.
+- You call a new gatherer by tapping the great lodge, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
 - Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
