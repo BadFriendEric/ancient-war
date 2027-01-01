@@ -32,7 +32,8 @@ import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
-import { OrderPanel } from './OrderPanel';
+import { powerCorner } from './powerInfo';
+import { PowerRow } from './PowerRow';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
@@ -82,7 +83,7 @@ export class MatchScene extends Scene {
   private popup!: PlacePopup;
   private corner!: InfoCorner;
   private status!: StatusBar;
-  private orders!: OrderPanel;
+  private powers!: PowerRow;
   private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
@@ -129,11 +130,18 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
-    this.orders = new OrderPanel(this, (command) => {
-      this.send(command);
-      // Nothing may hide the road now.
-      this.selected = null;
-    });
+    this.powers = new PowerRow(
+      this,
+      (command) => {
+        this.send(command);
+        // Nothing may hide the road now.
+        this.selected = null;
+      },
+      (index) => {
+        const again = this.selected?.kind === 'power' && this.selected.index === index;
+        this.selected = again ? null : { kind: 'power', index };
+      },
+    );
     this.placer = new SpotPlacer(this, (at) => {
       this.send({ type: 'placeSpot', at });
     });
@@ -191,8 +199,16 @@ export class MatchScene extends Scene {
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.popup.update(view, rules, this.selected, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
-    this.corner.update(chosen ? gathererInfo(chosen, view, rules) : null);
-    this.orders.update(view, rules, this.phase === 'playing');
+    const index = this.selected?.kind === 'power' ? this.selected.index : null;
+    const power = index === null ? undefined : view.own.champion.powers[index];
+    this.corner.update(
+      chosen
+        ? gathererInfo(chosen, view, rules)
+        : power
+          ? powerCorner(power, view.own, rules)
+          : null,
+    );
+    this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
     this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
@@ -234,6 +250,7 @@ export class MatchScene extends Scene {
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
+    this.powers.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 

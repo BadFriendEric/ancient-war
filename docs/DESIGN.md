@@ -201,7 +201,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### Ascensions
 
-- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 7 to choose one of three powers, and 1.5 in which both choices are shown.
+- Three times per match, at 0:20, 3:00 and 6:00, the match stops completely and the champions clash. The pause always takes equally long: 3 seconds of clash, 10 to choose one of three powers, and 1.5 in which both choices are shown.
 - You can change your choice until time runs out. If you don't choose, chance does.
 - Nobody wins the clash. Both champions grow by the same amount at the second and third: 600 more health and 20 more damage, as much as they arrive with. **(proposed)**
 - There are always three kinds of card: a **Devotion** that always works, a **Command** you use with a button, and a **wild card** that bends a rule.
@@ -272,7 +272,8 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Tapping a building shows its level, the price of the next one, and what it can do.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
-- During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture and one short sentence.
+- During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
+- Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
 - A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.

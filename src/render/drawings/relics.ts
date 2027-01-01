@@ -1,13 +1,14 @@
 // The cards of an Ascension. Each kind is a thing of its own, so that you know it by its outline
 // before you read a word: a standing stone, a war drum with horns, and a torn hide.
-import { ELEMENTS, type ElementType, type PowerId, type PowerKind } from '../../sim';
+import type { ElementType, PowerId, PowerKind } from '../../sim';
 import { blob, css, disc, mix, Pen, type Point, poly } from './draw';
 import { BONE } from './drawFigure';
 import { drawIcon } from './icons';
-import { at, NIGHT, TAU, WILD } from './pieces';
+import { at, NIGHT, WILD } from './pieces';
 import { backOf, drawPowerPicture, glowOf } from './powerPictures';
+import { drawPowerToken } from './powerSymbols';
 
-/** What a card says and shows. `lines` are at most about 28 letters each. */
+/** What a card says and shows: what it does, and what that means for you now. About 30 letters each. */
 export interface RelicCard {
   power: PowerId;
   kind: PowerKind;
@@ -75,12 +76,12 @@ export function drawRelic(g: Canvas, { power, kind, element, label, name, lines 
     for (const [x, y] of [[14, 24], [376, 18], [16, 238], [374, 234]] as const) pen.fill(disc(x, y, 8), BONE, { bright: true });
   }
   drawPlate(g, label, css(mix(light, '#ffffff', 0.05)));
-  if (element === null) drawToken(g, element, 350, 56);
-  else drawToken(g, element, 52, 62);
+  if (element !== null) drawToken(g, element, 52, 62);
+  drawPowerToken(g, power, element, 334, 66, 33);
 
   const middle = kind === 'wildCard' ? 168 : 171;
   write(g, name, middle, 33, '#fff8ea', 800);
-  lines.forEach((line, i) => { write(g, line, middle + 33 + i * 28, 24, '#f0e4d2', 500); });
+  lines.forEach((line, i) => { write(g, line, middle + 34 + i * 29, 24, i === 0 ? '#f0e4d2' : '#ffd978', i === 0 ? 500 : 600); });
 }
 
 function write(g: Canvas, text: string, y: number, size: number, color: string, weight: number): void {
@@ -107,19 +108,12 @@ function drawPlate(g: Canvas, text: string, color: string): void {
   write(g, text, 16, 24, '#ffffff', 700);
 }
 
-/** The element, as large as a thumb. All four for a wild card. */
-function drawToken(g: Canvas, element: ElementType | null, x: number, y: number): void {
+/** The element, as large as a thumb. */
+function drawToken(g: Canvas, element: ElementType, x: number, y: number): void {
   const r = 25;
   new Pen(g).fill(disc(x, y, r), NIGHT, lit);
   g.strokeStyle = glowOf(element)[1];
   g.lineWidth = 4;
   g.stroke(disc(x, y, r));
-  if (element !== null) {
-    at(g, x, y, r / 18, () => { drawIcon(g, element); });
-    return;
-  }
-  ELEMENTS.forEach((one, i) => {
-    const a = (i / 4) * TAU;
-    at(g, x + Math.cos(a) * r * 0.46, y + Math.sin(a) * r * 0.46, r / 46, () => { drawIcon(g, one); });
-  });
+  at(g, x, y, r / 18, () => { drawIcon(g, element); });
 }

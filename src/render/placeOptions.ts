@@ -53,7 +53,7 @@ type OwnGatherer = PlayerView['own']['gatherers'][number];
 
 export type LodgeMenu = 'infuse' | 'reforge';
 
-/** What is selected on your land: a place, a gatherer by its ID, or nothing. */
+/** What is selected: a place, a gatherer by its ID, one of your powers, or nothing. */
 export type Selection =
   | {
       kind: 'place';
@@ -62,6 +62,8 @@ export type Selection =
       menu?: LodgeMenu;
     }
   | { kind: 'gatherer'; id: number }
+  /** In the order you chose them. */
+  | { kind: 'power'; index: number }
   | null;
 
 export interface Amount {

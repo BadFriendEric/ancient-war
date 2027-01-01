@@ -4,6 +4,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: cards and powers that explain themselves**
+
+- **10 seconds to choose a card** instead of 7.
+- **Cards are quicker to read:** a few words on what each does, and a line about you, such as "You have 3 Fire lodges". Hold a card to read the details. A card is now chosen when you let go.
+- **Your powers stay on screen** at the lower right, each with its name and symbol. Tap one to read what it does, or hold a Command.
+- **Symbols light up when their power works,** such as when Twin Birth sends out a second unit.
+
 **New: your gatherers at a glance**
 
 - **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.

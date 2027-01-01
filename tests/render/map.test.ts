@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ORDER_BUTTONS,
+  INFO_CORNER,
+  POWER_ROW,
   CASTLES,
   isSite,
   nearestOnRoad,
@@ -112,12 +113,27 @@ describe('pop-ups', () => {
     }
   });
 
-  it('leave the buttons of Commands free', () => {
+  it('leave the row with your powers free', () => {
+    const { right, width, gap, most, y: top } = POWER_ROW;
+    const left = right - most * (width + gap) + gap;
     for (const id of places) {
       const { x, y } = popupPosition(placePosition(id), size, []);
-      for (const button of ORDER_BUTTONS) {
-        expect(x + size.width <= button.x || y + size.height <= button.y, String(id)).toBe(true);
-      }
+      expect(x + size.width <= left || y + size.height <= top, String(id)).toBe(true);
     }
+  });
+});
+
+describe('the corner for explanations', () => {
+  it('hides no place, no road and no power', () => {
+    const { x, y, width, height } = INFO_CORNER;
+    for (const id of places) {
+      const at = placePosition(id);
+      const area = isSite(id) ? SITE_AREA : PLACE_AREA;
+      const isFree = at.x + area.width / 2 <= x || at.y + area.height / 2 <= y || at.y > y + height;
+      expect(isFree, String(id)).toBe(true);
+    }
+    expect(ROAD.some((point) => point.x > x && point.y + ROAD_WIDTH / 2 > y)).toBe(false);
+    expect(x + width).toBeLessThanOrEqual(1280);
+    expect(y + height).toBeLessThan(POWER_ROW.y);
   });
 });

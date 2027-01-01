@@ -17,7 +17,9 @@ import {
 // camera moves. During the choice it stands still, so that everything is above the choices.
 
 /** Seconds the scene is written for. If the rules change a phase, it plays faster or slower. */
-export const LENGTHS = { clash: 3, choosing: 7, reveal: 1.5 } as const;
+export const LENGTHS = { clash: 3, choosing: 10, reveal: 1.5 } as const;
+/** Where the movement of their cloaks is when they lock, so that it goes on without a jump. */
+const LOCKED = 2.82;
 export const WIDTH = 1280;
 export const MIDDLE = 640;
 export const GROUND = 400;
@@ -251,7 +253,7 @@ function calmClash(t: number): Stage {
 
 /** They push back and forth evenly, always back to the middle. */
 function choosing(t: number, calm: boolean): Stage {
-  const tension = calm ? 0 : soft(part(t, 5, 7));
+  const tension = calm ? 0 : soft(part(t, LENGTHS.choosing - 2, LENGTHS.choosing));
   const beat = calm ? 0.7 : 1.7;
   const pose: Pose = {
     ...CROSSED,
@@ -272,7 +274,7 @@ function choosing(t: number, calm: boolean): Stage {
       x: MIDDLE - APART.locked,
       y: [standing(pose), standing(pose)],
       push: Math.sin(t * beat) * (calm ? 4 : 10) + Math.sin(t * 46) * tension * 4,
-      time: calm ? t * 0.45 : 2.82 + t * (1 + tension * 0.25),
+      time: calm ? t * 0.45 : LOCKED + t * (1 + tension * 0.25),
       wind: 0.3 + tension * 0.35,
       poses: [pose, pose],
     },
@@ -308,7 +310,7 @@ function reveal(t: number, { own, enemy, calm }: CinematicMoment): Stage {
       x: MIDDLE - lerp(APART.locked, APART.thrown, apart),
       y: [standing(poses[0]), standing(poses[1])],
       push: 0,
-      time: calm ? 3.15 + t * 0.4 : 11.57 + t,
+      time: calm ? 3.15 + t * 0.4 : LOCKED + LENGTHS.choosing * 1.25 + t,
       wind: 0.25 + 0.4 * (1 - apart),
       poses,
     },

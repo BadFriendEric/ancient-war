@@ -65,12 +65,18 @@ export const GATHERER_PANEL = { x: 458, bottom: 532 };
  */
 export const INFO_CORNER = { x: 912, y: 376, width: 358, height: 190 };
 
-/** For Commands. From the right, because most players have fewer than three. */
-export const ORDER_BUTTONS = [
-  { x: 1122, y: 614, width: 148, height: 98 },
-  { x: 966, y: 614, width: 148, height: 98 },
-  { x: 810, y: 614, width: 148, height: 98 },
-] as const;
+/**
+ * For the powers you chose, from the right. Each has room for its symbol and its name, because nobody
+ * can guess a symbol. One for each Ascension.
+ */
+export const POWER_ROW = {
+  right: 1270,
+  y: 614,
+  height: 98,
+  gap: 10,
+  width: 168,
+  most: 3,
+} as const;
 
 export function isSite(id: PlaceId): id is ElementType {
   return Object.hasOwn(SITES, id);

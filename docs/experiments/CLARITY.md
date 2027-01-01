@@ -1,6 +1,6 @@
 # A round of clarity
 
-Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **The part about gatherers is built,** on the branch `feature/clarity`. Cards, buildings and lodges follow.
+Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Gatherers, cards and the row with your powers are built,** on the branch `feature/clarity`. Buildings and lodges follow.
 
 It comes before the [Spirit Tree](SPIRIT-TREE.md), so that new things are added to a game that is already clear. Everything except the findings is **(proposed)**.
 
@@ -17,7 +17,11 @@ The owner and a friend each played full matches after the new buildings were add
 
 ## What changes
 
+**Words explain, and symbols only remind.** The owner liked the symbols, but nobody could guess what they do without having played a lot.
+
 ### Cards
+
+**Built.** The owner chose to keep the pictures, so the symbol is in a corner of the card for now.
 
 - **10 seconds to choose** instead of 7. The whole pause is then 14.5 seconds.
 - **One large symbol and at most about eight words** on each card. Holding a card shows the details, without choosing it.
@@ -25,7 +29,9 @@ The owner and a friend each played full matches after the new buildings were add
 
 ### Powers you have
 
-- **A small row with the symbols of your powers** stays on screen for the rest of the match. Tapping one explains it.
+**Built,** in the place of the buttons for Commands. Tapping a Command still uses it, so you hold it for the explanation. Unbowed and True Nature work almost all the time, so they only glow softly while it matters. Still to come, with the numbers that rise from buildings: the name of a power appears where it happens, such as "Twin Birth!" above the lodge.
+
+- **A small row with your powers,** each with its symbol and its name below, stays on screen for the rest of the match. Tapping one explains it.
 - **A symbol lights up when its power does something,** such as when Twin Birth sends out a second unit.
 
 ### Gatherers
@@ -46,7 +52,9 @@ The owner and a friend each played full matches after the new buildings were add
 
 ### Buildings that don't send out units
 
-- **Each shows its work where it happens.** "+25 Water" rises from the Wind Market, and green numbers from units at a Healing Pool.
+Only for the Watchfire, Healing Pool, War Drums and Mirror Pool. The Wind Market will be replaced, and the Beast Nest, Sleeping Giant and Sky Sling will change, so they wait.
+
+- **Each shows its work where it happens.** For example, green numbers rise from units at a Healing Pool.
 - **The panel counts what the building has done in this match,** such as "Healed 1,240" or "Sent 6 extra units". This also helps to find out which ones are dull.
 
 ### Lodges

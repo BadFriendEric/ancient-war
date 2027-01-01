@@ -147,6 +147,9 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion            |
 | `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait     |
 | `GathererView.ts`                       | Gatherers at work and walking                                      |
+| `TapOrHold.ts`                          | Tells a tap from holding a card or a power                         |
+| `powerMoments.ts`                       | When one of your powers does something                             |
+| `powerSymbol.ts`                        | The symbol of each power, drawn in `drawings/powerSymbols.ts`      |
 | `InfoCorner.ts`, `gathererInfo.ts`      | The panel at the lower right, and what it says about a gatherer    |
 | `LearningRing.ts`                       | How much a gatherer has learned where it works                     |
 | `Baskets.ts`, `offering.ts`             | What you have saved for the next gatherer                          |
@@ -160,7 +163,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `HutPictures.ts`, `hutMoves.ts`         | Huts in styles that have pictures of them, and how they move       |
 | `popupPosition.ts`                      | Puts the pop-up where it hides the least of the fighting           |
 | `StatusBar.ts`                          | Elements, the front line and the clock                             |
-| `OrderPanel.ts`, `AscensionChoice.ts`   | The buttons of Commands, and choosing cards during an Ascension    |
+| `PowerRow.ts`, `AscensionChoice.ts`     | The row with your powers, and choosing cards during an Ascension   |
 | `SpotPlacer.ts`, `spotAim.ts`           | Aiming the spots of a Command at the road                          |
 | `LandMarks.ts`, `reachLayout.ts`        | How far defences reach, and which plots are neighbours             |
 | `sacredGround.ts`, `altar.ts`           | What a Devotion and your element look like on the land             |
