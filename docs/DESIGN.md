@@ -65,7 +65,8 @@ An army has a **front**, a **middle** and a **back**. The front takes the hits, 
 - In a fight, their reach keeps them apart. Nobody walks back.
 - Champions and beasts belong to the front.
 - **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
-- Where a rule asks for the foremost unit of an army, whoever has flown over the enemy doesn't count.
+- **Ram Bearers belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
+- Where a rule asks for the foremost unit of an army, Ram Bearers and whoever has flown over the enemy don't count.
 
 ### Units
 
@@ -82,6 +83,17 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 
 - The first unit of a new lodge comes after a third of this time.
 
+**Special units** each do something that no other unit does. Hawk Riders are one of them. Their lodges have one level and are open from the start.
+
+| Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
+| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
+| Ram Bearers | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
+
+- **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts.
+- War Drums send a whole pack of Ash Hounds.
+
 ## Economy
 
 There are four elements. They pay for everything, and they decide which units beat which.
@@ -94,7 +106,7 @@ There are four elements. They pay for everything, and they decide which units be
 | Air     | Range, speed          | A windy ridge        |
 
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
-- A lodge costs 100 of its own element, the same for all. **(proposed)** So where your gatherers work decides which army you can afford.
+- A lodge costs 100 of its own element, except for those of Spirit Healers, Ram Bearers and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The Stormcaller's lodge costs 240 Air and 180 Fire, and has to be [unlocked](#evolving). **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
@@ -102,7 +114,7 @@ There are four elements. They pay for everything, and they decide which units be
 
 ### Levels
 
-- Every lodge except those of Stormcallers and Hawk Riders has three levels.
+- Every lodge except those of Stormcallers and special units has three levels.
 - Each level multiplies the health and damage of its units by 1.4. **(proposed)**
 - **Level 2 infuses the lodge with a second element.** You choose one of the other three, once for each lodge, and pay 100 of it. It gives the units a **gift**, the same for every unit, which they wear for both players to see. Their own element doesn't change. **(proposed)**
 
@@ -276,7 +288,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 | 3:00 | **Sixth Soul:** you can have six gatherers, and the next one is free                                          |
 | 6:00 | **Reforge:** turn up to three of your lodges into another type, whenever you like, from the lodge's own panel |
 
-- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Stormcallers can't be reforged, and nothing can become one.
+- A reforged lodge keeps its level and progress. If its infusion is the new element, the two swap places. Only lodges that cost 100 of one element can be reforged, and only into each other.
 
 ## Screen
 
@@ -295,7 +307,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
 - You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
 - Tapping a place on your land opens its options next to it.
-- Tapping an empty plot opens a menu below the road, with tabs for units, defence and village. It shows what a building there would reach, before you pay.
+- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
 - Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises as a short text where it happens: damage and healing once a second as one number, and words for extra units and copies.
@@ -333,7 +345,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - One map, one lane, two bases
 - One format of 10 minutes
 - Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
-- Four elements, with a unit for each, the Stormcaller, and Hawk Riders
+- Four elements, with a unit for each, the Stormcaller, and four special units
 - One champion per player, who grows at three Ascensions
 - Buildings that send out units, and a few that do something else
 - One way to scout

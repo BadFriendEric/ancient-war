@@ -8,7 +8,11 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Armies have three lines:** Stone Bearers and Ember Dancers in front, Tide Spears in the middle, Wind Slingers at the back. They keep their distance while they march.
 - **Fewer, tougher units and longer fights.** Lodges send out about half as many units, with about three times the health and twice the damage. The first one from a new lodge comes early.
-- **New unit: Hawk Riders.** They fly over the enemy's front line and attack the units behind it. Their lodge costs 100 Air. They beat Wind Slingers, but struggle against Tide Spears and walls of Stone Bearers.
+- **Four special units,** in a tab of their own when you build:
+  - **Ash Hounds** (100 Fire) come three at a time and arrive first.
+  - **The Spirit Healer** (120 Water, 80 Earth) never fights. Every 2 seconds it heals your most wounded unit nearby.
+  - **Ram Bearers** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
+  - **Hawk Riders** (100 Air) fly over the enemy's front line and attack the units behind it. They beat Wind Slingers, but struggle against Tide Spears and walls of Stone Bearers.
 - **Units turn around** to fight an enemy behind them.
 - **Champions, beasts and Commands are twice as strong,** to match.
 - War Drums and Mirror Pools act every 60 seconds instead of 30, and a Sleeping Giant wakes for three enemies instead of four.

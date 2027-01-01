@@ -44,7 +44,7 @@ No building summons once and then stands empty.
 | **Hawk Riders**   | 120 Air, 80 Fire    | 3:00    | Breaks the rules | Fly over the front, land among the back line and fight on there. Strong, but they fall fast   |
 | **Ram Bearers**   | 120 Earth, 80 Fire  | 3:00    | Breaks the rules | Push through without fighting, straight to the castle, and only hurt that. Slow and tough     |
 
-**All four are built** with stand-in pictures. Hawk Riders are kept, and the other three wait for a playtest. In the test, all lodges are open from the start, and Hawk Riders cost 100 Air.
+**All four are built** with stand-in pictures. The owner played and keeps them, and [DESIGN.md](../DESIGN.md) has the rules as they are today. For now, all lodges are open from the start, and Hawk Riders cost 100 Air.
 
 | Unit          | One every | Health | Damage      | Attacks every | Reach | Crosses the road in |
 | ------------- | --------- | ------ | ----------- | ------------- | ----- | ------------------- |
