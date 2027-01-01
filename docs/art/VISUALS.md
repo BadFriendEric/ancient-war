@@ -462,4 +462,4 @@ What to keep when you change things:
 - **Players tap gatherers directly.** Up to five of them spread across a site. Keep each one visible in such a group, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
 - Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
-- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins.
+- The signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins. The special units, their lodges, the lodge of the Stormcaller and the Thunderhead are real art since version 0.7, in `drawings/fine/creatures` and `drawings/fine/thunderhead.ts`. [mockups/special-units.html](../../mockups/special-units.html) shows all their movements.

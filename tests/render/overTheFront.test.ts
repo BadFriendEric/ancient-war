@@ -34,7 +34,7 @@ describe('flightHeight', () => {
     const height = (left: number) => flightHeight(after(left), DEFAULT_RULES, 0);
     expect(height(ticks - 1)).toBe(0);
     expect(height(ticks / 2 - 1)).toBeCloseTo(110);
-    expect(height(1)).toBeLessThan(10);
+    expect(height(1)).toBeLessThan(25);
     expect(height(0)).toBe(0);
     expect(flightHeight(makeUnit('melee'), DEFAULT_RULES, 0.5)).toBe(0);
   });

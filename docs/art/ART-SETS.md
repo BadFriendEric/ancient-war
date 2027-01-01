@@ -91,6 +91,8 @@ Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. 
 | `reach-end`, `reach-end-enemy`           | the same                                                   |
 | `neighbour-mark`, `neighbour-link`       | the same                                                   |
 
+- **Special units have a folder for the enemy too:** `ash-hound-enemy`, `spirit-healer-enemy`, `hawk-rider-enemy` and `ram-bearer-enemy`, because their cloth has the colour of their side. Without one, both sides look the same. `ram-bearer` is the Moss Ram.
+- **Beast Cloaks 2 has more movements for them:** `cheer` and `fall` for all, `fly` and `land` for the hawk, and `push` for the ram. Sets of picture files can't have these yet, and show `walk` or `idle` instead. `specialMoves.ts` decides which one to show.
 - **Only `idle` is required.** A missing movement shows `idle`, a missing level the one below, and a missing folder today's drawing.
 - Every style without a Spirit Tree or creatures of its own borrows them from Beast Cloaks 2. Without `awake` and `roar` in `spirit-face`, light wakes the tree.
 - **Units of a set don't wear their gifts,** because the game can't know where their hands are. A small sign beside their element shows the gift instead.
@@ -179,7 +181,7 @@ With all units at all levels on the road, its textures take about 460 MB. All un
 
 ## The new buildings
 
-The game shows a building with its pictures if the style has them. Beast Cloaks 2 has pictures of all but the `thunderhead`, which still shows its stand-in. The game no longer uses `wind-market`. The other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
+The game shows a building with its pictures if the style has them. Beast Cloaks 2 has pictures of all of them. The game no longer uses `wind-market`. The other styles show the simple stand-ins of `hutArt.ts`. `HutPictures.ts` shows the pictures, and `hutMoves.ts` decides which one and when. Change the times there if a drawing changes.
 
 | Folder           | When each one plays                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -197,7 +199,7 @@ The game shows a building with its pictures if the style has them. Beast Cloaks 
 - Every `idle`, and the stages of the egg, take 2 seconds and repeat.
 - The pictures for both players have banners, so they don't get the ring or square of a stand-in.
 - **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
-- Only what is built is drawn, a little each frame, with the stand-in until it is ready. Each building takes between 6 and 23 MB.
+- Only what is built is drawn, a little each frame, with a single picture until it is ready. Each building takes between 6 and 23 MB.
 - A card shows the first frame of `idle`, which has a small texture of its own.
 - **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
 

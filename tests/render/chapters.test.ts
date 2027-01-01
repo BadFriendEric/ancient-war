@@ -14,7 +14,7 @@ describe('chapterNews', () => {
     expect(news(0)).toEqual([]);
     expect(news(SECOND - 1)).toEqual([]);
     expect(news(SECOND)).toEqual([
-      'New lodges: Spirit Healer, Hawk Riders, Ram Bearers',
+      'New lodges: Spirit Healer, Hawk Riders, Moss Ram',
       'New buildings: Thunderhead, Sleeping Giant, Mirror Pool, Sky Sling',
     ]);
     expect(news(SECOND + 200)).toEqual([]);

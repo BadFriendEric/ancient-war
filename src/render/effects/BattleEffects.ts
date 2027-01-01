@@ -450,6 +450,12 @@ export class BattleEffects {
     this.#landings.strike(player, progress, struck);
   }
 
+  /** Someone comes down on the road after a flight. */
+  land(at: Point): void {
+    this.#effects.cloud(at, 'dust', isCalm() ? 1 : 5);
+    this.#effects.stepDust(at, isCalm() ? 1 : 4);
+  }
+
   /** A champion falls, and gets back up. Not used for now, but the power may come back. */
   rise(player: PlayerId, id: number, spots: Spots): void {
     const spot = spots[player].get(id);

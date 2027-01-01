@@ -79,7 +79,7 @@ const UNIT_NAMES = {
   ashHound: 'Ash Hounds',
   spiritHealer: 'Spirit Healer',
   hawkRider: 'Hawk Riders',
-  ramBearer: 'Ram Bearers',
+  ramBearer: 'Moss Ram',
 };
 
 /**

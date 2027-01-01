@@ -25,6 +25,19 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Tap the tree to see all 16 buds,** with what each one does and what has closed.
 - **The opponent** grows a tree that suits its playstyle.
 
+**The special units get their real looks**
+
+- **Ash Hounds** run as a loose pack, so that you can count all three. When one falls, it turns to ash.
+- **Hawk Riders** sit on a Great Hawk. It takes off, glides over the front line and dives. Rings on the road close in on the place where it will land.
+- **Spirit Healers** walk in a cloak of leaves and water. A stream from their staff shows who they are healing, and a spring opens below that unit.
+- **Ram Bearers are now called Moss Rams,** and are living animals with moss on their backs. They lower their horns to push through your enemies, and turn to stone when they fall.
+- All four cheer after a won fight, and wear the colours of their side.
+
+**New buildings to look at**
+
+- **Each special unit has a lodge of its own:** a kennel in a volcano, a spring house, an eyrie and a horned hill. The Stormcaller's lodge floats on a thundercloud.
+- **The Thunderhead** holds its storm on ropes. The cloud grows darker until it is ready.
+
 ## 0.6: A living village (1 January 2027)
 
 **New: the Spirit Tree**
@@ -42,7 +55,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Four special units:**
   - **Ash Hounds** (100 Fire) are fast and come three at a time.
   - **Spirit Healers** (120 Water, 80 Earth) never fight. They heal your most wounded unit nearby.
-  - **Ram Bearers** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
+  - **Moss Rams** (120 Earth, 80 Fire) walk past everyone, straight to the castle.
   - **Hawk Riders** (120 Air, 80 Fire) fly over the front line and attack the units behind it.
 
 **New: buildings that don't send out units**

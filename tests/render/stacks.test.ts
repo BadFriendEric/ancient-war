@@ -72,6 +72,14 @@ describe('stackUnits', () => {
 });
 
 describe('formation', () => {
+  it('lets hounds run in a loose pack', () => {
+    const pack = formation(6, 'ashHound');
+    // Nobody is right behind or beside someone else.
+    expect(new Set(pack.map(({ back }) => back)).size).toBe(6);
+    expect(new Set(pack.slice(0, 3).map(({ across }) => across)).size).toBe(3);
+    expect(formation(1, 'ashHound')).toEqual(formation(1));
+  });
+
   it('fills rows of three around the middle of the road', () => {
     expect(formation(1)).toEqual([{ back: 0, across: 0 }]);
     expect(formation(5)).toEqual([

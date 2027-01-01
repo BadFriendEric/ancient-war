@@ -5,10 +5,13 @@ import {
   GIFTS,
   isSpecial,
   type PlayerId,
+  type SpecialType,
   UNIT_TYPES,
+  type UnitType,
 } from '../sim';
 import type { Folder } from './artSets';
 import {
+  bake,
   bakeLater,
   bakeStill,
   type Extent,
@@ -20,12 +23,16 @@ import {
 } from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
-import { STAND_INS } from './drawings/standIns';
+import { FINE } from './drawings/fine/set';
 import { type Look, lookOf } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
 import { watery } from './drawings/watery';
-import { fileSheet, giftedSheet, standOnFeet } from './fileArt';
+import type { SpecialMove } from './specialMoves';
+import { fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
+
+/** What only some special units do, and what is shown instead if nobody has drawn it. */
+const USUAL: Record<SpecialMove, Action> = { fly: 'walk', land: 'idle', push: 'walk' };
 
 /** How large units are on the road. */
 export const UNIT_SCALE = 1.3;
@@ -48,7 +55,7 @@ const COPY_TINT = 0x62bcff;
 const BEAST = { size: 1.4, tint: 0xff8a4a };
 
 /** Those with pictures of their own. */
-type Drawn = Exclude<CombatantType, 'beast'>;
+type Drawn = Exclude<CombatantType, 'beast' | SpecialType>;
 
 /** Slow attacks need more pictures. Cloth and flames move for a whole number of seconds. */
 const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
@@ -57,10 +64,6 @@ const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
   armored: { count: 18, seconds: 2 },
   antiArmor: { count: 22, seconds: 2 },
   stormcaller: { count: 14, seconds: 1 },
-  ashHound: { count: 14, seconds: 1 },
-  spiritHealer: { count: 18, seconds: 1 },
-  hawkRider: { count: 14, seconds: 1 },
-  ramBearer: { count: 18, seconds: 1 },
   champion: { count: 14, seconds: 1 },
 };
 
@@ -115,11 +118,14 @@ const EXTENTS: Record<LevelledUnit, Record<Look, Extent>> = {
 };
 
 function isLevelled(type: Drawn): type is LevelledUnit {
-  return type !== 'champion' && type !== 'stormcaller' && !isSpecial(type);
+  return type !== 'champion' && type !== 'stormcaller';
 }
 
+/** All others are drawn once someone needs them. */
+const isBasic = (type: UnitType) => type !== 'stormcaller' && !isSpecial(type);
+
 /** Where an art set has the pictures of each unit. */
-const FILES: Record<Drawn, Folder> = {
+const FILES: Record<Exclude<CombatantType, 'beast'>, Folder> = {
   melee: 'ember-dancer',
   ranged: 'wind-slinger',
   armored: 'stone-bearer',
@@ -132,6 +138,15 @@ const FILES: Record<Drawn, Folder> = {
   champion: 'champion',
 };
 
+/** Those whose pictures are different for the enemy. */
+const ENEMY: Partial<Record<CombatantType, Folder>> = {
+  champion: 'champion-enemy',
+  ashHound: 'ash-hound-enemy',
+  spiritHealer: 'spirit-healer-enemy',
+  hawkRider: 'hawk-rider-enemy',
+  ramBearer: 'ram-bearer-enemy',
+};
+
 interface Sheet {
   key: string;
   frame: Frame;
@@ -142,7 +157,7 @@ interface Sheet {
   size: number;
   /** How far one round of the walk goes on the road, in game pixels. */
   stride: number;
-  pictureOf: (action: Action | 'cheer' | 'fall', phase: number) => string;
+  pictureOf: (action: string, phase: number) => string;
   /** Whether it has pictures of its own for a movement. Without it, only the usual three. */
   has?: (movement: string) => boolean;
   /** What its pictures are multiplied by. */
@@ -154,8 +169,8 @@ interface Sheet {
 const sheets = new Map<string, Sheet>();
 
 /**
- * Which texture shows a unit at this level. Only champions and beasts differ between the players. In
- * styles where nobody wears gifts, an infusion changes nothing.
+ * Which texture shows a unit at this level. Champions, beasts and special units differ between the
+ * players. In styles where nobody wears gifts, an infusion changes nothing.
  */
 function sheetOf(
   type: CombatantType,
@@ -163,8 +178,9 @@ function sheetOf(
   player: PlayerId,
   infusion: ElementType | null = null,
 ): Sheet {
-  // It has one look, however strong it is.
-  if (type === 'beast' && look > 1) return sheetOf(type, 1, player);
+  // They have one look, however strong they are.
+  const hasOneLook = type === 'beast' || isSpecial(type);
+  if (hasOneLook && (look > 1 || infusion !== null)) return sheetOf(type, 1, player);
   const id = `${type}-${look}-${player}-${infusion ?? ''}`;
   let sheet = sheets.get(id);
   if (sheet !== undefined) return sheet;
@@ -174,9 +190,13 @@ function sheetOf(
     const gifted = giftedSheet(FILES[type], look, GIFTS[infusion]);
     sheet = gifted === null ? sheetOf(type, look, player) : { ...gifted, worn: true };
   } else {
-    const folders: Folder[] =
-      type === 'champion' && player === 1 ? ['champion-enemy', 'champion'] : [FILES[type]];
-    sheet = fileSheet(folders, look) ?? drawnSheet(type, look, player);
+    const enemy = player === 1 ? ENEMY[type] : undefined;
+    const folders = enemy === undefined ? [FILES[type]] : [enemy, FILES[type]];
+    sheet = fileSheet(folders, look) ?? undefined;
+    // Special units only have one style of their own.
+    if (isSpecial(type)) sheet ??= sheetIn(FINE, folders[0] ?? FILES[type]) ?? undefined;
+    else sheet ??= drawnSheet(type, look, player);
+    if (sheet === undefined) throw new Error(`There are no pictures of ${type}`);
   }
   sheets.set(id, sheet);
   return sheet;
@@ -223,9 +243,7 @@ function drawnSheet(type: Drawn, look: Look, player: PlayerId): Sheet {
 
 function extentOf(type: Drawn, look: Look): Extent {
   if (isLevelled(type)) return EXTENTS[type][look];
-  if (!isSpecial(type)) return SAME[type];
-  const [left, up, right, down] = STAND_INS[type].reach;
-  return { left, up, right, down };
+  return SAME[type];
 }
 
 function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
@@ -238,10 +256,6 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
       paint: (g, phase) => {
         if (type === 'stormcaller') {
           drawStormcaller(g, action === 'attack' ? phase : null, phase * CLOUD_SECONDS);
-        } else if (isSpecial(type)) {
-          STAND_INS[type].paint(g, action, phase, phase * IDLE_SECONDS, () => {
-            drawUnit(g, 'ranged', 1, 'idle', phase, phase * IDLE_SECONDS);
-          });
         } else if (type === 'champion') {
           drawFigure(g, type, poseOf(type, action, phase, phase * seconds), undefined, player);
         } else drawUnit(g, type, look, action, phase, phase * seconds);
@@ -250,13 +264,26 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   });
 }
 
-/** Draws all units at level 1. They stay for the whole session. */
+/**
+ * A single picture of someone whose sheet doesn't exist yet: for cards, and until the sheet is drawn.
+ * Most matches never need the sheets of most special units, and each takes much memory.
+ */
+function cardOf(scene: Scene, { key, frame, scale, movements }: Sheet): string {
+  const card = `${key}-card`;
+  const [idle] = movements();
+  if (idle !== undefined && !scene.textures.exists(card)) {
+    bake(scene, card, frame, scale, [{ ...idle, count: 1 }]);
+  }
+  return card;
+}
+
+/** Draws the basic units at level 1, and the champions. They stay for the whole session. */
 export function createUnitArt(scene: Scene): void {
   const draw = (type: CombatantType, player: PlayerId) => {
     const { key, frame, scale, movements } = sheetOf(type, 1, player);
     bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
   };
-  for (const type of UNIT_TYPES) draw(type, 0);
+  for (const type of UNIT_TYPES) if (isBasic(type)) draw(type, 0);
   draw('champion', 0);
   draw('champion', 1);
 }
@@ -290,7 +317,9 @@ export function addUnitArt(
   scale: number,
   infusion: ElementType | null = null,
 ): GameObjects.Image {
-  const { key, frame } = sheetOf(type, 1, player);
+  const sheet = sheetOf(type, 1, player);
+  const { frame } = sheet;
+  const key = scene.textures.exists(sheet.key) ? sheet.key : cardOf(scene, sheet);
   const picture = scene.add.image(0, 0, key, frameKey('idle', 0)).setFlipX(player === 1);
   standOnFeet(picture, frame);
   const { size, tint } = showUnit(picture, { type, level, infusion }, 'idle', 0);
@@ -299,8 +328,8 @@ export function addUnitArt(
 
 /**
  * Turns a picture into this unit, with `phase` from 0 up to 1 through its movement. While a level
- * is still being drawn, it wears the look of the one below. Apart from champions, both players'
- * units look the same, so the road marks whose they are. The enemy's pictures are flipped. Returns
+ * is still being drawn, it wears the look of the one below. Most units look the same for both
+ * players, so the road marks whose they are. The enemy's pictures are flipped. Returns
  * what to scale the picture by on the road, because not all sheets are equally sharp, the colour to
  * multiply it by, and whether it wears the gift of its infusion.
  */
@@ -312,7 +341,7 @@ export function showUnit(
     infusion = null,
     copy = false,
   }: { type: CombatantType; level: number; infusion?: ElementType | null; copy?: boolean },
-  action: Action | 'cheer',
+  action: Action | 'cheer' | SpecialMove,
   phase: number,
 ): { size: number; tint: number; worn: boolean } {
   const { textures } = picture.scene;
@@ -324,7 +353,11 @@ export function showUnit(
     sheet = sheetOf(type, look, player, look > 1 ? infusion : null);
   }
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
-  if (!textures.exists(sheet.key)) sheet = borrowedBeast(player);
+  if (type === 'beast' && !textures.exists(sheet.key)) sheet = borrowedBeast(player);
+  if (!textures.exists(sheet.key)) {
+    const key = cardOf(picture.scene, sheet);
+    sheet = { ...sheet, key, pictureOf: () => frameKey('idle', 0) };
+  }
   const isReady = copy && textures.exists(copyOf(sheet).key);
   const { key, frame, size, pictureOf, tint = 0xffffff } = isReady ? copyOf(sheet) : sheet;
   if (picture.texture.key !== key) {
@@ -332,7 +365,12 @@ export function showUnit(
     standOnFeet(picture, frame);
   }
   const isCheering = action === 'cheer' && sheet.has?.('cheer') !== true;
-  const name = isCheering ? pictureOf('attack', DRAWN_BACK[type]) : pictureOf(action, phase);
+  // Styles without these movements show the closest usual one.
+  const isMissing =
+    !(action in USUAL) || sheet.has?.(action) === true ? null : USUAL[action as SpecialMove];
+  const name = isCheering
+    ? pictureOf('attack', DRAWN_BACK[type])
+    : pictureOf(isMissing ?? action, phase);
   picture.setFrame(name, false, false);
   return { size, tint: copy && !isReady ? COPY_TINT : tint, worn: sheet.worn === true };
 }
