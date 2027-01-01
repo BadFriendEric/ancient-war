@@ -8,16 +8,13 @@ import type {
   PlayerView,
   Rules,
 } from '../../sim';
-import { bakePieces, frameAround, frameKey, type Piece } from '../bake';
-import { GIFT_EFFECTS, MOST_EMBERS, STONE_STEPS } from '../drawings/fine/giftEffects';
+import { MOST_EMBERS, STONE_STEPS } from '../drawings/fine/giftEffects';
 import { CASTLES, type Point } from '../map';
 import { isCalm } from './calm';
 import type { Effects } from './Effects';
+import { GiftPictures } from './giftArt';
 import { type Marks, marksOf } from './giftMarks';
 
-const TEXTURE = 'gift-effects';
-/** Texture pixels per game pixel. */
-const SHARPNESS = 1.4;
 /** What lies behind someone and what lies in front, between them and the next one on the road. */
 const LAYERS = {
   ground: -0.000_006,
@@ -63,30 +60,6 @@ const POP = { ms: 180, by: 0.3 };
 /** In front of the gate of a castle, and how large its flames are. */
 const GATE = { down: 24, size: 1.75, depth: 0.000_02 };
 
-const PIECES: Piece[] = GIFT_EFFECTS.flatMap(
-  ({ name, count, reach: [left, up, right, down], paint }) =>
-    Array.from({ length: count }, (_, i) => ({
-      name: frameKey(name, i),
-      extent: { left, up, right, down },
-      scale: SHARPNESS,
-      paint: (g: CanvasRenderingContext2D) => {
-        paint(g, i / count);
-      },
-    })),
-);
-/** How many pictures each effect has, and where its feet are in them. */
-const PLACES = new Map(
-  GIFT_EFFECTS.map(({ name, count, reach: [left, up, right, down] }) => {
-    const { x, y, width, height } = frameAround({ left, up, right, down }, SHARPNESS);
-    return [name, { count, origin: { x: x / width, y: y / height } }];
-  }),
-);
-
-/** All of it is small, so it is drawn once, for the whole session. */
-export function createGiftArt(scene: Scene): void {
-  bakePieces(scene, TEXTURE, PIECES);
-}
-
 /** Someone as they are drawn in this frame. */
 export interface Shown {
   player: PlayerId;
@@ -118,9 +91,8 @@ interface Past {
 export class GiftView {
   readonly #scene: Scene;
   readonly #effects: Effects;
-  readonly #pictures: GameObjects.Image[] = [];
+  readonly #pictures: GiftPictures;
   readonly #skins: GameObjects.Image[] = [];
-  #used = 0;
   #skinned = 0;
   #elapsed = 0;
   /** In seconds of play. */
@@ -129,14 +101,14 @@ export class GiftView {
   #now = new Map<string, Past>();
 
   constructor(scene: Scene, effects: Effects) {
-    createGiftArt(scene);
     this.#scene = scene;
+    this.#pictures = new GiftPictures(scene);
     this.#effects = effects;
   }
 
   /** `elapsed` is play time since the last frame, in milliseconds. */
   begin(elapsed: number): void {
-    this.#used = 0;
+    this.#pictures.begin();
     this.#skinned = 0;
     this.#elapsed = elapsed;
     // Everything moves slowly in the calm version.
@@ -146,7 +118,7 @@ export class GiftView {
   }
 
   end(): void {
-    for (const picture of this.#pictures.slice(this.#used)) picture.setVisible(false);
+    this.#pictures.end();
     for (const skin of this.#skins.slice(this.#skinned)) skin.setVisible(false);
   }
 
@@ -271,23 +243,13 @@ export class GiftView {
 
   #add(
     name: string,
-    { x, y, depth }: Spot,
+    at: Spot,
     layer: number,
     wide: number,
     tall: number,
     turn: number,
   ): GameObjects.Image {
-    const { count = 1, origin = { x: 0.5, y: 1 } } = PLACES.get(name) ?? {};
-    const picture = (this.#pictures[this.#used] ??= this.#scene.add.image(0, 0, TEXTURE));
-    this.#used += 1;
-    return picture
-      .setFrame(frameKey(name, Math.floor((turn % 1) * count)))
-      .setOrigin(origin.x, origin.y)
-      .setPosition(x, y)
-      .setScale(wide / SHARPNESS, tall / SHARPNESS)
-      .setDepth(depth + layer)
-      .setAlpha(1)
-      .setVisible(true);
+    return this.#pictures.add(name, at, at.depth + layer, { wide, tall, turn });
   }
 }
 
