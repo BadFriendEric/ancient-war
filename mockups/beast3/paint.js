@@ -10,8 +10,14 @@ export const luck = (i) => Math.abs(Math.sin(i * 127.1 + 3.7) * 43758.5453) % 1;
 export const between = ([ax, ay], [bx, by], k) => [ax + (bx - ax) * k, ay + (by - ay) * k];
 
 const boxOf = (points, pad = 0) => {
-  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
-  return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of points) {
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1];
+    if (p[1] > y1) y1 = p[1];
+  }
+  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
 };
 
 /** Points along a smooth line. */
@@ -23,7 +29,9 @@ export function curve(points, steps = 8) {
     const [p, a, b, q] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
     for (let k = 0; k < steps; k++) {
       const t = k / steps;
-      out.push(a.map((_, d) => 0.5 * (2 * a[d] + (b[d] - p[d]) * t + (2 * p[d] - 5 * a[d] + 4 * b[d] - q[d]) * t * t + (3 * a[d] - p[d] - 3 * b[d] + q[d]) * t * t * t)));
+      const made = new Array(a.length);
+      for (let d = 0; d < a.length; d++) made[d] = 0.5 * (2 * a[d] + (b[d] - p[d]) * t + (2 * p[d] - 5 * a[d] + 4 * b[d] - q[d]) * t * t + (3 * a[d] - p[d] - 3 * b[d] + q[d]) * t * t * t);
+      out.push(made);
     }
   }
   out.push(at(n - 1));
@@ -64,7 +72,7 @@ export function ribbon(points, widths, steps = 8) {
     left.push([x + nx, y + ny]); right.push([x - nx, y - ny]);
   });
   const path = new Path2D();
-  const all = [...left, ...right.reverse()];
+  const all = left.concat(right.reverse());
   for (const [x, y] of all) path.lineTo(x, y);
   path.closePath();
   return { path, box: boxOf(all, 1) };
@@ -150,7 +158,7 @@ export function stroke(g, points, color, width, smooth = true) {
 export const brushed = (g, points, color, width, taper = 0.5) => {
   const n = points.length - 1;
   g.fillStyle = typeof color === 'string' ? color : css(color);
-  g.fill(ribbon(points, points.map((_, i) => width * Math.sin(Math.PI * Math.min(1, Math.max(0, (i + 0.12) / (n + 0.24)))) ** taper)).path);
+  g.fill(ribbon(points, points.map((_, i) => width * Math.sin(Math.PI * Math.min(1, Math.max(0, (i + 0.12) / (n + 0.24)))) ** taper), 5).path);
 };
 
 export function halo(g, x, y, r, color, alpha = 1) {

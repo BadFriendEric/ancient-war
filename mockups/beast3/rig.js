@@ -20,7 +20,7 @@ export const LENGTH = { idle: 4, walk: 1.1, attack: 2.2 };
 export const STRIKE = 0.46;
 
 /** A curve through [time, value] that never swings past a value, so a held pose is really held. */
-function track(keys) {
+export function track(keys) {
   const n = keys.length;
   const slope = keys.slice(1).map(([t, v], i) => (v - keys[i][1]) / (t - keys[i][0]));
   const m = keys.map((_, i) => {
@@ -65,7 +65,7 @@ const [HALF, DUTY] = [0.56, 0.6];
 /** How far one repeat of the walk goes, in leg lengths. */
 export const STRIDE = (2 * HALF) / DUTY;
 
-function step(p) {
+export function step(p) {
   if (p < DUTY) {
     const u = p / DUTY;
     return { x: lerp(HALF, -HALF, u), lift: 0, roll: u < 0.18 ? -0.34 * (1 - ease(u / 0.18)) : 0.8 * ease((u - 0.58) / 0.42) };
@@ -98,10 +98,10 @@ function poseAt(action, phase) {
   };
 }
 
-const blendPose = (a, b, t) => Object.fromEntries(Object.keys(a).map((key) => [key, lerp(a[key], b[key], t)]));
+const blendPose = (a, b, t) => Object.fromEntries(Object.keys(a).map((key) => [key, TURNS.has(key) ? a[key] + Math.atan2(Math.sin(b[key] - a[key]), Math.cos(b[key] - a[key])) * t : lerp(a[key], b[key], t)]));
 
 /** Two bones from `from` towards `to`. `side` decides which way it bends, and never changes. */
-function limb(from, to, l1, l2, side) {
+export function limb(from, to, l1, l2, side) {
   const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
   const far = Math.hypot(dx, dy) || 0.001;
   const full = l1 + l2;
@@ -115,7 +115,7 @@ function limb(from, to, l1, l2, side) {
 }
 
 /** Where the ankle is when the foot rolls over its heel or its ball. */
-function ankleOf(x, lift, roll, b) {
+export function ankleOf(x, lift, roll, b) {
   const pivot = roll > 0 ? b.foot * 0.62 : -b.foot * 0.34;
   const [ax, ay] = turned([-pivot, -b.ankle], roll);
   return [x * b.leg + pivot + ax, ay - lift * b.leg];
@@ -197,10 +197,13 @@ export class Chain {
 
 const STEP = 1 / 120;
 const BLEND = 0.28;
+/** Angles of weapons that may go round and round. They blend the short way. */
+const TURNS = new Set(['hw', 'gw']);
 
 /** One character on the stage: what it does, and the cloth it drags along. */
 export class Figure {
-  constructor(build, chains) {
+  constructor(build, chains, moves = { poseAt, solve, length: LENGTH }) {
+    this.moves = moves;
     this.b = build;
     this.time = 0;
     this.left = 0;
@@ -210,7 +213,7 @@ export class Figure {
     this.from = null;
     this.walked = 0;
     this.chains = Object.entries(chains).map(([name, { at, turn, ...rest }], i) => ({ name, at, turn, seed: i * 1.7, chain: new Chain(rest) }));
-    this.pose = poseAt('idle', 0);
+    this.pose = moves.poseAt('idle', 0);
     // Lets the cloth come to rest.
     for (let i = 0; i < 240; i++) this.tick();
     this.start = this.time;
@@ -223,18 +226,18 @@ export class Figure {
     this.start = this.time;
   }
 
-  get phase() { return ((this.time - this.start) / LENGTH[this.action]) % 1; }
+  get phase() { return ((this.time - this.start) / this.moves.length[this.action]) % 1; }
 
   tick() {
     this.time += STEP;
     const age = this.time - this.start;
-    const aim = poseAt(this.action, this.phase);
+    const aim = this.moves.poseAt(this.action, this.phase);
     this.pose = this.from !== null && age < BLEND ? blendPose(this.from, aim, ease(age / BLEND)) : aim;
     const walking = this.action === 'walk' ? ease(age / BLEND) : this.from !== null ? 1 - ease(age / BLEND) : 0;
     this.speed = this.action === 'walk' || this.was === 'walk' ? walking : 0;
     if (age >= BLEND) this.was = this.action;
-    this.walked += (this.speed * STRIDE * this.b.leg * STEP) / LENGTH.walk;
-    const j = solve(this.pose, this.b);
+    this.walked += (this.speed * STRIDE * this.b.leg * STEP) / this.moves.length.walk;
+    const j = this.moves.solve(this.pose, this.b);
     for (const { chain, at, turn, seed } of this.chains) chain.step(STEP, at(j), turn(j), -110 - this.speed * 560, this.time, seed);
     this.joints = j;
   }
