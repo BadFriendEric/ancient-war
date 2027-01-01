@@ -4,6 +4,24 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: a start screen**
+
+- **Choose how you play before the match:** a gentle or the usual opponent, and switches for sound, drums, hints and softer effects. The game remembers all of them.
+- **The gentle opponent is there for your first matches.** The same rules apply to it. It only thinks more slowly, builds later and calls fewer gatherers.
+- **After a match, choose what comes next:** play again, or go back to the start. You can also leave a match from the pause screen.
+
+**New: hints in your first match**
+
+- **Short lines tell you what to do next,** with a light around the place they mean. Each goes as soon as you have done it.
+- **Tap "Skip" to do without them,** or turn them on again on the start screen.
+
+**New: sound**
+
+- **The valley has a voice:** drums, bone, wood, stone, water and breath.
+- **You hear what matters.** What you chose or waited for is loud, and ordinary hits are soft. Each element sounds different, and the enemy is quieter than you.
+- **Drums follow the fight.** They grow with it and when it comes near a castle, and are silent in between.
+- **Turn off the drums or all sound** on the start screen or while the match is paused.
+
 ## 0.6: A living village (1 January 2027)
 
 **New: the Spirit Tree**
