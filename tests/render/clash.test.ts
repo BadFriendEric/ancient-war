@@ -77,7 +77,10 @@ describe('the first clash', () => {
       expect(farthest(handOf(end), handOf(start))).toBeLessThan(1);
       expect(end.camera.zoom).toBeCloseTo(start.camera.zoom);
       expect(end.camera.y).toBeCloseTo(start.camera.y);
-      const [last, reveal] = [at('choosing', 7, { calm }), at('reveal', 0, { calm })];
+      const [last, reveal] = [
+        at('choosing', LENGTHS.choosing, { calm }),
+        at('reveal', 0, { calm }),
+      ];
       expect(farthest(handOf(last), handOf(reveal))).toBeLessThan(12);
     }
   });

@@ -29,7 +29,7 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 | Version  | Theme                      | What it needs                                                                                                                                                                                 |
 | -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). Still to do: the [round of clarity](experiments/CLARITY.md)                                              |
+| **0.6**  | More to build, and clearer | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                        |
 | **0.7**  | Playstyles                 | The experiment with the [Spirit Tree](experiments/SPIRIT-TREE.md), which replaces evolving. Before and after it, the [second round of buildings](experiments/BUILDINGS.md#second-round)       |
 | **0.8**  | Powers and a settled style | Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md). Confirm the art style, and finish the art for everything that stays |
 | **0.9**  | Playing against people     | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                          |
@@ -48,13 +48,14 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 After full playtests by the owner and a friend. The owner chose the round of clarity first, and the tree as the next experiment. The rest is **(proposed)**.
 
-1. **The round of clarity,** without new mechanics.
+1. **The round of clarity,** without new mechanics. Built and liked, apart from its part about lodges, which is still open.
 2. **Better payoffs for buildings,** step 1 of the [second round](experiments/BUILDINGS.md#second-round). It is small, and the Mountain and the Storm need it.
 3. **The Spirit Tree,** as an experiment.
-4. **More buildings that build up to something,** and a look at the layout of the plots.
-5. Balance and polish.
+4. **Plan the [battle numbers](#battle-numbers),** once the first buds of the tree have been played.
+5. **More buildings that build up to something,** and a look at the layout of the plots.
+6. Balance and polish.
 
-Until the fourth is done, avoid more art for the land, because its layout may change.
+Until the fifth is done, avoid more art for the land, because its layout may change.
 
 ## Known problems
 
@@ -90,6 +91,29 @@ Agreed, but not planned for a certain version:
 - [ ] **How units are bought.** Buildings that send out units show the idea well for now. Paying for units directly could come back later.
 - [ ] **Choosing or customising a tribe.** For now, both tribes have the same units and upgrades. Later, players could pick or shape their tribe, which changes the upgrades they can get.
 - [ ] **A champion tied to an element.** The champion stays neutral until the theme and mechanics are more settled.
+
+### Battle numbers
+
+The owner wants **damage numbers for everything that fights**, and **totals of what each building has done**, as tower defence games such as Bloons TD show for each tower. The numbers of the Watchfire and the other three buildings in the [round of clarity](experiments/CLARITY.md) were the first try, and the owner liked them very much.
+
+**This needs a planning step before building it.** Write a short document in `experiments` and mock up a full fight first. Everything below is **(proposed)**.
+
+What to plan:
+
+- **Which numbers rise.** Units, champions, Commands and castles all do damage. One number for each hit would hide the fight. One way is a single number a second for each target, as the Watchfire has now.
+- **Whose numbers.** Damage you do, damage you take, or both, and how to tell them apart without relying on colour alone.
+- **Big moments.** Hits that beat an element, Commands and champions could have larger numbers, which also teaches the wheel.
+- **Totals for lodges.** Damage done and enemies defeated by all the units a lodge has sent out. Units don't remember their lodge yet, so the simulation needs that.
+- **Totals for powers and upgrades,** such as the damage of a Command or the extra units of Twin Birth.
+- **A summary after the match:** what did the most damage, healed the most, and was worth its price.
+- **A way to turn numbers down or off,** perhaps with the switch for calm effects.
+
+What to keep in mind:
+
+- **Plan it after the first buds of the Spirit Tree have been played,** because they change who does damage. Leave room for what each bud has done.
+- Totals belong to their owner. During a match, the enemy's view must never include them, because they give away hidden buildings. After the match, they could be shown for both.
+- Count in the simulation, in whole numbers, and let no rule use the totals. `done` of a hut, `hutWork.ts` and `RisingText.ts` are the start.
+- Test a full road on a phone, both for reading it and for speed.
 
 ### Rare elements
 

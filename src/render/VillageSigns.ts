@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { canApply, type DeepReadonly, type PlayerView, type Rules, waiting } from '../sim';
+import { type PlayerView, waiting } from '../sim';
 import { PLACES, type Point } from './map';
 import { COLORS, outlinedTextStyle } from './style';
 
@@ -7,8 +7,8 @@ import { COLORS, outlinedTextStyle } from './style';
 const SIGN: Point = { x: 44, y: -50 };
 
 /**
- * Shows at the great lodge that gatherers wait to be sent, and how many, or that you can call a new
- * one. A stand-in until the lodge has its own art for this.
+ * Shows at the great lodge that gatherers wait to be sent, and how many. A stand-in until the lodge
+ * has its own art for this.
  */
 export class VillageSigns {
   readonly #scene: Scene;
@@ -26,19 +26,14 @@ export class VillageSigns {
   }
 
   /** `feet` finds where a gatherer stands now. */
-  update(
-    view: PlayerView,
-    rules: DeepReadonly<Rules>,
-    feet: (id: number) => Point | undefined,
-  ): void {
+  update(view: PlayerView, feet: (id: number) => Point | undefined): void {
     const idle = waiting(view.own.gatherers);
-    const canCall = canApply(view, { type: 'buyGatherer' }, rules);
     const pulse = 0.5 + 0.5 * Math.sin(this.#scene.time.now / 260);
     this.#plate
-      .setVisible(idle.length > 0 || canCall)
-      .setFillStyle(idle.length > 0 ? COLORS.ready : COLORS.shade)
+      .setVisible(idle.length > 0)
+      .setFillStyle(COLORS.ready)
       .setStrokeStyle(3, COLORS.highlight);
-    this.#text.setText(idle.length > 0 ? String(idle.length) : canCall ? '+' : '');
+    this.#text.setText(idle.length > 0 ? String(idle.length) : '');
 
     idle.forEach(({ id }, i) => {
       const glow = (this.#glows[i] ??= this.#scene.add.ellipse(0, 0, 64, 26, COLORS.highlight));

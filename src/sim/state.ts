@@ -35,6 +35,11 @@ export interface Hut {
   ticksUntilDone: number;
   /** How long a Sleeping Giant stays awake. Always 0 for the others. */
   awakeTicks: number;
+  /**
+   * What it has done so far: damage, health healed, or units. Only for its owner to see, and no rule
+   * uses it. Always 0 for those that don't count yet.
+   */
+  done: number;
 }
 
 /** Tell them apart with `isLodge`. */

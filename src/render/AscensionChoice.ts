@@ -1,4 +1,4 @@
-import { type GameObjects, Input, type Scene, Textures } from 'phaser';
+import { type GameObjects, type Scene, Textures } from 'phaser';
 import {
   type ChampionStrength,
   type Command,
@@ -14,8 +14,10 @@ import { choicesRisen, phaseProgress } from './ascensionTiming';
 import { shine } from './drawings/pieces';
 import { drawRelic, RELIC, type RelicCard } from './drawings/relics';
 import { isCalm } from './effects/calm';
-import { POWER_NAMES, relicCard } from './powerInfo';
+import { POWER_NAMES, powerDetails, powerNow, relicCard } from './powerInfo';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
+import { TapOrHold } from './TapOrHold';
+import { wrapText } from './wrapText';
 
 const PANEL_TOP = 412;
 const PANEL_COLOR = 0x100b18;
@@ -23,6 +25,8 @@ const CARDS = { y: PANEL_TOP + 55, step: 410 };
 /** At the reveal, each card is below the champion of its player, this far from the middle. */
 const BELOW_CHAMPION = 300;
 const BAR = { y: PANEL_TOP + 44, width: 1210, height: 6 };
+/** What a card does in detail, above it while you hold it, so that no finger covers it. */
+const DETAILS = { width: 640, height: 150, letters: 52 };
 /** So that a tap meant for a normal button does not choose a card. */
 const TAP_DELAY_MS = 400;
 /** Above everything that can be tapped, such as the calm switch. */
@@ -35,14 +39,16 @@ const STILL = 0.6;
 const REDRAW_MS = 80;
 /** If drawing a card takes longer than this, the device is too slow for cards that move. */
 const SLOW_MS = 9;
-/** The longer titles are smaller, to keep clear of the horns of a drum. */
-const TITLE = { short: 28, long: 24 };
+/** Small enough to keep clear of the horns of a drum. */
+const TITLE_SIZE = 24;
 const GLOW = { key: 'relic-glow', size: 600 };
 
 type ChoiceView = NonNullable<PlayerView['choice']>;
 
 interface Card {
   container: GameObjects.Container;
+  /** What reacts to taps. */
+  area: GameObjects.Zone;
   /** Behind the card that you chose. */
   glow: GameObjects.Image;
   texture: Textures.CanvasTexture | null;
@@ -74,6 +80,8 @@ export class AscensionChoice {
   readonly #owners: readonly GameObjects.Text[];
   readonly #timer: GameObjects.Rectangle;
   readonly #cards: Card[];
+  readonly #details: { box: GameObjects.Container; name: GameObjects.Text; text: GameObjects.Text };
+  readonly #touch: TapOrHold;
   /** When the choices began to appear. */
   #openedAt: number | null = null;
   /** How long it takes to draw a card, on average. */
@@ -88,14 +96,39 @@ export class AscensionChoice {
       scene.add
         .text(x, PANEL_TOP + 22, '', { ...textStyle(size, '#f5ecdd'), fontStyle: 'bold' })
         .setOrigin(0.5);
-    this.#title = bold(640, TITLE.short);
+    this.#title = bold(640, TITLE_SIZE);
     this.#owners = [-1, 1].map((side, player) =>
       bold(640 + side * BELOW_CHAMPION, 28)
         .setText(player === 0 ? 'You' : 'Enemy')
         .setStroke(`#${(PLAYER_COLORS[player] ?? 0).toString(16).padStart(6, '0')}`, 8),
     );
     this.#timer = scene.add.rectangle(640, BAR.y, BAR.width, BAR.height, COLORS.highlight);
-    this.#cards = POWER_KINDS.map((kind) => this.#createCard(kind, send));
+    this.#cards = POWER_KINDS.map((kind) => this.#createCard(kind));
+    this.#touch = new TapOrHold(
+      scene,
+      (index) => {
+        const kind = POWER_KINDS[index];
+        if (this.#openedAt === null || scene.time.now - this.#openedAt < TAP_DELAY_MS) return;
+        if (kind !== undefined) send({ type: 'choosePower', kind });
+      },
+      () => undefined,
+    );
+    this.#cards.forEach(({ area }, i) => {
+      this.#touch.watch(area, i);
+    });
+    const name = scene.add.text(0, 30, '', textStyle(28, COLORS.highlightText)).setOrigin(0.5);
+    const text = scene.add.text(0, 54, '', { ...textStyle(24), align: 'center' }).setOrigin(0.5, 0);
+    const { width, height } = DETAILS;
+    const box = scene.add.container(0, PANEL_TOP - height - 8, [
+      scene.add
+        .rectangle(0, 0, width, height, COLORS.shade, 0.96)
+        .setOrigin(0.5, 0)
+        .setRounded(16)
+        .setStrokeStyle(3, COLORS.highlight),
+      name,
+      text,
+    ]);
+    this.#details = { box: box.setVisible(false), name, text };
     this.#panel = scene.add.container(0, 0, [
       scene.add.rectangle(0, PANEL_TOP, 1280, 720 - PANEL_TOP, PANEL_COLOR).setOrigin(0),
       scene.add.rectangle(0, PANEL_TOP, 1280, 3, 0x3a2a4a).setOrigin(0),
@@ -105,7 +138,10 @@ export class AscensionChoice {
       ...this.#cards.map(({ glow }) => glow),
       ...this.#cards.map(({ container }) => container),
     ]);
-    this.#screen = scene.add.container(0, 0, [shade, this.#panel]).setDepth(1).setVisible(false);
+    this.#screen = scene.add
+      .container(0, 0, [shade, this.#panel, box])
+      .setDepth(1)
+      .setVisible(false);
     this.#blocker = scene.add
       .rectangle(640, 360, 1280, 720, COLORS.shade, 0)
       .setInteractive()
@@ -119,6 +155,7 @@ export class AscensionChoice {
     this.#blocker.setVisible(choice?.phase === 'clash');
     const risen = choice === null ? 0 : choicesRisen(choice, rules, alpha);
     this.#panel.setVisible(risen > 0);
+    this.#showDetails(choice, view, rules);
     if (choice === null || risen === 0) {
       if (choice === null) this.#openedAt = null;
       return;
@@ -127,7 +164,7 @@ export class AscensionChoice {
     // Fast at first, then slower. The calm version fades in without moving.
     const below = isCalm() ? 0 : (1 - risen) * (1 - risen) * (720 - PANEL_TOP);
     this.#panel.setY(below).setAlpha(isCalm() ? risen : 1);
-    if (choice.phase === 'reveal') this.#showReveal(choice, view.enemy.champion, rules);
+    if (choice.phase === 'reveal') this.#showReveal(choice, rules);
     else {
       this.#showChoosing(choice, view, rules);
       const left = choice.phase === 'clash' ? 1 : 1 - phaseProgress(choice, rules, alpha);
@@ -135,47 +172,62 @@ export class AscensionChoice {
     }
   }
 
-  #showChoosing(
-    { ascension, offered, own }: ChoiceView,
-    view: PlayerView,
-    rules: DeepReadonly<Rules>,
-  ): void {
-    this.#title.setFontSize(own === null ? TITLE.short : TITLE.long);
+  #showDetails(choice: ChoiceView | null, { own }: PlayerView, rules: DeepReadonly<Rules>): void {
+    const held = this.#touch.update();
+    const kind = held === null ? undefined : POWER_KINDS[held];
+    const { box, name, text } = this.#details;
+    const isShown = choice !== null && choice.phase !== 'reveal' && kind !== undefined;
+    box.setVisible(isShown);
+    if (!isShown) {
+      if (choice?.phase !== 'choosing') this.#touch.cancel();
+      return;
+    }
+    const power = choice.offered[kind];
+    const details = powerDetails(power, grown(own.champion, choice.ascension), rules);
+    const x = this.#cards[held ?? 0]?.container.x ?? 640;
+    const most = 640 - DETAILS.width / 2 - 12;
+    box.setX(640 + Math.max(-most, Math.min(most, x - 640)));
+    name.setText(POWER_NAMES[powerId(power)]);
+    text.setText(wrapText(details, DETAILS.letters));
+  }
+
+  #showChoosing({ offered, own }: ChoiceView, view: PlayerView, rules: DeepReadonly<Rules>): void {
     this.#title.setText(
-      own === null ? 'Choose one' : `\u2713 ${POWER_NAMES[powerId(own)]}. You can still change it`,
+      own === null
+        ? 'Choose one, or hold it for details'
+        : `\u2713 ${POWER_NAMES[powerId(own)]}. You can still change it`,
     );
     for (const owner of this.#owners) owner.setVisible(false);
-    // It grows before you can use anything.
-    const champion = grown(view.own.champion, ascension);
     const last = POWER_KINDS.length - 1;
     const cards = POWER_KINDS.map((kind, i) => ({
       power: offered[kind],
       x: 640 + (i - last / 2) * CARDS.step,
       chosen: own === null ? null : own.kind === kind,
+      now: powerNow(offered[kind], view, rules),
     }));
-    this.#showCards(cards, champion, rules);
+    this.#showCards(cards, rules);
   }
 
   /** What each player chose, below their champion. */
-  #showReveal(
-    { ascension, own, enemy }: ChoiceView,
-    champion: DeepReadonly<ChampionStrength>,
-    rules: DeepReadonly<Rules>,
-  ): void {
-    this.#title.setFontSize(TITLE.long).setText('Both have chosen');
+  #showReveal({ own, enemy }: ChoiceView, rules: DeepReadonly<Rules>): void {
+    this.#title.setText('Both have chosen');
     this.#timer.setVisible(false);
     for (const owner of this.#owners) owner.setVisible(true);
     const cards = [own, enemy].flatMap((power, player) =>
       power === null
         ? []
-        : [{ power, x: 640 + (player === 0 ? -1 : 1) * BELOW_CHAMPION, chosen: null }],
+        : [{ power, x: 640 + (player === 0 ? -1 : 1) * BELOW_CHAMPION, chosen: null, now: '' }],
     );
-    this.#showCards(cards, grown(champion, ascension), rules);
+    this.#showCards(cards, rules);
   }
 
   #showCards(
-    cards: readonly { power: DeepReadonly<Power>; x: number; chosen: boolean | null }[],
-    champion: DeepReadonly<ChampionStrength>,
+    cards: readonly {
+      power: DeepReadonly<Power>;
+      x: number;
+      chosen: boolean | null;
+      now: string;
+    }[],
     rules: DeepReadonly<Rules>,
   ): void {
     const { now } = this.#scene.time;
@@ -186,12 +238,12 @@ export class AscensionChoice {
       card.container.setVisible(shown !== undefined);
       card.glow.setVisible(shown?.chosen === true);
       if (shown === undefined) return;
-      const { power, x, chosen } = shown;
+      const { power, x, chosen, now: means } = shown;
       // The chosen one comes forward. The others stay easy to read, because you can change your mind.
       const y = CARDS.y - (chosen === true ? 4 : 0);
       card.container.setPosition(x, y).setAlpha(chosen === false ? 0.6 : 1);
       card.glow.setPosition(x, y + RELIC.height / 2);
-      const relic = relicCard(power, champion, rules);
+      const relic = relicCard(power, rules, means);
       const content = JSON.stringify(relic);
       const seconds = still ? STILL : now / 1000 + i * 0.4;
       if (card.shown !== content) {
@@ -223,7 +275,7 @@ export class AscensionChoice {
   }
 
   /** Positions are relative to the top centre of the card. */
-  #createCard(kind: PowerKind, send: (command: Command) => void): Card {
+  #createCard(kind: PowerKind): Card {
     const scene = this.#scene;
     const { width, height } = RELIC;
     const key = `relic-${kind}`;
@@ -233,14 +285,11 @@ export class AscensionChoice {
       : scene.textures.createCanvas(key, width + ROOM.side * 2, height + ROOM.up + ROOM.down);
     const area = scene.add
       .zone(0, height / 2, width, height)
-      .setInteractive({ useHandCursor: true })
-      .on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-        if (this.#openedAt === null || scene.time.now - this.#openedAt < TAP_DELAY_MS) return;
-        send({ type: 'choosePower', kind });
-      });
+      .setInteractive({ useHandCursor: true });
     const picture = scene.add.image(-width / 2 - ROOM.side, -ROOM.up, key).setOrigin(0);
     return {
       container: scene.add.container(0, CARDS.y, [picture, area]),
+      area,
       glow: scene.add.image(0, 0, GLOW.key).setAlpha(0.75),
       texture: texture instanceof Textures.CanvasTexture ? texture : null,
       shown: '',

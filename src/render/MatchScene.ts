@@ -27,14 +27,18 @@ import { addCalmSwitch } from './effects/CalmSwitch';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper } from './gathererTaps';
+import { gathererInfo } from './gathererInfo';
+import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { Countdown } from './Countdown';
-import { OrderPanel } from './OrderPanel';
+import { powerCorner } from './powerInfo';
+import { PowerRow } from './PowerRow';
 import { BuildMenu } from './BuildMenu';
 import { HutView, type Preview } from './HutView';
 import { PauseButton } from './PauseButton';
 import { PlacePopup } from './PlacePopup';
+import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
 import { StatusBar } from './StatusBar';
@@ -78,8 +82,10 @@ export class MatchScene extends Scene {
   private huts!: HutView;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
+  private corner!: InfoCorner;
   private status!: StatusBar;
-  private orders!: OrderPanel;
+  private powers!: PowerRow;
+  private rising!: RisingText;
   private placer!: SpotPlacer;
   private cinematic!: AscensionCinematic;
   private choice!: AscensionChoice;
@@ -126,15 +132,24 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
-    this.orders = new OrderPanel(this, (command) => {
-      this.send(command);
-      // Nothing may hide the road now.
-      this.selected = null;
-    });
+    this.rising = new RisingText(this);
+    this.powers = new PowerRow(
+      this,
+      this.rising,
+      (command) => {
+        this.send(command);
+        // Nothing may hide the road now.
+        this.selected = null;
+      },
+      (index) => {
+        const again = this.selected?.kind === 'power' && this.selected.index === index;
+        this.selected = again ? null : { kind: 'power', index };
+      },
+    );
     this.placer = new SpotPlacer(this, (at) => {
       this.send({ type: 'placeSpot', at });
     });
-    this.huts = new HutView(this);
+    this.huts = new HutView(this, this.rising);
     this.menu = new BuildMenu(this, (command) => {
       this.send(command);
       this.selected = null;
@@ -142,6 +157,7 @@ export class MatchScene extends Scene {
     this.popup = new PlacePopup(this, send, (selection) => {
       this.selected = selection;
     });
+    this.corner = new InfoCorner(this);
     this.status = new StatusBar(this);
     this.cinematic = new AscensionCinematic(this, flashes);
     this.choice = new AscensionChoice(this, send);
@@ -186,7 +202,18 @@ export class MatchScene extends Scene {
     this.menu.update(empty, view, rules);
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.popup.update(view, rules, this.selected, units);
-    this.orders.update(view, rules, this.phase === 'playing');
+    const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
+    const index = this.selected?.kind === 'power' ? this.selected.index : null;
+    const power = index === null ? undefined : view.own.champion.powers[index];
+    this.corner.update(
+      chosen
+        ? gathererInfo(chosen, view, rules)
+        : power
+          ? powerCorner(power, view.own, rules)
+          : null,
+    );
+    this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
+    this.rising.update(elapsed);
     this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
@@ -228,6 +255,7 @@ export class MatchScene extends Scene {
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
     this.huts.recordTick(this.view(), this.runner.rules);
+    this.powers.recordTick(this.view(), this.runner.rules);
     this.askOpponent();
   };
 

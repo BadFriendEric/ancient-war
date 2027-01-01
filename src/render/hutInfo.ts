@@ -24,7 +24,7 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
   },
   mirrorPool: {
     name: 'Mirror Pool',
-    lines: ['Copies the strongest', 'enemy nearby'],
+    lines: ['Copies strongest', 'enemy nearby'],
     waits: 'for an enemy',
   },
   skySling: { name: 'Sky Sling', lines: ['Throws neighbours’', 'units to the front'] },

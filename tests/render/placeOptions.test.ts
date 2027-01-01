@@ -101,16 +101,16 @@ describe('placeOptions', () => {
     const { own, view } = start();
     const paid = { ...eachElement(() => 0), water: 100 };
     own.gatherers = [{ ...createGatherer(0, 'fire'), evolved: 'gathering' }];
-    own.buildings[2] = { type: 'healingPool', paid, ticksUntilDone: 0, awakeTicks: 0 };
+    own.buildings[2] = { type: 'healingPool', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
     const shown = () =>
       placeOptions(2, view(), DEFAULT_RULES)
         .map(({ name, lines }) => [name, ...lines].join(' '))
         .join(' / ');
-    expect(shown()).toMatch(/Heals your units nearby.*effect.*Sell/);
-    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0 };
-    expect(placeOptions(3, view(), DEFAULT_RULES)[1]?.name).toBe('Waits');
-    own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0 };
-    expect(shown()).toMatch(/in 2 s.*speed.*Sell/);
+    expect(shown()).toMatch(/Heals your units nearby.*Healed 1,240 health so far.*effect.*Sell/);
+    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
+    expect(placeOptions(3, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
+    own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0, done: 1 };
+    expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Sell/);
     expect(placeOptions(2, view(), DEFAULT_RULES).at(-1)?.command).toEqual({
       type: 'sell',
       slot: 2,
@@ -190,17 +190,17 @@ describe('placeOptions', () => {
     expect(names()).not.toContain('Reforge');
   });
 
-  it('calls a gatherer at the great lodge, names what is missing, and stops at five', () => {
+  it('calls a gatherer at the great lodge, names what is missing most, and stops at five', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 1000), water: 10 };
     const call = () => placeOptions('lodge', view(), DEFAULT_RULES).find(({ banner }) => banner);
     expect(call()).toMatchObject({
       possible: false,
       command: { type: 'buyGatherer' },
-      lines: ['needs Water'],
+      lines: ['needs Water most'],
     });
     const missing = call()?.amounts.filter((amount) => amount.missing);
-    expect(missing).toEqual([{ element: 'water', text: '75', missing: true }]);
+    expect(missing).toEqual([{ element: 'water', text: '10/75', missing: true }]);
     own.resources.water = 75;
     expect(call()?.possible).toBe(true);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
@@ -266,20 +266,9 @@ describe('a selected gatherer', () => {
     expect(gathererTitle(gatherer, counting)).toMatch(/starts at Fire/);
   });
 
-  it('shows what it knows', () => {
-    const { options } = select({ learned: ['water'] });
-    expect(options.map(({ command }) => command)).toMatchObject([
-      null,
-      { type: 'evolve' },
-      { type: 'evolve' },
-    ]);
-    expect(options[0]?.experience).toEqual([{ element: 'water', share: 1 }]);
-    expect(options[0]?.name).toBe('Learned');
-  });
-
   it('is offered both upgrades when it is ready, unless they are taken', () => {
     const { options, title } = select({ learned: ['fire'] }, ['damage']);
-    const [, economy, army] = options;
+    const [economy, army] = options;
     expect(title).toContain('can evolve');
     expect(economy).toMatchObject({
       command: { type: 'evolve', gatherer: 0, upgrade: 'gathering' },
@@ -299,7 +288,7 @@ describe('a selected gatherer', () => {
   it('can be told where to go after evolving, but nobody can join it on the way', () => {
     const evolving = { upgrade: 'health', walkTicksLeft: 9, ticksLeft: 190 } as const;
     const { options, title } = select({ evolving });
-    expect(options).toHaveLength(1);
+    expect(options).toEqual([]);
     expect(title).toContain('afterwards');
   });
 });

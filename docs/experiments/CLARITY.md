@@ -1,6 +1,6 @@
 # A round of clarity
 
-Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Nothing is built yet.**
+Small improvements that make today's game easier to read and more satisfying. There are no new mechanics. **Everything except the lodges is built,** and the owner liked it. The part about lodges is still open. Damage numbers for everything that fights come [later](../ROADMAP.md#battle-numbers).
 
 It comes before the [Spirit Tree](SPIRIT-TREE.md), so that new things are added to a game that is already clear. Everything except the findings is **(proposed)**.
 
@@ -17,13 +17,11 @@ The owner and a friend each played full matches after the new buildings were add
 
 ## What changes
 
-### Words before symbols
-
-The owner saw a [symbol for every power and gift](../../mockups/spirit-tree.html) on 31 December 2026. They look nice, but nobody can guess what they mean without having played a lot. "No more double damage" is a rule, and a picture can't explain it.
-
-- **Words explain, and symbols only remind.** Where a player has to understand something, a name or a short sentence stands next to the symbol.
+**Words explain, and symbols only remind.** The owner liked the symbols, but nobody could guess what they do without having played a lot.
 
 ### Cards
+
+**Built.** The owner chose to keep the pictures, so the symbol is in a corner of the card for now.
 
 - **10 seconds to choose** instead of 7. The whole pause is then 14.5 seconds.
 - **The name, the picture and at most about eight words** are the main things on each card. The symbol is small and only there to be recognised later. Holding a card shows the details, without choosing it.
@@ -31,10 +29,14 @@ The owner saw a [symbol for every power and gift](../../mockups/spirit-tree.html
 
 ### Powers you have
 
+**Built,** in the place of the buttons for Commands. Tapping a Command still uses it, so you hold it for the explanation. Unbowed and True Nature work almost all the time, so they only glow softly while it matters. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds.
+
 - **A small row with your powers,** each with its symbol and its name below, stays on screen for the rest of the match. Tapping one explains it.
-- **When a power does something, its name appears where it happens,** such as "Twin Birth!" above the lodge, and its symbol in the row lights up. So you learn the symbol by playing. If it happens often, show the name only now and then.
+- **A symbol lights up when its power does something,** such as when Twin Birth sends out a second unit.
 
 ### Gatherers
+
+**Built.** The panel is in the lower right corner, where it hides nothing. The owner wants to use that corner for other panels and buttons too. The ring replaces the thin bar below each site.
 
 - **Selecting one shows everything about it in one panel:** a bar with a symbol for each element, and how much it brings in each second.
 - **A ring around each gatherer** fills as it learns the element where it works, so you can compare them without tapping.
@@ -42,13 +44,19 @@ The owner saw a [symbol for every power and gift](../../mockups/spirit-tree.html
 
 ### Calling a new gatherer
 
+**Built,** with simple stand-in pictures in `Baskets.ts`.
+
 - **Four baskets beside the great lodge,** one for each element, fill up as you save. Together they are the offering.
 - When all four are full, they glow, and a gatherer waits at the door.
 - Tapping the lodge shows the numbers, such as 48 of 75, and which element is missing most.
 
 ### Buildings that don't send out units
 
-- **Each shows its work where it happens.** "+25 Water" rises from the Wind Market, and green numbers from units at a Healing Pool.
+**Built.** Damage and healing are one number a second. Selling a building forgets its count.
+
+Only for the Watchfire, Healing Pool, War Drums and Mirror Pool. The Wind Market will be replaced, and the Beast Nest, Sleeping Giant and Sky Sling will change, so they wait.
+
+- **Each shows its work where it happens.** For example, green numbers rise from units at a Healing Pool.
 - **The panel counts what the building has done in this match,** such as "Healed 1,240" or "Sent 6 extra units". This also helps to find out which ones are dull.
 
 ### Lodges

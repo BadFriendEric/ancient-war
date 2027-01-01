@@ -2,8 +2,14 @@ import {
   type ChampionStrength,
   type DeepReadonly,
   type ElementType,
+  type Gift,
   GIFTS,
+  isGiant,
+  isHealing,
+  isLodge,
   losesTo,
+  mostGatherers,
+  type PlayerView,
   type Power,
   type PowerId,
   powerId,
@@ -11,11 +17,12 @@ import {
   type Rules,
   spotDamage,
   TICK_RATE,
-  UNIT_TYPES,
 } from '../sim';
 import type { RelicCard } from './drawings/relics';
-import { BUILDING_NAMES, ELEMENT_NAMES } from './names';
+import type { Info } from './InfoCorner';
+import { ELEMENT_NAMES } from './names';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
+import { wrapText } from './wrapText';
 
 export const POWER_NAMES: Record<PowerId, string> = {
   twinBirth: 'Twin Birth',
@@ -41,11 +48,11 @@ export function powerElement(power: DeepReadonly<Power>): ElementType | null {
   return power.kind === 'wildCard' ? null : power.element;
 }
 
-/** What the card of a power says, for a champion of this strength. */
+/** What the card of a power says. `now` is what it means for its owner at this moment. */
 export function relicCard(
   power: DeepReadonly<Power>,
-  champion: DeepReadonly<ChampionStrength>,
   rules: DeepReadonly<Rules>,
+  now: string,
 ): RelicCard {
   const id = powerId(power);
   return {
@@ -54,72 +61,141 @@ export function relicCard(
     element: powerElement(power),
     label: KIND_NAMES[power.kind],
     name: POWER_NAMES[id],
-    lines: powerEffect(power, champion, rules),
+    lines: [powerShort(power, rules), now],
   };
 }
 
-/** One short sentence, in two lines of at most about 28 letters. */
-function powerEffect(
-  power: DeepReadonly<Power>,
-  champion: DeepReadonly<ChampionStrength>,
-  rules: DeepReadonly<Rules>,
-): readonly [string, string] {
+const GIFT_SHORT: Record<Gift, string> = {
+  kindle: 'hits burn',
+  wellspring: 'units heal over time',
+  stoneSkin: 'units take less damage',
+  twinBlades: 'units hit one more enemy',
+};
+
+/** At most eight words, in one line of about 30 letters. */
+export function powerShort(power: DeepReadonly<Power>, rules: DeepReadonly<Rules>): string {
   const { devotions, orders, wildCards } = rules;
   const element = powerElement(power) ?? 'fire';
-  const units = unitsOf(element, rules);
-  const damage = spotDamage(element, champion, rules);
-  const tap = `Tap ${orders.spots} spots on the road:`;
   switch (powerId(power)) {
     case 'twinBirth':
-      return [
-        devotions.twinEvery === 2
-          ? 'Every second time, two'
-          : `Every ${devotions.twinEvery} times, two`,
-        `${units} arrive at once`,
-      ];
+      return devotions.twinEvery === 2
+        ? 'Two units every second time'
+        : `Two units every ${devotions.twinEvery} times`;
     case 'unbowed':
-      return [
-        `${ELEMENT_NAMES[losesTo(element)]} no longer beats your`,
-        `${units}. +${devotions.unbowedHealthPercent}% health`,
-      ];
-    case 'trueNature': {
-      const gift = GIFTS[element];
-      return [`${units} get ${TRICK_NAMES[gift]}:`, trickEffect(gift, rules).toLowerCase()];
-    }
+      return `No longer weak to ${ELEMENT_NAMES[losesTo(element)]}`;
+    case 'trueNature':
+      return `${ELEMENT_NAMES[element]} ${GIFT_SHORT[GIFTS[element]]}`;
     case 'eruption':
-      return [tap, `${damage} damage to enemies there`];
+      return `Fire erupts at ${orders.spots} spots`;
     case 'sacredSprings':
-      return [tap, `springs heal for ${orders.springTicks / TICK_RATE} seconds`];
+      return `Healing springs at ${orders.spots} spots`;
     case 'stampede':
-      return [tap, `${damage} damage, and pushed back`];
+      return `Hits and pushes at ${orders.spots} spots`;
     case 'skysWrath':
-      return [tap, `${damage} damage to the ${orders.lightningTargets} closest`];
+      return `Lightning strikes ${orders.spots} spots`;
     case 'earlyWisdom':
-      return [
-        'Your gatherers learn',
-        wildCards.earlyWisdomPercent === 100
-          ? 'twice as fast'
-          : `${wildCards.earlyWisdomPercent}% faster`,
-      ];
+      return wildCards.earlyWisdomPercent === 100
+        ? 'Gatherers learn twice as fast'
+        : `Gatherers learn ${wildCards.earlyWisdomPercent}% faster`;
     case 'sixthSoul':
-      return [
-        `Room for ${rules.gatherers.most + wildCards.sixthSoulGatherers} gatherers,`,
-        'and the next one is free',
-      ];
+      return 'Room for one more gatherer, free';
     case 'reforge':
-      return [`Turn ${wildCards.reforges} of your lodges`, 'into another type'];
+      return `Change the type of ${wildCards.reforges} lodges`;
   }
 }
 
-/** The ordinary units that are made of an element, such as "Ember Dancers". */
-function unitsOf(element: ElementType, rules: DeepReadonly<Rules>): string {
-  const type = UNIT_TYPES.find(
-    (one) => one !== 'stormcaller' && rules.units[one].element === element,
+/** What a power means for you at this moment, to see at once whether it suits you. */
+export function powerNow(
+  power: DeepReadonly<Power>,
+  { own }: PlayerView,
+  rules: DeepReadonly<Rules>,
+): string {
+  const have = (count: number, one: string, more = `${one}s`) =>
+    `You have ${count === 0 ? 'no' : count} ${count === 1 ? one : more}`;
+  const lodges = own.buildings.flatMap((building) =>
+    building !== null && isLodge(building) ? [building] : [],
   );
-  return type === undefined ? `${ELEMENT_NAMES[element]} units` : `${BUILDING_NAMES[type]}s`;
+  if (power.kind === 'devotion') {
+    const suited = lodges.filter(({ type }) => rules.units[type].element === power.element);
+    const name = ELEMENT_NAMES[power.element];
+    return have(suited.length, `${name} lodge`) + (suited.length === 0 ? ' yet' : '');
+  }
+  if (power.kind === 'order') {
+    // Damage never depends on what you have built.
+    if (!isHealing(power.element)) return 'Suits any army';
+    const units = own.units.filter(({ type }) => !isGiant(type)).length;
+    return `${have(units, 'unit')} on the road`;
+  }
+  switch (power.card) {
+    case 'earlyWisdom':
+      return have(own.gatherers.length, 'gatherer');
+    case 'sixthSoul':
+      return `You have ${own.gatherers.length} of ${mostGatherers(own, rules)}`;
+    case 'reforge':
+      return have(lodges.length, 'lodge');
+  }
 }
 
-/** The same for a power you have, in short lines for a small card. */
+/** Everything about a power, in at most five lines of 28 letters. */
+export function powerDetails(
+  power: DeepReadonly<Power>,
+  champion: DeepReadonly<ChampionStrength>,
+  rules: DeepReadonly<Rules>,
+): string {
+  const { devotions, orders, wildCards, gatherers } = rules;
+  const element = powerElement(power) ?? 'fire';
+  const name = ELEMENT_NAMES[element];
+  const damage = spotDamage(element, champion, rules);
+  const tap = `Tap ${orders.spots} spots on the road.`;
+  const again = `Ready again after ${orders.cooldownTicks / TICK_RATE} seconds.`;
+  switch (powerId(power)) {
+    case 'twinBirth': {
+      const often = devotions.twinEvery === 2 ? 'second time' : `${devotions.twinEvery} times`;
+      return `Every ${often}, your ${name} lodges send out two units. Also those you build later.`;
+    }
+    case 'unbowed':
+      return `${ELEMENT_NAMES[losesTo(element)]} does only normal damage to your ${name} units, and they have ${devotions.unbowedHealthPercent}% more health.`;
+    case 'trueNature': {
+      const gift = GIFTS[element];
+      const effect = trickEffect(gift, rules).toLowerCase();
+      return `All your ${name} units get ${TRICK_NAMES[gift]} (${effect}), on top of the gift of their lodge.`;
+    }
+    case 'eruption':
+      return `${tap} Each does ${damage} damage to all enemies there. ${again}`;
+    case 'sacredSprings':
+      return `${tap} For ${orders.springTicks / TICK_RATE} seconds, each heals your units there by ${orders.springPercent}% a second. ${again}`;
+    case 'stampede':
+      return `${tap} Each does ${damage} damage to all enemies there and pushes them back. ${again}`;
+    case 'skysWrath':
+      return `${tap} Each does ${damage} damage to the ${orders.lightningTargets} closest enemies. ${again}`;
+    case 'earlyWisdom':
+      return `Your gatherers learn ${wildCards.earlyWisdomPercent === 100 ? 'twice as fast' : `${wildCards.earlyWisdomPercent}% faster`} for the rest of the match.`;
+    case 'sixthSoul':
+      return `You can have ${gatherers.most + wildCards.sixthSoulGatherers} gatherers instead of ${gatherers.most}, and the next one is free.`;
+    case 'reforge':
+      return `Turn up to ${wildCards.reforges} of your lodges into another type for free. Tap a lodge to do it.`;
+  }
+}
+
+/** A power you have, for the corner. */
+export function powerCorner(
+  power: DeepReadonly<Power>,
+  { champion, reforged }: PlayerView['own'],
+  rules: DeepReadonly<Rules>,
+): Info {
+  const element = powerElement(power);
+  const left = `${Math.max(0, rules.wildCards.reforges - reforged)} left`;
+  const isReforge = power.kind === 'wildCard' && power.card === 'reforge';
+  return {
+    title: POWER_NAMES[powerId(power)],
+    gains: element === null ? [] : [{ element, text: '' }],
+    note: isReforge ? left : '',
+    bars: [],
+    lines: wrapText(powerDetails(power, champion, rules), 28),
+  };
+}
+
+/** A power you have, in short lines for a small card. */
 export function powerLines(
   power: DeepReadonly<Power>,
   champion: DeepReadonly<ChampionStrength>,
