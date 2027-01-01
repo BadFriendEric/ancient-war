@@ -36,6 +36,8 @@ export interface TrickRules {
   gustPercent: number;
   /** A new fight begins once nobody has been within reach for this long. */
   gustRestTicks: number;
+  /** How long a gift lasts that a healer passes on. */
+  passedTicks: number;
   /** The most enemies hit at once. */
   riptideTargets: number;
   /** Every so many attacks, the targets are pushed back. */
@@ -60,6 +62,7 @@ export const TRICKS: TrickRules = {
   gustTicks: 80,
   gustPercent: 200,
   gustRestTicks: 60,
+  passedTicks: 80,
   riptideTargets: 3,
   whirlwindEvery: 4,
   whirlwindPush: 2_000,

@@ -139,6 +139,13 @@ export const TUNABLES: readonly Tunable[] = [
       step: 5,
       unit: 'ticks',
     },
+    passedTicks: {
+      label: 'Spirit Healer: passes its gift on for',
+      min: 0,
+      max: 400,
+      step: 5,
+      unit: 'ticks',
+    },
     whirlwindEvery: { label: 'Whirlwind: every so many throws', min: 1, max: 20, step: 1 },
     whirlwindPush: { label: 'Whirlwind: push back', min: 0, max: 20_000, step: 500 },
     rootedPercent: { label: 'Rooted: less damage per step (%)', min: 0, max: 20, step: 1 },
