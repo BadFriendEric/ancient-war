@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, ELEMENTS, type ElementType, type Gatherer, UPGRADES } from '../sim';
+import { ELEMENTS, type ElementType } from '../sim';
 import { addPiece, bakePieces, type Piece } from './bake';
 import {
   drawTreeEye,
@@ -11,7 +11,6 @@ import {
 import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
-import type { Learned } from './evolutions';
 import { ENEMY_TREE, TREE } from './map';
 import { createTreePictures, TREE_SCALE as SCALE, TreePicture } from './treePicture';
 import { type Grown, SLEEPING } from './treePlan';
@@ -60,8 +59,8 @@ export function createTreeArt(scene: Scene): void {
 }
 
 /**
- * The Spirit Tree in the middle of your village. It sleeps, wakes up while someone evolves inside,
- * and roars them out. The enemy's only sleeps.
+ * The Spirit Tree in the middle of your village. It sleeps, wakes up while the light of a seed
+ * climbs, and roars when the bud opens. The enemy's only sleeps.
  */
 export class SpiritTree {
   readonly #scene: Scene;
@@ -72,9 +71,9 @@ export class SpiritTree {
   readonly #crown: Record<ElementType, GameObjects.Image>;
   readonly #leaves: GameObjects.Image[];
   readonly #pieces: Pieces;
-  /** Who was inside in the last frame, and the elements of their upgrade. */
-  #inside: { id: number; elements: Learned } | null = null;
-  #roar: { elements: Learned; at: number } | null = null;
+  /** The element of the light that climbed up in the last frame. */
+  #climbing: ElementType | null = null;
+  #roar: { element: ElementType; at: number } | null = null;
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -107,35 +106,36 @@ export class SpiritTree {
   }
 
   /**
-   * `guest` is whoever evolves or is on the way here, and `share` how much of that is done. `grown`
-   * is how far the boughs of both trees have grown, yours first.
+   * `grown` is how far the boughs of both trees have grown, yours first. `waking` is the light of a
+   * seed on its way up to a bud, and how far it has come.
    */
   update(
-    guest: DeepReadonly<Gatherer> | undefined,
-    share: number,
     grown: readonly [Grown, Grown] = [SLEEPING, SLEEPING],
+    waking: { element: ElementType; share: number } | null = null,
   ): void {
     const { now } = this.#scene.time;
     this.#pieces.update(this.#scene.game.loop.delta);
 
-    const evolving = guest?.evolving ?? null;
-    const inside =
-      guest === undefined || evolving === null || evolving.walkTicksLeft > 0
-        ? null
-        : { id: guest.id, elements: UPGRADES[evolving.upgrade].elements };
-    if (this.#inside !== null && this.#inside.id !== inside?.id) {
-      const { elements } = this.#inside;
-      this.#roar = { elements, at: now };
-      rush(this.#pieces, elements, { x: TREE.x, y: TREE.y + MOUTH }, { x: TREE.x, y: TREE.y + 26 });
+    const climbing = waking?.element ?? null;
+    const share = waking?.share ?? 0;
+    if (this.#climbing !== null && climbing === null) {
+      const element = this.#climbing;
+      this.#roar = { element, at: now };
+      rush(
+        this.#pieces,
+        [element],
+        { x: TREE.x, y: TREE.y + MOUTH },
+        { x: TREE.x, y: TREE.y + 26 },
+      );
     }
-    this.#inside = inside;
+    this.#climbing = climbing;
 
     const roared = this.#roar === null ? 1 : (now - this.#roar.at) / ROAR_MS;
     const roaring = roared < 1 ? this.#roar : null;
-    const elements = roaring?.elements ?? inside?.elements ?? null;
+    const element = roaring?.element ?? climbing;
     const calm = isCalm();
     const idle = calm ? 0 : (now / 1000 / IDLE_SECONDS) % 1;
-    const movement = roaring !== null ? 'roar' : inside !== null ? 'awake' : 'idle';
+    const movement = roaring !== null ? 'roar' : climbing !== null ? 'awake' : 'idle';
     // A set can bring its own pictures. Otherwise light is enough to wake the tree.
     const drawn = this.#picture.canWake;
     const face = drawn ? { movement, phase: roaring !== null ? roared : idle } : null;
@@ -144,23 +144,21 @@ export class SpiritTree {
     this.#picture.update(grown[0], now / 1000, calm, face, shift);
     this.#enemy.update(grown[1], now / 1000, calm);
 
-    const power = roaring !== null ? 1 - roared : inside === null ? 0 : 0.35 + 0.65 * share;
-    this.#shine(drawn ? null : elements, power, now / 1000, calm);
+    const power = roaring !== null ? 1 - roared : climbing === null ? 0 : 0.35 + 0.65 * share;
+    this.#shine(drawn ? null : element, power, now / 1000, calm);
     this.#dropLeaves(now / 1000, calm);
   }
 
-  /** The eyes burn in the elements, and leaves wake in their quarters of the crown. */
-  #shine(elements: Learned | null, power: number, seconds: number, calm: boolean): void {
+  /** The eyes burn in the element, and leaves wake in its quarter of the crown. */
+  #shine(shown: ElementType | null, power: number, seconds: number, calm: boolean): void {
     const pulse = calm ? 1 : 0.88 + 0.12 * Math.sin(seconds * Math.PI);
     for (const element of ELEMENTS) {
-      const isHere = elements?.some((one) => one === element) ?? false;
+      const isHere = element === shown;
       this.#crown[element]
         .setVisible(isHere)
         .setAlpha(Math.min(1, power * 1.6) * (0.9 + 0.1 * pulse));
-      this.#eyes.forEach((eyes, side) => {
-        const own = elements?.[side] ?? elements?.[0];
-        eyes[element].setVisible(own === element).setAlpha(Math.min(1, power * 2) * pulse);
-      });
+      for (const eyes of this.#eyes)
+        eyes[element].setVisible(isHere).setAlpha(Math.min(1, power * 2) * pulse);
     }
   }
 

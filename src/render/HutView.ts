@@ -5,6 +5,8 @@ import {
   type ElementType,
   foesNear,
   friendsNear,
+  hasBud,
+  hutReach,
   type HutType,
   isFortified,
   isHeld,
@@ -71,8 +73,9 @@ interface Standing {
   player: PlayerId;
   type: HutType;
   slot: number;
-  /** As in `SeenHut`, also for your own. */
+  /** Both as in `SeenHut`, also for your own. */
   stage: number;
+  longArms: boolean;
 }
 
 /** Something short that a hut does, moving from one point to another. */
@@ -151,8 +154,8 @@ export class HutView {
     /** Whether damage lands in this many ticks. */
     const landsIn = (ticks: number) => isRunning && (view.clock + ticks) % TICK_RATE === 0;
     const near = () =>
-      foesNear(type, slot, own.units, foes.units, rules).map(({ progress }) =>
-        roadPosition(player === 0 ? 1 : 0, progress),
+      foesNear(hutReach(type, hut.longArms, rules), slot, own.units, foes.units).map(
+        ({ progress }) => roadPosition(player === 0 ? 1 : 0, progress),
       );
 
     if (type === 'watchfire') {
@@ -163,7 +166,7 @@ export class HutView {
       }
     }
     if (type === 'healingPool' && landsIn(0)) {
-      const friends = friendsNear(type, slot, own.units, rules);
+      const friends = friendsNear(hutReach(type, hut.longArms, rules), slot, own.units);
       if (friends.length > 0) life.acting = 0;
       for (const { progress } of friends) {
         const { x, y } = roadPosition(player, progress);
@@ -195,7 +198,8 @@ export class HutView {
     view.own.buildings.forEach((building, slot) => {
       if (building === null || isLodge(building)) return;
       const { type, done } = building;
-      const hut: Standing = { player: 0, type, slot, stage: building.stage };
+      const longArms = hasBud(view.own, 'longArms');
+      const hut: Standing = { player: 0, type, slot, stage: building.stage, longArms };
       const life = this.#lifeOf(hut);
       const amount = done - life.done;
       life.done = done;
@@ -312,7 +316,8 @@ export class HutView {
     for (const hut of standing(view)) {
       const { player, type, slot } = hut;
       const { units } = player === 0 ? view.own : view.enemy;
-      const { reach, element } = rules.huts[type];
+      const { element } = rules.huts[type];
+      const reach = hutReach(type, hut.longArms, rules);
       if (reach !== null) {
         const strength = isHeld(slot, units) ? 0.9 : 0.35;
         this.#marks.reach({ player, at: PLOT_PLACES[slot] ?? 0, reach, element, strength });
@@ -431,8 +436,9 @@ function workplace(
     const { x, y } = roadPosition(player, progress);
     return { x, y: y - NUMBER_UP };
   };
+  const reach = hutReach(type, hasBud(own, 'longArms'), rules);
   if (type === 'watchfire') {
-    const [target] = foesNear(type, slot, own.units, enemy.units, rules);
+    const [target] = foesNear(reach, slot, own.units, enemy.units);
     return target ? above(1, target.progress) : null;
   }
   if (type === 'thunderhead') {
@@ -441,17 +447,18 @@ function workplace(
     return above(0, stormFront(hut.awakeTicks, rules));
   }
   if (type !== 'healingPool') return null;
-  const friends = friendsNear(type, slot, own.units, rules);
+  const friends = friendsNear(reach, slot, own.units);
   if (friends.length === 0) return null;
   return above(0, friends.reduce((sum, { progress }) => sum + progress, 0) / friends.length);
 }
 
 /** Every hut on screen. Of the enemy's, only what the view shows. */
 function standing({ own, enemy }: PlayerView): Standing[] {
+  const longArms = hasBud(own, 'longArms');
   const yours = own.buildings.flatMap((building, slot) =>
     building === null || isLodge(building)
       ? []
-      : [{ player: 0, type: building.type, slot, stage: building.stage } as const],
+      : [{ player: 0, type: building.type, slot, stage: building.stage, longArms } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
 }
@@ -509,6 +516,6 @@ function readyAgain(type: HutType, acting: number | null, rules: DeepReadonly<Ru
 function readiness({ own }: PlayerView, slot: number, rules: DeepReadonly<Rules>): number {
   const building = own.buildings[slot];
   if (!building) return 0;
-  const { interval } = buildingStats(building.type, own, rules, isFortified(own, slot));
+  const { interval } = buildingStats(building.type, rules, isFortified(own, slot));
   return interval === 0 ? 1 : 1 - building.ticksUntilDone / interval;
 }

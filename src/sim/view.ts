@@ -10,11 +10,13 @@ import type {
   Economy,
   Lodge,
   MatchResult,
+  PlayerState,
   SimState,
   Spot,
   Unit,
 } from './state';
-import { budsOn, hasBud } from './tree';
+import { BUD_IDS, type BudId, BUDS } from './data/tree';
+import { budsOn, hasBud, isFollower } from './tree';
 
 /**
  * Everything one player is allowed to know. The screen and the AI use this, never the full
@@ -43,6 +45,8 @@ export type PlayerView = DeepReadonly<{
     units: Unit[];
     /** A hint of what they are pursuing: how many buds are open on each bough, but not which. */
     boughs: Elements;
+    /** Those with `seen` in `BUDS`, while they have units on the road that show them. */
+    budsAtWork: BudId[];
     /** No secret, because every Ascension shows what both players chose. */
     champion: Pick<Champion, 'growth' | 'powers'>;
     spots: Spot[];
@@ -62,6 +66,11 @@ export interface SeenHut {
   struck: number[];
   /** Whether Long Arms makes it reach further. */
   longArms: boolean;
+}
+
+function budsAtWork({ tree, units }: DeepReadonly<PlayerState>): BudId[] {
+  if (!units.some(isFollower)) return [];
+  return BUD_IDS.filter((id) => BUDS[id].seen && hasBud({ tree }, id));
 }
 
 /** What Eagle's Eye shows of a lodge. */
@@ -129,6 +138,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       baseHealth: enemy.baseHealth,
       units: enemy.units,
       boughs: eachElement((element) => budsOn(enemy, element)),
+      budsAtWork: budsAtWork(enemy),
       champion: {
         growth: enemy.champion.growth,
         powers: enemy.champion.powers,

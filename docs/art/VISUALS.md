@@ -416,9 +416,9 @@ The owner likes the steps from a seed to a fruit in the fourth round, before hav
 
 ### For the gameplay session: the Spirit Tree
 
-The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. Ordinary matches show the tree asleep.
+The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. **Step 1 of the experiment uses all of it** except the fruit, on `feature/spirit-tree`. Signs, totems and pennants are gone there. What buds do outside the tree, in `budShapes.ts`, are stand-ins for you to replace.
 
-- **The height of each bough:** `LandView` calls `SpiritTree.update`. Give it `grown`: how many buds are open on each bough, from 0 to 4, for you and for the enemy. That is all the view may say about the enemy's tree.
+- **The height of each bough:** `LandView` calls `SpiritTree.update` with `grown`: how many buds are open on each bough, from 0 to 4, for you and for the enemy. That is all the view may say about the enemy's tree.
 - **Your buds and fruit:** make a `TreeBuds` (`treeBuds.ts`), and call `createBudLights` in `PreloadScene`. In every frame, give it the state of your tree: the open buds, those on offer, how far the tree has grown, and the fruit. It sees by itself what is new, plants it, and shows when a fruit was used.
 - **Use `TreeBuds.grown` for your own tree,** so that a bough wakes when the light reaches its bud, 1.4 seconds after the command.
 - **Play time:** `update` takes the time since the last frame. Give it 0 while the match is paused.
@@ -449,4 +449,3 @@ What to keep when you change things:
 - Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
 - The lodge of the Stormcaller (`drawStormLodge`) and the signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins.
-- Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed and totem by itself, but needs its own sign.

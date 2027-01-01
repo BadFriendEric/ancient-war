@@ -238,7 +238,8 @@ export function createOpponent(
   const playstyle = preferences.playstyle ?? someStyle;
   const style = playstyle === 'none' ? null : playstyle;
   const prefers = nextInt(styleRng, 3) === 0 ? 'village' : 'army';
-  const { opening } = preferences;
+  // Its playstyle shows from the first gatherer and the first lodge on.
+  const opening = preferences.opening ?? style ?? undefined;
   const lodgesFirst = preferences.lodgesFirst ?? LODGES_FIRST;
   const fortifies = preferences.fortifies ?? true;
   const aims = preferences.aims ?? true;

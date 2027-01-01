@@ -119,6 +119,16 @@ export class TreeBuds {
     return grown;
   }
 
+  /** The bud that wakes now, and how much of the way its light has come. Null once it opens. */
+  get waking(): { element: ElementType; share: number } | null {
+    for (const bud of this.#state?.open ?? []) {
+      const since = this.#planted.get(budFolder(bud));
+      if (since !== undefined && since < PLANTING.climbs)
+        return { element: bud.element, share: Math.max(0, since / PLANTING.climbs) };
+    }
+    return null;
+  }
+
   /** The offered bud that a tap is meant for. */
   tapped(tap: Point): Bud | null {
     return (

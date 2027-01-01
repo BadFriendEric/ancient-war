@@ -23,7 +23,7 @@ describe('buildCards', () => {
   it('offers every building in one of the tabs, and builds on that plot', () => {
     const { own, cards } = start();
     own.resources = eachElement(() => 1000);
-    own.upgrades = ['stormcaller'];
+    own.tree.grown = ['stormcaller'];
     const all = BUILD_TABS.flatMap(cards);
     expect(all.map(({ type }) => type).sort()).toEqual([...UNIT_TYPES, ...HUT_TYPES].sort());
     for (const { type, command, possible } of all) {

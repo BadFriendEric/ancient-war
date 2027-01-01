@@ -190,7 +190,7 @@ export function powerCorner(
     title: POWER_NAMES[powerId(power)],
     gains: element === null ? [] : [{ element, text: '' }],
     note: isReforge ? left : '',
-    bars: [],
+    ring: null,
     lines: wrapText(powerDetails(power, champion, rules), 28),
   };
 }

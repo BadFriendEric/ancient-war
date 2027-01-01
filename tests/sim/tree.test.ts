@@ -181,6 +181,16 @@ describe('planting', () => {
     expect(JSON.stringify(enemy)).not.toContain('frenzy');
   });
 
+  it('shows the enemy what units on the road show anyway, and nothing about the village', () => {
+    const state = village([], [...BUD_IDS]);
+    state.players[0].units = [makeUnit('champion')];
+    expect(viewFor(state, 1).enemy.budsAtWork).toEqual([]);
+    state.players[0].units.push(makeUnit('melee', { id: 1 }));
+    expect(viewFor(state, 1).enemy.budsAtWork).toEqual(
+      BUD_IDS.filter((id) => !['flowingWisdom', 'longArms', 'eaglesEye'].includes(id)),
+    );
+  });
+
   it('takes no time in the sandbox, where a ring fills in seconds', () => {
     const rules = withStats(DEFAULT_RULES, { sandbox: 1 });
     const state = createSim(1, rules);

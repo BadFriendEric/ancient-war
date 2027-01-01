@@ -6,7 +6,7 @@ import { createGathererArt } from './GathererView';
 import { createLandArt } from './landArt';
 import { createPowerSymbols } from './powerSymbol';
 import { createTreeArt } from './spiritTree';
-import { createTotemArt } from './totems';
+import { createBudLights } from './treeBuds';
 import { createUnitArt } from './unitArt';
 import { createLifeArt } from './VillageLife';
 
@@ -22,7 +22,7 @@ export class PreloadScene extends Scene {
     createLandArt(this);
     createTreeArt(this);
     createLifeArt(this);
-    createTotemArt(this);
+    createBudLights(this);
     createAltarArt(this);
     createPowerSymbols(this);
     createEffectArt(this);

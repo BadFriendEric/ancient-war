@@ -54,7 +54,7 @@ export function buildCards(
     type: BuildingType,
     details: Pick<BuildCard, 'name' | 'element' | 'about'>,
   ): BuildCard => {
-    const { cost } = buildingStats(type, view.own, rules);
+    const { cost } = buildingStats(type, rules);
     const command = { type: 'build', building: type, slot } as const;
     const used = ELEMENTS.filter((element) => cost[element] > 0);
     const price = used.map((element) => ({ element, text: String(cost[element]) }));

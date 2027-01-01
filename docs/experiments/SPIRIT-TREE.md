@@ -1,6 +1,6 @@
 # Experiment: the Spirit Tree
 
-A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. The branch is `feature/spirit-tree`. **Nothing is built yet.** The [round of clarity](CLARITY.md) comes first.
+A skill tree that is a real tree. It grows in your village all match long, from what your gatherers learn. The branch is `feature/spirit-tree`. **Step 1 is built and waits for the owner to play it:** the tree, the single ring, seeds and the eight small buds. Evolving is gone. See [What step 1 does](#what-step-1-does).
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 
@@ -66,6 +66,7 @@ Details **(proposed)**:
 - **If the seed has nowhere to go,** because all buds of its element are open, the next largest part counts. If no part has a bud left, the gatherer can change its seed: work on an element that still has buds replaces the old parts, 1 for 1.
 - A full ring keeps the 20% for as long as you don't plant. If waiting turns out to be the better choice, take that bonus away.
 - The enemy sees neither the ring nor the seed.
+- **The ring shows at the feet of a gatherer everywhere,** also on the way, to show that nothing gets lost.
 
 ### The shape
 
@@ -76,8 +77,9 @@ Details **(proposed)**:
 
 ### What the enemy sees
 
-- Your tree stands beside your castle. They see **which boughs have grown, and how far,** but not which buds you chose.
+- They see **which boughs have grown, and how far,** but not which buds you chose.
 - A tall bough of Fire warns of a Swarm. This replaces the pennants.
+- **What a bud does on the road, both players see,** such as the flames of Frenzy. Agreed on 31 December 2026. Flowing Wisdom and Eagle's Eye stay hidden.
 
 ## The buds
 
@@ -222,12 +224,9 @@ For step 1. The tree waits until the better payoffs in [BUILDINGS.md](BUILDINGS.
 
 ### Screen
 
-- **Choosing a bud on a phone:** tap a gatherer with a seed, and the one or two buds it can open appear as large cards at the bottom. Tap one. Tapping the tree while the gatherer is selected does the same.
-- **The tree without a gatherer:** tapping it shows all buds in four columns, one for each element, each with what it does and whether it is open.
-- **The tree stands where the great lodge was.** The enemy's stands small beside their castle and shows only how far each bough has grown.
-- **The ring** in `LearningRing.ts` and the bar in `InfoCorner.ts` get a part for each element, always in the same order. `gathererInfo.ts` adds the words, such as "Fire seed in 20 seconds".
-- **Effects on units,** such as the glow of Frenzy, show only on your own, or the enemy would learn which bud you chose. To be decided: is it more fun if they see it?
-- `greatLodge.ts`, `CastlePennants.ts` and `evolutions.ts` go.
+- **Choosing a bud:** tap a gatherer with a seed, then the tree. The land goes dark, and only the one or two buds glow, with their names beside them. The corner says what they do. Tap one, or anywhere else to go back.
+- **The tree without a gatherer:** tapping it shows all buds in four columns, one for each element, each with what it does and whether it is open. Those that a waiting seed could open are gold, and lead straight to the choice.
+- **The ring** and the bar in the corner have a part for each element, always in the same order.
 
 ### Order
 
@@ -235,3 +234,25 @@ For step 1. The tree waits until the better payoffs in [BUILDINGS.md](BUILDINGS.
 2. The opponents, each with one playstyle for a whole match, and the balance report.
 3. The tree, the ring, the panel and the cards, as stand-ins in new files.
 4. One effect on the land for each bud.
+
+## What step 1 does
+
+| Bud                | What you see                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| **Frenzy**         | Your units burn, higher the more of them are together, with a number above the crowd                   |
+| **Spoils**         | A burning ember flies from everyone who falls to your Fire site, and to the enemy's castle for theirs  |
+| **Calm Blood**     | Water turns around the feet of the hurt while they rest, with drops and a number each second           |
+| **Flowing Wisdom** | Streams run from the roots of the tree to everyone who learns                                          |
+| **Thick Hides**    | Your units are broader, and mossy stones circle around them. They splinter when hit                    |
+| **Long Arms**      | Roots with hands grow out of your defences, along the road, as far as they reach now                   |
+| **Tailwind**       | The wind throws your units out of the castle and drags behind them until their first fight             |
+| **Eagle's Eye**    | An eagle flies from your tree to their castle and circles there. All their buildings stand at the road |
+
+Choices made while building it, all easy to change:
+
+- Spoils pay for everyone who falls, also champions, beasts and copies, and whatever killed them.
+- Nobody runs faster than a fixed top speed with Tailwind, or enemies could pass each other.
+- While someone plants or the tree grows, seeds wait. The corner says how long.
+- The opponent starts with the element of its playstyle, and grows that bough first. Testing mode can choose which one you meet.
+- Whoever helps in a building doesn't learn there.
+- All pictures of what buds do are simple stand-ins. The buds, the planting and the tree are real art.

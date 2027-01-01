@@ -28,17 +28,19 @@ export interface Bud {
   twig: 'army' | 'village';
   /** The small one of a twig opens before the great one. */
   size: 'small' | 'great';
+  /** Whether everyone on the road can see it work. The enemy then sees it too, once it does. */
+  seen: boolean;
 }
 
 export const BUDS: Readonly<Record<BudId, Bud>> = {
-  frenzy: { element: 'fire', twig: 'army', size: 'small' },
-  spoils: { element: 'fire', twig: 'village', size: 'small' },
-  calmBlood: { element: 'water', twig: 'army', size: 'small' },
-  flowingWisdom: { element: 'water', twig: 'village', size: 'small' },
-  thickHides: { element: 'earth', twig: 'army', size: 'small' },
-  longArms: { element: 'earth', twig: 'village', size: 'small' },
-  tailwind: { element: 'air', twig: 'army', size: 'small' },
-  eaglesEye: { element: 'air', twig: 'village', size: 'small' },
+  frenzy: { element: 'fire', twig: 'army', size: 'small', seen: true },
+  spoils: { element: 'fire', twig: 'village', size: 'small', seen: true },
+  calmBlood: { element: 'water', twig: 'army', size: 'small', seen: true },
+  flowingWisdom: { element: 'water', twig: 'village', size: 'small', seen: false },
+  thickHides: { element: 'earth', twig: 'army', size: 'small', seen: true },
+  longArms: { element: 'earth', twig: 'village', size: 'small', seen: false },
+  tailwind: { element: 'air', twig: 'army', size: 'small', seen: true },
+  eaglesEye: { element: 'air', twig: 'village', size: 'small', seen: false },
 };
 
 /** "Your units" never includes champions, beasts or copies. */

@@ -3,6 +3,8 @@ import {
   type Command,
   type DeepReadonly,
   type ElementType,
+  HUT_TYPES,
+  hutReach,
   type HutType,
   type PlayerView,
   type Rules,
@@ -54,9 +56,9 @@ export class BuildMenu {
   }
 
   /** What the open tab means for this plot. */
-  preview(slot: number, rules: DeepReadonly<Rules>): Preview | null {
+  preview(slot: number, longArms: boolean, rules: DeepReadonly<Rules>): Preview | null {
     if (tab === 'units') return null;
-    const reaches = Object.values(rules.huts).map(({ reach }) => reach ?? 0);
+    const reaches = HUT_TYPES.map((type) => hutReach(type, longArms, rules) ?? 0);
     return { slot, kind: tab, reach: Math.max(...reaches), element: null };
   }
 

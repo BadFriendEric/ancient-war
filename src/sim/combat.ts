@@ -6,7 +6,7 @@ import { BUDS } from './data/tree';
 import { burn, hasTrick, ignite, isWalled } from './tricks';
 import { isDevoted } from './powers';
 import { nextInt, type RngState } from './rng';
-import type { ChampionStrength, DeepReadonly, Economy, PlayerState, SimState, Unit } from './state';
+import type { ChampionStrength, DeepReadonly, PlayerState, SimState, Unit } from './state';
 import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -96,7 +96,7 @@ export function championStats(strength: DeepReadonly<ChampionStrength>, rules: R
 /** As they really are, including what grew on the owner's tree. `marchSpeed` knows how fast they run. */
 export function unitStats(
   unit: UnitKind,
-  owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
+  owner: Owner & DeepReadonly<{ champion: ChampionStrength }>,
   rules: ReadonlyRules,
 ): CombatStats {
   const stats = combatStats(unit, owner.champion, rules);
@@ -109,7 +109,7 @@ export function unitStats(
 /** How far a unit moves in a tick. */
 export function marchSpeed(
   unit: DeepReadonly<Unit>,
-  owner: Owner & DeepReadonly<Pick<Economy, 'champion'>>,
+  owner: Owner & DeepReadonly<{ champion: ChampionStrength }>,
   rules: ReadonlyRules,
 ): number {
   const { speed } = unitStats(unit, owner, rules);

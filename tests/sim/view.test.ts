@@ -11,6 +11,7 @@ it('shows only what everyone may know about the enemy', () => {
     baseHealth: 123,
     units: state.players[1].units,
     boughs: eachElement(() => 0),
+    budsAtWork: [],
     champion: { growth: 0, powers: [] },
     spots: [],
     huts: [],

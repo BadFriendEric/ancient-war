@@ -63,8 +63,10 @@ export const SITE_AREA = { width: 144, height: 128 };
 /** Taller, because the tree is. It fits between the sites on both sides. */
 const TREE_AREA = { width: 116, height: 188 };
 
-/** Where the options of a selected gatherer go: above the sites, which must stay free to tap. */
-export const GATHERER_PANEL = { x: 396, bottom: 500 };
+/** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
+export const GATHERER_PANEL = { x: 396, bottom: 466 };
+/** All buds of the tree at once. Wide, so it stays below the buttons, and above the tree's face. */
+export const TREE_PANEL = { x: 60, y: 156 };
 
 /**
  * Explains a selected gatherer or power. This corner is empty and close to a thumb, so new panels
