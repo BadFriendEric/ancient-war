@@ -295,5 +295,4 @@ Built on 1 January 2027 without a playtest in between. All of it is easy to chan
 **Worth watching:**
 
 - **Earth is still the weakest bough,** and Air is ahead.
-- **Opponents rarely open Echo,** because few of them choose a Command.
 - All pictures of what great buds and fruit do are simple stand-ins, in `greatBudShapes.ts`. The buds and fruit themselves are real art.
