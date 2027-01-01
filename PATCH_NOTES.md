@@ -22,6 +22,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
 - The enemy has a tree too, beside their castle.
 
+**New: units wear their gift**
+
+- **You can see what a lodge was infused with on its units:** flames on the weapon for Kindle, a band of water around the hips for Wellspring, plates of stone for Stone Skin, and a second pair of blades made of wind for Twin Blades. The tiny second symbol above units is gone.
+
 **New: cards and powers that explain themselves**
 
 - **10 seconds to choose a card** instead of 7.
@@ -38,7 +42,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
 - **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
-- **Four baskets at the Spirit Tree** show how close you are to calling the next gatherer. When all are full, someone waits beside them.
+- **Four baskets at the Spirit Tree** fill with fire, water, crystals and clouds, and show how close you are to calling the next gatherer. When all are full, someone waits beside them.
 - The Spirit Tree says how much you have saved, such as 48/75, and which element you need most.
 
 **New: buildings that do something else**

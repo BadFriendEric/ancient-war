@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_RULES, GIFTS, infusionsFor } from '../../src/sim';
 import { type Folder, FOLDERS } from '../../src/render/artSets';
 import { EXTENTS } from '../../src/render/drawings/fine/extents';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { villageSheet } from '../../src/render/villageSheet';
-import { drawnStyle, fileSheet, landFile, useDrawnStyle } from '../../src/render/fileArt';
+import {
+  drawnStyle,
+  fileSheet,
+  giftedSheet,
+  landFile,
+  useDrawnStyle,
+} from '../../src/render/fileArt';
 
 /**
- * Gatherers are drawn for each element instead, marks are the same in every style, and baskets
- * and the Thunderhead are only stand-ins so far.
+ * Gatherers are drawn for each element instead, marks are the same in every style, and the
+ * Thunderhead is only a stand-in so far.
  */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
@@ -17,10 +24,6 @@ const NOT_NEEDED: readonly string[] = [
   'reach-end-enemy',
   'neighbour-mark',
   'neighbour-link',
-  'fire-basket',
-  'water-basket',
-  'earth-basket',
-  'air-basket',
   'thunderhead',
   'thunderhead-enemy',
 ];
@@ -76,10 +79,35 @@ describe('Beast Cloaks 2', () => {
     expect(fileSheet(['champion-enemy', 'champion'])?.key).toContain('champion-enemy');
   });
 
+  it('lets every unit wear the gift of each infusion, from level 2 on', () => {
+    useDrawnStyle(FINE);
+    const units = [
+      ['melee', 'ember-dancer'],
+      ['ranged', 'wind-slinger'],
+      ['armored', 'stone-bearer'],
+      ['antiArmor', 'tide-spear'],
+    ] as const;
+    for (const [type, folder] of units) {
+      for (const gift of infusionsFor(type, DEFAULT_RULES).map((element) => GIFTS[element])) {
+        for (const level of [2, 3] as const) {
+          expect(EXTENTS).toHaveProperty([`${folder}/${level}/${gift}`]);
+          const sheet = giftedSheet(folder, level, gift);
+          expect(sheet?.key).not.toBe(fileSheet([folder], level)?.key);
+          const { width, height } = sheet?.frame ?? { width: LARGEST, height: LARGEST };
+          const count = sheet?.movements().reduce((sum, one) => sum + one.count, 0) ?? 0;
+          expect(Math.ceil(count / Math.floor(LARGEST / width)) * height).toBeLessThanOrEqual(
+            LARGEST,
+          );
+        }
+      }
+    }
+  });
+
   it('makes way for version 1', () => {
     useDrawnStyle(null);
     expect(drawnStyle()).toBeNull();
     expect(fileSheet(['stone-bearer'], 3)).toBeNull();
+    expect(giftedSheet('stone-bearer', 3, 'kindle')).toBeNull();
   });
 
   it('lends the tree and the creatures to every other style', () => {

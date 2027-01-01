@@ -350,8 +350,8 @@ export class LandView {
     const scene = this.#scene;
     const before = plot.built;
     if (building !== null) {
-      const { type, level } = building;
-      prepareUnitArt(scene, type, level);
+      const { type, level, infusion = null } = building;
+      prepareUnitArt(scene, type, level, { infusion });
       prepareLodge(scene, type, level);
       // Small, so it can be ready before anyone pays for it.
       prepareLodge(scene, type, level + 1);

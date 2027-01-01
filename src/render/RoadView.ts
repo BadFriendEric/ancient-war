@@ -235,7 +235,12 @@ export class RoadView {
       const devotions = element === null ? 0 : devotionsTo(element, strength);
       const heavy = type === 'armored';
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
-      prepareUnitArt(this.#scene, type, level, { player, copy: units.some(({ copy }) => copy) });
+      prepareUnitArt(this.#scene, type, level, {
+        player,
+        infusion,
+        copy: units.some(({ copy }) => copy),
+      });
+      let wearsGift = false;
       const standing = assign(units, formation(count), side.places);
       for (const { unit, back, across } of standing) {
         const picture = (pictures[used] ??= addUnitArt(
@@ -259,7 +264,8 @@ export class RoadView {
         const spot = { x, y: y + FEET };
         drawn.push(spot);
         side.spots.set(unit.id, { ...spot, shown: true, wide: heavy });
-        const { tilt: sway, tint: usual } = this.#animate(picture, side, unit, alpha);
+        const { tilt: sway, tint: usual, worn } = this.#animate(picture, side, unit, alpha);
+        wearsGift = worn;
         const arrival = this.#arrive(side, unit.id, spot);
         picture
           .setAlpha(arrival.alpha)
@@ -288,7 +294,8 @@ export class RoadView {
       // Above the road for you and below it for the enemy, so that they never overlap.
       const y = onRoad + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
       const number = count > EASY_TO_COUNT ? String(count) : '';
-      mark.show({ x, y }, element, infusion, number);
+      // Whoever wears the gift needs no sign for it.
+      mark.show({ x, y }, element, wearsGift ? null : infusion, number);
     }
     // Whoever is gone, or no longer drawn, has no place any more.
     side.places = places;
@@ -313,7 +320,8 @@ export class RoadView {
         const place = LANE_LENGTH - (PLOT_PLACES[slot] ?? 0);
         for (const foe of foes) {
           if (isGiant(foe.type) || Math.abs(foe.progress - place) > near) continue;
-          prepareUnitArt(this.#scene, foe.type, foe.level, { copy: true });
+          const { type, level, infusion } = foe;
+          prepareUnitArt(this.#scene, type, level, { copy: true, infusion });
         }
       }
     }
@@ -341,8 +349,8 @@ export class RoadView {
     side: Side,
     unit: MovingUnit,
     alpha: number,
-  ): { tilt: number; tint: number } {
-    const { id, type, level, copy } = unit;
+  ): { tilt: number; tint: number; worn: boolean } {
+    const { id, type, level } = unit;
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(type, level, UNIT_SCALE) * beastSize(unit));
     const { attackInterval } = isGiant(type) ? this.#rules.champion.stats : this.#rules.units[type];
@@ -350,11 +358,11 @@ export class RoadView {
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] = [movement?.action ?? 'idle', movement?.phase ?? breath] as const;
-    const { size: usual, tint } = showUnit(picture, type, level, action, phase, copy);
+    const { size: usual, tint, worn } = showUnit(picture, unit, action, phase);
     const size = usual * beastSize(unit);
     const { stretch, tilt } = swayOf(action, phase);
     picture.setScale(size, size * (isCalm() ? 1 : stretch));
-    return { tilt, tint };
+    return { tilt, tint, worn };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */

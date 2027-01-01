@@ -11,6 +11,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 const map = await server.ssrLoadModule('/src/render/map.ts');
+const village = await server.ssrLoadModule('/src/render/villagePlan.ts');
 await server.close();
 const flat = (points) =>
   points.map(({ x, y }) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
@@ -25,5 +26,8 @@ writeFileSync(
     places: flat(Object.values(map.PLACES)),
     castles: flat(map.CASTLES),
     meadow: map.MEADOW,
+    trees: flat([map.TREE, map.ENEMY_TREE]),
+    ways: village.WAYS,
+    furniture: [...village.FURNITURE].sort((a, b) => a.y - b.y),
   }),
 );

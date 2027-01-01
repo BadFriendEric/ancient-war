@@ -144,7 +144,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `effects/`                              | Battle effects, their speed and flash limits, and the calm version                                       |
 | `LandView.ts`                           | Castles, plots, gathering sites and the champion's house                                                 |
 | `lodgeChanges.ts`                       | When a building reaches its next level                                                                   |
-| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion                                                  |
+| `ElementMark.ts`                        | The symbols of a unit's or lodge's element and infusion. Units that wear their gift only have the first  |
 | `Countdown.ts`, `VillageSigns.ts`       | The countdown before a match, and signs for gatherers who wait                                           |
 | `GathererView.ts`                       | Gatherers at work and walking                                                                            |
 | `TapOrHold.ts`                          | Tells a tap from holding a card or a power                                                               |
