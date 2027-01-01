@@ -1,6 +1,6 @@
 # Experiment: buildings that don't send out units
 
-Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Still to come are their art in the game, the plots and balance.
+Defensive, useful and strange buildings beside the lodges, with a new menu for building. **Built and kept:** the owner played all eight, and likes having more to spend elements on. [DESIGN.md](../DESIGN.md#other-buildings) describes the rules as they are now, and this document explains the reasons. Their art is in the style Beast Cloaks 2. Still to come are the plots and balance.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. All numbers are first guesses.
 

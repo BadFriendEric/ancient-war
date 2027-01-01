@@ -13,8 +13,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **A new menu for building,** with tabs for units, defence and village. It shows what a building would reach before you pay.
 - **You see the enemy's defences,** and the egg in their Beast Nest as it cracks.
 - Evolved gatherers can help in most of the new buildings too.
-- The pictures of the buildings are still simple. Better ones will follow.
+- **Marks along the road** show how far defences reach: smooth stones for yours, fangs for the enemy's. Arrows show which neighbours a village building helps.
+- Each has pictures that move: the Watchfire throws its flame, the egg cracks and hatches, and the giant stands up and beats the ground.
 - The tabs of the building menu have symbols, and copies from a Mirror Pool are made of rippling water.
+
+**New: pause**
+
+- **A pause button** below the front line bar stops the match, also during an Ascension. Tap anywhere to continue. On a keyboard, P and Escape do the same.
 
 **Changed**
 
