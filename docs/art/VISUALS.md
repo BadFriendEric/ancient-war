@@ -180,6 +180,8 @@ This does not slow the graphics chip, so it still has to be tested on a real pho
 
 ### The eight tricks
 
+Version 0.8 replaced Kindle, Twin Blades and Stone Skin. See [Gifts in a fight](#gifts-in-a-fight).
+
 | Trick       | What you see                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------- |
 | Kindle      | Flames cling to the target's feet and head for as long as it burns                       |
@@ -463,3 +465,15 @@ What to keep when you change things:
 - Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
 - The signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins. The special units, their lodges, the lodge of the Stormcaller and the Thunderhead are real art since version 0.7, in `drawings/fine/creatures` and `drawings/fine/thunderhead.ts`. [mockups/special-units.html](../../mockups/special-units.html) shows all their movements.
+
+## Gifts in a fight
+
+Made for version 0.8, and seen on [mockups/infusions.html](../../mockups/infusions.html). **The test:** whoever looks at the road for two seconds knows who burns, who is rooted and who has a Gust, also on a phone and in a crowd.
+
+- **Each has a place and a colour:** fire stands on the ground in front, grey stone climbs up the body, and white wind circles it. So all three can be on one unit.
+- **One to four embers stay low.** Only the fifth also burns behind the body, higher than the head.
+- **Fire you wear is small and dark.** In the first draft it was a flame, and in a crowd nobody could tell who had the gift and who burned.
+- **Stone keeps the shapes of the body.** A flat grey hid them, and also filled the light around a body. Beasts only get the stones beside them.
+- **Gifts that aren't worn are sparks:** two for a second gift that stays, one for a borrowed one.
+- **A cropped picture must not use `flipX`:** Phaser 4.3 then draws it in the wrong place. Turn it with a negative scale.
+- **Cost:** about 7 MB for everything around units, and about 4 MB more when all units wear gifts. With 60 units that all burn, stand in stone or whirl, it takes 7% of a frame at a quarter of the speed.
