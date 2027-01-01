@@ -48,8 +48,8 @@ Each cares about **how a unit fights,** so that it can change what the unit is f
 | Element   | Gift           | What it does                                                                 | It likes                           | It is wasted on                       |
 | --------- | -------------- | ---------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------- |
 | **Fire**  | **Embers**     | Each hit leaves an ember. The more embers on one enemy, the hotter they burn | Many quick hits on one tough enemy | Slow hitters, and crowds of weak ones |
-| **Water** | **Wellspring** | Heals 3% of full health each second, as today                                | Lots of health                     | Whoever falls in two hits             |
-| **Air**   | **Gust**       | Attacks twice as fast for the first 4 seconds of a fight                     | Striking first, and short fights   | Whoever stands and holds              |
+| **Water** | **Wellspring** | Heals 4% of full health each second                                          | Lots of health                     | Whoever falls in two hits             |
+| **Air**   | **Gust**       | Attacks 80% faster for the first 3 seconds of a fight                        | Striking first, and short fights   | Whoever stands and holds              |
 | **Earth** | **Rooted**     | The longer it stands and fights, the less damage it takes. Walking ends it   | Holding a place                    | Whoever keeps moving                  |
 
 Gust wins the start of a fight, and Rooted the end. Neither needs a penalty. They replace Twin Blades and Stone Skin, and Embers replace Kindle, also for basic lodges.
@@ -83,7 +83,7 @@ Gust wins the start of a fight, and Rooted the end. Neither needs a penalty. The
 
 ### Wellspring
 
-- As today, 3% each second. A beast heals only a fifth of that share, like with every other effect that counts in full health.
+- 4% each second. A beast heals only a fifth of that share, like with every other effect that counts in full health.
 
 ### Two gifts on one unit
 
