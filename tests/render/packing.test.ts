@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { type Content, contentOf, pack, WIDEST } from '../../src/render/packing';
 
 /** A picture from text, where only a dot is empty. */
-function picture(...rows: string[]): [Uint8ClampedArray, number, number] {
+function picture(...rows: string[]): [Uint8ClampedArray, { width: number; height: number }] {
   const text = rows.join('');
   const pixels = new Uint8ClampedArray(text.length * 4);
   // Even the faintest pixel counts.
   for (let i = 0; i < text.length; i++) if (text[i] !== '.') pixels[i * 4 + 3] = 1;
-  return [pixels, rows[0]?.length ?? 0, rows.length];
+  return [pixels, { width: rows[0]?.length ?? 0, height: rows.length }];
 }
 
 const content = (width: number, height: number): Content => ({ left: 0, top: 0, width, height });
@@ -18,13 +18,9 @@ describe('contentOf', () => {
     expect(made).toEqual({ left: 1, top: 1, width: 4, height: 4 });
   });
 
-  it('never goes over the edge', () => {
-    expect(contentOf(...picture('#...', '....', '...#'))).toEqual({
-      left: 0,
-      top: 0,
-      width: 4,
-      height: 3,
-    });
+  it('goes over the edge for that, so that full pictures do not bleed into each other', () => {
+    const made = contentOf(...picture('#...', '....', '...#'));
+    expect(made).toEqual({ left: -1, top: -1, width: 6, height: 5 });
   });
 
   it('finds the widest row, wherever it is', () => {

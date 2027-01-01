@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { ChampionStrength, DeepReadonly, ElementType } from '../sim';
-import { frameAround, frameKey, type Movement } from './bake';
+import { frameAround, frameKey, type Recipe } from './bake';
 import { drawSacredGround } from './drawings/sacred';
 import { isCalm } from './effects/calm';
 import type { Point } from './map';
@@ -29,6 +29,20 @@ export function devotionsTo(
   return powers.filter((power) => power.kind === 'devotion' && power.element === element).length;
 }
 
+export const sacredSheet = (element: ElementType): Recipe => ({
+  key: keyOf(element),
+  frame: FRAME,
+  scale: SCALE,
+  movements: () =>
+    Array.from({ length: MOST }, (_, i) => ({
+      name: `rings${i + 1}-`,
+      count: LOOP.count,
+      paint: (g, phase) => {
+        drawSacredGround(g, element, i + 1, phase);
+      },
+    })),
+});
+
 /** The ground wakes up under the feet of units whose element has a Devotion. */
 export class SacredGround {
   readonly #scene: Scene;
@@ -50,15 +64,7 @@ export class SacredGround {
     const key = keyOf(element);
     const scene = this.#scene;
     // Nobody pays for the pictures before someone chooses a Devotion.
-    const movements = (): Movement[] =>
-      Array.from({ length: MOST }, (_, i) => ({
-        name: `rings${i + 1}-`,
-        count: LOOP.count,
-        paint: (g, phase) => {
-          drawSacredGround(g, element, i + 1, phase);
-        },
-      }));
-    bakeLater(scene, { key, frame: FRAME, scale: SCALE, movements });
+    bakeLater(scene, sacredSheet(element));
     if (!isBaked(key)) return;
     const phase = isCalm() ? 0.45 : (scene.time.now / 1000 / LOOP.seconds + unit * 0.37) % 1;
     const frame = frameKey(`rings${Math.min(MOST, devotions)}-`, Math.floor(phase * LOOP.count));

@@ -133,7 +133,7 @@ export class StartScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
+    bakeWaiting(this, BAKING_MS);
     sounds.update(false, 0);
     const { runner } = this;
     runner.advance(delta, this.afterTick);

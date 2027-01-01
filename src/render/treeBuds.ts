@@ -1,6 +1,6 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { addPiece, bakePieces, type Piece } from './bake';
+import { addPiece, type Piece, piecesIn } from './bake';
 import { drawBudHalo, drawBudSpark, drawPetal, type FruitElement } from './drawings/fine/buds';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
@@ -73,13 +73,17 @@ const pieceOf = (element: ElementType, light: Light): Piece => {
   };
 };
 
+/** Air has none. */
+export const FRUIT_FOLDERS = ['fire-fruit', 'water-fruit', 'earth-fruit'] as const;
+
+const EVERY_LIGHT: readonly Light[] = ['halo', 'spark', 'petal'];
+export const budLightSheet = piecesIn(
+  LIGHTS,
+  ELEMENTS.flatMap((element) => EVERY_LIGHT.map((light) => pieceOf(element, light))),
+);
+
 export function createBudLights(scene: Scene): void {
-  const lights: readonly Light[] = ['halo', 'spark', 'petal'];
-  bakePieces(
-    scene,
-    LIGHTS,
-    ELEMENTS.flatMap((element) => lights.map((light) => pieceOf(element, light))),
-  );
+  bake(scene, budLightSheet);
 }
 
 const screen = ([x, y]: readonly [number, number]): Point => ({

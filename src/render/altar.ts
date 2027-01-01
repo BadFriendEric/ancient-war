@@ -24,6 +24,8 @@ const BOWL = 34;
 /** From an art set, or null if it has to be drawn. */
 const filed = (): FileSheet | null => fileSheet(['altar']);
 
+export const altarSheet = filed;
+
 export function createAltarArt(scene: Scene): void {
   const files = filed();
   if (files !== null) {

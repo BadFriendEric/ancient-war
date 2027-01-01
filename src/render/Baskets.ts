@@ -6,7 +6,7 @@ import { sheetOf } from './GathererView';
 import { type Point, TREE } from './map';
 import { offering } from './offering';
 import { COLORS } from './style';
-import { bake } from './sheets';
+import { bake, isWhole } from './sheets';
 import { villageSheet } from './villageSheet';
 
 /** In front of the Spirit Tree, from the left. */
@@ -41,7 +41,6 @@ export class Baskets {
     this.#baskets = ELEMENTS.map((element, i) => {
       const sheet = villageSheet(`${element}-basket`);
       const { key, frame, size, pictureOf } = sheet;
-      // All at once: until then, they would say that you have nothing.
       bake(scene, sheet);
       const image = scene.add.image(FIRST.x + i * APART, FIRST.y, key, pictureOf('idle', 0));
       standOnFeet(image.setScale(size).setDepth(DEPTH), frame);
@@ -68,7 +67,8 @@ export class Baskets {
     this.#baskets.forEach((basket, i) => {
       const { image, sheet } = basket;
       const share = state?.baskets[i]?.share ?? null;
-      image.setVisible(share !== null);
+      // Until all pictures are there, it would say that you have nothing.
+      image.setVisible(share !== null && isWhole(sheet.key));
       if (share === null) return;
       if (share < 1) {
         basket.since = null;

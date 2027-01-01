@@ -6,6 +6,8 @@ import type { HutMove } from './hutMoves';
 import type { Point } from './map';
 import { bakeLater, CARD_PICTURE, cardOf, isBaked } from './sheets';
 
+const BOLT: Folder = 'watchfire-bolt';
+
 /** Without a picture for the enemy, both players' look the same. */
 const FOLDERS: Readonly<Record<HutType, readonly [Folder, Folder?]>> = {
   watchfire: ['watchfire', 'watchfire-enemy'],
@@ -21,6 +23,13 @@ const FOLDERS: Readonly<Record<HutType, readonly [Folder, Folder?]>> = {
 function sheetOf(type: HutType, player: PlayerId): FileSheet | null {
   const [own, enemy] = FOLDERS[type];
   return fileSheet(player === 1 && enemy !== undefined ? [enemy, own] : [own]);
+}
+
+/** All huts of both players, and what they throw. */
+export function hutSheets(): FileSheet[] {
+  const types = Object.keys(FOLDERS) as HutType[];
+  const huts = types.flatMap((type) => [sheetOf(type, 0), sheetOf(type, 1)]);
+  return [...huts, fileSheet([BOLT])].filter((sheet) => sheet !== null);
 }
 
 /** A hut for its card, at most this tall and wide, or `null` if the chosen style has no picture. */
@@ -118,7 +127,7 @@ export class HutPictures {
   }
 
   #bolt(): FileSheet | null {
-    return this.#remember('bolt', () => fileSheet(['watchfire-bolt']));
+    return this.#remember('bolt', () => fileSheet([BOLT]));
   }
 
   #remember(id: string, find: () => FileSheet | null): FileSheet | null {

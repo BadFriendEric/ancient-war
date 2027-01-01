@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
   type CombatantType,
+  ELEMENTS,
   type ElementType,
   GIFTS,
   isSpecial,
@@ -10,11 +11,18 @@ import {
   type UnitType,
 } from '../sim';
 import type { Folder } from './artSets';
-import { type Extent, frameAround, frameKey, type Movement, RANKS, type Recipe } from './bake';
+import {
+  type Extent,
+  frameAround,
+  frameKey,
+  type Movement,
+  type MovingRecipe,
+  RANKS,
+} from './bake';
 import { drawFigure } from './drawings/drawFigure';
 import { drawStormcaller } from './drawings/evolving';
 import { FINE } from './drawings/fine/set';
-import { type Look, lookOf } from './drawings/levels';
+import { type Look, lookOf, LOOKS } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
 import { watery } from './drawings/watery';
@@ -138,7 +146,7 @@ const ENEMY: Partial<Record<CombatantType, Folder>> = {
   ramBearer: 'ram-bearer-enemy',
 };
 
-interface Sheet extends Recipe {
+interface Sheet extends MovingRecipe {
   /** What a picture is scaled by on the road. */
   size: number;
   /** How far one round of the walk goes on the road, in game pixels. */
@@ -271,14 +279,46 @@ function movementsOf(type: Drawn, look: Look, player: PlayerId): Movement[] {
   });
 }
 
+const PLAYERS = [0, 1] as const;
+
+/** Those that every match needs. */
+const atStart = (): (readonly [CombatantType, PlayerId])[] => [
+  ...UNIT_TYPES.filter(isBasic).map((type) => [type, 0] as const),
+  ['champion', 0],
+  ['champion', 1],
+];
+
+/** Every picture of a unit that a match can need. Those of `cards` are also shown on cards. */
+export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] } {
+  const start = atStart().map(([type, player]) => sheetOf(type, 1, player));
+  const ofBoth = (types: readonly CombatantType[], look: Look, infusion: ElementType | null) =>
+    types.flatMap((type) => PLAYERS.map((player) => sheetOf(type, look, player, infusion)));
+  const cards = ofBoth(
+    UNIT_TYPES.filter((type) => !isBasic(type)),
+    1,
+    null,
+  );
+  const units = LOOKS.flatMap((look) => [
+    ...ofBoth(UNIT_TYPES, look, null),
+    // Basic units wear nothing at level 1.
+    ...ELEMENTS.flatMap((infusion) =>
+      ofBoth(
+        UNIT_TYPES.filter((type) => look > 1 || !isBasic(type)),
+        look,
+        infusion,
+      ),
+    ),
+  ]);
+  const beasts = [null, ...ELEMENTS].flatMap((infusion) => ofBoth(['beast'], 1, infusion));
+  // A Mirror Pool never copies giants.
+  return { start, cards, later: [...units, ...beasts, ...units.map(copyOf)] };
+}
+
 /** Draws the basic units at level 1, and the champions. They stay for the whole session. */
 export function createUnitArt(scene: Scene): void {
-  const draw = (type: CombatantType, player: PlayerId) => {
+  for (const [type, player] of atStart()) {
     bakeStill(scene, sheetOf(type, 1, player), RANKS.figures);
-  };
-  for (const type of UNIT_TYPES) if (isBasic(type)) draw(type, 0);
-  draw('champion', 0);
-  draw('champion', 1);
+  }
 }
 
 /**
@@ -346,10 +386,7 @@ export function showUnit(
     sheet = sheetOf(type, look, player, look > 1 ? infusion : null);
   }
   // Those with one look wear nothing until the pictures with their gift are ready.
-  if (infusion !== null && !isBaked(sheet.key)) {
-    const plain = sheetOf(type, look, player);
-    if (isBaked(plain.key)) sheet = plain;
-  }
+  if (infusion !== null && !isBaked(sheet.key)) sheet = sheetOf(type, look, player);
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
   if (type === 'beast' && !isBaked(sheet.key)) sheet = borrowedBeast(player);
   if (!isBaked(sheet.key)) {

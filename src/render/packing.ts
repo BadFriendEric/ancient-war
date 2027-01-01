@@ -26,13 +26,16 @@ export const WIDEST = 4096;
  * Empty pixels that stay around each picture. The graphics card mixes neighbouring pixels, so without
  * them, edges would look harder and pictures would bleed into each other.
  */
-const ROOM = 1;
+export const ROOM = 1;
 
 /**
  * Finds what a picture contains, from the four bytes of each of its pixels. Everything that isn't
- * completely transparent counts.
+ * completely transparent counts. With the room around it, it can reach over the edge by a pixel.
  */
-export function contentOf(pixels: Uint8ClampedArray, width: number, height: number): Content {
+export function contentOf(
+  pixels: Uint8ClampedArray,
+  { width, height }: { width: number; height: number },
+): Content {
   const isEmpty = (x: number, y: number) => pixels[(y * width + x) * 4 + 3] === 0;
   let [left, top, right, bottom] = [width, height, -1, -1];
   for (let y = 0; y < height; y++) {
@@ -48,13 +51,11 @@ export function contentOf(pixels: Uint8ClampedArray, width: number, height: numb
   }
   // Nothing at all. One empty pixel is easier to handle than none.
   if (right < 0) return { left: 0, top: 0, width: 1, height: 1 };
-  left = Math.max(0, left - ROOM);
-  top = Math.max(0, top - ROOM);
   return {
-    left,
-    top,
-    width: Math.min(width, right + 1 + ROOM) - left,
-    height: Math.min(height, bottom + 1 + ROOM) - top,
+    left: left - ROOM,
+    top: top - ROOM,
+    width: right + 1 - left + 2 * ROOM,
+    height: bottom + 1 - top + 2 * ROOM,
   };
 }
 

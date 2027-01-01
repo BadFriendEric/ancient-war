@@ -1,6 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type Frame, frameKey, type Movement } from './bake';
-import { bake } from './sheets';
+import { type Frame, frameKey, type Movement, type Recipe } from './bake';
 import { ELEMENTS, type Seed, STORM_ELEMENTS } from '../sim';
 import { drawSeed } from './drawings/evolving';
 import { isCalm } from './effects/calm';
@@ -22,7 +21,7 @@ const SHINE = 26;
 const STORM = 0xd9c4ff;
 
 /** `scale` is the size of a gatherer. */
-export function createMarkArt(scene: Scene, scale: number): void {
+export function seedSheet(scale: number): Recipe {
   const movements = (): Movement[] =>
     [...ELEMENTS, 'storm' as const].map((seed) => ({
       name: seed,
@@ -31,7 +30,7 @@ export function createMarkArt(scene: Scene, scale: number): void {
         drawSeed(g, seed === 'storm' ? [...STORM_ELEMENTS] : [seed], 0);
       },
     }));
-  bake(scene, { key: SEED, frame: SEED_FRAME, scale: scale * SEED_SHARPNESS, movements });
+  return { key: SEED, frame: SEED_FRAME, scale: scale * SEED_SHARPNESS, movements };
 }
 
 interface Look {

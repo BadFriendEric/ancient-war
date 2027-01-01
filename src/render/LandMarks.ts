@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType, LANE_LENGTH, neighboursOf } from '../sim';
 import type { Folder } from './artSets';
-import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
+import { type Extent, frameAround, frameKey, type MovingRecipe } from './bake';
 import { drawNeighbour, drawNeighbourLink, drawReachEnd, drawReachMark } from './drawings/marks';
 import { isCalm } from './effects/calm';
 import { fileSheet } from './fileArt';
@@ -58,11 +58,7 @@ const KINDS = {
 } as const satisfies Record<string, Kind>;
 type KindName = keyof typeof KINDS;
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends MovingRecipe {
   /** What a picture is scaled by in the game. */
   size: number;
   pictureOf: (movement: string, phase: number) => string;
@@ -89,6 +85,8 @@ function sheetOf(name: KindName): Sheet {
     }
   );
 }
+
+export const markSheets = (): Sheet[] => (Object.keys(KINDS) as KindName[]).map(sheetOf);
 
 /**
  * Shows on the land how far defences reach, and which neighbours a building helps. Every frame,

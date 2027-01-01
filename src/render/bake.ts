@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type Content, contentOf, pack, type Place } from './packing';
+import { type Content, contentOf, pack, type Place, ROOM } from './packing';
 
 /** Size of one picture, in texture pixels, and where 0,0 of the drawing is in it. */
 export interface Frame {
@@ -43,26 +43,51 @@ export function frameAround({ left, up, right, down }: Extent, scale: number): F
   };
 }
 
-/** Everything that is needed to draw a sheet, whenever that happens. */
-export interface Recipe {
-  /** The name of its texture. */
-  key: string;
-  /** The size of every picture before it is cut. */
+/** One picture of a sheet. */
+export interface Shot {
+  name: string;
+  /** The size of the whole picture, before it is cut. */
   frame: Frame;
   /** Texture pixels per unit of the drawing. */
   scale: number;
-  movements: () => readonly Movement[];
+  paint: (g: CanvasRenderingContext2D) => void;
+  /** Whether it fills its frame up to the edge. Everything else stays away from it. */
+  isFull?: boolean;
 }
 
-/** The names of all pictures in a sheet, in the order in which they are drawn. */
-export const picturesOf = (movements: readonly Movement[]): string[] =>
-  movements.flatMap(({ name, count }) =>
-    Array.from({ length: count }, (_, i) => frameKey(name, i)),
+/** Everything that is needed to draw a sheet, whenever that happens. */
+export type Recipe = {
+  /** The name of its texture. */
+  key: string;
+} & (Moving | { shots: () => readonly Shot[] });
+
+/** A sheet whose pictures are equally large. */
+interface Moving {
+  frame: Frame;
+  scale: number;
+  movements: () => readonly Movement[];
+}
+export type MovingRecipe = { key: string } & Moving;
+
+/** All pictures of a sheet, in the order in which they are drawn. */
+export function shotsOf(recipe: Recipe): readonly Shot[] {
+  if ('shots' in recipe) return recipe.shots();
+  const { frame, scale, movements } = recipe;
+  return movements().flatMap(({ name, count, paint }) =>
+    Array.from({ length: count }, (_, i) => ({
+      name: frameKey(name, i),
+      frame,
+      scale,
+      paint: (g) => {
+        paint(g, i / count);
+      },
+    })),
   );
+}
 
 export interface Painted {
   canvas: HTMLCanvasElement;
-  /** In the order of `picturesOf`. */
+  /** In the order of `shotsOf`. */
   places: Place[];
 }
 
@@ -84,11 +109,8 @@ interface Cutout {
 }
 
 /** Draws one picture, and cuts off everything empty around it. */
-function cutOut(
-  { frame: { width, height, x, y }, scale }: Recipe,
-  paint: Movement['paint'],
-  phase: number,
-): Cutout | null {
+function cutOut({ frame, scale, paint, isFull = false }: Shot): Cutout | null {
+  const [width, height] = [frame.width + 2 * ROOM, frame.height + 2 * ROOM];
   if (desk === null || desk.canvas.width < width || desk.canvas.height < height) {
     desk = createPage(
       Math.max(width, desk?.canvas.width ?? 0),
@@ -99,17 +121,18 @@ function cutOut(
   if (g === null) return null;
   g.clearRect(0, 0, width, height);
   g.save();
-  // Its edge stays empty, or it would end in a hard line.
+  g.translate(ROOM, ROOM);
+  const edge = isFull ? 0 : 1;
   g.beginPath();
-  g.rect(1, 1, width - 2, height - 2);
+  g.rect(edge, edge, frame.width - 2 * edge, frame.height - 2 * edge);
   g.clip();
-  g.translate(x, y);
+  g.translate(frame.x, frame.y);
   g.scale(scale, scale);
-  paint(g, phase);
+  paint(g);
   g.restore();
-  const content = contentOf(g.getImageData(0, 0, width, height).data, width, height);
-  const pixels = g.getImageData(content.left, content.top, content.width, content.height);
-  return { pixels, content };
+  const found = contentOf(g.getImageData(ROOM, ROOM, frame.width, frame.height).data, frame);
+  const pixels = g.getImageData(found.left + ROOM, found.top + ROOM, found.width, found.height);
+  return { pixels, content: found };
 }
 
 function arrange(cutouts: readonly Cutout[]): Painted | null {
@@ -125,21 +148,19 @@ function arrange(cutouts: readonly Cutout[]): Painted | null {
 
 /** Only the first picture of a sheet. */
 export function paintStill(recipe: Recipe): Painted | null {
-  const [first] = recipe.movements();
-  const cutout = first && cutOut(recipe, first.paint, 0);
+  const [first] = shotsOf(recipe);
+  const cutout = first && cutOut(first);
   return cutout ? arrange([cutout]) : null;
 }
 
 /** Draws a whole sheet, one picture at a time. Null if the browser has no memory left for it. */
 export function* paintSheet(recipe: Recipe): Generator<undefined, Painted | null> {
   const cutouts: Cutout[] = [];
-  for (const { count, paint } of recipe.movements()) {
-    for (let i = 0; i < count; i++) {
-      const cutout = cutOut(recipe, paint, i / count);
-      if (cutout === null) return null;
-      cutouts.push(cutout);
-      yield;
-    }
+  for (const shot of shotsOf(recipe)) {
+    const cutout = cutOut(shot);
+    if (cutout === null) return null;
+    cutouts.push(cutout);
+    yield;
   }
   return arrange(cutouts);
 }
@@ -153,46 +174,11 @@ export interface Piece {
   paint: (g: CanvasRenderingContext2D) => void;
 }
 
-/** Draws pieces of different sizes into one texture, in rows with the tallest first. */
-export function bakePieces(
-  scene: Scene,
-  key: string,
-  pieces: readonly Piece[],
-  widest = 2048,
-): void {
-  if (scene.textures.exists(key)) return;
-  let [left, top, row, width] = [0, 0, 0, 0];
-  const places = pieces
-    .map((piece) => ({ piece, frame: frameAround(piece.extent, piece.scale) }))
-    .sort((a, b) => b.frame.height - a.frame.height)
-    .map(({ piece, frame }) => {
-      if (left + frame.width > widest) [left, top, row] = [0, top + row, 0];
-      const place = { piece, frame, left, top };
-      left += frame.width;
-      width = Math.max(width, left);
-      row = Math.max(row, frame.height);
-      return place;
-    });
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = top + row;
-  const g = canvas.getContext('2d');
-  if (g === null) return;
-  for (const { piece, frame, left: x, top: y } of places) {
-    g.save();
-    g.beginPath();
-    g.rect(x + 1, y + 1, frame.width - 2, frame.height - 2);
-    g.clip();
-    g.translate(x + frame.x, y + frame.y);
-    g.scale(piece.scale, piece.scale);
-    piece.paint(g);
-    g.restore();
-  }
-  const texture = scene.textures.create(key, canvas);
-  for (const { piece, frame, left: x, top: y } of places) {
-    texture?.add(piece.name, 0, x, y, frame.width, frame.height);
-  }
-}
+/** A sheet of pieces. */
+export const piecesIn = (key: string, pieces: readonly Piece[]): Recipe => ({
+  key,
+  shots: () => pieces.map((piece) => ({ ...piece, frame: frameAround(piece.extent, piece.scale) })),
+});
 
 /** Shows a piece so that 0,0 of its drawing is where the image is, in the units of the drawing. */
 export function addPiece(

@@ -16,8 +16,8 @@ import {
   frameAround,
   frameKey,
   type Movement,
+  type MovingRecipe,
   RANKS,
-  type Recipe,
 } from './bake';
 import {
   drawChampionLodge,
@@ -127,7 +127,7 @@ const LODGE_FILES: Record<UnitType, Folder> = {
   ramBearer: 'ram-bearer-lodge',
 };
 
-interface Sheet extends Recipe {
+interface Sheet extends MovingRecipe {
   count: number;
   /** What the picture is scaled by in the game. */
   size: number;
@@ -223,27 +223,43 @@ function prepare(scene: Scene, picture: LandPicture): void {
  * most matches never see follow once someone builds them.
  */
 export function createLandArt(scene: Scene): void {
-  const pictures: LandPicture[] = [
-    ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).map((type) => lodgePicture(type, 1)),
-    ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
-    ...ELEMENTS,
-  ];
-  for (const picture of pictures) prepare(scene, picture);
-  for (const icon of ELEMENTS) {
-    addSymbol(scene, iconKey(icon), ICON, (g) => {
-      drawIcon(g, icon);
-    });
-  }
-  for (const tab of BUILD_TABS) {
-    addSymbol(scene, tabKey(tab), TAB_ICON, (g) => {
-      drawTabIcon(g, tab);
-    });
-  }
+  for (const picture of AT_START) prepare(scene, picture);
+  for (const symbol of symbolSheets()) bake(scene, symbol);
 }
 
-function addSymbol(scene: Scene, key: string, frame: Frame, paint: Paint): void {
-  bake(scene, { key, frame, scale: ICON_SHARPNESS, movements: () => loop(paint, 1) });
+const AT_START: readonly LandPicture[] = [
+  ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).map((type) => lodgePicture(type, 1)),
+  ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
+  ...ELEMENTS,
+];
+
+/** Everything on the land that is there from the start, and the lodges that may follow. */
+export function landSheets(): { start: MovingRecipe[]; later: MovingRecipe[] } {
+  const lodges = UNIT_TYPES.flatMap((type) => LOOKS.map((look) => lodgePicture(type, look)));
+  const later = [...new Set(lodges)].filter((picture) => !AT_START.includes(picture));
+  return { start: AT_START.map(sheetOf), later: later.map(sheetOf) };
 }
+
+/** The icons of the elements, and the symbols of the building menu's tabs. */
+export const symbolSheets = (): MovingRecipe[] => [
+  ...ELEMENTS.map((icon) =>
+    symbol(iconKey(icon), ICON, (g) => {
+      drawIcon(g, icon);
+    }),
+  ),
+  ...BUILD_TABS.map((tab) =>
+    symbol(tabKey(tab), TAB_ICON, (g) => {
+      drawTabIcon(g, tab);
+    }),
+  ),
+];
+
+const symbol = (key: string, frame: Frame, paint: Paint): MovingRecipe => ({
+  key,
+  frame,
+  scale: ICON_SHARPNESS,
+  movements: () => loop(paint, 1),
+});
 
 function lodgePaint(type: UnitType, look: Look): Paint {
   return (g, time) => {

@@ -1,6 +1,6 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType, type PlayerId } from '../sim';
-import { RANKS } from './bake';
+import { type MovingRecipe, RANKS } from './bake';
 import { standOnFeet } from './fileArt';
 import type { Point } from './map';
 import { type Grown, heightOf } from './treePlan';
@@ -16,6 +16,15 @@ const WAKE_SECONDS = 1.2;
 const ORDER = ['water', 'fire', 'earth', 'air'] as const satisfies readonly ElementType[];
 const faceOf = (player: PlayerId) => (player === 0 ? 'spirit-face' : 'spirit-face-enemy');
 
+/** The trunk and the faces. */
+const AT_START = ['spirit-tree', 'spirit-face', 'spirit-face-enemy'] as const;
+
+/** Every picture of the tree: those of a new one, and the boughs that it may grow. */
+export const treeSheets = (): { start: MovingRecipe[]; later: MovingRecipe[] } => ({
+  start: [...AT_START.map(villageSheet), ...ELEMENTS.map((element) => boughSheet(element, 0))],
+  later: ELEMENTS.flatMap((element) => HEIGHTS.slice(1).map((_, i) => boughSheet(element, i + 1))),
+});
+
 /** Every height of a bough has a texture of its own, and most of them are never needed. */
 function boughSheet(element: ElementType, height: number) {
   const sheet = villageSheet(`${element}-bough`);
@@ -29,12 +38,7 @@ function boughSheet(element: ElementType, height: number) {
 }
 
 export function createTreePictures(scene: Scene): void {
-  for (const folder of ['spirit-tree', 'spirit-face', 'spirit-face-enemy'] as const) {
-    bakeStill(scene, villageSheet(folder), RANKS.land);
-  }
-  for (const element of ELEMENTS) {
-    bakeStill(scene, boughSheet(element, 0), RANKS.land);
-  }
+  for (const sheet of treeSheets().start) bakeStill(scene, sheet, RANKS.land);
 }
 
 /** Starts to draw a bough with this many open buds, if that hasn't happened yet. */

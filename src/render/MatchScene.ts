@@ -230,7 +230,7 @@ export class MatchScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
+    bakeWaiting(this, BAKING_MS);
     if (!this.canPause) this.pausedByPlayer = false;
     const paused = this.paused || this.pausedByPlayer;
     if (this.phase === 'playing' && !paused) {
