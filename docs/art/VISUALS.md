@@ -360,7 +360,8 @@ It is the default for now. Still in version 1: the effects, the clash, the cards
 Mockups for [CLARITY.md](../experiments/CLARITY.md) and [SPIRIT-TREE.md](../experiments/SPIRIT-TREE.md), all on one page: [mockups/spirit-tree.html](../../mockups/spirit-tree.html). Nothing is in the game yet.
 
 1. **Shown to the owner:** the baskets of the offering, the ring of a gatherer, and one symbol for each power and gift.
-2. **Next:** directions for the Spirit Tree, then its buds, planting and fruit.
+2. **Ready to look at:** three directions for the Spirit Tree (A the Elder, B the Antlers, C the Braid), gifts that units wear, rings with several colours, and powers with their names.
+3. **After the owner has chosen a tree:** glowing buds, planting, a bud that opens, and ripe fruit.
 
 Chosen by the owner on 31 December 2026:
 
@@ -374,6 +375,13 @@ What the first round showed:
 - **What stands behind a symbol tells its kind:** a golden ring for a Devotion, a stone with three spots for a Command, a torn hide for a wild card, and a plain coin for a gift.
 - **A gift is about 15 pixels wide on a phone.** Only its colour and one bold shape survive, so the mark beside the element is larger here than today's.
 - **The baskets need the place where new gatherers waited.** The gameplay session has already moved it.
+
+What the second round showed:
+
+- **A bough only shows how many buds are open,** never which ones, because both players see it.
+- **A fully grown tree is about 170 game pixels high and 210 wide.** That is more than the great lodge needs, so the tree needs a place of its own when the plots move.
+- **To draw a gift on a unit, the game needs to know where its hands are.** `bodyOf` in `fine/units.ts` already works that out. The mockup copies it.
+- **The top of the screen belongs to the status bar,** so names of powers must not rise into it from the upper plots.
 
 ## Changes to the plan
 

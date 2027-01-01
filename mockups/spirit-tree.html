@@ -76,73 +76,52 @@
         display: block;
         max-width: 100%;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 288px), 1fr));
-        gap: 12px;
-      }
-      .card {
-        display: grid;
-        grid-template-columns: 132px 1fr;
-        gap: 4px 10px;
-        padding: 12px;
-        text-align: left;
-      }
-      .sizes {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .sizes canvas {
-        border-radius: 8px;
-        background: #84b357;
-      }
-      .answer {
-        grid-column: 1 / -1;
-        min-height: 50px;
-      }
-      .answer b,
-      .answer span {
-        display: block;
-      }
-      .answer span {
-        color: #cfc3e0;
-      }
     </style>
   </head>
   <body>
     <h1>Clarity and the Spirit Tree</h1>
     <p>
-      First round: the offering, the ring of a gatherer, and the symbols. The tree comes after your
-      reaction. Nothing here is in the game.
+      Second round. What you chose in the first one is further down. Nothing here is in the game.
     </p>
     <nav><button id="calm">Calm version</button></nav>
 
-    <h2>1. The offering</h2>
-    <p>Large, and below that at the size in the game.</p>
-    <div id="baskets" class="figures"></div>
-    <h2>The ring of a gatherer</h2>
+    <h2>1. Three directions for the Spirit Tree</h2>
     <p>
-      It fills while they learn: a little, half, nearly, and all of it. At half, they gather faster.
-      When it is full, they carry a seed.
+      Each bough grows with its open buds: Earth on the left, then Water, Fire and Air. The boughs
+      look the same whichever buds you chose, so the enemy can't tell.
     </p>
-    <div id="rings" class="figures"></div>
+    <div id="trees"></div>
 
-    <h2>2. Symbols for powers and gifts</h2>
+    <h2>2. All of it in the game</h2>
     <p>
-      Can you guess what each one does? Tap it to check. Beside each large symbol is its size in the
-      game on a computer, and then on a phone.
-    </p>
-    <nav><button id="answers">Show all answers</button></nav>
-    <div id="symbols"></div>
-
-    <h2>All of it in the game</h2>
-    <p>
-      The baskets stand in front of the great lodge. Your powers are on the right, and light up when
-      they do something. Lodges and units show their gift beside their element.
+      Your tree stands where the great lodge is now, and the enemy's beside their castle. Both
+      places are only a suggestion, because the plots may move.
     </p>
     <div id="scene-buttons"></div>
     <div id="scene"></div>
+
+    <h2>3. Gifts that units wear</h2>
+    <p>The first unit in each row has no gift. Below, they stand at the size in the game.</p>
+    <div id="gifts" class="figures"></div>
+
+    <h2>4. One ring, one seed</h2>
+    <p>
+      Each part has the colour of the element it came from. The largest part decides the seed, and
+      about half Fire and half Air make a storm seed.
+    </p>
+    <div id="rings" class="figures"></div>
+
+    <h2>5. Powers with words</h2>
+    <p>
+      Names below the symbols, and the name again where a power works. Cards keep their pictures, as
+      you chose, so they aren't here.
+    </p>
+    <div id="words" class="figures"></div>
+
+    <h2>From the first round</h2>
+    <p>The baskets are chosen. The symbols stay, but only next to words.</p>
+    <div id="baskets" class="figures"></div>
+    <div id="symbols"></div>
     <script type="module" src="./spirit/main.js"></script>
   </body>
 </html>

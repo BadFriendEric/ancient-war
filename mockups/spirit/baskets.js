@@ -1,5 +1,5 @@
 // The offering: a basket for each element in front of the great lodge, and the ring of a gatherer who learns.
-import { at, blob, BONE, css, cut, disc, drawIcon, EDGE, fill, glow, inside, motion, PAINT, poly, stroke, TAU, tube, wave } from './kit.js';
+import { at, blob, BONE, css, cut, disc, drawIcon, EDGE, fill, glow, inside, mix, motion, PAINT, poly, stroke, TAU, tube, wave } from './kit.js';
 
 /** The open front of a basket, 60 wide and 44 high above 0,0. */
 const BOWL = [[-29, -42], [29, -42], [26, -18], [17, 0], [-17, 0], [-26, -18]];
@@ -73,13 +73,15 @@ export function drawElement(g, element, x, y, scale) {
 }
 
 /**
- * A: on the ground. It fills along the front first, where the feet never hide it: half way is the
+ * On the ground. It fills along the front first, where the feet never hide it: half way is the
  * whole front. Call it with `part` "back" before the gatherer and "front" after.
  */
-export function drawFeetRing(g, element, share, time, part) {
-  const { glow: lit, main } = PAINT[element];
+export function drawFeetRing(g, parts, time, part) {
+  const list = Object.entries(parts);
+  const share = list.reduce((all, [, n]) => all + n, 0);
   const [rx, ry] = [27, 11];
-  const full = share >= 1;
+  const seed = seedOf(parts);
+  const full = seed !== null;
   const arc = (from, to, color, width, alpha = 1) => {
     if (to <= from) return;
     g.beginPath();
@@ -93,38 +95,41 @@ export function drawFeetRing(g, element, share, time, part) {
   const [low, high] = part === 'front' ? [0, 0.5] : [0.5, 1];
   if (part === 'back') {
     fill(g, disc(0, 0, rx, ry), '#14161c', 0.3);
-    if (full) glow(g, 0, 0, 46, lit[1], 0.5 + 0.12 * wave(time));
+    if (full) glow(g, 0, 0, 46, PAINT[seed[0]].glow[1], 0.5 + 0.12 * wave(time));
   }
   arc(low, high, EDGE, 9, 0.9);
   arc(low, high, '#5d5a68', 4.6);
-  arc(low, Math.min(high, share), full ? lit[1] : main, 5.4);
-  arc(low, Math.min(high, share), lit[0], 1.6, 0.85);
+  // A part for each element, in the colour it came from, with a dark line between them.
+  let from = 0;
+  for (const [element, n] of list) {
+    const to = from + n;
+    const { glow: lit, main } = PAINT[element];
+    arc(Math.max(low, from), Math.min(high, to), full ? mix(main, lit[1], 0.55) : main, 5.6);
+    arc(Math.max(low, from), Math.min(high, to), lit[0], 1.6, 0.85);
+    if (from > 0 && from > low && from < high) arc(from - 0.007, from + 0.007, EDGE, 6);
+    from = to;
+  }
   if (part === 'front') {
     // A notch at the right end of the front: from here on, it gathers faster.
-    cut(g, disc(rx, 0, 3.6), share >= 0.5 ? lit[0] : '#8d8a98', 3);
+    cut(g, disc(rx, 0, 3.6), share >= 0.5 ? '#fff8e0' : '#8d8a98', 3);
   }
 }
 
-/** B: a coin over the head, with the symbol of what it learns. */
-export function drawHeadRing(g, element, share, time) {
-  const { glow: lit, main } = PAINT[element];
-  const full = share >= 1;
-  const r = 14;
-  if (full) glow(g, 0, 0, 34, lit[1], 0.6 + 0.12 * wave(time));
-  fill(g, disc(0, 0, r + 4.5), EDGE);
-  const arc = (to, color, width) => { g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + to * TAU); g.lineCap = 'butt'; g.lineWidth = width; g.strokeStyle = css(color); g.stroke(); };
-  arc(1, '#5d5a68', 5);
-  arc(Math.min(1, share), full ? lit[1] : main, 5.4);
-  drawElement(g, element, 0, 0, 0.66);
+/** A full ring is a seed of its largest part. About half Fire and half Air make a storm seed. */
+export function seedOf(parts) {
+  const list = Object.entries(parts).sort(([, a], [, b]) => b - a);
+  if (list.reduce((all, [, n]) => all + n, 0) < 0.999) return null;
+  return (parts.fire ?? 0) >= 0.4 && (parts.air ?? 0) >= 0.4 ? ['fire', 'air'] : [list[0][0]];
 }
 
 /** What it carries once it has learned everything. Floats over its head. */
-export function drawSeedOf(g, element, time) {
+export function drawSeedOf(g, [element, other = element], time) {
   const { glow: lit, main, mid } = PAINT[element];
   const y = wave(time) * 2.4;
   glow(g, 0, y, 30, lit[1], 0.6);
   cut(g, blob([[0, -13 + y], [8, -3 + y], [7, 7 + y], [0, 12 + y], [-7, 7 + y], [-8, -3 + y]], 6), mid, 4.5);
   fill(g, blob([[-0.6, -10 + y], [4, -2 + y], [2.6, 5 + y], [-2, 8 + y], [-5.4, 3 + y], [-4.6, -3 + y]], 6), main);
+  if (other !== element) { g.save(); g.beginPath(); g.rect(0, -40, 40, 80); g.clip(); fill(g, blob([[0, -11 + y], [6.4, -3 + y], [5.6, 6 + y], [0, 10 + y], [-3, 4 + y]], 6), PAINT[other].main); g.restore(); }
   fill(g, disc(-1.6, -1 + y, 2, 3.4), lit[0]);
   const leaf = tube([[0, -12 + y], [3, -18 + y], [9, -20 + y]], [3, 5, 1]);
   cut(g, leaf, '#b4e84e', 3.6);

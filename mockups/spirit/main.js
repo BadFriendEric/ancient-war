@@ -1,25 +1,31 @@
 /* global document, location, matchMedia, URLSearchParams, requestAnimationFrame, devicePixelRatio, IntersectionObserver, addEventListener */
 import { drawFineGatherer } from '../../src/render/drawings/fine/figures.ts';
-import { drawBasket, drawFeetRing, drawHeadRing, drawSeedOf } from './baskets.js';
-import { at, ELEMENTS, motion, NAMES } from './kit.js';
+import { drawFineStronghold } from '../../src/render/drawings/fine/places.ts';
+import { secondsOf } from '../../src/render/drawings/fine/units.ts';
+import { drawBasket, drawFeetRing, drawSeedOf, seedOf } from './baskets.js';
+import { drawGifted, WEARERS } from './gifts.js';
+import { at, disc, ELEMENTS, fill, motion, NAMES } from './kit.js';
 import { drawScene } from './scene.js';
 import { drawSymbol } from './symbols.js';
+import { drawTree, STAGES, TREES } from './tree.js';
+import { drawCall, drawSlot, SLOT, text } from './words.js';
 
-/** For screenshots: `?at=3` shows one moment, `?open` all answers, and `?calm`, `?phone`, `?ring=head` the choices. */
+/** For screenshots: `?at=3` shows one moment, and `?calm`, `?phone`, `?tree=b`, `?stage=grown`, `?offering=1` the choices. */
 const query = new URLSearchParams(location.search);
 const still = query.get('at');
 motion.calm = query.has('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { element: query.get('element') ?? 'fire', ring: query.get('ring') ?? 'feet', offering: Number(query.get('offering') ?? 0.5), phone: query.has('phone'), open: query.has('open') };
+const state = { element: query.get('element') ?? 'fire', offering: Number(query.get('offering') ?? 0.5), phone: query.has('phone'), tree: query.get('tree') ?? 'a', stage: query.get('stage') ?? 'fireEarth' };
 const $ = (id) => document.getElementById(id);
 const views = [];
 
-function canvas(parent, w, h, paint, shown = w) {
+/** `slow` drawings are only painted 12 times a second. */
+function canvas(parent, w, h, paint, { shown = w, slow = false } = {}) {
   const c = document.createElement('canvas');
   const dpr = Math.max(2, devicePixelRatio);
   c.width = w * dpr; c.height = h * dpr;
   c.style.width = `${shown}px`; c.style.aspectRatio = `${w} / ${h}`;
   parent.append(c);
-  const view = { c, seen: true, draw(time) { const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); paint(g, time); } };
+  const view = { c, seen: true, slow, last: 0, draw(time) { const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); paint(g, time); } };
   new IntersectionObserver(([e]) => { view.seen = e?.isIntersecting ?? false; }).observe(c);
   views.push(view);
   return c;
@@ -34,8 +40,87 @@ function buttons(parent, list, key) {
     b.show();
   }
 }
+/** A soft light that comes and goes once in four seconds. Never a flash. */
+const pulse = (t, k) => { const p = (t / 4 + k) % 1; return p < 0.3 ? Math.sin((p / 0.3) * Math.PI) : 0; };
 
-// ---------- 1. Baskets and ring ----------
+// ---------- The Spirit Tree ----------
+const trees = $('trees');
+const SAYS = {
+  a: 'A living trunk with an old face. Four leafy or burning crowns. The friendliest of the three, and the most like a tree.',
+  b: 'The skull of a giant beast has grown into the ground, and its antlers grow into the four boughs. The closest to your units.',
+  c: 'Four roots, one for each element, twist into one trunk. A root lights up with its first bud, so the trunk also tells you what you have.',
+};
+const COLUMNS = [['Young', STAGES.young], ['Half grown', null], ['Fully grown', STAGES.grown]];
+for (const [kind, [title]] of Object.entries(TREES)) {
+  el('h3', trees, title);
+  el('p', trees, SAYS[kind]);
+  const f = el('figure', trees);
+  canvas(f, 1240, 900, (g, t) => {
+    [0, 1].forEach((tribe) => COLUMNS.forEach(([name, grown], i) => {
+      const [x, y] = [[160, 530, 950][i], 386 + tribe * 448];
+      const shown = grown ?? STAGES[tribe ? 'waterAir' : 'fireEarth'];
+      at(g, x, y, 0.83, () => { drawTree(g, kind, shown, tribe, t + i * 0.5 + tribe); });
+      text(g, `${tribe ? 'Enemy' : 'Yours'}: ${name.toLowerCase()}`, x, y + 38, { size: 24 });
+    }));
+  }, { slow: true });
+  canvas(f, 1240, 220, (g, t) => {
+    [0, 1].forEach((tribe) => {
+      const side = tribe ? 640 : 0;
+      at(g, side + 88, 190, 0.4, () => { drawFineStronghold(g, tribe, t); });
+      COLUMNS.forEach(([, grown], i) => { at(g, side + [222, 330, 482][i], 196, 0.4, () => { drawTree(g, kind, grown ?? STAGES[tribe ? 'waterAir' : 'fireEarth'], tribe, t + i * 0.5); }); });
+    });
+  }, { slow: true });
+  el('figcaption', f, 'Large, and below that at the size in the game, beside each castle');
+}
+
+// ---------- Words with symbols ----------
+const POWERS = [{ id: 'twinBirth', element: 'fire', name: 'Twin Birth' }, { id: 'skysWrath', element: 'air', name: 'Sky’s Wrath', status: '42 s', ready: false }, { id: 'earlyWisdom', element: null, name: 'Early Wisdom' }];
+const row = el('figure', $('words'));
+canvas(row, 520, 150, (g, t) => { POWERS.forEach((power, i) => { at(g, 20 + (2 - i) * (SLOT.width + 14), 26, 1, () => { drawSlot(g, power, i === 1 ? 0 : pulse(t, i * 0.25)); }); }); });
+el('figcaption', row, 'Your row of powers, at the size in the game');
+const call = el('figure', $('words'));
+canvas(call, 400, 150, (g, t) => { drawCall(g, POWERS[0], 200, 88, still === null ? (t / 4) % 1 / 0.55 : 0.4); });
+el('figcaption', call, 'Where the power works, such as above the lodge');
+
+// ---------- Gifts ----------
+const GIFTS = { kindle: ['Kindle', 'Hits keep burning. The weapon burns and drops embers.'], wellspring: ['Wellspring', 'Heals all the time. Water circles the unit.'], stoneSkin: ['Stone Skin', 'Takes less damage. Plates of stone on shoulders, chest and back.'], twinBlades: ['Twin Blades', 'Each attack hits one more. Two blades of wind follow.'] };
+for (const [gift, [name, says]] of Object.entries(GIFTS)) {
+  const f = el('figure', $('gifts'));
+  const show = (k, y, step, x0) => (g, t) => {
+    [null, ...WEARERS[gift]].forEach((type, i) => {
+      const unit = type ?? WEARERS[gift][0];
+      const x = x0 + i * step;
+      const seconds = secondsOf(unit, 'idle');
+      fill(g, disc(x, y, 50 * k, 18 * k), '#14161c', 0.3);
+      at(g, x, y, k, () => { drawGifted(g, unit, 2, 'idle', motion.calm ? 0.2 : (t / seconds) % 1, type && gift, t); });
+    });
+  };
+  canvas(f, 600, 236, show(0.74, 212, 142, 86), { slow: true });
+  canvas(f, 600, 138, show(0.455, 124, 92, 162), { slow: true });
+  const note = el('figcaption', f);
+  el('b', note, `${name}. `);
+  note.append(says);
+}
+
+// ---------- Rings ----------
+const rings = el('figure', $('rings'));
+const RINGS = [['Learning', { fire: 0.3 }], ['Moved to Water', { fire: 0.3, water: 0.16 }], ['Fire seed', { fire: 0.6, water: 0.4 }], ['Water seed', { fire: 0.2, water: 0.55, earth: 0.25 }], ['Storm seed', { fire: 0.48, air: 0.52 }]];
+const ringRow = (k, y, step, x0, words) => (g, t) => {
+  RINGS.forEach(([name, parts], i) => {
+    const x = x0 + i * step;
+    const e = Object.keys(parts).at(-1);
+    const seed = seedOf(parts);
+    at(g, x, y, k, () => { drawFeetRing(g, parts, t, 'back'); });
+    at(g, x, y, k * 0.42, () => { drawFineGatherer(g, e, 'idle', motion.calm ? 0 : (t / 2 + i * 0.2) % 1); });
+    at(g, x, y, k, () => { drawFeetRing(g, parts, t, 'front'); });
+    if (seed) at(g, x, y - 92 * k, k, () => { drawSeedOf(g, seed, t); });
+    if (words) text(g, name, x, y + 46, { size: 21 });
+  });
+};
+canvas(rings, 900, 290, ringRow(1.9, 222, 178, 94, true));
+canvas(rings, 900, 110, ringRow(0.8, 92, 84, 282, false));
+
+// ---------- Chosen and first round ----------
 const baskets = $('baskets');
 for (const [name, share] of [['Empty', 0], ['Half full', 0.5], ['Full', 1]]) {
   const f = el('figure', baskets);
@@ -43,65 +128,32 @@ for (const [name, share] of [['Empty', 0], ['Half full', 0.5], ['Full', 1]]) {
   canvas(f, 300, 52, (g, t) => { ELEMENTS.forEach((e, i) => { at(g, 92 + i * 37, 42, 0.6, () => { drawBasket(g, e, share, t + i * 0.4); }); }); });
   el('figcaption', f, name);
 }
-const rings = $('rings');
-for (const [kind, title] of [['feet', 'A: on the ground'], ['head', 'B: a coin over the head']]) {
-  const f = el('figure', rings);
-  const show = (s) => (g, t) => {
-    [0.2, 0.5, 0.8, 1].forEach((share, i) => {
-      const [x, y] = s === 1 ? [62 + i * 124, 226] : [150 + i * 66, 104];
-      const k = s === 1 ? 1.75 : 0.86;
-      if (kind === 'feet') at(g, x, y, k, () => { drawFeetRing(g, 'fire', share, t, 'back'); });
-      at(g, x, y, k * 0.42, () => { drawFineGatherer(g, 'fire', 'idle', motion.calm ? 0 : (t / 2 + i * 0.2) % 1); });
-      if (kind === 'feet') at(g, x, y, k, () => { drawFeetRing(g, 'fire', share, t, 'front'); });
-      else at(g, x, y - 91 * k, k, () => { drawHeadRing(g, 'fire', share, t); });
-      if (share >= 1 && kind === 'feet') at(g, x, y - 92 * k, k, () => { drawSeedOf(g, 'fire', t); });
-    });
-  };
-  canvas(f, 500, 262, show(1)); canvas(f, 500, 124, show(0));
-  el('figcaption', f, title);
-}
-
-// ---------- 2. Symbols ----------
-/** What it does, in at most eight words. */
-const POWERS = {
-  Devotions: [['twinBirth', 'Twin Birth', 'Lodges sometimes send out two at once'], ['unbowed', 'Unbowed', 'No more double damage, and more health'], ['trueNature', 'True Nature', 'All of them get their element’s gift']],
-  Commands: [['eruption', 'Eruption', 'Burst three spots with fire'], ['sacredSprings', 'Sacred Springs', 'Heal your units at three spots'], ['stampede', 'Stampede', 'Hit three spots and push back'], ['skysWrath', 'Sky’s Wrath', 'Lightning strikes at three spots']],
-  'Wild cards': [['earlyWisdom', 'Early Wisdom', 'Gatherers learn twice as fast'], ['sixthSoul', 'Sixth Soul', 'Room for a sixth gatherer, and it’s free'], ['reforge', 'Reforge', 'Turn three lodges into other types']],
-  Gifts: [['kindle', 'Kindle (Fire)', 'Hits keep burning'], ['wellspring', 'Wellspring (Water)', 'Heals all the time'], ['stoneSkin', 'Stone Skin (Earth)', 'Takes less damage'], ['twinBlades', 'Twin Blades (Air)', 'Each attack hits one more']],
+const SYMBOLS = {
+  Devotions: [['twinBirth', 'Twin Birth'], ['unbowed', 'Unbowed'], ['trueNature', 'True Nature']],
+  Commands: [['eruption', 'Eruption'], ['sacredSprings', 'Sacred Springs'], ['stampede', 'Stampede'], ['skysWrath', 'Sky’s Wrath']],
+  'Wild cards': [['earlyWisdom', 'Early Wisdom'], ['sixthSoul', 'Sixth Soul'], ['reforge', 'Reforge']],
 };
-const cards = [];
-for (const [group, list] of Object.entries(POWERS)) {
-  const box = $('symbols');
-  const head = el('h3', box, group);
+for (const [group, list] of Object.entries(SYMBOLS)) {
+  const head = el('h3', $('symbols'), group);
   if (group === 'Devotions') buttons(head, ELEMENTS.map((e) => [NAMES[e], e]), 'element');
-  const grid = el('div', box, '', 'grid');
-  for (const [id, name, effect] of list) {
-    const card = el('button', grid, '', 'card');
-    const small = group === 'Gifts' ? 27 : 72;
-    canvas(card, 132, 132, (g, t) => { at(g, 66, 66, 1.28, () => { drawSymbol(g, id, state.element, 0, t); }); });
-    const side = el('span', card, '', 'sizes');
-    canvas(side, 76, 76, (g, t) => { at(g, 38, 38, small / 100, () => { drawSymbol(g, id, state.element, 0, t); }); });
-    canvas(side, 76, 76, (g, t) => { at(g, 38, 38, small / 100, () => { drawSymbol(g, id, state.element, 0, t); }); }, 41);
-    const answer = el('span', card, '', 'answer');
-    const fillIn = () => { const open = state.open || card.open; answer.replaceChildren(); el('b', answer, open ? name : '?'); el('span', answer, open ? effect : 'Guess, then tap'); };
-    card.onclick = () => { card.open = !card.open; fillIn(); };
-    cards.push(fillIn);
-    fillIn();
+  const box = el('div', $('symbols'), '', 'figures');
+  for (const [id, name] of list) {
+    const f = el('figure', box);
+    canvas(f, 150, 120, (g) => { at(g, 75, 60, 1.05, () => { drawSymbol(g, id, state.element); }); });
+    el('figcaption', f, name);
   }
 }
-$('answers').onclick = () => { state.open = !state.open; $('answers').setAttribute('aria-pressed', String(state.open)); for (const one of cards) one(); };
 
 // ---------- In the game ----------
 const bar = $('scene-buttons');
+buttons(bar, [...Object.entries(TREES).map(([kind, [title]]) => [`Tree ${title}`, kind]), ['Great lodge, as now', 'none']], 'tree');
+buttons(bar, [['Young', 'young'], ['Half grown', 'fireEarth'], ['Fully grown', 'grown']], 'stage');
 buttons(bar, [['Baskets empty', 0], ['Half full', 0.5], ['All full', 1]], 'offering');
-buttons(bar, [['Ring A', 'feet'], ['Ring B', 'head']], 'ring');
 const size = el('button', bar, 'Phone size');
 size.onclick = () => { state.phone = !state.phone; resize(); };
 const shares = { 0: [0, 0, 0, 0], 0.5: [1, 0.35, 0.6, 0.15], 1: [1, 1, 1, 1] };
-/** A soft light that comes and goes once in four seconds. Never a flash. */
-const pulse = (t, k) => { const p = (t / 4 + k) % 1; return p < 0.3 ? Math.sin((p / 0.3) * Math.PI) : 0; };
 const scene = canvas($('scene'), 1280, 720, (g, t) => {
-  drawScene(g, { shares: shares[state.offering], ring: state.ring, powers: [['twinBirth', 'fire'], ['skysWrath', 'air'], ['earlyWisdom', null]], lit: [pulse(t, 0), 0, pulse(t, 0.5)] }, t);
+  drawScene(g, { shares: shares[state.offering], powers: POWERS, lit: [pulse(t, 0), 0, 0], call: still === null ? ((t / 4) % 1) / 0.55 : 0.4, tree: state.tree, stage: state.stage }, t);
 });
 const resize = () => { scene.style.width = state.phone ? '693px' : '100%'; size.setAttribute('aria-pressed', String(state.phone)); };
 resize();
@@ -112,7 +164,13 @@ calm.onclick = () => { motion.calm = !motion.calm; calm.setAttribute('aria-press
 
 if (still === null) {
   let last = 0;
-  const frame = (ms) => { if (ms - last > 40) { last = ms; for (const v of views) if (v.seen) v.draw(ms / 1000); } requestAnimationFrame(frame); };
+  const frame = (ms) => {
+    if (ms - last > 40) {
+      last = ms;
+      for (const v of views) if (v.seen && ms - v.last > (v.slow ? 80 : 0)) { v.last = ms; v.draw(ms / 1000); }
+    }
+    requestAnimationFrame(frame);
+  };
   requestAnimationFrame(frame);
 } else {
   const draw = () => { for (const v of views) v.draw(Number(still)); };

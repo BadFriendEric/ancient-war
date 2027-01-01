@@ -26,7 +26,7 @@ The owner saw a [symbol for every power and gift](../../mockups/spirit-tree.html
 ### Cards
 
 - **10 seconds to choose** instead of 7. The whole pause is then 14.5 seconds.
-- **The name and at most about eight words** are the main thing on each card. The symbol is smaller and only decorates it. Holding a card shows the details, without choosing it.
+- **The name, the picture and at most about eight words** are the main things on each card. The symbol is small and only there to be recognised later. Holding a card shows the details, without choosing it.
 - **One line says what it means for you now,** such as "You have 3 Fire lodges". This shows at once whether a Devotion suits your army.
 
 ### Powers you have
