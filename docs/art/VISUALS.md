@@ -397,7 +397,7 @@ What the third round suggests **(proposed)**:
 - **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
 - **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
 
-The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.** All of it is in the game now, except that the tree only sleeps.
+The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.** All of it is in the game now, except that the tree only sleeps. It can already grow: see [the handover](#for-the-gameplay-session-the-spirit-tree).
 
 The owner likes the steps from a seed to a fruit in the fourth round, before having played them:
 
@@ -408,6 +408,18 @@ The owner likes the steps from a seed to a fruit in the fourth round, before hav
 - **Open blossoms stay small in the crown,** and only their owner sees them. The enemy sees only how much of each quarter is awake.
 - **While the tree grows,** a violet ring around its roots fills, like the one around a gatherer.
 - **Fruit** grows and gains its colour while it ripens. Once ripe, a ring around it empties until it is used by itself.
+
+### For the gameplay session: the Spirit Tree
+
+The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. Ordinary matches show the tree asleep.
+
+- **The height of each bough:** `LandView` calls `SpiritTree.update`. Give it `grown`: how many buds are open on each bough, from 0 to 4, for you and for the enemy. That is all the view may say about the enemy's tree.
+- **Your buds and fruit:** make a `TreeBuds` (`treeBuds.ts`), and call `createBudLights` in `PreloadScene`. In every frame, give it the state of your tree: the open buds, those on offer, how far the tree has grown, and the fruit. It sees by itself what is new, plants it, and shows when a fruit was used.
+- **Use `TreeBuds.grown` for your own tree,** so that a bough wakes when the light reaches its bud, 1.4 seconds after the command.
+- **Play time:** `update` takes the time since the last frame. Give it 0 while the match is paused.
+- **Taps:** `tapped` and `tappedFruit` say what a tap is meant for. Those on offer are at least 88 pixels apart.
+- **Places and times** are in `treePlan.ts`, without Phaser. A bud is an element, `army` or `village`, and small or great.
+- **Not included:** names beside the buds, the dark background while you choose, the corner that explains them, and the gatherer who walks to the roots (`seedPlace`). The words depend on your rules. `mockups/spirit/story.js` shows how all of it can look together.
 
 ## Changes to the plan
 

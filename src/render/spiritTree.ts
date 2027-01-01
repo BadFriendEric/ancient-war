@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type DeepReadonly, ELEMENTS, type ElementType, type Gatherer, UPGRADES } from '../sim';
-import { addPiece, bakePieces, bakeStill, type Piece, RANKS } from './bake';
+import { addPiece, bakePieces, type Piece } from './bake';
 import {
   drawTreeEye,
   drawTreeLeaf,
@@ -12,13 +12,13 @@ import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
 import type { Learned } from './evolutions';
-import { standOnFeet } from './fileArt';
-import { ENEMY_TREE, type Point, TREE } from './map';
-import { villageSheet } from './villageSheet';
+import { ENEMY_TREE, TREE } from './map';
+import { createTreePictures, TREE_SCALE as SCALE, TreePicture } from './treePicture';
+import { type Grown, SLEEPING } from './treePlan';
 
 const LIGHTS = 'tree-lights';
-/** Game pixels per unit of the drawing, for your tree. */
-const SCALE = 0.4;
+/** The enemy's tree, compared with yours. */
+const ENEMY_SIZE = 0.625;
 const IDLE_SECONDS = 2;
 const ROAR_MS = 1100;
 const TREMBLES_FROM = 0.85;
@@ -55,10 +55,7 @@ function piecesOf(
 }
 
 export function createTreeArt(scene: Scene): void {
-  for (const folder of ['spirit-tree', 'spirit-tree-enemy'] as const) {
-    const { key, frame, scale, movements } = villageSheet(folder);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-  }
+  createTreePictures(scene);
   bakePieces(scene, LIGHTS, [...Object.values(EYES), ...Object.values(CROWN), LEAF]);
 }
 
@@ -68,9 +65,8 @@ export function createTreeArt(scene: Scene): void {
  */
 export class SpiritTree {
   readonly #scene: Scene;
-  readonly #sheet = villageSheet('spirit-tree');
-  readonly #picture: GameObjects.Image;
-  readonly #enemy: GameObjects.Image;
+  readonly #picture: TreePicture;
+  readonly #enemy: TreePicture;
   /** Over both eyes, for each element. */
   readonly #eyes: Record<ElementType, GameObjects.Image>[];
   readonly #crown: Record<ElementType, GameObjects.Image>;
@@ -82,14 +78,8 @@ export class SpiritTree {
 
   constructor(scene: Scene) {
     this.#scene = scene;
-    const add = (folder: 'spirit-tree' | 'spirit-tree-enemy', { x, y }: Point) => {
-      const { key, frame, size, pictureOf } = villageSheet(folder);
-      const picture = scene.add.image(x, y, key, pictureOf('idle', 0)).setScale(size);
-      standOnFeet(picture, frame);
-      return picture;
-    };
-    this.#enemy = add('spirit-tree-enemy', ENEMY_TREE).setDepth(0.000_01);
-    this.#picture = add('spirit-tree', TREE).setDepth(DEPTH);
+    this.#enemy = new TreePicture(scene, 1, ENEMY_TREE, ENEMY_SIZE, 0.000_01);
+    this.#picture = new TreePicture(scene, 0, TREE, 1, DEPTH);
 
     const light = (piece: Piece, [x, y]: readonly [number, number]) => {
       const image = addPiece(scene, LIGHTS, piece);
@@ -116,8 +106,15 @@ export class SpiritTree {
     this.#pieces.budget = 60;
   }
 
-  /** `guest` is whoever evolves or is on the way here, and `share` how much of that is done. */
-  update(guest: DeepReadonly<Gatherer> | undefined, share: number): void {
+  /**
+   * `guest` is whoever evolves or is on the way here, and `share` how much of that is done. `grown`
+   * is how far the boughs of both trees have grown, yours first.
+   */
+  update(
+    guest: DeepReadonly<Gatherer> | undefined,
+    share: number,
+    grown: readonly [Grown, Grown] = [SLEEPING, SLEEPING],
+  ): void {
     const { now } = this.#scene.time;
     this.#pieces.update(this.#scene.game.loop.delta);
 
@@ -140,18 +137,15 @@ export class SpiritTree {
     const idle = calm ? 0 : (now / 1000 / IDLE_SECONDS) % 1;
     const movement = roaring !== null ? 'roar' : inside !== null ? 'awake' : 'idle';
     // A set can bring its own pictures. Otherwise light is enough to wake the tree.
-    const drawn = this.#sheet.has('awake');
-    const picture = this.#sheet.pictureOf(
-      drawn ? movement : 'idle',
-      drawn && roaring !== null ? roared : idle,
-    );
-    this.#picture.setFrame(picture, false, false);
-    this.#enemy.setFrame(villageSheet('spirit-tree-enemy').pictureOf('idle', idle), false, false);
+    const drawn = this.#picture.canWake;
+    const face = drawn ? { movement, phase: roaring !== null ? roared : idle } : null;
+    const trembles = !calm && (roaring !== null || share >= TREMBLES_FROM);
+    const shift = trembles ? Math.sin(now / 27) * 1.2 : 0;
+    this.#picture.update(grown[0], now / 1000, calm, face, shift);
+    this.#enemy.update(grown[1], now / 1000, calm);
 
     const power = roaring !== null ? 1 - roared : inside === null ? 0 : 0.35 + 0.65 * share;
     this.#shine(drawn ? null : elements, power, now / 1000, calm);
-    const trembles = !calm && (roaring !== null || share >= TREMBLES_FROM);
-    this.#picture.setX(TREE.x + (trembles ? Math.sin(now / 27) * 1.2 : 0));
     this.#dropLeaves(now / 1000, calm);
   }
 
