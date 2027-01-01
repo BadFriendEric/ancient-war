@@ -10,8 +10,11 @@ import {
   ELEMENTS,
   type ElementType,
   type Gatherer,
+  HUT_TYPES,
+  type Hut,
   viewFor,
 } from '../../src/sim';
+import { hut } from '../sim/helpers';
 
 /** A gatherer whose whole ring has one element. */
 const full = (id: number, element: ElementType): Gatherer => ({
@@ -63,10 +66,15 @@ describe('placeOptions', () => {
     expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Ember Dancer, level 2 of 3');
     expect(placeOptions(2, view(), DEFAULT_RULES)[0]).toMatchObject({
       name: 'Beats Air',
-      lines: ['weak to Water', 'Stone Skin'],
+      lines: ['weak to Water'],
+    });
+    expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({
+      name: 'Rooted',
+      element: 'earth',
+      command: null,
     });
     const command = { type: 'levelUp', slot: 2, infusion: null };
-    expect(placeOptions(2, view(), DEFAULT_RULES)[1]).toMatchObject({ command, possible: true });
+    expect(placeOptions(2, view(), DEFAULT_RULES)[2]).toMatchObject({ command, possible: true });
     own.buildings[2].level = 3;
     expect(placeOptions(2, view(), DEFAULT_RULES)).not.toContainEqual(
       expect.objectContaining({ command }),
@@ -88,11 +96,12 @@ describe('placeOptions', () => {
     const infuse = placeOptions(2, view(), DEFAULT_RULES)[1];
     expect(infuse?.opens).toEqual({ kind: 'place', place: 2, menu: 'infuse' });
     const cards = placeOptions(2, view(), DEFAULT_RULES, 'infuse');
-    expect(cards.map(({ name, lines, possible }) => [name, lines[0], possible])).toEqual([
-      ['Water', 'Wellspring', true],
-      ['Earth', 'Stone Skin', false],
-      ['Air', 'Twin Blades', false],
+    expect(cards.map(({ name, possible }) => [name, possible])).toEqual([
+      ['Water: Wellspring', true],
+      ['Earth: Rooted', false],
+      ['Air: Gust', false],
     ]);
+    expect(cards.every(({ details }) => details !== null)).toBe(true);
     expect(cards[0]?.command).toEqual({ type: 'levelUp', slot: 2, infusion: 'water' });
     // Once it is infused, the usual cards are back.
     Object.assign(own.buildings[2], { level: 2, infusion: 'water' });
@@ -151,9 +160,8 @@ describe('placeOptions', () => {
       placeOptions(2, view(), DEFAULT_RULES)
         .map(({ name, lines }) => [name, ...lines].join(' '))
         .join(' / ');
-    expect(shown()).toMatch(
-      /Heals your units nearby.*Healed 1,240 health so far.*effect.*Swap or sell/,
-    );
+    expect(shown()).toMatch(/Heals your units nearby.*Infuse.*effect.*Swap or sell/);
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('Healing Pool: healed 1,240 health so far');
     own.buildings[4] = {
       type: 'watchfire',
       paid,
@@ -179,7 +187,45 @@ describe('placeOptions', () => {
       rained: [],
       done: 1,
     };
-    expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Swap or sell/);
+    expect(shown()).toMatch(/in 2 s.*speed.*Swap or sell/);
+    expect(popupTitle(2, view(), DEFAULT_RULES)).toBe('War Drums: sent 1 extra unit so far');
+  });
+
+  it('lets you infuse a hut, and then says what that does here', () => {
+    const { own, view } = start();
+    own.buildings[2] = hut('healingPool');
+    own.resources = { ...eachElement(() => 0), fire: 100 };
+    const find = (name: string) =>
+      placeOptions(2, view(), DEFAULT_RULES).find((one) => one.name === name);
+    expect(find('Infuse')?.opens).toEqual({ kind: 'place', place: 2, menu: 'infuse' });
+    expect(popupTitle(2, view(), DEFAULT_RULES, 'infuse')).toMatch(/^Infuse this Healing Pool/);
+    const cards = placeOptions(2, view(), DEFAULT_RULES, 'infuse');
+    expect(cards.map(({ element, possible }) => [element, possible])).toEqual([
+      ['fire', true],
+      ['earth', false],
+      ['air', false],
+    ]);
+    expect(cards[0]).toMatchObject({
+      command: { type: 'infuse', slot: 2, element: 'fire' },
+      amounts: [{ element: 'fire', text: '100' }],
+      lines: ['Nearby units burn enemies,', 'hotter each hit'],
+    });
+    own.buildings[2].infusion = 'fire';
+    expect(find('Infuse')).toBeUndefined();
+    expect(find('Embers')).toMatchObject({ command: null, element: 'fire' });
+    // The choice is over, so its usual cards are back.
+    expect(placeOptions(2, view(), DEFAULT_RULES, 'infuse')[0]?.name).toBe('What it does');
+  });
+
+  it('never needs more than one row for the panel of a building', () => {
+    const { own, view } = start();
+    for (const type of HUT_TYPES) {
+      for (const infusion of [null, ...ELEMENTS]) {
+        own.buildings[2] = { ...hut(type), infusion, done: 9 } as Hut;
+        const cards = placeOptions(2, view(), DEFAULT_RULES);
+        expect(cards.length, type).toBeLessThanOrEqual(5);
+      }
+    }
   });
 
   it('offers to fortify a building, and then selects whoever helps there', () => {
