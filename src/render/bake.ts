@@ -72,7 +72,7 @@ function layOut(
   const canvas = document.createElement('canvas');
   canvas.width = columns * width;
   canvas.height = Math.ceil(all.length / columns) * height;
-  // Drawn by the processor, so that each picture is really done when its turn is over.
+  // Drawn by the processor, so that reading a pixel below is cheap.
   const g = canvas.getContext('2d', { willReadFrequently: true });
   if (g === null) return null;
   const pictures = all.map(({ name, paint, phase }, i) => {
@@ -87,6 +87,9 @@ function layOut(
       g.scale(scale, scale);
       paint(g, phase);
       g.restore();
+      // Browsers put off drawing until someone looks. This way it really happens now, and
+      // `bakeWaiting` knows how long it took.
+      g.getImageData(left, top, 1, 1);
     };
     return { name, left, top, draw };
   });
