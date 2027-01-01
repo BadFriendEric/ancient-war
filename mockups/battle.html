@@ -69,6 +69,9 @@
       // Throwaway. Runs the real game, but fills the road by hand and never ends the match.
       import { Game } from 'phaser';
       import { createGameConfig } from '/src/render/config';
+      import { FINE } from '/src/render/drawings/fine/set';
+      import { INK } from '/src/render/drawings/ink/set';
+      import { useDrawnStyle } from '/src/render/fileArt';
       import { isCalm, setCalm } from '/src/render/effects/calm';
       import { MatchScene } from '/src/render/MatchScene';
       import {
@@ -90,8 +93,13 @@
       ];
       let size = SIZES[decodeURIComponent(location.hash.slice(1))] ?? SIZES.Skirmish;
       let round = Number(new URLSearchParams(location.search).get('round') ?? 0);
+      // ?art=beast-cloaks-2 or 3. Without it, version 1.
+      const art = new URLSearchParams(location.search).get('art');
+      useDrawnStyle({ 'beast-cloaks-2': FINE, 'beast-cloaks-3': INK }[art] ?? null);
+      /** ?only=melee fills the road with one kind of unit. */
+      const only = new URLSearchParams(location.search).get('only');
       const match = new MatchScene();
-      const game = (window.game = new Game(createGameConfig('game', match)));
+      const game = (window.game = new Game(createGameConfig('game', match, 'Match')));
 
       /** 1 to 3, or 0 for a mix with many at level 3. */
       let level = Number(new URLSearchParams(location.search).get('level') ?? 1);
@@ -108,8 +116,16 @@
         const unitLevel = type === 'champion' ? 1 : levelOf(Math.floor(id / 4));
         const unit = { type, level: unitLevel, infusion: infusionOf(type, unitLevel, id) };
         const { health } = combatStats(unit, player.champion, rules);
-        const ready = { ticksUntilAttack: id % 20, attacks: 0, burning: null };
-        player.units.push({ id, ...unit, health, progress, ...ready });
+        const ready = {
+          ticksUntilAttack: id % 20,
+          attacks: 0,
+          burning: null,
+          landsIn: null,
+          swoop: null,
+          beast: null,
+        };
+        const from = { copy: false, mountain: false, risen: false };
+        player.units.push({ id, ...unit, health, progress, ...ready, ...from });
       }
 
       function fill(state) {
@@ -131,7 +147,8 @@
           while (player.units.length < size) {
             const start = state.tick < 5 ? 47000 - player.units.length * 500 : 30000;
             const wantsChampion = !player.units.some(({ type }) => type === 'champion');
-            const type = wantsChampion ? 'champion' : UNIT_TYPES[(player.nextUnitId * 7 + p) % 4];
+            const usual = only ?? UNIT_TYPES[(player.nextUnitId * 7 + p) % 4];
+            const type = wantsChampion && !only ? 'champion' : usual;
             add(player, type, Math.max(0, start - (player.nextUnitId % 9) * 900));
           }
         });
@@ -139,7 +156,7 @@
 
       function begin() {
         const { state } = match.runner;
-        const kinds = UNIT_TYPES.filter((type) => type !== 'stormcaller');
+        const kinds = UNIT_TYPES.slice(0, 4);
         const types = [...kinds, ...kinds];
         state.players.forEach((player) => {
           player.units.length = 0;

@@ -15,6 +15,8 @@ Or put the name into the address: <http://localhost:5173/ancient-war/?art=blende
 
 **Beast Cloaks 2** is the style of the game. It is drawn by code, and has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
 
+**Beast Cloaks 3** is unfinished, and at `?art=beast-cloaks-3`. [Its own page](BEAST-CLOAKS-3.md) says what is done. It borrows the rest from Beast Cloaks 2.
+
 **Beast Cloaks 1,** the first version, is at `?art=beast-cloaks-1`. It also draws whatever a set doesn't have, so **a set with a single unit already works.** Below the choice, testing mode lists what comes from files, and any mistakes it found.
 
 ## How the two kinds of art differ

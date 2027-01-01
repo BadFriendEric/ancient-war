@@ -1,0 +1,79 @@
+# Beast Cloaks 3
+
+The next art style: **Moonlit ink with more colour**. The owner chose it on 1 January 2027 from four styles and then three designs for the Ember Dancer. It is unfinished, and only testing mode shows it. Everything it doesn't have yet comes from Beast Cloaks 2.
+
+- **Try it:** choose "Beast Cloaks 3 (unfinished)" in testing mode, or open `?art=beast-cloaks-3`.
+- **See what is done:** `/ancient-war/mockups/beast3/overview.html` on the dev server.
+- **See one kind of unit in a fight:** `/ancient-war/mockups/battle.html?art=beast-cloaks-3&level=1&only=melee#Skirmish`. Change the 3 to a 2 to compare.
+
+## The look
+
+The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
+
+- **Shadows of ink, colours that survive the night.** Each form goes from a rich colour into near black, with the strokes of a dry brush.
+- **Light from two sides.** The moon draws a cool line around the back, and whatever burns lights the front.
+- **Bone stays bright.** In the first try the skulls were grey, and a crowd became one dark clump. The skull is the lightest large shape of every unit.
+- **Hidden faces.** Only eyes show. The owner didn't like visible faces.
+- **A fantasy, but a somewhat realistic world.** Real animals, real materials, and weight in every step. Nothing alien.
+- **Cloth, hair and fire follow the movement.** They swing and arrive late, because each movement is played for a while before its pictures are taken.
+
+## What needs what (proposed)
+
+**Redesign** means a new body, pose and movement. **Repaint** means the idea stays, and the painting and movement are new.
+
+| What                                                        | Needs    | Why                                                                                                                     |
+| ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Ember Dancer, level 1                                       | Done     | A great hound with two torches                                                                                          |
+| Ember Dancer, levels 2 and 3                                | Redesign | Must grow out of the new level 1. Keep the wheel of fire                                                                |
+| Tide Spear, 1 to 3                                          | Redesign | The Moonlit ink mockup is the start. Keep the long horn and the wave                                                    |
+| Wind Slinger, 1 to 3                                        | Redesign | Shares the small, stiff body of version 2. Keep the long beak and the whirlwind                                         |
+| Stone Bearer, 1 to 3                                        | Redesign | Reads as small at level 1, although it is the heaviest. Keep the very wide horns and the mountain                       |
+| Stormcaller                                                 | Redesign | Looks like a Wind Slinger on a cloud. **The flying fox would suit it,** and would give it an outline of its own         |
+| Champions                                                   | Redesign | The most important figure, and it stands on tiny legs. Keep the antlers with four elements, and "the skull is its face" |
+| Spirit Healer                                               | Repaint  | A clear outline already, but stiff cloth                                                                                |
+| Hawk Rider                                                  | Repaint  | The Great Hawk was chosen by the owner. It needs real feathers and wing beats                                           |
+| Moss Ram                                                    | Repaint  | Strong shape. It needs wool, moss and weight                                                                            |
+| Ash Hound                                                   | Repaint  | The owner's favourite. Keep the shape. Must stay clearly different from the Ember Dancer's hound                        |
+| The beast from the nest                                     | Repaint  | Strong idea, flat body                                                                                                  |
+| Lodges, 1 to 3, and special lodges                          | Repaint  | Hides over ribs still work, but need the new skulls, real hide and things that move                                     |
+| Castles                                                     | Redesign | Flat front like a stage set. The final blow falls here, so it deserves depth                                            |
+| Gathering sites                                             | Repaint  | Good ideas with plain surfaces. The stone ones need more shape                                                          |
+| Gatherers                                                   | Redesign | Simple dolls, and always on screen                                                                                      |
+| Spirit Tree, boughs and faces                               | Repaint  | The owner likes it. The leaves look like paper cutouts                                                                  |
+| Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                           |
+| The land: road, river, trees, huts                          | Redesign | Bright and flat, so dark units look pasted onto it. Needs evening light and painted ground                              |
+| Small creatures, altar, baskets                             | Repaint  | Small, and last                                                                                                         |
+| Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                         |
+| `wind-market`                                               | Drop     | The game no longer uses it                                                                                              |
+
+## Order (proposed)
+
+1. **The four basic units at level 1.** They settle the shared bodies, and are on screen the most.
+2. **The land.** Units and ground have to be judged together.
+3. **Levels 2 and 3 of the four units,** with their gifts.
+4. **Champions,** then the Stormcaller and the other special units.
+5. **Lodges, castles and sites.**
+6. **The Spirit Tree, gatherers, other buildings and small things.**
+
+Each step ends with a look at a real match.
+
+## How it is made
+
+`src/render/drawings/ink`. `set.ts` lists what exists. `body.ts` has the parts that all characters share, `kit.ts` the materials, `motion.ts` the skeleton and hanging things, and `record.ts` plays a movement and keeps its pictures.
+
+After changing a drawing, open `/ancient-war/mockups/beast3/extents.html` and copy its numbers into `extents.ts`. Add `?show=4` to see every fourth picture.
+
+## What it costs
+
+One unit at one level, measured on the owner's computer:
+
+|                    | Beast Cloaks 2 | Beast Cloaks 3             |
+| ------------------ | -------------- | -------------------------- |
+| Pictures           | 68             | 82                         |
+| Painting           | 0.2 s          | 1 s                        |
+| Memory             | 5.8 MB         | 15 MB                      |
+| As a packed `webp` | 0.4 MB         | about 1.1 MB (68 pictures) |
+
+**Drawing during a match costs the same,** because both are finished pictures by then. Loading and memory are what has to improve before this can be for everyone.
+
+Two sessions can work at once if each keeps to its part. **The art** only changes `drawings/ink`, `mockups/beast3` and this page. **The pipeline** only changes `bake.ts`, `fileArt.ts` and the build. Between them stands `DrawnStyle`: the art promises movements that paint the same picture for the same phase, without a clock or chance, and the pipeline may paint them whenever and wherever it likes.
