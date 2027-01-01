@@ -217,6 +217,8 @@ export function groupFight(
       attacks: 0,
       burning: null,
       copy: false,
+      landsIn: null,
+      beast: null,
     }));
   });
   const [a, b] = state.players;

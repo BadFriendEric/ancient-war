@@ -21,6 +21,8 @@ const unit = (type: Unit['type'], changes: Partial<Unit> = {}): Unit => ({
   attacks: 0,
   burning: null,
   copy: false,
+  landsIn: null,
+  beast: null,
   ...changes,
 });
 

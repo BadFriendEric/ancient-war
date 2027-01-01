@@ -2,6 +2,7 @@ import { phaseTicks } from './ascension';
 import { buildingStats, isFortified, isLodge } from './buildings';
 import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
+import { giantAwakeTicks } from './data/huts';
 import type { Rules } from './data/rules';
 import { type Tunable, TUNABLES } from './data/tunables';
 import { keepShare } from './gatherers';
@@ -92,6 +93,13 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       if (unit.burning !== null) {
         unit.burning.ticksLeft = Math.min(unit.burning.ticksLeft, after.tricks.kindleTicks);
       }
+      if (unit.landsIn !== null) {
+        unit.landsIn = Math.min(unit.landsIn, after.huts.skySling.flightTicks);
+      }
+      if (unit.beast !== null) {
+        const { breathInterval } = after.huts.beastNest;
+        unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);
+      }
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
     }
     for (const [slot, building] of buildings.entries()) {
@@ -100,8 +108,10 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { interval } = buildingStats(building.type, player, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
       if (!isLodge(building)) {
-        const { awakeTicks } = after.huts.sleepingGiant;
-        building.awakeTicks = Math.min(building.awakeTicks, awakeTicks);
+        const { thunderhead, sleepingGiant } = after.huts;
+        const longest =
+          building.type === 'thunderhead' ? thunderhead.crossTicks : giantAwakeTicks(sleepingGiant);
+        building.awakeTicks = Math.min(building.awakeTicks, longest);
       }
     }
     const { placeTicks, cooldownTicks } = after.orders;

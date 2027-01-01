@@ -1,5 +1,6 @@
 import { powerId } from '../../../sim';
 import { clamp, lerp, type Point } from '../../drawings/draw';
+import { SHAKE } from '../../screenShake';
 import type { CinematicMoment } from '../AscensionCinematic';
 import {
   blend,
@@ -174,7 +175,7 @@ function leap(t: number): Stage {
 
 function shaking(t: number, from: number, seconds: number, size: number): Point {
   const left = t < from ? 0 : 1 - part(t, from, from + seconds);
-  const now = size * left * left;
+  const now = SHAKE * size * left * left;
   return [Math.sin(t * 83) * now, Math.sin(t * 71 + 1) * now];
 }
 

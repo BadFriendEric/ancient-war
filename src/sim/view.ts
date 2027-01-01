@@ -2,7 +2,6 @@ import type { PlayerId } from './commands';
 import { isLodge } from './buildings';
 import type { Offer, Power } from './data/ascensions';
 import { HUTS, type HutType } from './data/huts';
-import { hutStage } from './huts';
 import type {
   Champion,
   Choice,
@@ -53,15 +52,16 @@ export type PlayerView = DeepReadonly<{
 export interface SeenHut {
   type: HutType;
   slot: number;
-  /** From `hutStage`. */
+  /** Both as in `Hut`. */
   stage: number;
+  struck: number[];
 }
 
 function seenHuts(buildings: DeepReadonly<Economy['buildings']>): SeenHut[] {
   return buildings.flatMap((building, slot) => {
     if (building === null || isLodge(building)) return [];
-    const { type } = building;
-    return HUTS[type].seen ? [{ type, slot, stage: hutStage(building) }] : [];
+    const { type, stage, struck } = building;
+    return HUTS[type].seen ? [{ type, slot, stage, struck: [...struck] }] : [];
   });
 }
 
