@@ -1,13 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type PlayerView, waiting } from '../sim';
-import { PLACES, type Point } from './map';
+import { type Point, TREE } from './map';
 import { COLORS, outlinedTextStyle } from './style';
 
-/** From the middle of the great lodge to the sign on it. */
-const SIGN: Point = { x: 44, y: -50 };
+/** From the foot of the Spirit Tree to the sign beside its face. */
+const SIGN: Point = { x: 52, y: -42 };
 
 /**
- * Shows at the great lodge that gatherers wait to be sent, and how many. A stand-in until the lodge
+ * Shows at the Spirit Tree that gatherers wait to be sent, and how many. A stand-in until the tree
  * has its own art for this.
  */
 export class VillageSigns {
@@ -19,8 +19,8 @@ export class VillageSigns {
 
   constructor(scene: Scene) {
     this.#scene = scene;
-    const x = PLACES.lodge.x + SIGN.x;
-    const y = PLACES.lodge.y + SIGN.y;
+    const x = TREE.x + SIGN.x;
+    const y = TREE.y + SIGN.y;
     this.#plate = scene.add.circle(x, y, 17, COLORS.shade).setDepth(0.011);
     this.#text = scene.add.text(x, y, '', outlinedTextStyle(26)).setOrigin(0.5).setDepth(0.011);
   }

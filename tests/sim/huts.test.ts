@@ -30,10 +30,10 @@ import { makeUnit, withUnits } from './helpers';
 
 const { huts, evolving, counterPercent } = DEFAULT_RULES;
 
-/** Beside the road at 41%. */
+/** Above the road at 30%. */
 const MIDDLE = 2;
 /** Across the river. */
-const FAR = 3;
+const FAR = 4;
 
 export function hut(type: HutType, ticksUntilDone = 0): Building {
   return { type, paid: eachElement(() => 0), ticksUntilDone, awakeTicks: 0, done: 0 };
@@ -100,7 +100,7 @@ describe('huts', () => {
   });
 
   it('are neighbours only within their row', () => {
-    expect([0, 1, 3, 4, 7].map(neighboursOf)).toEqual([[1], [0, 2], [2], [5], [6]]);
+    expect([0, 1, 4, 5, 7].map(neighboursOf)).toEqual([[1], [0, 2], [3], [6], [6]]);
   });
 
   it('work across the river only while one of your units is further forward', () => {
@@ -191,8 +191,9 @@ describe('a Healing Pool', () => {
   });
 
   it('adds up with others, and does more with a helper', () => {
-    const two = healed('armored', at, ({ players: [player] }) => {
-      player.buildings[MIDDLE + 4] = hut('healingPool');
+    const between = (at + (PLOT_PLACES[MIDDLE - 1] ?? 0)) / 2;
+    const two = healed('armored', between, ({ players: [player] }) => {
+      player.buildings[MIDDLE - 1] = hut('healingPool');
     });
     expect(two).toBeCloseTo(2 * percent, 0);
     const helped = healed('armored', at, ({ players: [player] }) => {

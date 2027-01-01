@@ -369,7 +369,7 @@ export class MatchScene extends Scene {
       'Destroy the enemy castle, or have the healthier one when time runs out.',
       '',
       'Fire, Water, Earth and Air come in slowly by themselves, and faster with gatherers.',
-      'Choose where your gatherer starts. Call more at the great lodge, with some of each.',
+      'Choose where your gatherer starts. Call more at the Spirit Tree, with some of each.',
       'After 100 seconds with one element, a seed floats above them. Tap them to evolve.',
       'Then they can also help in a building, which makes it faster.',
       '',

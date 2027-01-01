@@ -44,7 +44,7 @@ function background() {
 /** `shares` are the four baskets, `lit` how much each power lights up, and `tree` one of the directions, or "none". */
 export function drawScene(g, { shares, powers, lit, call, tree, stage }, time) {
   g.drawImage(background(), 0, 0, 1280, 720);
-  if (tree === 'none') at(g, PLACES.lodge.x, PLACES.lodge.y + 28, 0.32, () => { drawFineGreatLodge(g, null, time); });
+  if (tree === 'none') at(g, PLACES.tree.x, PLACES.tree.y + 28, 0.32, () => { drawFineGreatLodge(g, null, time); });
   else [STAGES[stage], STAGES[stage === 'fireEarth' ? 'waterAir' : stage]].forEach((grown, i) => { at(g, ...TREE_AT[i], 0.4, () => { drawTree(g, tree, grown, i, time + i * 0.6); }); });
   for (const [i, , , e, second] of LODGES) mark(g, PLOTS[i].x - 12, PLOTS[i].y - 58, e, second);
   const still = motion.calm;

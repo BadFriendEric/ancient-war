@@ -4,6 +4,14 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**New: a village around the Spirit Tree**
+
+- **The Spirit Tree replaces the great lodge.** It stands asleep in the middle of your village. Gatherers evolve there, and you call new ones there. While someone evolves, its eyes burn in their elements and some of its leaves wake.
+- **The gathering sites stand around the tree:** Earth and Air beside it, Water and Fire in front.
+- **New places for buildings:** five above the road and three below. You still have eight, two of them across the river. Where you put defences, War Drums and the Sky Sling matters more, because the places differ more.
+- **Your village is alive,** with huts, gardens, small creatures, birds and a fish now and then. They are only there to look at.
+- The enemy has a tree too, beside their castle.
+
 **New: cards and powers that explain themselves**
 
 - **10 seconds to choose a card** instead of 7.
@@ -20,8 +28,8 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Tap a gatherer to see everything about them** in the lower right corner: what they bring in, what they have learned, and what learning more brings.
 - **A ring around each gatherer** fills as they learn, so you can compare them without tapping.
-- **Four baskets at the great lodge** show how close you are to calling the next gatherer. When all are full, someone waits in the door.
-- The great lodge says how much you have saved, such as 48/75, and which element you need most.
+- **Four baskets at the Spirit Tree** show how close you are to calling the next gatherer. When all are full, someone waits beside them.
+- The Spirit Tree says how much you have saved, such as 48/75, and which element you need most.
 
 **New: buildings that do something else**
 

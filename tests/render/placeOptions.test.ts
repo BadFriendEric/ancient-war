@@ -107,8 +107,8 @@ describe('placeOptions', () => {
         .map(({ name, lines }) => [name, ...lines].join(' '))
         .join(' / ');
     expect(shown()).toMatch(/Heals your units nearby.*Healed 1,240 health so far.*effect.*Sell/);
-    own.buildings[3] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
-    expect(placeOptions(3, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
+    own.buildings[4] = { type: 'watchfire', paid, ticksUntilDone: 0, awakeTicks: 0, done: 1240 };
+    expect(placeOptions(4, view(), DEFAULT_RULES)[2]?.name).toBe('Waits');
     own.buildings[2] = { type: 'warDrums', paid, ticksUntilDone: 30, awakeTicks: 0, done: 1 };
     expect(shown()).toMatch(/Sent 1 extra unit so far.*in 2 s.*speed.*Sell/);
     expect(placeOptions(2, view(), DEFAULT_RULES).at(-1)?.command).toEqual({
@@ -190,10 +190,10 @@ describe('placeOptions', () => {
     expect(names()).not.toContain('Reforge');
   });
 
-  it('calls a gatherer at the great lodge, names what is missing most, and stops at five', () => {
+  it('calls a gatherer at the Spirit Tree, names what is missing most, and stops at five', () => {
     const { own, view } = start();
     own.resources = { ...eachElement(() => 1000), water: 10 };
-    const call = () => placeOptions('lodge', view(), DEFAULT_RULES).find(({ banner }) => banner);
+    const call = () => placeOptions('tree', view(), DEFAULT_RULES).find(({ banner }) => banner);
     expect(call()).toMatchObject({
       possible: false,
       command: { type: 'buyGatherer' },
@@ -212,12 +212,12 @@ describe('placeOptions', () => {
     expect(placeOptions('air', view(), DEFAULT_RULES)).toEqual([]);
   });
 
-  it('shows all upgrades in the great lodge, and whoever is evolving there', () => {
+  it('shows all upgrades in the Spirit Tree, and whoever is evolving there', () => {
     const { own, view } = start();
     const evolving = { upgrade: 'health', walkTicksLeft: 0, ticksLeft: 190 } as const;
     own.gatherers = [{ ...createGatherer(3, 'earth'), learned: ['earth'], evolving }];
     own.upgrades = ['damage'];
-    const options = placeOptions('lodge', view(), DEFAULT_RULES);
+    const options = placeOptions('tree', view(), DEFAULT_RULES);
     expect(options.filter(({ banner }) => !banner)).toHaveLength(10);
     expect(
       options

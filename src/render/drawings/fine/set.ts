@@ -2,9 +2,7 @@
 import { ELEMENTS, type ElementType, type UnitType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
-import { COMBINATIONS } from '../../evolutions';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
-import { brewing, roaring, STAGES } from '../../lodgeMoves';
 import { strideOf, type Tribe } from '../drawFigure';
 import type { Look } from '../levels';
 import { type LevelledUnit, strideOfUnit } from '../levelUnits';
@@ -15,16 +13,18 @@ import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figur
 import { paintFineLand } from './land';
 import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
-import { drawFineAltar, drawFineChampionLodge, drawFineGreatLodge, drawFinePlot, drawFineStronghold } from './places';
+import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
+import { drawFineTree, SLEEPING } from './tree';
 import { drawFineUnit } from './units';
+import { drawBird, drawButterfly, drawFish, drawFlags, drawLeafEar, drawMossGoat } from './village';
 
 /** Game pixels per unit of a drawing. The same as in version 1, so that everything keeps its size. */
-const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0.33, greatLodge: 0.32, castle: 0.4, site: 0.52, giant: 0.37, beast: 0.5 };
+const SCALES = { unit: 0.35 * 1.3, gatherer: 0.36, lodge: 0.35, championLodge: 0.33, tree: 0.4, enemyTree: 0.25, castle: 0.4, site: 0.52, giant: 0.37, beast: 0.5 };
 /** Texture pixels per game pixel. Units have the most pictures, so they are a little less sharp. */
-const SHARP = { unit: 1.3, place: 1.5 };
+const SHARP = { unit: 1.3, place: 1.5, creature: 2 };
 /** Pictures in one round of each movement. */
-const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, brew: 12, roar: 12 };
+const COUNT = { idle: 24, walk: 20, attack: 24, work: 36, act: 24, loop: 24, tree: 16 };
 const LOOP_SECONDS = 2;
 
 type G = CanvasRenderingContext2D;
@@ -56,22 +56,9 @@ const gatherer = (element: ElementType) => (): Made => ({
 });
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
-const greatLodge = (): Made => ({
-  scale: SCALES.greatLodge,
-  // It has hundreds of pictures, for every combination of elements.
-  sharpness: 1,
-  movements: [
-    loop('idle', (g, time) => { drawFineGreatLodge(g, null, time); }),
-    ...COMBINATIONS.flatMap((learned) => [
-      ...STAGES.map((power, stage) => once(brewing(learned, stage), (g, time) => { drawFineGreatLodge(g, { learned, power }, time); }, COUNT.brew)),
-      move(roaring(learned), COUNT.roar, (g, phase) => {
-        // Opens at once, and closes slowly.
-        const open = Math.min(1, phase * 6, (1 - phase) * 2);
-        drawFineGreatLodge(g, { learned, power: open }, phase, open);
-      }),
-    ]),
-  ],
-});
+/** Asleep. `spiritTree.ts` adds the light when it wakes up. */
+const tree = (tribe: Tribe) => (): Made => ({ scale: tribe === 0 ? SCALES.tree : SCALES.enemyTree, movements: [move('idle', COUNT.tree, (g, phase) => { drawFineTree(g, SLEEPING, tribe, phase * LOOP_SECONDS); })] });
+const creature = (...movements: Movement[]) => (): Made => ({ scale: 1, sharpness: SHARP.creature, movements });
 
 // Buildings that both players see come once for each of them.
 const watchfire = (tribe: Tribe) => () => building(loop('idle', (g, time) => { hut.drawWatchfire(g, time, null, tribe); }), once('throw', (g, time, phase) => { hut.drawWatchfire(g, time, phase, tribe); }));
@@ -116,7 +103,14 @@ const MAKERS: Partial<Record<Folder, (look: Look) => Made>> = {
   'water-gatherer': gatherer('water'),
   'earth-gatherer': gatherer('earth'),
   'air-gatherer': gatherer('air'),
-  'great-lodge': greatLodge,
+  'spirit-tree': tree(0),
+  'spirit-tree-enemy': tree(1),
+  'village-flags': creature(move('idle', 16, (g, phase) => { drawFlags(g, phase * LOOP_SECONDS); })),
+  'leaf-ear': creature(move('idle', 24, (g, phase) => { drawLeafEar(g, 0, phase > 0.95); }), move('hop', 10, (g, phase) => { drawLeafEar(g, Math.sin(phase * Math.PI) * 7, false); })),
+  'moss-goat': creature(move('idle', 48, drawMossGoat)),
+  butterfly: creature(move('idle', 8, drawButterfly)),
+  bird: creature(move('idle', 10, drawBird)),
+  'river-fish': creature(move('idle', 28, drawFish)),
   altar: () => ({ scale: SCALES.lodge, movements: [move('idle', 1, (g) => { drawFineAltar(g, null, 0); }), ...ELEMENTS.map((element) => move(element, COUNT.loop, (g, phase) => { drawFineAltar(g, element, phase); }))] }),
   watchfire: watchfire(0),
   'watchfire-enemy': watchfire(1),

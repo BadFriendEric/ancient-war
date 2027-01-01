@@ -27,7 +27,6 @@ import { ElementMark } from './ElementMark';
 import { formatSeconds } from './format';
 import type { Standing } from './gathererTaps';
 import { GathererView } from './GathererView';
-import { GreatLodge } from './greatLodge';
 import {
   addIcon,
   addLandArt,
@@ -38,8 +37,8 @@ import {
 } from './landArt';
 import { type Built, hasLevelledUp } from './lodgeChanges';
 import {
+  areaOf,
   CASTLES,
-  isSite,
   PLACE_AREA,
   type PlaceId,
   placePosition,
@@ -48,8 +47,11 @@ import {
   type Point,
   SITE_AREA,
   SITES,
+  TREE,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { SpiritTree } from './spiritTree';
+import { VillageLife } from './VillageLife';
 import { VillageSigns } from './VillageSigns';
 import { Totem } from './totems';
 import { prepareUnitArt } from './unitArt';
@@ -66,6 +68,10 @@ const MARK: Point = { x: -8, y: -54 };
 const HUT_MARK: Point = { x: -46, y: -34 };
 /** Above the picture of a hut, which covers the edge of its plot. */
 const BAR_DEPTH = 0.0005;
+/** In front of the tree and the sites, and behind whoever comes out. */
+const TREE_BAR_DEPTH = 0.0061;
+/** Like everyone who stands on the land, so that gatherers can walk past behind a site. */
+const siteDepth = (element: ElementType): number => (SITES[element].y + 2) / 100_000;
 
 /** From the middle of the place of your champion to the altar beside its house. */
 const ALTAR = 59;
@@ -100,8 +106,9 @@ export class LandView {
   readonly #plots: PlotView[];
   readonly #upgrades: UpgradeShows;
   readonly #sites: Record<ElementType, GameObjects.Text>;
-  readonly #lodge: GreatLodge;
-  readonly #lodgeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
+  readonly #life: VillageLife;
+  readonly #tree: SpiritTree;
+  readonly #treeBar: { back: GameObjects.Rectangle; fill: GameObjects.Rectangle };
   readonly #gatherers: GathererView;
   readonly #signs: VillageSigns;
   readonly #baskets: Baskets;
@@ -123,7 +130,11 @@ export class LandView {
       scene.add.rectangle(x, y + 64, 104, 16, COLORS.shade);
       return {
         fill: scene.add.rectangle(x - 50, y + 64, 100, 12, color).setOrigin(0, 0.5),
-        health: scene.add.text(x, y + 88, '', outlinedTextStyle(24)).setOrigin(0.5),
+        // In front of the horns of the champion's lodge.
+        health: scene.add
+          .text(x, y + 88, '', outlinedTextStyle(24))
+          .setOrigin(0.5)
+          .setDepth(BAR_DEPTH),
         pennants: new CastlePennants(scene, player, doorstep, CASTLE_SCALE),
       };
     });
@@ -132,24 +143,34 @@ export class LandView {
     addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
-    this.#championStatus = label(champion.x, champion.y + 48);
+    this.#championStatus = label(champion.x, champion.y + 48).setDepth(TREE_BAR_DEPTH);
 
     this.#altar = new Altar(scene, { x: champion.x + ALTAR, y: champion.y + DOORSTEP });
 
-    const { lodge } = PLACES;
-    this.#lodge = new GreatLodge(scene);
-    this.#lodgeBar = {
-      back: scene.add.rectangle(lodge.x, lodge.y + 44, BAR_WIDTH + 4, 12, COLORS.shade),
+    this.#life = new VillageLife(scene);
+    this.#tree = new SpiritTree(scene);
+    this.#treeBar = {
+      back: scene.add
+        .rectangle(TREE.x, TREE.y + 24, BAR_WIDTH + 4, 12, COLORS.shade)
+        .setDepth(TREE_BAR_DEPTH),
       fill: scene.add
-        .rectangle(lodge.x - BAR_WIDTH / 2, lodge.y + 44, BAR_WIDTH, 8, COLORS.highlight)
-        .setOrigin(0, 0.5),
+        .rectangle(TREE.x - BAR_WIDTH / 2, TREE.y + 24, BAR_WIDTH, 8, COLORS.highlight)
+        .setOrigin(0, 0.5)
+        .setDepth(TREE_BAR_DEPTH),
     };
 
     const createSite = (element: ElementType): GameObjects.Text => {
       const { x, y } = SITES[element];
-      addLandArt(scene, element).setPosition(x, y + 4);
-      addIcon(scene, element).setPosition(x - 16, y + 50);
-      return label(x + 2, y + 50).setOrigin(0, 0.5);
+      const depth = siteDepth(element);
+      addLandArt(scene, element)
+        .setPosition(x, y + 4)
+        .setDepth(depth);
+      addIcon(scene, element)
+        .setPosition(x - 16, y + 50)
+        .setDepth(depth);
+      return label(x + 2, y + 50)
+        .setOrigin(0, 0.5)
+        .setDepth(depth);
     };
     this.#sites = {
       fire: createSite('fire'),
@@ -164,7 +185,9 @@ export class LandView {
         .setStrokeStyle(4, COLORS.highlight)
         .setFillStyle(COLORS.highlight, 0.12);
     const createDestination = (element: ElementType) =>
-      createHighlight(SITES[element], SITE_AREA.width - 8, SITE_AREA.height);
+      createHighlight(SITES[element], SITE_AREA.width - 8, SITE_AREA.height).setDepth(
+        siteDepth(element),
+      );
     this.#destinations = {
       fire: createDestination('fire'),
       water: createDestination('water'),
@@ -192,10 +215,10 @@ export class LandView {
 
     this.#upgrades = new UpgradeShows(scene, flashes);
 
-    const places: PlaceId[] = ['champion', 'lodge', ...ELEMENTS, ...PLOTS.keys()];
+    const places: PlaceId[] = ['champion', 'tree', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
       const { x, y } = placePosition(id);
-      const { width, height } = isSite(id) ? SITE_AREA : PLACE_AREA;
+      const { width, height } = areaOf(id);
       scene.add
         .zone(x, y, width, height)
         .setInteractive({ useHandCursor: true })
@@ -226,7 +249,8 @@ export class LandView {
     this.#selection.setVisible(selected !== null);
     if (selected !== null) {
       const { x, y } = placePosition(selected);
-      this.#selection.setPosition(x, y);
+      const { width, height } = areaOf(selected);
+      this.#selection.setPosition(x, y).setSize(width, height).setRounded(12);
     }
 
     for (const element of ELEMENTS) this.#updateSite(element, own);
@@ -247,7 +271,8 @@ export class LandView {
     this.#updateChampion(own, clock, rules);
     const leaders = leadingElements(own.gathered);
     this.#altar.update(leaders.filter((element) => own.gathered[element] > 0));
-    this.#updateLodge(own, rules);
+    this.#updateTree(own, rules);
+    this.#life.update();
   }
 
   /** Everyone on screen now, to find out who was tapped. */
@@ -255,14 +280,14 @@ export class LandView {
     return this.#gatherers.standing;
   }
 
-  #updateLodge(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
+  #updateTree(own: PlayerView['own'], rules: DeepReadonly<Rules>): void {
     const guest = lodgeGuest(own);
     const evolving = guest?.evolving ?? null;
     const { lodgeTicks } = rules.evolving;
     const share =
       evolving === null ? 0 : 1 - Math.min(1, evolving.ticksLeft / Math.max(1, lodgeTicks));
-    this.#lodge.update(guest, share);
-    const { back, fill } = this.#lodgeBar;
+    this.#tree.update(guest, share);
+    const { back, fill } = this.#treeBar;
     back.setVisible(evolving !== null);
     fill.setVisible(evolving !== null);
     fill.setScale(share, 1);

@@ -397,7 +397,7 @@ What the third round suggests **(proposed)**:
 - **Rules for details:** at most half as high as a gatherer, or at the edge of the village. Dull colours, no light, no signs, and nothing moves near a place that can be tapped. Fire always means the element, so there is no campfire.
 - **Three amounts of detail** to compare: none, some and lively. The calm version has no birds or fish, and the other creatures stay where they are.
 
-The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.**
+The owner about the third round, on 31 December 2026: **the tree is "perfect for now"**, and the new layout and the details of the village are chosen too. So `greatTree.js`, `village.js` and `life.js` in `mockups/spirit` are the templates for the game. For the details, the owner chose **lively.** All of it is in the game now, except that the tree only sleeps.
 
 The owner likes the steps from a seed to a fruit in the fourth round, before having played them:
 
@@ -424,6 +424,7 @@ From the owner, on 30 December 2026:
 
 Open:
 
+- **Moonlit Ink needs a new land.** Its painted one was made for the old places, so it uses the drawn one. Its great lodge is gone too. Both are still in Git, before `feature/village-layout`.
 - The view does not show how much time and how many spots the enemy has left. The owner decides.
 
 What to keep when you change things:
@@ -431,5 +432,5 @@ What to keep when you change things:
 - **Players tap gatherers directly.** Up to five of them spread across a site. Keep each one visible in such a group, and keep `BODY` in `gathererTaps.ts` at the middle of the body.
 - Units cover the bottom of the four upper plots. If `map.ts` changes again, about 25 more pixels between the road and those plots would solve it.
 - `champion.growth` counts the Ascensions, so the champion could look bigger or fiercer each time.
-- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the great lodge (`VillageSigns.ts`) are stand-ins.
-- Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed, totem and great lodge by itself, but needs its own sign.
+- The lodge of the Stormcaller (`drawStormLodge`) and the signs at the Spirit Tree (`VillageSigns.ts`) are stand-ins.
+- Pictures of evolutions are named after combinations of elements, from `evolutions.ts`. A new pair in `data/upgrades.ts` gets its seed and totem by itself, but needs its own sign.

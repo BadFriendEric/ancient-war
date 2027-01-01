@@ -192,7 +192,7 @@ const PLACED = [
   ['castle', 1, CASTLES[0]],
   ['castle-enemy', 1, CASTLES[1]],
   ['champion-lodge', 1, PLACES.champion],
-  ['great-lodge', 1, PLACES.lodge],
+  ['great-lodge', 1, PLACES.tree],
   ...['fire', 'water', 'earth', 'air'].map((e) => [`${e}-site`, 1, PLACES[e]]),
   ...LODGES.map(([folder, level], i) => [folder, level, PLOTS[i]]),
 ];

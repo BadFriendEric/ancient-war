@@ -1,4 +1,5 @@
 import type { DeepReadonly, ElementType, Gatherer } from '../sim';
+import { type Point, TREE } from './map';
 
 /** Where each gatherer stands, by ID. The first spot at a site is 0. */
 export type Spots = Map<number, { at: ElementType; spot: number }>;
@@ -18,4 +19,17 @@ export function updateSpots(spots: Spots, workers: readonly DeepReadonly<Gathere
     while (taken.includes(spot)) spot += 1;
     spots.set(id, { at, spot });
   }
+}
+
+/** Longer ways than this lead past another site. */
+const PAST = 200;
+
+/**
+ * How far down the middle of a way through the village bends, in pixels, so that nobody walks
+ * through a site or the tree. Long ways from a site beside the tree lead behind both, and all others
+ * in front.
+ */
+export function wayBend(from: Point, to: Point): number {
+  const isFromTheSide = Math.min(from.y, to.y) < TREE.y;
+  return isFromTheSide && Math.abs(from.x - to.x) > PAST ? -48 : 26;
 }

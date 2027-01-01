@@ -12,7 +12,6 @@ for (const [folder, level] of all) {
   let [l, u, r, d] = [W, H, 0, 0]; const t = performance.now(); let count = 0;
   for (const m of art.movements) for (let i = 0; i < m.count; i++) {
     count++;
-    if (folder === 'great-lodge' && i % 3) continue;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(S, 0, 0, S, X, Y); g.globalAlpha = 1; g.save(); m.paint(g, i / m.count); g.restore();
     const a = g.getImageData(0, 0, W, H).data;
     // Faint light may be cut off where nobody sees it.
