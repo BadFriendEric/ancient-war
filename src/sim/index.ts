@@ -118,7 +118,7 @@ export {
   type Unit,
 } from './state';
 export { step } from './step';
-export { giftsOf, hasTrick, isWalled, lastingGifts } from './tricks';
+export { giftsOf, hasTrick, isWalled, lastingGifts, rootedPercent, rootedSteps } from './tricks';
 export { checkStat, readStat, type Tuning, withStats } from './tuning';
 export {
   budsOn,

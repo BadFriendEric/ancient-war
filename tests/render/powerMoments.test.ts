@@ -20,7 +20,6 @@ const unit = (type: Unit['type'], changes: Partial<Unit> = {}): Unit => ({
   progress: 0,
   ticksUntilAttack: 0,
   attacks: 0,
-  burning: null,
   ...createEffects(),
   copy: false,
   mountain: false,

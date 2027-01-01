@@ -9,6 +9,7 @@ import { CLOUD, cloudStage, eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
 import { frontOf } from './swoop';
 import { hasBud, type Owner } from './tree';
+import { pushBack } from './tricks';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
 
 type ReadonlyRules = DeepReadonly<Rules>;
@@ -98,7 +99,7 @@ export function runHuts(
     unit.health -= damage;
   });
   // Only now, because a unit's position decides who protects it.
-  for (const [unit, distance] of pushes) unit.progress = Math.max(0, unit.progress - distance);
+  for (const [unit, distance] of pushes) pushBack(unit, distance);
   if (blows.length > 0) removeDead([a, b], rules);
 }
 

@@ -194,14 +194,17 @@ export function healUnits(player: PlayerState, clock: number, rules: ReadonlyRul
   if (clock % TICK_RATE !== 0) return;
   const seconds = clock / TICK_RATE;
   for (const unit of player.units) {
-    const own = hasTrick(unit, player.champion, 'wellspring', rules)
-      ? rules.tricks.wellspringPercent
+    const { wellspringPercent, wellspringGiantPercent } = rules.tricks;
+    const isWell = hasTrick(unit, player.champion, 'wellspring', rules);
+    const own = isWell
+      ? wellspringPercent * (isGiant(unit.type) ? wellspringGiantPercent : 100)
       : 0;
-    const calm = isCalmBlooded(unit, player) ? rules.tree.calmBloodPercent : 0;
-    const percent = calm + own;
-    if (isGiant(unit.type) || percent === 0) continue;
+    const calm = isCalmBlooded(unit, player) ? rules.tree.calmBloodPercent * 100 : 0;
+    // In hundredths of a percent.
+    const share = calm + own;
+    if (share === 0) continue;
     const { health: full } = unitStats(unit, player, rules);
-    const healed = (until: number) => Math.floor((full * percent * until) / 100);
+    const healed = (until: number) => Math.floor((full * share * until) / 10_000);
     unit.health = Math.min(full, unit.health + healed(seconds) - healed(seconds - 1));
   }
 }

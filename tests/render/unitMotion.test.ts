@@ -19,7 +19,6 @@ const unit = {
   progress: 100,
   ticksUntilAttack: 0,
   attacks: 0,
-  burning: null,
   ...createEffects(),
   copy: false,
   mountain: false,
