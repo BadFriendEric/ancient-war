@@ -12,7 +12,15 @@ interface HutInfo {
 export const BEAST_NAMES = ['Beast', 'Great Beast', 'Ancient One'] as const;
 
 /** What stands below a building that acts when you tap it. */
-export const READY_WORDS: Partial<Record<HutType, string>> = { beastNest: 'Hatch!' };
+export const READY_WORDS: Partial<Record<HutType, string>> = {
+  beastNest: 'Hatch!',
+  sleepingGiant: 'Wake!',
+};
+
+/** The card that lets a building act now. Eggs have their own. */
+export const UNLEASH_CARDS: Partial<Record<HutType, { name: string; lines: string[] }>> = {
+  sleepingGiant: { name: 'Wake it now!', lines: ['Then it sleeps', 'for a minute'] },
+};
 
 export const HUT_INFO: Record<HutType, HutInfo> = {
   watchfire: { name: 'Watchfire', lines: ['Burns the closest', 'enemy nearby'] },
@@ -25,8 +33,8 @@ export const HUT_INFO: Record<HutType, HutInfo> = {
   beastNest: { name: 'Beast Nest', lines: ['The longer it grows,', 'the larger the beast'] },
   sleepingGiant: {
     name: 'Sleeping Giant',
-    lines: ['Wakes and hits all', 'enemies nearby'],
-    waits: 'for an enemy',
+    lines: ['Wakes for a crowd:', '3 mighty blows'],
+    waits: 'for a crowd',
   },
   mirrorPool: {
     name: 'Mirror Pool',

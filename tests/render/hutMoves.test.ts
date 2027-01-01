@@ -15,6 +15,7 @@ const quiet: HutMoment = {
   stageAge: Infinity,
   ready: false,
   acting: null,
+  blowMs: 3_000,
   seconds: 0,
   calm: false,
 };
@@ -38,13 +39,20 @@ describe('movements of huts', () => {
     expect(Math.abs(early - windUp - BOLT_MS)).toBeLessThan(TICK_MS);
   });
 
-  it('wake a giant, let its fists land on whole seconds, and lay it down again', () => {
+  it('wake a giant, let its fists land in turns, and lay it down again', () => {
     const giant = { ...quiet, type: 'sleepingGiant', stage: 1 } as const;
     expect(hutMove({ ...giant, stageAge: 0 })).toEqual({ movement: 'wake', phase: 0 });
-    const blows = [4, 5].map((seconds) => hutMove({ ...giant, stageAge: WAKE_MS, seconds }));
-    expect(blows.map(({ movement }) => movement)).toEqual(['awake', 'awake']);
-    expect(blows[0]?.phase).toBeCloseTo(0.2);
-    expect(blows[1]?.phase).toBeCloseTo(0.7);
+    const phases = [
+      [1, 1_500],
+      [2, 0],
+      [2, 3_000],
+      [3, 0],
+      [3, 3_000],
+      [4, 0],
+    ].map(([stage = 0, stageAge = 0]) => hutMove({ ...giant, stage, stageAge }).phase);
+    [0.2, 0.2, 0.7, 0.7, 0.2, 0.2].forEach((phase, i) => {
+      expect(phases[i]).toBeCloseTo(phase);
+    });
     const falling = hutMove({ ...giant, stage: 0, stageAge: WAKE_MS * 0.75 });
     expect(falling).toEqual({ movement: 'wake', phase: 0.25 });
   });

@@ -4,7 +4,7 @@ import { LANE_LENGTH, TICK_RATE } from './constants';
 import { PLOT_PLACES } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
-import { HUT_BEHAVIOUR, type HutTurn } from './hutRules';
+import { giantBlows, HUT_BEHAVIOUR, type HutTurn } from './hutRules';
 import { eggStage, type HutType } from './data/huts';
 import { spawnUnit } from './spawn';
 import type { DeepReadonly, Hut, PlayerState, SimState, Unit } from './state';
@@ -25,12 +25,20 @@ function stageOf(hut: DeepReadonly<Hut>, interval: number, rules: ReadonlyRules)
   if (hut.type === 'beastNest') {
     return eggStage(hut.ticksUntilDone, interval, rules.huts.beastNest.grownPercents);
   }
-  return hut.awakeTicks > 0 ? 1 : 0;
+  return hut.awakeTicks > 0 ? 1 + giantBlows(hut.awakeTicks, rules) : 0;
 }
 
 /** Whether its owner can let a hut act now, instead of waiting until it does by itself. */
-export function canUnleash(hut: DeepReadonly<Hut>): boolean {
-  return !hut.unleashed && HUT_BEHAVIOUR[hut.type].isReady?.(hut) === true;
+export function canUnleash(
+  hut: DeepReadonly<Hut>,
+  slot: number,
+  own: readonly DeepReadonly<Unit>[],
+  enemies: readonly DeepReadonly<Unit>[],
+  rules: ReadonlyRules,
+): boolean {
+  const { isReady } = HUT_BEHAVIOUR[hut.type];
+  if (hut.unleashed || isReady === undefined) return false;
+  return isReady(hut, foesNear(hut.type, slot, own, enemies, rules));
 }
 
 /** One tick of every hut of both players. */
@@ -56,11 +64,14 @@ export function runHuts(
     turn.push = (unit, distance) => {
       if (!isGiant(unit.type)) pushes.set(unit, (pushes.get(unit) ?? 0) + distance);
     };
-    const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
+    const { act, everySecond, whileAwake } = HUT_BEHAVIOUR[hut.type];
     const fortified = isFortified(turn.owner, turn.slot);
     const { interval } = buildingStats(hut.type, turn.owner, rules, fortified);
     if (isSecond) everySecond?.(turn);
-    if (hut.awakeTicks > 0) hut.awakeTicks -= 1;
+    if (hut.awakeTicks > 0) {
+      hut.awakeTicks -= 1;
+      whileAwake?.(turn);
+    }
     if ((hut.unleashed || hut.ticksUntilDone === 0) && act?.(turn) === true) {
       // One less, because this tick already counts.
       hut.ticksUntilDone = Math.max(0, interval - 1);
@@ -75,8 +86,8 @@ export function runHuts(
   );
   blows.forEach(({ hut, unit }, i) => {
     const damage = damages[i] ?? 0;
-    // No more than was left to burn.
-    if (hut.type === 'watchfire') hut.done += Math.max(0, Math.min(damage, unit.health));
+    // No more than was left to take.
+    hut.done += Math.max(0, Math.min(damage, unit.health));
     unit.health -= damage;
   });
   // Only now, because a unit's position decides who protects it.
@@ -96,7 +107,9 @@ function turnsOf(
     // Looking around takes time, and most huts have nothing to do on most ticks.
     const { act, everySecond } = HUT_BEHAVIOUR[hut.type];
     const acts = isSecond ? (everySecond ?? act) : act;
-    const looks = acts !== undefined && (isSecond || hut.unleashed || hut.ticksUntilDone === 0);
+    const looks =
+      hut.awakeTicks > 0 ||
+      (acts !== undefined && (isSecond || hut.unleashed || hut.ticksUntilDone === 0));
     const helped = fortify === 'power' && isFortified(owner, slot);
     const turn: HutTurn = {
       hut,

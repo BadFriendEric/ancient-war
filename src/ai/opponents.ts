@@ -1,5 +1,6 @@
 import {
   beastSize,
+  foesNear,
   BEATS,
   buildingStats,
   canBeFortified,
@@ -184,6 +185,8 @@ const HUT_CHANCE = 4;
 const HUT_SEED = 0x2b7e1516;
 /** Any number, so that how long it waits doesn't depend on its other choices. */
 const PATIENCE_SEED = 0x1f83d9ab;
+/** It wakes a giant for this many enemies, and doesn't wait for more. */
+const WORTH_WAKING = 3;
 /** Once an enemy has come this far, it no longer waits for a larger egg. */
 const THREAT_AT = 60_000;
 /** Defences go as close to here as possible, where most fights happen. */
@@ -394,7 +397,12 @@ function nextUnleash(
   for (const [slot, building] of view.own.buildings.entries()) {
     const command = { type: 'unleash', slot } as const;
     if (building === null || isLodge(building) || !canApply(view, command, rules)) continue;
-    if (isThreatened || beastSize(building.stage) >= patience) return command;
+    const isGood =
+      building.type === 'beastNest'
+        ? beastSize(building.stage) >= patience
+        : foesNear(building.type, slot, view.own.units, view.enemy.units, rules).length >=
+          WORTH_WAKING;
+    if (isThreatened || isGood) return command;
   }
   return null;
 }

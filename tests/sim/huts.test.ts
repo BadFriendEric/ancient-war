@@ -430,44 +430,79 @@ describe('a Beast Nest', () => {
 
 describe('a Sleeping Giant', () => {
   const at = PLOT_PLACES[MIDDLE] ?? 0;
-  const { interval, awakeTicks, percent } = huts.sleepingGiant;
+  const { interval, wakesFor, firstBlowTicks, blowInterval, blows, percent, push, giantPercent } =
+    huts.sleepingGiant;
   const giant = ({ players: [player] }: SimState) => player.buildings[MIDDLE];
   const stage = (state: SimState) => viewFor(state, 1).enemy.huts[0]?.stage;
+  const unleash = { type: 'unleash', slot: MIDDLE } as const;
+  const crowd = (count: number, type: Unit['type'] = 'armored') =>
+    Array.from({ length: count }, (_, id) => enemyAt(at + id * 100, type, id));
+  /** Only what huts do, so that nobody walks or fights. */
+  const pass = (state: SimState, ticks: number) => {
+    for (let i = 0; i < ticks; i++) runHuts(state, DEFAULT_RULES);
+  };
 
-  it('sleeps until an enemy comes near, and everyone sees it wake', () => {
-    const state = withHut('sleepingGiant', [], []);
-    run(state, 5);
-    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([0, 0]);
-    state.players[1].units.push(enemyAt(at));
-    run(state, 1);
-    expect([stage(state), giant(state)?.ticksUntilDone]).toEqual([1, (interval ?? 0) - 1]);
-    expect(giant(state)).toMatchObject({ awakeTicks });
-  });
-
-  it('hits everyone nearby while it is awake, and then sleeps again', () => {
-    const enemies = [enemyAt(at, 'armored', 0), enemyAt(at + 500, 'armored', 1)];
-    const state = withHut('sleepingGiant', [], enemies);
-    const full = enemies.map(({ health }) => health);
-    run(state, TICK_RATE);
-    enemies.forEach(({ health }, i) => {
-      const lost = (((full[i] ?? 0) - health) * 100) / (full[i] ?? 1);
-      expect(lost).toBeCloseTo(percent, 0);
-    });
-    state.players[1].units = [];
-    run(state, awakeTicks);
-    expect(stage(state)).toBe(0);
-    const late = enemyAt(at, 'armored', 2);
-    state.players[1].units = [late];
-    const { health } = late;
-    run(state, 2 * TICK_RATE);
-    expect(late.health).toBe(health);
-  });
-
-  it('wakes only for enemies in reach', () => {
+  it('snores through a few enemies, but wakes for many, or for a champion or beast', () => {
+    const wakes = (enemies: Unit[]) => {
+      const state = withHut('sleepingGiant', [], enemies);
+      pass(state, 1);
+      return stage(state) === 1 && giant(state)?.ticksUntilDone === (interval ?? 0) - 1;
+    };
+    expect(wakes([])).toBe(false);
+    expect(wakes(crowd(wakesFor - 1))).toBe(false);
+    expect(wakes(crowd(wakesFor))).toBe(true);
+    expect(wakes(crowd(1, 'champion'))).toBe(true);
+    expect(wakes(crowd(1, 'beast'))).toBe(true);
     const reach = huts.sleepingGiant.reach ?? 0;
-    const state = withHut('sleepingGiant', [], [enemyAt(at + 3 * reach)]);
-    run(state, 1);
+    expect(
+      wakes(crowd(wakesFor).map((one) => ({ ...one, progress: LANE_LENGTH - at - 3 * reach }))),
+    ).toBe(false);
+  });
+
+  it('can be woken for a single enemy, but never for nobody', () => {
+    const possible = (state: SimState) => canApply(viewFor(state, 0), unleash, DEFAULT_RULES);
+    expect(possible(withHut('sleepingGiant', [], []))).toBe(false);
+    const state = withHut('sleepingGiant', [], crowd(1));
+    expect(possible(state)).toBe(true);
+    step(state, [{ tick: state.tick, player: 0, command: unleash }]);
+    expect(stage(state)).toBe(1);
+    expect(possible(state)).toBe(false);
+  });
+
+  it('is ready as soon as it is built', () => {
+    const state = withUnits([], []);
+    state.players[0].resources = eachElement(() => 500);
+    const command = { type: 'build', building: 'sleepingGiant', slot: MIDDLE } as const;
+    step(state, [{ tick: state.tick, player: 0, command }]);
+    expect(giant(state)?.ticksUntilDone).toBe(0);
+  });
+
+  it('strikes all enemies nearby with each blow, throws them back, and sleeps again', () => {
+    const enemies = [...crowd(wakesFor), enemyAt(at, 'champion', 9)];
+    const [first] = enemies;
+    const champion = enemies.at(-1);
+    if (!first || !champion) throw new Error('No enemies');
+    const [full, place] = [first.health, first.progress];
+    const fullChampion = champion.health;
+    const state = withHut('sleepingGiant', [], enemies);
+    pass(state, 1);
+    pass(state, firstBlowTicks - 1);
+    expect([stage(state), first.health]).toEqual([1, full]);
+    pass(state, 1);
+    expect([stage(state), first.progress]).toEqual([2, place - push]);
+    expect(full - first.health).toBe(Math.floor((full * percent) / 100));
+    expect(champion.progress).toBe(LANE_LENGTH - at);
+    const less = (fullChampion * percent * giantPercent) / 10_000;
+    expect(fullChampion - champion.health).toBe(Math.floor(less));
+    pass(state, (blows - 1) * blowInterval);
+    expect(stage(state)).toBe(1 + blows);
+    expect(fullChampion - champion.health).toBe(blows * Math.floor(less));
+    pass(state, firstBlowTicks);
     expect(stage(state)).toBe(0);
+    pass(state, blowInterval);
+    expect(fullChampion - champion.health).toBe(blows * Math.floor(less));
+    const building = giant(state);
+    expect(building && !isLodge(building) && building.done).toBeGreaterThan(0);
   });
 });
 

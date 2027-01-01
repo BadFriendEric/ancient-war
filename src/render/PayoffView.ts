@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { type DeepReadonly, type PlayerId, type PlayerView, type Rules } from '../sim';
+import { type DeepReadonly, PLOT_PLACES, type PlayerId, type PlayerView, type Rules } from '../sim';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
@@ -16,11 +16,12 @@ const NAME_Y = 205;
 const NAME_MS = 2_000;
 const ROAR_MS = 1_300;
 const BREATH_MS = 1_100;
+const BLOW_MS = 900;
 const FLASH_MS = 350;
 /** The picture stands still for this long, and the shaking can still be seen. */
 const FREEZE_MS = 250;
 /** Never more often than this, or the match would stutter. */
-const FREEZE_EVERY_MS = 3_000;
+const FREEZE_EVERY_MS = 2_500;
 /** The jaws of the largest beast: above the road in pixels, and ahead of it in lane units. */
 const JAWS = { up: 108, ahead: 3_500 };
 /** From white heat at the jaws to smoke at the far end. */
@@ -98,7 +99,11 @@ export class PayoffView {
     this.#shows = this.#shows.filter((show) => (show.age += elapsed) < show.ms);
     for (const show of this.#shows) {
       if (show.moment.kind === 'hatch') drawRoar(g, show, show.moment.player);
-      else drawBreath(g, show, show.moment, rules.huts.beastNest.breathReach);
+      else if (show.moment.kind === 'breath') {
+        drawBreath(g, show, show.moment, rules.huts.beastNest.breathReach);
+      } else if (show.moment.kind === 'blow') {
+        drawBlow(g, show, show.moment, rules.huts.sleepingGiant.reach ?? 0);
+      }
     }
     this.#nameAge += elapsed;
     const t = Math.min(1, this.#nameAge / NAME_MS);
@@ -121,19 +126,32 @@ export class PayoffView {
       this.#shake(300, 0.005);
       return;
     }
+    if (moment.kind === 'wake') {
+      this.#shake(1_200, 0.004);
+      this.#announce('The giant wakes', player, 'Your hill stirs', 'The enemy’s hill stirs');
+      return;
+    }
+    if (moment.kind === 'blow') {
+      this.#shows.push({ moment, from: hutFoot(player, moment.slot), age: 0, ms: BLOW_MS });
+      this.#shake(450, 0.014);
+      this.#freeze();
+      return;
+    }
     const { slot, size } = moment;
     const from = slot === null ? roadPosition(player, 0) : hutFoot(player, slot);
     this.#shows.push({ moment, from, age: 0, ms: ROAR_MS });
     this.#shake(500 + size * 200, 0.006 + size * 0.003);
     this.#freeze();
     if (this.#flashes.allow(this.#scene.time.now, isCalm())) this.#flashAge = 0;
-    this.#announce(BEAST_NAMES[size - 1] ?? '', player);
+    const name = BEAST_NAMES[size - 1] ?? '';
+    this.#announce(name, player, 'Your egg hatches', 'The enemy’s egg hatches');
   }
 
-  #announce(name: string, player: PlayerId): void {
+  /** A large name, and above it whose it is: yours, or the enemy's. */
+  #announce(name: string, player: PlayerId, yours: string, theirs: string): void {
     this.#name.setText(name.toUpperCase());
     this.#whose
-      .setText(player === 0 ? 'Your egg hatches' : 'The enemy’s egg hatches')
+      .setText(player === 0 ? yours : theirs)
       .setColor(player === 0 ? '#a8d8ef' : '#ff9c8a');
     this.#nameAge = 0;
   }
@@ -158,6 +176,41 @@ function drawRoar(g: GameObjects.Graphics, { from, age, ms }: Show, player: Play
     const wide = 1_500 * Math.sqrt(t);
     g.lineStyle(26 * (1 - t) + 2, i % 2 === 0 ? 0xffc04a : PLAYER_COLORS[player], 0.9 * (1 - t));
     g.strokeEllipse(from.x, from.y - 30, wide, wide * 0.55);
+  }
+}
+
+/** The ground breaks open along the giant's whole stretch of road, and stones fly up. */
+function drawBlow(
+  g: GameObjects.Graphics,
+  { from, age, ms }: Show,
+  { player, slot }: Extract<Payoff, { kind: 'blow' }>,
+  reach: number,
+): void {
+  const t = age / ms;
+  const at = PLOT_PLACES[slot] ?? 0;
+  const middle = roadPosition(player, at);
+  for (const delay of isCalm() ? [0] : [0, 0.12, 0.24]) {
+    const wave = (t - delay) / (1 - delay);
+    if (wave <= 0) continue;
+    const wide = 420 * Math.sqrt(wave);
+    g.lineStyle(30 * (1 - wave) + 2, 0xe6cfa0, 1 - wave);
+    g.strokeEllipse((from.x + middle.x) / 2, (from.y + middle.y) / 2, wide, wide * 0.5);
+  }
+  const spread = Math.min(1, t * 5);
+  const stones = 15;
+  for (let i = 0; i < stones; i++) {
+    const side = (i / (stones - 1)) * 2 - 1;
+    if (Math.abs(side) > spread) continue;
+    const across = ((i * 37) % 50) - 25;
+    const { x, y } = roadPosition(player, Math.max(0, at + reach * side), across);
+    // Each rises and falls once. In the calm version, only the cracks show.
+    const local = Math.min(1, Math.max(0, t - Math.abs(side) * 0.2) * 1.5);
+    const up = isCalm() ? 0 : 4 * (60 + ((i * 23) % 50)) * local * (1 - local);
+    const size = 9 + ((i * 13) % 9);
+    g.lineStyle(7, 0x3a2c1c, 0.8 * (1 - t)).lineBetween(x - 20, y + 10, x + 18, y + 4);
+    if (isCalm()) continue;
+    g.fillStyle(i % 3 === 0 ? 0x8fbf4a : 0x6d6a5c, Math.min(1, (1 - t) * 3));
+    g.fillTriangle(x - size, y - up + size, x + size, y - up + size * 0.6, x, y - up - size);
   }
 }
 

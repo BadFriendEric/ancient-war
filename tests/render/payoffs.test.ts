@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { payoffs, rememberPayoffs } from '../../src/render/payoffs';
-import { eachElement, type SimState, step, viewFor } from '../../src/sim';
+import {
+  DEFAULT_RULES,
+  eachElement,
+  LANE_LENGTH,
+  PLOT_PLACES,
+  type SimState,
+  step,
+  viewFor,
+} from '../../src/sim';
 import { makeUnit, withUnits } from '../sim/helpers';
 
 /** What goes off in one tick, seen by the player on the left. */
@@ -29,6 +37,26 @@ describe('the moment in which something goes off', () => {
       { kind: 'hatch', player: 1, slot: 2, size: 3 },
     ]);
     expect(after(state)).toEqual([]);
+  });
+
+  it('is a giant that wakes, and each of its blows', () => {
+    const { firstBlowTicks } = DEFAULT_RULES.huts.sleepingGiant;
+    const state = withUnits([], []);
+    state.players[1].buildings[2] = {
+      type: 'sleepingGiant',
+      paid: eachElement(() => 0),
+      ticksUntilDone: 0,
+      stage: 0,
+      unleashed: false,
+      awakeTicks: 0,
+      done: 0,
+    };
+    const place = LANE_LENGTH - (PLOT_PLACES[2] ?? 0);
+    state.players[0].units = [makeUnit('champion', { progress: place })];
+    state.players[0].champion.ticksUntilReturn = null;
+    expect(after(state)).toEqual([{ kind: 'wake', player: 1, slot: 2 }]);
+    for (let i = 1; i < firstBlowTicks; i++) expect(after(state)).toEqual([]);
+    expect(after(state)).toEqual([{ kind: 'blow', player: 1, slot: 2 }]);
   });
 
   it('is the fire of a beast, each time', () => {

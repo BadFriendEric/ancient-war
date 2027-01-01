@@ -24,7 +24,7 @@ import { arrivalOf } from './arrivals';
 import { isCalm } from './effects/calm';
 import { HUT_ART } from './hutArt';
 import { HUT_WORK } from './hutWork';
-import { ACTS, BOLT_MS, hutMove, windUpTicks } from './hutMoves';
+import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
 import { HutPictures } from './HutPictures';
 import { addIcon } from './landArt';
 import { LandMarks } from './LandMarks';
@@ -42,15 +42,18 @@ const BANK = 41_000;
 const TOP = { standIn: 52, picture: 80 };
 /** By stage: two cracks, and then as a Beast, a Great Beast, and just before the Ancient One. */
 const EGG_SIZES = [0.8, 0.87, 0.94, 1.04, 1.18, 1.28];
+/** How large a giant is once it stands up, by player. The enemy's is small while it sleeps. */
+const AWAKE_SIZE = [1.4, 1.75] as const;
+/** How much of the way to the road yours steps forward then, from above it and from below. */
+const STEPS = { above: 0.62, below: 0.2 };
 const PULSE_MS = 700;
 /** From the feet of a unit up to where a number about it rises. */
 const NUMBER_UP = 84;
 const WORK_COLORS: Partial<Record<HutType, string>> = {
   watchfire: '#ffb27a',
   healingPool: '#9dffb0',
+  sleepingGiant: '#ffe0a0',
 };
-/** A fist of stone begins to fall this many ticks before it lands. */
-const FIST_TICKS = 3;
 /** Units that walked further than this are where a sling throws the others. */
 const SLING_FROM = 5_000;
 /** Above the land and its road, and below the units. */
@@ -77,7 +80,7 @@ interface Standing {
 
 /** Something short that a hut does, moving from one point to another. */
 interface Show {
-  kind: 'flame' | 'heal' | 'beat' | 'burst' | 'fist' | 'slam';
+  kind: 'flame' | 'heal' | 'beat' | 'burst' | 'slam';
   from: Point;
   to: Point;
   age: number;
@@ -174,14 +177,9 @@ export class HutView {
         this.#show('heal', { x, y: y - 20 }, { x, y: y - 74 }, 800);
       }
     }
-    if (type === 'sleepingGiant' && stage > 0) {
-      // In pictures, the giant beats the ground itself.
-      const isDrawn = this.#pictures.isReady(type, player);
-      if (landsIn(isDrawn ? 0 : FIST_TICKS)) {
-        for (const { x, y } of near()) {
-          if (isDrawn) this.#show('slam', { x, y: y + 8 }, { x, y: y + 8 }, 500);
-          else this.#show('fist', { x, y: y - 120 }, { x, y: y + 8 }, 420);
-        }
+    if (type === 'sleepingGiant' && stage > Math.max(1, life.stage)) {
+      for (const { x, y } of near()) {
+        this.#show('slam', { x, y: y + 8 }, { x, y: y + 8 }, 600);
       }
     }
     if (type === 'beastNest' && stage < life.stage) {
@@ -362,12 +360,14 @@ export class HutView {
     if (life.acting !== null) life.acting += elapsed;
     const { stageAge, acting } = life;
     const ready = player === 0 ? readiness(view, slot, rules) : readyAgain(type, acting, rules);
-    const size = sizeOf(hut);
-    const foot = footOf(hut);
+    const risen = type === 'sleepingGiant' ? risenShare(stage, stageAge) : 0;
+    const size = sizeOf(hut) * (1 + (AWAKE_SIZE[player] - 1) * risen);
+    const foot = stepForward(hut, risen);
     const calm = isCalm();
     if (this.#pictures.isReady(type, player)) {
       const seconds = view.clock / TICK_RATE;
-      const moment = { type, stage, stageAge, ready: ready >= 1, acting, seconds, calm };
+      const blowMs = rules.huts.sleepingGiant.blowInterval * TICK_MS;
+      const moment = { type, blowMs, stage, stageAge, ready: ready >= 1, acting, seconds, calm };
       this.#pictures.show(type, player, foot, size, hutMove(moment), HUT_DEPTH);
       return;
     }
@@ -420,16 +420,6 @@ export class HutView {
         g.fillStyle(0x9dffb0, 1 - t)
           .fillRect(x - 10, y - 3, 20, 6)
           .fillRect(x - 3, y - 10, 6, 20);
-      } else if (kind === 'fist') {
-        // A fist of stone comes down, and the ground shakes in a ring.
-        const fall = Math.min(1, t * 2.5);
-        const fade = 1 - Math.max(0, t - 0.4) / 0.6;
-        const top = from.y + (to.y - from.y) * fall * fall;
-        g.fillStyle(0x6d6a5c, fade).fillRoundedRect(x - 20, top - 40, 40, 36, 10);
-        g.fillStyle(COLORS.earth, fade).fillRect(x - 20, top - 22, 40, 5);
-        if (fall === 1) {
-          g.lineStyle(5, 0xe6cfa0, fade).strokeEllipse(x, to.y, 130 * t, 50 * t);
-        }
       } else if (kind === 'slam') {
         g.lineStyle(9 * (1 - t) + 2, 0xe6cfa0, 1 - t).strokeEllipse(x, y, 150 * t, 58 * t);
       } else if (kind === 'burst') {
@@ -496,6 +486,20 @@ function standing({ own, enemy }: PlayerView): Standing[] {
       : [{ player: 0, type: building.type, slot, stage: building.stage } as const],
   );
   return [...yours, ...enemy.huts.map((hut) => ({ player: 1, ...hut }) as const)];
+}
+
+/** How far a giant has stood up, from 0 to 1. */
+function risenShare(stage: number, stageAge: number): number {
+  const t = Math.min(1, stageAge / WAKE_MS);
+  return stage === 0 ? 1 - t : stage === 1 ? t : 1;
+}
+
+/** Your giant stands up beside the road, where its head isn't hidden by the top of the screen. */
+function stepForward(hut: Standing, risen: number): Point {
+  const { x, y } = footOf(hut);
+  if (hut.player === 1) return { x, y };
+  const road = roadPosition(0, PLOT_PLACES[hut.slot] ?? 0).y;
+  return { x, y: y + (road - y) * risen * (road > y ? STEPS.above : STEPS.below) };
 }
 
 function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {

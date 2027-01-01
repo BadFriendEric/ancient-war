@@ -2,6 +2,7 @@ import { phaseTicks } from './ascension';
 import { buildingStats, isFortified, isLodge } from './buildings';
 import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
+import { giantAwakeTicks } from './data/huts';
 import type { Rules } from './data/rules';
 import { type Tunable, TUNABLES } from './data/tunables';
 import { keepShare } from './gatherers';
@@ -104,8 +105,8 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       const { interval } = buildingStats(building.type, player, after, fortified);
       building.ticksUntilDone = Math.min(building.ticksUntilDone, interval);
       if (!isLodge(building)) {
-        const { awakeTicks } = after.huts.sleepingGiant;
-        building.awakeTicks = Math.min(building.awakeTicks, awakeTicks);
+        const longest = giantAwakeTicks(after.huts.sleepingGiant);
+        building.awakeTicks = Math.min(building.awakeTicks, longest);
       }
     }
     const { placeTicks, cooldownTicks } = after.orders;

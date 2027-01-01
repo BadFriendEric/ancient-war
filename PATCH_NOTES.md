@@ -10,6 +10,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Every bite hits all enemies nearby,** and an Ancient One also breathes fire.
 - **Hatching shakes the valley,** and the roar throws all enemy units back.
 - You see how large the enemy's egg is, so you can prepare.
+- **The Sleeping Giant wakes for something worth it:** four enemies nearby, a champion or a beast. Or wake it yourself. It stands up beside the road, and three great blows crush everyone nearby and throw them back. It is ready as soon as it is built.
 
 **New: a village around the Spirit Tree**
 

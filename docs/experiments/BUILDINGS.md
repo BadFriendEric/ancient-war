@@ -249,7 +249,7 @@ What each one needs to show, besides the building itself:
 
 ## Second round
 
-From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest of step 1, which the owner hasn't played yet.
+From the owner's verdicts [above](#how-we-test-it). Items not marked as agreed are **(proposed)**. **Built so far:** the Beast Nest and the Sleeping Giant of step 1. The owner loves the Beast Nest: "top tier", because it feels so different from the units of lodges. It sets the bar for other buildings and units.
 
 ### What we learned
 
@@ -295,6 +295,8 @@ Agreed, from the owner:
 - **Ready as soon as it is built,** without the first wait.
 - **It wakes for something worth waking up for:** at least four enemies nearby, or a champion or beast. Or you wake it yourself with a tap. It snores through single enemies.
 - **Three great blows,** one every 3 seconds. Each does 35% of their full health to every enemy nearby, and throws them back by 3% of the road. Champions and beasts take a fifth, and aren't thrown.
+- The first blow lands 1.5 seconds after it wakes, so that there is time to see it stand up.
+- It can't be woken while no enemy is nearby, so a tap is never wasted.
 - Then it sleeps for 60 seconds.
 
 **Sky Sling** (Air, works anywhere)

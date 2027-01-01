@@ -21,6 +21,7 @@ import {
   subtract,
 } from './data/elements';
 import { createGatherer, leaveBuilding, mostGatherers, moveToEnd, walkTicks } from './gatherers';
+import type { HutStats } from './data/huts';
 import { canUnleash } from './huts';
 import { addSpot, hasTargets } from './orders';
 import { hasWildCard } from './powers';
@@ -75,7 +76,11 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'unleash': {
       const building = buildings[command.slot] ?? null;
-      return building !== null && !isLodge(building) && canUnleash(building);
+      return (
+        building !== null &&
+        !isLodge(building) &&
+        canUnleash(building, command.slot, own.units, view.enemy.units, rules)
+      );
     }
     case 'sell':
       return (buildings[command.slot] ?? null) !== null;
@@ -169,8 +174,10 @@ export function applyCommand(
       subtract(resources, cost);
       const { building: type } = command;
       const paid = { ...cost };
-      const grows = isHutType(type) && rules.huts[type].sandboxTicks !== undefined;
-      const ticksUntilDone = isSandbox(rules) && !grows ? 0 : interval;
+      const hut: DeepReadonly<HutStats> | null = isHutType(type) ? rules.huts[type] : null;
+      const isReady =
+        hut?.startsReady === true || (isSandbox(rules) && hut?.sandboxTicks === undefined);
+      const ticksUntilDone = isReady ? 0 : interval;
       buildings[command.slot] = isHutType(type)
         ? { type, paid, ticksUntilDone, stage: 0, unleashed: false, awakeTicks: 0, done: 0 }
         : { type, level: 1, infusion: null, paid, ticksUntilDone, sent: 0 };

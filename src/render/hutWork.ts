@@ -28,6 +28,11 @@ export const HUT_WORK: Partial<Record<HutType, HutWork>> = {
     noun: plural('extra unit'),
     rises: (amount) => `+${amount} ${plural('unit')(amount)}`,
   },
+  sleepingGiant: {
+    verb: 'Crushed',
+    noun: () => 'damage',
+    rises: (amount) => `${MINUS}${formatCount(amount)}`,
+  },
   beastNest: { verb: 'Hatched', noun: plural('beast') },
   mirrorPool: { verb: 'Copied', noun: plural('unit'), rises: () => 'Copied!' },
 };

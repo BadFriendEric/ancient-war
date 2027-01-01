@@ -33,7 +33,10 @@ export interface Hut {
   paid: Elements;
   /** Until it acts next. Always 0 for one without a timer. */
   ticksUntilDone: number;
-  /** What everyone can see of it: how far an egg has grown, and 1 for a giant that is awake. */
+  /**
+   * What everyone can see of it: how far an egg has grown. A giant that is awake has 1, and 1
+   * more after each of its blows.
+   */
   stage: number;
   /** Its owner tapped it, and it acts on this tick. */
   unleashed: boolean;

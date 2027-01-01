@@ -32,6 +32,8 @@ export interface HutStats {
   interval: number | null;
   /** How far it reaches along the road, both ways, or `null` for a village hut. */
   reach: number | null;
+  /** It can act as soon as it is built, without waiting for its first interval. */
+  startsReady?: true;
   /** Whether it only helps the plots beside it. The screen then marks them. */
   neighbours?: true;
   /** What a helper improves: how much it does, how often it acts, or `null` for nothing. */
@@ -84,9 +86,16 @@ export interface HutRules {
     giantPercent: number;
   };
   sleepingGiant: HutStats & {
-    awakeTicks: number;
-    /** Damage each second to every enemy nearby, as a percentage of its full health. */
+    /** It wakes by itself for this many enemies nearby, or for a champion or beast. */
+    wakesFor: number;
+    /** Its first blow lands this long after it wakes, and the others this far apart. */
+    firstBlowTicks: number;
+    blowInterval: number;
+    blows: number;
+    /** Damage of each blow to every enemy nearby, as a percentage of its full health. */
     percent: number;
+    /** How far each blow throws them back. */
+    push: number;
     /** How much of that champions and beasts take, as a percentage. */
     giantPercent: number;
   };
@@ -117,6 +126,15 @@ export function eggStage(
 /** How large a beast would hatch from an egg at this stage. 0 if none would yet. */
 export function beastSize(stage: number): number {
   return Math.max(0, Math.min(stage, 4) - 2);
+}
+
+/** How long a Sleeping Giant stays awake. After its last blow, it needs as long as before its first. */
+export function giantAwakeTicks({
+  firstBlowTicks,
+  blowInterval,
+  blows,
+}: Pick<HutRules['sleepingGiant'], 'firstBlowTicks' | 'blowInterval' | 'blows'>): number {
+  return 2 * firstBlowTicks + (blows - 1) * blowInterval;
 }
 
 export const HUTS: HutRules = {
@@ -186,13 +204,18 @@ export const HUTS: HutRules = {
     kind: 'defence',
     element: 'earth',
     price: 100,
-    // From one waking to the next: 15 seconds awake, then a minute of sleep.
-    interval: 1_500,
+    // From one waking to the next: 9 seconds awake, then a minute of sleep.
+    interval: 1_380,
+    startsReady: true,
     reach: 12_000,
     fortify: 'power',
     seen: true,
-    awakeTicks: 300,
-    percent: 8,
+    wakesFor: 4,
+    firstBlowTicks: 30,
+    blowInterval: 60,
+    blows: 3,
+    percent: 35,
+    push: 3_000,
     giantPercent: 20,
   },
   mirrorPool: {

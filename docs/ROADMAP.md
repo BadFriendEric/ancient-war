@@ -164,6 +164,8 @@ Liked, but not agreed or designed yet:
 - **More roles for evolved gatherers:** march as a hero, teach others, become an elder who helps the whole village, or scout the enemy's buildings.
 - **Other ways to unlock things:** fusing two buildings, giving up an element for the whole match, protecting a slow ritual, or a deed in battle.
 
+**New kinds of units,** soon. The owner finds the units of lodges nice, but too alike after a while, apart from their element, armour and weapons. The beasts of the Beast Nest feel uniquely powerful. New units should behave and look as different as they do.
+
 Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experiments/BUILDINGS.md):
 
 - **Two kinds of plots.** Village plots near your castle hold lodges and economy buildings. Road posts hold structures that affect the road beside them, so only there does the position matter.

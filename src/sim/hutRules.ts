@@ -1,7 +1,7 @@
 import { counterFactor, type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import { ELEMENTS, type ElementType, type Elements } from './data/elements';
-import { beastSize, type HutType, LARGEST_BEAST } from './data/huts';
+import { beastSize, giantAwakeTicks, type HutType, LARGEST_BEAST } from './data/huts';
 import { neighboursOf } from './data/plots';
 import type { Rules } from './data/rules';
 import { isGiant } from './data/units';
@@ -41,8 +41,10 @@ export interface HutBehaviour {
   everySecond?: (turn: HutTurn) => void;
   /** When its timer has run out. It starts again if this returns `true`, and waits otherwise. */
   act?: (turn: HutTurn) => boolean;
+  /** On every tick while it is awake, after that time has counted down by one. */
+  whileAwake?: (turn: HutTurn) => void;
   /** Whether its owner can also let it act now. Without this, it only acts by itself. */
-  isReady?: (hut: DeepReadonly<Hut>) => boolean;
+  isReady?: (hut: DeepReadonly<Hut>, near: readonly DeepReadonly<Unit>[]) => boolean;
 }
 
 /** What each hut does. Everything else about huts is in `huts.ts`. */
@@ -133,19 +135,35 @@ export const HUT_BEHAVIOUR: Readonly<Record<HutType, HutBehaviour>> = {
   skySling: {},
 
   sleepingGiant: {
-    everySecond: (turn) => {
-      const { hut, near, rules, hurt } = turn;
-      if (hut.awakeTicks === 0) return;
-      const { percent, giantPercent } = rules.huts.sleepingGiant;
-      for (const unit of near) hurt(unit, share(turn, unit, percent, giantPercent));
+    whileAwake: (turn) => {
+      const { hut, near, rules, hurt, push } = turn;
+      const giant = rules.huts.sleepingGiant;
+      if (giantBlows(hut.awakeTicks, rules) === giantBlows(hut.awakeTicks + 1, rules)) return;
+      for (const unit of near) {
+        hurt(unit, share(turn, unit, giant.percent, giant.giantPercent));
+        push(unit, giant.push);
+      }
     },
     act: ({ hut, near, rules }) => {
-      if (near.length === 0) return false;
-      hut.awakeTicks = rules.huts.sleepingGiant.awakeTicks;
+      const { wakesFor } = rules.huts.sleepingGiant;
+      // It snores through single enemies, unless its owner wakes it.
+      const isWorthIt =
+        near.length >= (hut.unleashed ? 1 : wakesFor) || near.some(({ type }) => isGiant(type));
+      if (hut.awakeTicks > 0 || !isWorthIt) return false;
+      hut.awakeTicks = giantAwakeTicks(rules.huts.sleepingGiant);
       return true;
     },
+    isReady: ({ ticksUntilDone, awakeTicks }, near) =>
+      ticksUntilDone === 0 && awakeTicks === 0 && near.length > 0,
   },
 };
+
+/** How many blows a giant has done once it stays awake for this much longer. */
+export function giantBlows(awakeTicks: number, rules: DeepReadonly<Rules>): number {
+  const { firstBlowTicks, blowInterval, blows } = rules.huts.sleepingGiant;
+  const left = Math.ceil((awakeTicks - firstBlowTicks) / blowInterval);
+  return Math.max(0, Math.min(blows, blows - left));
+}
 
 /** What a Wind Market would trade now, or `null` if you have about as much of everything. */
 export function nextTrade(

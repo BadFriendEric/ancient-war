@@ -1,29 +1,41 @@
-import type { PlayerId, PlayerView } from '../sim';
+import { type HutType, isLodge, type PlayerId, type PlayerView } from '../sim';
 
 /** Something that built up goes off, and both players should stop and look. */
 export type Payoff =
   /** An egg opens. The beast begins at the castle, and `slot` is where its nest stands. */
   | { kind: 'hatch'; player: PlayerId; slot: number | null; size: number }
   /** A beast at this distance from its castle breathes fire. */
-  | { kind: 'breath'; player: PlayerId; at: number };
+  | { kind: 'breath'; player: PlayerId; at: number }
+  /** A giant stands up beside the road. */
+  | { kind: 'wake'; player: PlayerId; slot: number }
+  /** One of its blows lands. */
+  | { kind: 'blow'; player: PlayerId; slot: number };
 
 /** What has to be remembered of a tick to notice what happened in the next one. */
 export interface PayoffMemory {
   /** How long each beast still waits for its fire, by player and ID. */
   beasts: ReadonlyMap<string, number>;
-  /** How far each egg had grown, by player and slot. */
-  eggs: ReadonlyMap<string, number>;
+  /** What could be seen of each hut, by player, slot and type. */
+  stages: ReadonlyMap<string, number>;
 }
 
-function eggsOf({ own, enemy }: PlayerView): { player: PlayerId; slot: number; stage: number }[] {
-  const yours = own.buildings.flatMap((building, slot) =>
-    building?.type === 'beastNest' ? [{ player: 0 as const, slot, stage: building.stage }] : [],
-  );
-  const theirs = enemy.huts
-    .filter(({ type }) => type === 'beastNest')
-    .map(({ slot, stage }) => ({ player: 1 as const, slot, stage }));
-  return [...yours, ...theirs];
+interface Seen {
+  player: PlayerId;
+  type: HutType;
+  slot: number;
+  stage: number;
 }
+
+function hutsOf({ own, enemy }: PlayerView): Seen[] {
+  const yours = own.buildings.flatMap((building, slot): Seen[] =>
+    building === null || isLodge(building)
+      ? []
+      : [{ player: 0, type: building.type, slot, stage: building.stage }],
+  );
+  return [...yours, ...enemy.huts.map((hut) => ({ player: 1 as const, ...hut }))];
+}
+
+const keyOf = ({ player, slot, type }: Seen): string => `${player}-${slot}-${type}`;
 
 function beastsOf({ own, enemy }: PlayerView) {
   const sides: [PlayerId, PlayerView['own']['units']][] = [
@@ -40,17 +52,22 @@ function beastsOf({ own, enemy }: PlayerView) {
 export function rememberPayoffs(view: PlayerView): PayoffMemory {
   return {
     beasts: new Map(beastsOf(view).map(({ key, beast }) => [key, beast.ticksUntilBreath])),
-    eggs: new Map(eggsOf(view).map(({ player, slot, stage }) => [`${player}-${slot}`, stage])),
+    stages: new Map(hutsOf(view).map((hut) => [keyOf(hut), hut.stage])),
   };
 }
 
 /** What went off since the tick before. */
 export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
   /** Nests whose egg is a new one. */
-  const opened = eggsOf(view).filter(
-    ({ player, slot, stage }) => stage < (before.eggs.get(`${player}-${slot}`) ?? 0),
+  const opened = hutsOf(view).filter(
+    (hut) => hut.type === 'beastNest' && hut.stage < (before.stages.get(keyOf(hut)) ?? 0),
   );
-  return beastsOf(view).flatMap(({ player, key, progress, beast }): Payoff[] => {
+  const giants = hutsOf(view).flatMap((hut): Payoff[] => {
+    const { type, player, slot, stage } = hut;
+    if (type !== 'sleepingGiant' || stage <= (before.stages.get(keyOf(hut)) ?? 0)) return [];
+    return [{ kind: stage === 1 ? 'wake' : 'blow', player, slot }];
+  });
+  const beasts = beastsOf(view).flatMap(({ player, key, progress, beast }): Payoff[] => {
     const waited = before.beasts.get(key);
     if (waited === undefined) {
       const nest = opened.findIndex((egg) => egg.player === player);
@@ -59,4 +76,5 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
     }
     return beast.ticksUntilBreath > waited ? [{ kind: 'breath', player, at: progress }] : [];
   });
+  return [...giants, ...beasts];
 }

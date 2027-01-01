@@ -40,7 +40,7 @@ import {
   UPGRADES,
 } from '../sim';
 import { COMBINATIONS, learnedKey } from './evolutions';
-import { BEAST_NAMES, HUT_INFO } from './hutInfo';
+import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
 import { workCard } from './hutWork';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
@@ -402,9 +402,13 @@ function hutOptions(
     lines: held ? ['while your', 'army is ahead'] : ['until your', 'army is ahead'],
   };
   const work = workCard(hut.type, hut.done);
+  const unleash = { type: 'unleash', slot } as const;
+  const now = canApply(view, unleash, rules) ? UNLEASH_CARDS[hut.type] : undefined;
   const showsArmy = rules.huts[hut.type].kind === 'defence' && isAcross;
   return [
-    { ...EMPTY, name: 'What it does', lines: [...lines] },
+    now === undefined
+      ? { ...EMPTY, name: 'What it does', lines: [...lines] }
+      : option(view, rules, unleash, { ...now, closes: true, ready: true }),
     ...(work === null ? [] : [{ ...EMPTY, ...work }]),
     // Never both, so that all cards fit into one row. Without your army, the timer doesn't matter.
     ...(showsArmy && (!held || interval === null) ? [army] : interval === null ? [] : timer()),
