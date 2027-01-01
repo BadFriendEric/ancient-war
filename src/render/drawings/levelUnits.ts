@@ -14,7 +14,7 @@ const bright = { bright: true };
 
 /** The units whose levels have their own looks. */
 export type LevelledUnit = 'melee' | 'ranged' | 'antiArmor' | 'armored';
-type Shelled = Exclude<LevelledUnit, 'melee'>;
+export type Shelled = Exclude<LevelledUnit, 'melee'>;
 
 interface Change {
   scale: number;
@@ -26,7 +26,7 @@ interface Change {
 }
 
 /** `up` lifts all of it, and `flip` turns it around its middle. */
-interface Moving extends Pose {
+export interface Moving extends Pose {
   up: number;
   flip: number;
 }
@@ -65,7 +65,7 @@ export const WIND_EDGE = '#4d8f95';
 export const SHELL = { ranged: '#22414c', antiArmor: '#12264f', armored: '#33382f' };
 const GLOW = { ranged: AIR.glow, antiArmor: WATER.glow, armored: EARTH.glow };
 
-const BODY: Record<Shelled, Record<Look, Change>> = {
+export const BODY: Record<Shelled, Record<Look, Change>> = {
   ranged: { 1: { scale: 0.88 }, 2: { scale: 0.98 }, 3: { scale: 1.04, hover: 44 } },
   antiArmor: { 1: { scale: 0.9 }, 2: { scale: 1 }, 3: { scale: 1.06, shoulders: 52, hover: 14 } },
   armored: { 1: { scale: 0.86, shoulders: 88, hand: 17 }, 2: { scale: 0.98, hand: 23 }, 3: { scale: 1.08, shoulders: 112, hand: 33, arm: 92 } },
@@ -75,7 +75,7 @@ const BODY: Record<Shelled, Record<Look, Change>> = {
 const SKIP = 1.15;
 
 /** Each unit moves in its own way. */
-function moveOf(type: Shelled, level: Look, action: Action, phase: number, time: number): Moving {
+export function moveOf(type: Shelled, level: Look, action: Action, phase: number, time: number): Moving {
   let p = phase;
   if (type === 'antiArmor' && action === 'attack') {
     // Coils up slowly, waits, and strikes once with everything it has.

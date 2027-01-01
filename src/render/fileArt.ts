@@ -1,12 +1,34 @@
 import type { GameObjects } from 'phaser';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
-import { type Frame, frameAround, frameKey, type Movement } from './bake';
+import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
+import type { Land } from './drawings/land';
 import type { Look } from './drawings/levels';
 
 /** Pictures from files that are sharper than this on a small screen only take memory. */
 const MOST_SHARPNESS = 1.5;
 
-/** Something from picture files, ready to be put into a texture like a drawing. */
+/** One thing in another style that the game draws itself. */
+export interface DrawnArt {
+  /** How far it reaches in any movement, in the units of its drawing. */
+  extent: Extent;
+  /** Game pixels per unit of the drawing. */
+  scale: number;
+  /** Texture pixels per game pixel. */
+  sharpness: number;
+  /** How far one round of its walk goes, in game pixels. */
+  stride: number;
+  /** The first one is shown instead of movements that are missing. */
+  movements: readonly Movement[];
+}
+
+/** A whole style of drawings that replaces the usual ones, like a set of files. */
+export interface DrawnStyle {
+  /** Null for what this style doesn't have. */
+  artOf: (folder: Folder, look: Look) => DrawnArt | null;
+  paintLand: (g: CanvasRenderingContext2D, land: Land) => void;
+}
+
+/** Something from a set or another style, ready to be put into a texture like a drawing. */
 export interface FileSheet {
   key: string;
   frame: Frame;
@@ -16,6 +38,8 @@ export interface FileSheet {
   /** What a picture is scaled by in the game. */
   size: number;
   stride: number;
+  /** Whether it has pictures of its own for a movement. */
+  has: (movement: string) => boolean;
   /** How many pictures a movement has. */
   count: (movement: string) => number;
   /** The name of the picture to show, with `phase` from 0 up to 1. */
@@ -25,18 +49,53 @@ export interface FileSheet {
 /** Replaces drawings. Empty unless someone chose a set in testing mode. */
 let current: ArtSet<HTMLImageElement> = { arts: new Map(), land: null };
 
+let style: DrawnStyle | null = null;
+
 /** Call before the game starts. */
 export function useArtSet(set: ArtSet<HTMLImageElement>): void {
   current = set;
 }
+
+/** The same for a style that the game draws itself. */
+export function useDrawnStyle(chosen: DrawnStyle): void {
+  style = chosen;
+}
+
+export const drawnStyle = (): DrawnStyle | null => style;
 
 /** The background of the set, or null if the land has to be drawn. */
 export const landFile = (): HTMLImageElement | null => current.land;
 
 /** The first of these that the set has, or null if it has to be drawn. */
 export function fileSheet(folders: readonly Folder[], look: Look = 1): FileSheet | null {
+  for (const folder of style === null ? [] : folders) {
+    const art = style?.artOf(folder, look) ?? null;
+    if (art !== null) return drawnSheet(`${folder}/${look}`, art);
+  }
   const found = findArt(current, folders, look);
   return found === null ? null : sheetOf(found.id, found.art);
+}
+
+function drawnSheet(
+  id: string,
+  { extent, scale, sharpness, stride, movements }: DrawnArt,
+): FileSheet {
+  const find = (name: string) => movements.find((one) => one.name === name);
+  const of = (name: string) => find(name) ?? movements[0] ?? { name, count: 1 };
+  return {
+    key: `style-${id}`,
+    frame: frameAround(extent, scale * sharpness),
+    scale: scale * sharpness,
+    movements: () => movements,
+    size: 1 / sharpness,
+    stride,
+    has: (movement) => find(movement) !== undefined,
+    count: (movement) => of(movement).count,
+    pictureOf: (movement, phase) => {
+      const { name, count } = of(movement);
+      return frameKey(name, Math.min(count - 1, Math.floor(phase * count)));
+    },
+  };
 }
 
 function sheetOf(
@@ -64,6 +123,7 @@ function sheetOf(
       })),
     size: height / down / scale,
     stride,
+    has: (movement) => pictures[movement] !== undefined,
     count: (movement) => of(movement).length,
     pictureOf: (movement, phase) =>
       frameKey(movement, pictureAt(movement, phase, of(movement).length, blow)),

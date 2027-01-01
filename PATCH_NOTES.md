@@ -14,6 +14,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - Testing mode can switch between art styles: today's, and others made of picture files.
 - The first complete one is called Moonlit ink: anime fighters with dark ink shadows, new weapons, buildings and land. Try it at `?dev&art=moonlit-ink`.
+- The second one is Beast Cloaks 2: today's style with more care and detail, for every unit, building and the land. Try it at `?dev&art=beast-cloaks-2`.
 
 ## 0.5: Ascension (31 December 2026)
 

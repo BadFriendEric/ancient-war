@@ -9,6 +9,15 @@ const ONE_LEVEL = [1] as const;
 const LODGE = { levels: LOOKS, movements: ['idle'] } as const;
 const PLACE = { levels: ONE_LEVEL, movements: ['idle'] } as const;
 const GATHERER = { levels: ONE_LEVEL, movements: ['idle', 'walk', 'work'] } as const;
+const WATCHFIRE = { levels: ONE_LEVEL, movements: ['idle', 'throw'] } as const;
+const POOL = { levels: ONE_LEVEL, movements: ['idle', 'heal'] } as const;
+/** The egg, from quiet to nearly open. */
+const NEST = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'warm', 'cracked', 'opening', 'hatch'],
+} as const;
+const MIRROR = { levels: ONE_LEVEL, movements: ['idle', 'ready', 'copy'] } as const;
+const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
 export const FOLDERS = {
@@ -41,6 +50,25 @@ export const FOLDERS = {
   'air-gatherer': GATHERER,
   'great-lodge': { levels: ONE_LEVEL, movements: ['idle', 'awake', 'roar'] },
   altar: { levels: ONE_LEVEL, movements: ['idle', 'fire', 'water', 'earth', 'air'] },
+  // The buildings from docs/experiments/BUILDINGS.md, and what belongs to them. Without the
+  // pictures for the enemy, both players' look the same.
+  watchfire: WATCHFIRE,
+  'watchfire-enemy': WATCHFIRE,
+  /** What it throws, flying to the right. */
+  'watchfire-bolt': PLACE,
+  'healing-pool': POOL,
+  'healing-pool-enemy': POOL,
+  'war-drums': { levels: ONE_LEVEL, movements: ['idle', 'beat'] },
+  'wind-market': { levels: ONE_LEVEL, movements: ['idle', 'trade'] },
+  'beast-nest': NEST,
+  'beast-nest-enemy': NEST,
+  beast: { ...UNIT, levels: ONE_LEVEL },
+  'beast-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'mirror-pool': MIRROR,
+  'mirror-pool-enemy': MIRROR,
+  'sleeping-giant': GIANT,
+  'sleeping-giant-enemy': GIANT,
+  'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
 } as const satisfies Record<string, { levels: readonly Look[]; movements: readonly string[] }>;
 export type Folder = keyof typeof FOLDERS;
 

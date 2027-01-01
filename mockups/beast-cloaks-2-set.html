@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beast Cloaks, versions 1 and 2</title>
+  <style>
+    body {
+      margin: 0;
+      background: #17131f;
+      color: #f3ead8;
+      font:
+        17px/1.45 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 20px 16px 60px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 30px;
+    }
+    h2 {
+      margin: 34px 0 10px;
+      font-size: 22px;
+      color: #ffcf6e;
+    }
+    p {
+      margin: 4px 0 12px;
+      max-width: 68ch;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 0;
+      background: #17131f;
+    }
+    button {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 2px solid #5a4d70;
+      border-radius: 10px;
+      background: #2a2338;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: #ffcf6e;
+      background: #4a3a22;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--wide, 300px)), 1fr));
+      gap: 12px;
+    }
+    figure {
+      margin: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #2a2338;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      background: #84b357;
+    }
+    figcaption {
+      padding: 6px 12px 8px;
+    }
+    small {
+      color: #c9bddb;
+    }
+  </style>
+  <main>
+    <h1>Beast Cloaks, versions 1 and 2</h1>
+    <p>
+      Everything in the game, drawn by its own code. In each picture, version 1 is on the left and
+      version 2 on the right. New buildings only exist in version 2.
+    </p>
+    <nav id="nav"></nav>
+    <div id="all"></div>
+  </main>
+  <script type="module" src="./fine/main.js"></script>
+</html>

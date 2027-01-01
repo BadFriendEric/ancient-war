@@ -5,7 +5,8 @@ import { drawGreatLodge } from './drawings/evolving';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
 import { type FileSheet, fileSheet } from './fileArt';
-import { COMBINATIONS, type Learned, learnedKey } from './evolutions';
+import { COMBINATIONS, type Learned } from './evolutions';
+import { brewing, roaring, STAGES } from './lodgeMoves';
 import { PLACES } from './map';
 
 const KEY = 'great-lodge';
@@ -13,16 +14,12 @@ const FRAME: Frame = { width: 144, height: 124, x: 72, y: 118 };
 const SCALE = 0.32;
 /** The same time as in the drawing, so that it repeats without a jump. */
 const LOOP = { count: 12, seconds: 2 };
-/** How awake the beast is while someone evolves inside. The last one trembles. */
-const STAGES = [0.15, 0.6, 1] as const;
 const TREMBLES_FROM = 0.85;
 const ROAR = { count: 12, ms: 900 };
 /** From the point of the lodge down to its doorstep. */
 const DOORSTEP = 28;
 
 const sleeping = 'sleeping';
-const brewing = (learned: Learned, stage: number) => `${learnedKey(learned)}${stage}-`;
-const roaring = (learned: Learned) => `${learnedKey(learned)}-roar`;
 
 /** From an art set, or null if it has to be drawn. */
 const filed = (): FileSheet | null => fileSheet(['great-lodge']);
@@ -117,9 +114,11 @@ export class GreatLodge {
     }
   }
 
-  /** `file` is the movement in an art set, and `drawn` the one for these elements. */
+  /** `file` is the movement in most art sets, and `drawn` the one for these elements. */
   #show(file: string, drawn: string, phase: number, count: number): void {
-    const name = this.#files?.pictureOf(file, phase) ?? frameKey(drawn, Math.floor(phase * count));
+    const name =
+      this.#files?.pictureOf(this.#files.has(drawn) ? drawn : file, phase) ??
+      frameKey(drawn, Math.floor(phase * count));
     this.#picture.setFrame(name, false, false);
   }
 
