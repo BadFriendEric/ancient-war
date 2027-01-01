@@ -16,7 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import bpy  # noqa: E402
 from make import material, passes, setup, webp  # noqa: E402
-from places import Place, V, ball, loft, pebbles, tube  # noqa: E402
+from places import Place, V, ball, loft, pebbles, rock, solid, tube  # noqa: E402
+from shapes import link  # noqa: E402
 from styles import CLASSES, F, GLOWS, Seen, blur, moonlit, noise, over, rgb, step  # noqa: E402
 
 WIDE, HIGH = 1280, 720
@@ -26,8 +27,13 @@ TILT = 0.29
 
 COLOURS = {
     "leaf": "#3f7a62", "third": "#4d8a5c", "crystal": "#345f66", "stone": "#8b8aa6", "wood": "#7a4f42", "leather": "#4a3040", "bone": "#efe4d8", "light": "#d8c6a8", "metal": "#d8a85c",
+    "fur": "#a98a70", "cloth": "#8f6a5e", "second": "#46689a", "ground": "#96604e",
     "hot": "#fff6d0", "warm": "#ffd98a", "deep": "#e88a5a",
 }
+
+
+# How far the shadow of each thing in the village reaches.
+WIDE_AS = {"hut": 32, "logs": 18, "rack": 24, "pots": 17, "seats": 4, "garden": 4, "boat": 26, "fence": 26, "mat": 4, "stones": 13}
 
 
 def far_from(points, small=4):
@@ -41,6 +47,17 @@ def far_from(points, small=4):
         t = np.clip(((x - ax) * dx + (y - ay) * dy) / max(1e-6, dx * dx + dy * dy), 0, 1)
         best = np.minimum(best, (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2)
     return blur(np.repeat(np.repeat(np.sqrt(best), small, 0), small, 1), small)
+
+
+def smooth(points, steps=8):
+    """A curve through all points, as the game draws its ways."""
+    out = []
+    for i in range(len(points) - 1):
+        a, b, c, d = (np.array(points[min(max(j, 0), len(points) - 1)], float) for j in (i - 1, i, i + 1, i + 2))
+        for k in range(steps):
+            t = k / steps
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3)))
+    return [*out, tuple(points[-1])]
 
 
 def ground(m):
@@ -96,9 +113,12 @@ def ground(m):
     for p in m["plots"]:
         q = near(p)
         worn = np.minimum(worn, far_from([(p[0], p[1] + 8), ((p[0] + q[0]) / 2 + 7, (p[1] + q[1]) / 2), tuple(q)]))
-    a, c = m["castles"][0], m["places"][0]
-    worn = np.minimum(worn, far_from([tuple(a), (60, 360), tuple(c), (112, 520), tuple(m["places"][1])]))
-    worn = worn + rough * 9
+    # The ways of the village, and the square around the Spirit Tree.
+    for way in m["ways"]:
+        worn = np.minimum(worn, far_from(smooth(way)))
+    tx, ty = m["trees"][0]
+    square = (np.hypot((x - tx) / 132, (y - ty - 26) / 66) - 1) * 66 + 10
+    worn = np.minimum(worn, square) + rough * 9
     out = over(out, over(rgb("#8f7a76"), rgb("#a38c80"), step(fine + rough, 0.02, 0.05)[..., None]), 1 - step(worn, 10.5, 11.5))
     out = over(out, ink, line(worn, 11.5, 1.1) * 0.55)
     # The river: deep in the middle, light at its banks.
@@ -159,22 +179,96 @@ def tree(at, size, look, rng):
         loft("bough", rings, look)
 
 
+def furniture(what, x, y, s, kind, rng):
+    """What makes the village look lived in. Dull, without light, and the same things as in the drawn land."""
+    def at(dx, dy, up=0.0):
+        """dx and dy are game pixels on the ground as the screen shows it, and up is how high it is."""
+        return spot((x + dx * s, y + dy * s)) + V((0, 0, up * s / 100))
+    r = s / 100
+    if what == "hut":
+        rings = []
+        for q, w in ((0, 1.0), (0.10, 0.97), (0.5, 0.56), (0.85, 0.20), (1.0, 0.10)):
+            rings.append([at(0, 0, 44 * q) + V((math.cos(j / 24 * math.tau) * 29 * r * w * (1 - 0.05 * (j % 3 == 0)), math.sin(j / 24 * math.tau) * 29 * r * w, 0)) for j in range(24)])
+        loft("hide", rings, ("fur", "cloth", "light")[kind % 3])
+        loft("band", [[at(0, 0, h) + V((math.cos(j / 24 * math.tau) * w * r, math.sin(j / 24 * math.tau) * w * r, 0)) for j in range(24)] for h, w in ((6, 27.6), (11, 25.0))], "second", caps=False)
+        for lean in (-5, 0.5, 6):
+            tube("pole", [at(0, 0, 38), at(lean, 0, 54)], [1.5 * r, 1.2 * r], "wood", 3, 6)
+        # The door, in front of the hide.
+        front = lambda dx, up: at(dx, 0, up) + V((0, -(30 - up * 0.52) * r, 0))
+        link("door", [front(-8, 0), front(-6, 12), front(0, 20), front(6, 12), front(8, 0)], [(0, 1, 2, 3, 4)], "hollow")
+        link("flap", [front(1, 20), front(7, 12), front(9, 0), front(14, 0), front(10, 13)], [(0, 1, 2, 3, 4)], "bone")
+    elif what == "logs":
+        for dx, up in ((-11, 5), (0, 5), (11, 5), (-5.5, 14), (5.5, 14), (0, 23)):
+            tube("log", [at(dx, 0, up) + V((0, d * r, 0)) for d in (0, 30)], [5.4 * r, 5.4 * r], "wood", 3, 12)
+            tube("end", [at(dx, 0, up) + V((0, d * r, 0)) for d in (-1.5, 2)], [3.8 * r, 3.8 * r], "light", 3, 12)
+    elif what == "rack":
+        for dx in (-25, 25):
+            tube("post", [at(dx, 0, 0), at(dx, 0, 34)], [2.0 * r, 1.6 * r], "wood", 3, 7)
+        tube("bar", [at(-29, 0, 31), at(29, 0, 31)], [1.7 * r, 1.7 * r], "wood", 3, 7)
+        for dx, w, look in ((-14, 7, "fur"), (3, 7.5, "cloth"), (17, 5, "light")):
+            hide = [(-w, 32), (w, 32), (w * 0.9, 15), (w * 0.2, 9), (-w * 0.9, 14)]
+            link("hide", [at(dx + a, 0, b) + V((0, -3 * r, 0)) for a, b in hide], [tuple(range(5))], look)
+    elif what == "pots":
+        for dx, dy, k, look in ((-9, 0, 1, "ground"), (8, 2, 0.85, "stone"), (0, 6, 0.65, "ground")):
+            rings = [[at(dx, dy, h * k) + V((math.cos(j / 14 * math.tau) * w * r * k, math.sin(j / 14 * math.tau) * w * r * k, 0)) for j in range(14)] for h, w in ((0, 4.5), (5, 8.5), (10, 8.8), (15, 4.8), (18, 5.6))]
+            loft("pot", rings, look)
+            ball("dark", at(dx, dy, 18 * k), (4.2 * r * k, 4.2 * r * k, 0.6 * r), "hollow")
+    elif what == "seats":
+        ball("ash", at(0, 0, 0), (11 * r, 14 * r, 1.2 * r), "leather")
+        for i in range(8):
+            a = i / 8 * math.tau
+            ball("stone", at(math.cos(a) * 12, math.sin(a) * 5, 1.5), 2.7 * r, "stone")
+        for dx, dy, turn in ((-26, 1, 1.35), (26, 1, -1.35), (0, 14, 0.0)):
+            way = V((math.cos(turn), math.sin(turn), 0)) * 12 * r
+            tube("seat", [at(dx, dy, 4) - way, at(dx, dy, 4) + way], [4.4 * r, 4.4 * r], "wood", 3, 10)
+    elif what == "garden":
+        ball("earth", at(0, 0, 0), (34 * r, 46 * r, 1.5 * r), "ground")
+        for dy in (-8, 0, 8):
+            for i in range(5):
+                dx = -22 + i * 10.5 + (3 if dy == 0 else 0)
+                ball("sprout", at(dx, dy, 4), (4.2 * r, 4.2 * r, 4.6 * r), "leaf" if i % 2 else "third")
+    elif what == "boat":
+        rings = []
+        for i in range(13):
+            q = i / 12 * 2 - 1
+            wide, rise = 9.5 * math.sqrt(max(0.004, 1 - abs(q) ** 2.6)), 9 * abs(q) ** 2.2
+            # Upright on the bank, with its bow towards the river.
+            mid = at(q * 30, -q * 13, rise)
+            rings.append([mid + V((0, math.cos(a) * wide * 1.5 * r, (math.sin(a) * 8 + 7) * r)) for a in (math.pi + j / 9 * math.pi for j in range(10))])
+        solid(loft("boat", rings, "wood", caps=False), 2.0 * r)
+        for q in (-9, 9):
+            tube("bench", [at(q, -q * 0.43, 7) + V((0, d * r, 0)) for d in (-12, 12)], [1.8 * r, 1.8 * r], "light", 3, 6)
+    elif what == "fence":
+        for i in range(5):
+            dx, high = (i - 2) * 13, 18 + (i % 2) * 4
+            tube("post", [at(dx, 0, -1), at(dx, 0, high * 0.8), at(dx + rng.uniform(-1, 1), 0, high)], [2.9 * r, 2.7 * r, 0.4 * r], "wood", 6, 7)
+        tube("bar", [at(-33, 1, 9), at(33, 1, 10)], [1.7 * r, 1.7 * r], "light", 4, 7)
+    elif what == "mat":
+        for i, look in enumerate(("cloth", "light", "cloth", "second", "cloth")):
+            a, b = -18 + i * 7.2, -18 + (i + 1) * 7.2
+            loft("mat", [[at(u, v, h) for u, v in ((a, -5), (b, -5), (b + 2, 6), (a + 2, 6))] for h in (0.2, 1.2)], look, smooth=False)
+    elif what == "stones":
+        for dx, dy, size in ((-6, 0, 8), (6, 2, 5.5), (1, 5, 3.5)):
+            rock(None, at(dx, dy, size * 0.45), (size * r, size * r * 0.85, size * r * 0.75), "stone", None, seed=int(x + dx) % 50)
+
+
 def scenery(m):
     p = Place(**COLOURS)
     rng = random.Random(11)
-    houses = [*m["places"], *m["plots"], *m["castles"]]
+    houses = [*m["places"], *m["plots"], *m["castles"], m["trees"][1], (m["trees"][1][0], m["trees"][1][1] - 90)]
     ways = [*m["road"][::4], *m["river"][::4]]
-    b = m["meadow"]
     trees = []
     for _ in range(2600):
         if len(trees) >= 84:
             break
         x, y = rng.uniform(-10, WIDE + 10), rng.uniform(70, HIGH + 12)
-        if (x > b["x"] + b["width"] + 18 or y < b["y"] - 6) and all(math.dist(q, (x, y - 14)) > 72 for q in ways) and all(abs(q[0] - x) > 80 or abs(q[1] - y) > 94 for q in houses) and all(math.dist(q, (x, y)) > 33 for q in trees):
+        if (x > 800 or y < 210) and all(math.dist(q, (x, y - 14)) > 72 for q in ways) and all(abs(q[0] - x) > 80 or abs(q[1] - y) > 94 for q in houses) and all(math.dist(q, (x, y)) > 33 for q in trees):
             trees.append((x, y))
     trees.sort(key=lambda q: q[1])
     for q in trees:
         tree(spot(q), rng.uniform(0.78, 1.10), rng.choice(("leaf", "third", "crystal")), rng)
+    for f in m["furniture"]:
+        furniture(f["what"], f["x"], f["y"], f["size"], f["kind"], rng)
     # Stones on the banks and beside the road.
     stones = []
     for i in range(4, len(m["river"]) - 4, 17):
@@ -185,6 +279,11 @@ def scenery(m):
         (x, y), k = m["road"][i], 1 if i % 2 else -1
         if abs(x - m["bridge"]["at"][0]) > 80:
             stones.append((x, y + k * (m["roadWidth"] / 2 + 8), rng.uniform(4, 8)))
+    # Flat stones in half a circle in front of the tree.
+    tx, ty = m["trees"][0]
+    for i in range(15):
+        a = i / 14 * math.pi
+        rock(p, spot((tx + math.cos(a) * 112, ty + 32 + math.sin(a) * 50)) + V((0, 0, 0.02)), (rng.uniform(0.085, 0.115), 0.12, 0.045), "stone", None, seed=i + 90)
     pebbles(p, [(*spot((x, y)).xy, r / 100) for x, y, r in stones])
     # The bridge: planks, and ribs of a beast as rails.
     at, angle = m["bridge"]["at"], m["bridge"]["angle"]
@@ -211,7 +310,7 @@ def main():
     p, trees, stones = scenery(m)
     # Soft pools of shadow under everything that stands.
     dark = np.zeros((HIGH * K, WIDE * K), F)
-    for tx, ty, r in [(tx, ty, 26) for tx, ty in trees] + [(sx, sy, r * 1.3) for sx, sy, r in stones]:
+    for tx, ty, r in [(tx, ty, 26) for tx, ty in trees] + [(sx, sy, r * 1.3) for sx, sy, r in stones] + [(f["x"] + 6, f["y"], WIDE_AS.get(f["what"], 20) * f["size"]) for f in m["furniture"]]:
         y0, y1, x0, x1 = (int(max(0, v) * K) for v in (ty - r, ty + r, tx - 7 - r * 1.3, tx - 7 + r * 1.3))
         if y1 > y0 and x1 > x0:
             gap = np.hypot((x[y0:y1, x0:x1] - tx + 6) / r, (y[y0:y1, x0:x1] - ty) / (r * 0.38))

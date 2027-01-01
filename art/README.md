@@ -43,17 +43,17 @@ For `render.py`, after the folder come the poses, looks and views, each separate
 
 `sprites/` makes a whole [art set](../docs/art/ART-SETS.md) for the game: every unit, building and gatherer, and the land. [REVIEW.md](../docs/art/REVIEW.md) shows the result.
 
-| File                                                                                          | What it does                                                                       |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `rig.py`                                                                                      | A skeleton of real Blender bones, hands and feet that reach, and cloth that swings |
-| `moves.py`                                                                                    | Breathing, walking, and blending between the poses of an attack                    |
-| `body.py`, `gear.py`                                                                          | Bodies, faces, hair, cloth, fire, trails, skulls and other shared parts            |
-| `dancer.py`, `slinger.py`, `bearer.py`, `spear.py`, `caller.py`, `champion.py`, `gatherer.py` | One figure each, with its colours and movements                                    |
-| `places.py`                                                                                   | Lodges, castles, sites, the great lodge, the altar and war grounds                 |
-| `styles.py`                                                                                   | Four painters. Each turns light, parts and edges from Blender into a finished look |
-| `make.py`                                                                                     | Renders movements, and writes single pictures, `info.json` and one sheet           |
-| `land.py`, `map.mjs`                                                                          | The background, with the road and river from the game's own `map.ts`               |
-| `collect.mjs`                                                                                 | Copies the result into `art/sets/moonlit-ink`, and counts it                       |
+| File                                                                                          | What it does                                                                                       |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `rig.py`                                                                                      | A skeleton of real Blender bones, hands and feet that reach, and cloth that swings                 |
+| `moves.py`                                                                                    | Breathing, walking, and blending between the poses of an attack                                    |
+| `body.py`, `gear.py`                                                                          | Bodies, faces, hair, cloth, fire, trails, skulls and other shared parts                            |
+| `dancer.py`, `slinger.py`, `bearer.py`, `spear.py`, `caller.py`, `champion.py`, `gatherer.py` | One figure each, with its colours and movements                                                    |
+| `places.py`                                                                                   | Lodges, castles, sites, the great lodge, the altar and war grounds                                 |
+| `styles.py`                                                                                   | Four painters. Each turns light, parts and edges from Blender into a finished look                 |
+| `make.py`                                                                                     | Renders movements, and writes single pictures, `info.json` and one sheet                           |
+| `land.py`, `map.mjs`                                                                          | The background, with the road, river and village from the game's own `map.ts` and `villagePlan.ts` |
+| `collect.mjs`                                                                                 | Copies the result into `art/sets/moonlit-ink`, and counts it                                       |
 
 Make something new in this order. Each command prints what it made:
 
