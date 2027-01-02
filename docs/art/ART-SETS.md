@@ -56,7 +56,7 @@ art/sets/<name of the set>/
 | `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                                                                      | 1 to 3 | `idle`                                                                                    |
 | `stormcaller-lodge`, `ash-hound-lodge`, `spirit-healer-lodge`, `hawk-rider-lodge`, `ram-bearer-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot` | 1      | `idle`                                                                                    |
 | `fire-site`, `water-site`, `earth-site`, `air-site`                                                                                                       | 1      | `idle`                                                                                    |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer`                                                     | 1      | `idle`, `walk`, `work`                                                                    |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer`                                                     | 1      | `idle`, `walk`, `work`, `wave`                                                            |
 | `spirit-tree`: the trunk, the roots and the middle of the crown                                                                                           | 1      | `idle`: one picture                                                                       |
 | `spirit-face`                                                                                                                                             | 1      | `idle`, `awake`, `roar`                                                                   |
 | `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                                                                                   | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
@@ -150,6 +150,7 @@ These are the pictures of today's style, in game pixels. A new style can differ,
 | `walk`                                | As long as it takes to cover the `stride`                                                                                   |
 | `attack`                              | From 0.9 seconds for a champion and 1.1 for an Ember Dancer, to 2.2 for a Tide Spear. The blow always lands after 46% of it |
 | `work` of a gatherer                  | About 1.6 seconds                                                                                                           |
+| `wave` of a gatherer                  | 1.4 seconds. Without it, whoever wants to come to your village only hops                                                    |
 | `awake`, while someone evolves        | 2 seconds, again and again                                                                                                  |
 | `roar`, when they come out            | 0.9 seconds, once                                                                                                           |
 

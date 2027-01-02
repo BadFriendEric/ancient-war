@@ -286,7 +286,7 @@ export function applyCommand(
       player.gatherersBought += 1;
       if (player.freeGatherers > 0) player.freeGatherers -= 1;
       // Nobody ever leaves the village, so this ID is new.
-      gatherers.push(createGatherer(gatherers.length, null));
+      gatherers.push(createGatherer(gatherers.length, command.to));
       break;
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);

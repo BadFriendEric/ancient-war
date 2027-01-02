@@ -739,7 +739,7 @@ describe('the sandbox', () => {
     send({ type: 'levelUp', slot: 0, infusion: 'air' });
     expect(player.buildings[0]).toMatchObject({ level: 2 });
     const { length } = player.gatherers;
-    send({ type: 'buyGatherer' });
+    send({ type: 'buyGatherer', to: 'fire' });
     expect(player.gatherers).toHaveLength(length + 1);
     send({ type: 'build', building: 'stormcaller', slot: 5 });
     expect(player.buildings[5]).toMatchObject({ type: 'stormcaller' });

@@ -72,6 +72,7 @@ const gatherer = (element: ElementType) => (): Made => ({
     move('idle', COUNT.idle, (g, phase) => { drawFineGatherer(g, element, 'idle', phase); }),
     move('walk', COUNT.walk, (g, phase) => { drawFineGatherer(g, element, 'walk', phase); }),
     move('work', COUNT.work, (g, phase) => { drawFineGatherer(g, element, 'attack', phase); }),
+    move('wave', COUNT.idle, (g, phase) => { drawFineGatherer(g, element, 'wave', phase); }),
   ],
 });
 /** Special units wear the cloth of their tribe, so each player has their own pictures. Not as sharp, because they are large. */

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gathererInfo } from '../../src/render/gathererInfo';
+import { BASKETS, GUEST, tapsOffering } from '../../src/render/gathererTaps';
+import { SITES, TREE } from '../../src/render/map';
 import { offering } from '../../src/render/offering';
 import {
   BUD_IDS,
@@ -107,5 +109,25 @@ describe('the offering', () => {
     expect(offering(view(), DEFAULT_RULES)?.full).toBe(true);
     own.gatherers = [0, 1, 2, 3, 4].map((id) => createGatherer(id, 'air'));
     expect(offering(view(), DEFAULT_RULES)).toBeNull();
+  });
+});
+
+describe('a tap on the offering', () => {
+  const baskets = { x: BASKETS.x + 50, y: 690 };
+  const guest = { x: GUEST.x, y: GUEST.y - 25 };
+
+  it('means the baskets until they are full, and then whoever waves', () => {
+    expect(tapsOffering(baskets, false, [])).toBe('baskets');
+    expect(tapsOffering(guest, false, [])).toBeNull();
+    expect(tapsOffering(baskets, true, [])).toBe('guest');
+    expect(tapsOffering(guest, true, [])).toBe('guest');
+  });
+
+  it('means your own gatherers if they are closer, and never the middle of a site', () => {
+    const near = { id: 1, x: GUEST.x + 20, y: GUEST.y - 30, site: 'fire' } as const;
+    expect(tapsOffering({ x: near.x, y: near.y - 25 }, true, [near])).toBeNull();
+    expect(tapsOffering(guest, true, [near])).toBe('guest');
+    for (const site of Object.values(SITES)) expect(tapsOffering(site, true, [])).toBeNull();
+    expect(tapsOffering(TREE, true, [])).toBeNull();
   });
 });
