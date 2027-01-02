@@ -1,6 +1,7 @@
 // The champion's lodge, an empty plot and the altar. Each stands on 0,0 and repeats every two seconds.
 import type { ElementType } from '../../../sim';
 import { drawIcon } from '../icons';
+import { greatSkull, PELT } from './champion';
 import { crystal, banner, bed, bone, bound, doorway, flame, GOLD, hem, hides, LAMPS, MOONLIT, type Now, nowAt, post, turf } from './home';
 import { furry, ink, light, M, type Material, part } from './kit';
 import { at, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, oval, type Point, shine, sprite, stroke, TAU } from './paint';
@@ -12,7 +13,6 @@ const SIDES = [-1, 1] as const;
 const mirrored = (k: number, points: readonly Point[]): Point[] => points.map(([x, y]) => [x * k, y]);
 const CLOTH: Record<ElementType, Material> = { fire: M.HIDE, water: M.TIDE, earth: M.MOSS, air: M.CLOUD };
 const ELEMENTS_LEFT_TO_RIGHT = ['earth', 'water', 'fire', 'air'] as const;
-const PELT: Material = { hi: '#c89af0', base: '#6c3f98', low: '#3f2466', deep: '#150a2c' };
 
 // ---------- The champion's lodge ----------
 
@@ -24,17 +24,7 @@ function antlered(s: G): void {
     bone(s, [[-22 + dx, -140], [0 + dx, -158], [4 + dx, -184]], [10, 7, 1], far);
     bone(s, [[-16 + dx, -90], [8 + dx, -106], [18 + dx, -130]], [10, 7, 1], far);
   }
-  for (const [x, y, l, w] of [[22, -16, 10, 3.6], [33, -20, 13, 4], [45, -20, 11, 4], [57, -20, 14, 4], [69, -20, 12, 4], [86, -20, 28, 5.4]] as const) part(s, form([[x - w, y, true], [x + w, y, true], [x + w * 0.4, y + l * 0.6], [x - 3, y + l, true], [x - w * 0.8, y + l * 0.5]]), M.BONE, { drop: 2, size: 0.3 });
-  part(s, form([[-38, -30], [-40, -54], [-28, -72], [-4, -78], [18, -70], [36, -58], [66, -50], [96, -38], [103, -26], [94, -17], [66, -18], [36, -19], [20, -12], [0, -8], [-18, -16]]), M.BONE, { drop: 5, size: 1.2, grain: 1, turn: -0.3, paint: () => {
-    brushed(s, [[-34, -24], [6, -20], [50, -25], [94, -24]], ink('#7a4c44', 0.65), 12, 0.6);
-    brushed(s, [[-22, -68], [4, -72], [34, -56], [86, -40]], '#fffdf0', 7, 0.6);
-    for (const line of [[[-4, -82], [0, -70], [-8, -62], [-2, -52]], [[44, -55], [48, -44], [42, -34]]] as Point[][]) { stroke(s, line, ink('#3a1c1e', 0.9), 1.8, false); stroke(s, line.map(([x, y]): Point => [x + 1.2, y + 1]), '#ffffff', 0.9, false); }
-    for (let i = 0; i < 14; i++) brushed(s, [[-20 + i * 6, -14], [-18 + i * 6, -20], [-15 + i * 6, -25 - luck(i) * 5]], css('#2a1a2c', 0.5), 1.6);
-    brushed(s, [[14, -76], [20, -62], [18, -48]], ink('#e8a62c'), 5, 0.3);
-  } });
-  s.fillStyle = '#05010a'; s.fill(form([[-10, -42], [0, -53], [16, -56], [28, -48], [18, -41], [2, -38]]).path);
-  part(s, form([[-16, -46], [-2, -62], [20, -66], [40, -52, true], [32, -49], [16, -55], [2, -51], [-9, -40]]), M.BONE, { drop: 3, size: 0.5 });
-  s.fillStyle = '#1c0812'; s.fill(form([[84, -38], [95, -33], [93, -27], [85, -30]]).path);
+  greatSkull(s, '#e8a62c');
 }
 
 /** The largest lodge, in the pelt of the beast, with a banner for each element. */

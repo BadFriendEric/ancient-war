@@ -6,7 +6,7 @@ import { ink, light, M, part } from './kit';
 import { chestAt, type Leg } from './motion';
 import { at, brushed, css, curve, form, type G, halo, luck, oval, type Point, ribbon, shine, stroke, TAU } from './paint';
 import type { Character, Moment } from './record';
-import { around, climbing, onStage } from './stage';
+import { climbing, onStage } from './stage';
 import { rock } from './stoneBearer';
 
 type Wears = (g: G, now: Moment, who: Character, size: number) => void;
@@ -87,9 +87,6 @@ const WORN: Record<Gift, { glow: string; behind?: Wears; front?: Wears }> = {
   gust: { glow: '#f4ffff', behind: wings },
   rooted: { glow: '#4fe01e', behind: stone, front: boots },
 };
-/** How a gift shows from afar: an outline in its colour, or power that rises from the ground through whoever has it. */
-export const boost: { look: 'outline' | 'surge' } = { look: 'outline' };
-
 /** Streaks of light that shoot up around the body from a small light on the ground. It stays inside the ring at the feet, whose colour shows the owner. Straight and thin, because tongues would look like fire. */
 function rising(g: G, now: Moment, { build }: Character, color: string, front: boolean): void {
   const [x] = now.joints.hip; const wide = build.shoulders * 0.75 + 50;
@@ -117,19 +114,12 @@ function rising(g: G, now: Moment, { build }: Character, color: string, front: b
 export function wearing(who: Character, gift: Gift, size = 1): Character {
   const { glow, behind, front } = WORN[gift];
   return { ...who, draw: (g, now) => {
-    if (boost.look === 'surge') {
-      rising(g, now, who, glow, false);
-      behind?.(g, now, who, size);
-      climbing.band = { color: glow, k: now.cycle(1, 0)[0] };
-      who.draw(g, now);
-      climbing.band = null;
-      front?.(g, now, who, size);
-      rising(g, now, who, glow, true);
-      return;
-    }
-    around.color = glow;
-    behind?.(g, now, who, size); who.draw(g, now);
-    around.color = null;
+    rising(g, now, who, glow, false);
+    behind?.(g, now, who, size);
+    climbing.band = { color: glow, k: now.cycle(1, 0)[0] };
+    who.draw(g, now);
+    climbing.band = null;
     front?.(g, now, who, size);
+    rising(g, now, who, glow, true);
   } };
 }

@@ -3,7 +3,7 @@
 import { clamp, lerp } from '../draw';
 import { FIRE } from './kit';
 import { ease } from './motion';
-import { brushed, css, type G, halo, luck, nth, oval, type Point, ribbon, TAU } from './paint';
+import { brushed, css, curve, type G, halo, luck, nth, oval, type Point, ribbon, TAU } from './paint';
 import type { Air, Trail } from './record';
 
 /** From the outside in: colour, width and how long it lives. */
@@ -78,7 +78,8 @@ export function smear(g: G, trail: Trail, tick: number, colors: readonly (readon
     }
     g.fillStyle = color;
     g.beginPath();
-    for (const [x, y] of outer.concat(back.reverse())) g.lineTo(x, y);
+    // Fast blows leave few points, so they are joined by curves.
+    for (const [x, y] of curve(outer, 3).concat(curve(back.reverse(), 3))) g.lineTo(x, y);
     g.closePath(); g.fill();
   }
 }

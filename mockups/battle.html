@@ -71,15 +71,12 @@
       import { createGameConfig } from '/src/render/config';
       import { FINE } from '/src/render/drawings/fine/set';
       import { INK } from '/src/render/drawings/ink/set';
-      import { boost } from '/src/render/drawings/ink/wearing.ts';
       import { useDrawnStyle } from '/src/render/fileArt';
       import { isCalm, setCalm } from '/src/render/effects/calm';
       import { MatchScene } from '/src/render/MatchScene';
       import { DEFAULT_RULES as rules, ELEMENTS, LANE_LENGTH, UNIT_TYPES } from '/src/sim';
       import { spawnUnit } from '/src/sim/spawn';
 
-      // ?boost=surge shows the gifts of Beast Cloaks 3 as rising power instead of an outline.
-      if (new URLSearchParams(location.search).get('boost') === 'surge') boost.look = 'surge';
       const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Crowded: 40, Extreme: 60 };
       const COMMANDS = { eruption: 'fire', springs: 'water', stampede: 'earth', wrath: 'air' };
       const DUEL = [

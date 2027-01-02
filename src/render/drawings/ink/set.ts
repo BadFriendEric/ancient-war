@@ -9,6 +9,7 @@ import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
 import { basket } from './baskets';
 import { stronghold } from './castle';
+import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
 import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
 import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
@@ -16,6 +17,7 @@ import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
+import type { Tribe } from './home';
 import { paintInkLand } from './land';
 import { altar, championLodge, plot } from './places';
 import { site } from './sites';
@@ -40,6 +42,15 @@ const fighter = (plain: Character, stride: number, seconds: number = MOVES.attac
   return {
   scale, sharpness: SHARP, stride: stride * scale,
   movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
+  };
+};
+
+/** A little less sharp, because it is the largest. It falls only once. */
+const champions = (tribe: Tribe) => (): Omit<DrawnArt, 'extent'> => {
+  const who = champion(tribe);
+  return {
+    scale: 0.4, sharpness: 1.25, stride: CHAMPION_STRIDE * 0.4,
+    movements: [recorded(who, 'idle', 24, 2), recorded(who, 'walk', 20, 1), recorded(who, 'attack', 24, ATTACK_SECONDS), recorded(who, 'fall', 12, 0.5, true)],
   };
 };
 
@@ -79,6 +90,8 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
   'wind-slinger/1': fighter(windSlinger(1), SLINGER_STRIDE),
   'wind-slinger/2': fighter(windSlinger(2), SLINGER_STRIDE, undefined, 0.4),
   'wind-slinger/3': fighter(windSlinger(3), SLINGER_STRIDE, undefined, 0.415),
+  'champion/1': champions(0),
+  'champion-enemy/1': champions(1),
   'ember-dancer-lodge/1': lodges('melee', 1),
   'ember-dancer-lodge/2': lodges('melee', 2),
   'ember-dancer-lodge/3': lodges('melee', 3),
