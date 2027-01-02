@@ -51,8 +51,9 @@ Infusions are on the live page, and the owner is happy with them. The order from
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
 2. **[Seeing the fight](#seeing-the-fight)** (done). The owner keeps all of it, from the new land to readable fights, details on demand and longer ranges.
 3. **[The ritual circle](experiments/RITUAL.md)** (built and kept, with its first three creatures), so that there is always something worth buying late. **[Champion forms](experiments/CHAMPION-FORMS.md)** (agreed) and new units come after it.
-4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
-5. **A round of balance,** once these have settled. **(proposed)**
+4. **[Comebacks, the auction and the Elder](experiments/COMEBACKS.md),** once champion forms have been played. The owner agreed to the first two, and the numbers are first guesses. The Elder is **(proposed)**.
+5. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
+6. **A round of balance,** once these have settled. **(proposed)**
 
 Watching new players, and fixing where they get stuck, goes on beside all of it.
 
@@ -248,7 +249,9 @@ Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experimen
 
 #### Swings in a match
 
-The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. Ideas for **comebacks and tension**:
+The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. **[COMEBACKS.md](experiments/COMEBACKS.md) is the plan that came out of this:** a comeback at 30% health, an auction for a spirit, and later the Elder as a way to win. It grew out of _Last stand_, _The river wakes_ and _The secret offering_ below.
+
+All ideas for **comebacks and tension**:
 
 - **Shared events**
   - _The river wakes:_ an announced spirit at the bridge attacks both sides, and the final blow earns a prize.
