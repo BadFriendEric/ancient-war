@@ -27,6 +27,7 @@ import {
   type PlayerId,
   type SimState,
   step,
+  type TakenForm,
   type Unit,
   viewFor,
 } from '../../src/sim';
@@ -207,16 +208,27 @@ describe('a champion with a form', () => {
       shapeFor(
         { type: 'champion', transforming },
         { ...champion, form: form && { type: 'tideShaman', ...form } },
+        DEFAULT_RULES,
       );
     expect(look(0, null)).toBe('champion');
     expect(look(0, { transformed: false })).toBe('tideStaff');
     expect(look(EMERGES + 1, { transformed: true })).toBe('tideStaff');
     expect(look(EMERGES, { transformed: true })).toBe('tideShaman');
-    expect(shapeFor({ type: 'melee' }, champion)).toBe('melee');
+    expect(shapeFor({ type: 'melee' }, champion, DEFAULT_RULES)).toBe('melee');
     expect(gathering(40, 40, 0)).toBe(0);
     expect(gathering(EMERGES, 40, 0)).toBeNull();
     expect(emerging(EMERGES, 0)).toBe(0);
     expect(emerging(0, 0)).toBeNull();
+  });
+
+  it('awakens at the last Ascension, unless it has a form', () => {
+    const last = DEFAULT_RULES.ascensions.times.length - 1;
+    const look = (growth: number, form: TakenForm | null = null) =>
+      shapeFor({ type: 'champion' }, { growth, powers: [], form }, DEFAULT_RULES);
+    expect(look(last - 1)).toBe('champion');
+    expect(look(last)).toBe('awakened');
+    expect(look(last, { type: 'tideShaman', transformed: true })).toBe('tideShaman');
+    expect(shapeFor({ type: 'melee' }, { growth: last, powers: [] }, DEFAULT_RULES)).toBe('melee');
   });
 
   it('has one large moment for each step, for both players', () => {

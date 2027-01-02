@@ -32,6 +32,7 @@ const WAYS: Record<Shape, Way> = {
   hawkRider: crashDown,
   ramBearer: turnToStone,
   champion: flyHome,
+  awakened: flyHome,
   beast: crash,
   frostSpirit: melt,
   sandWorm: digIn,

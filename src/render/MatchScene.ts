@@ -335,7 +335,8 @@ export class MatchScene extends Scene {
     if (isAscensionNear(view, rules)) {
       prepareClash(this);
       for (const player of [YOU, OPPONENT] as const)
-        prepareUnitArt(this, 'champion', 1, { player });
+        for (const shape of ['champion', 'awakened'] as const)
+          prepareUnitArt(this, shape, 1, { player });
     }
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);

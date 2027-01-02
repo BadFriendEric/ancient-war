@@ -225,7 +225,7 @@ export class RoadView {
     const taken: Point[] = [];
     for (const [side, { units, champion }] of this.#withUnits(view)) {
       const moving = units.map((one) => {
-        const shape = shapeFor(one, champion);
+        const shape = shapeFor(one, champion, rules);
         const unit = { ...one, shape, infusion: wornElement(one) };
         const { id } = unit;
         const motion = side.motions.get(id);
@@ -585,6 +585,7 @@ export class RoadView {
           ? HUGE
           : [
                 'champion',
+                'awakened',
                 'tideStaff',
                 'burningFists',
                 'greatLance',
@@ -673,7 +674,7 @@ export class RoadView {
       const spot = spots.get(unit.id);
       if (trail.shown >= 1 || spot?.shown !== true) continue;
       const giant = isGiant(unit.type);
-      const shape = shapeFor(unit, strength);
+      const shape = shapeFor(unit, strength, this.#rules);
       const { width, height } = giant ? GIANT_BAR : BAR;
       const size = sizeOf({ ...unit, shape });
       const y = spot.y + (giant ? -barAbove(shape) * size : BAR.below) - height / 2;

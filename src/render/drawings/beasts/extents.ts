@@ -17,4 +17,8 @@ export const EXTENTS: Readonly<Record<string, Reach>> = {
   'tide-spear/1': [133, 306, 168, 8],
   'tide-spear/2': [138, 356, 186, 13],
   'tide-spear/3': [156, 396, 211, 48],
+  'champion/1': [283, 478, 341, 13],
+  'champion-enemy/1': [313, 481, 386, 18],
+  'champion-awake/1': [296, 536, 338, 121],
+  'champion-awake-enemy/1': [348, 543, 401, 128],
 };

@@ -7,10 +7,12 @@ import { FINE } from '../fine/set';
 import type { Look } from '../levels';
 import { drawBear } from './bear';
 import { drawBird } from './bird';
+import { drawCrocodile } from './crocodile';
 import { EXTENTS } from './extents';
 import { drawFox } from './fox';
 import type { G } from './inkBrush';
 import { drawJellyfish } from './jellyfish';
+import { drawLion } from './lion';
 import { type Action, type Animal, SCALE, strideOf, TAU } from './motion';
 
 type Paint = (g: G, action: Action, phase: number, count: number) => void;
@@ -33,12 +35,16 @@ const fox = (level: Level) => fighter('fox', [24, 28, 36], 0.3, (g, ...now) => {
 const bird = (level: Level) => fighter('bird', [24, 44, 38], 0.37, (g, ...now) => { drawBird(g, level, ...now); });
 const bear = (level: Level) => fighter('bear', [24, 32, 44], 0.36, (g, ...now) => { drawBear(g, level, ...now); });
 const jellyfish = (level: Level) => fighter('jellyfish', [24, 32, 56], 0.38, (g, ...now) => { drawJellyfish(g, level, ...now); });
+const lion = (awake: boolean) => fighter('lion', [32, 32, 36], 0.4, (g, ...now) => { drawLion(g, awake, ...now); });
+const crocodile = (awake: boolean) => fighter('crocodile', [32, 32, 36], 0.4, (g, ...now) => { drawCrocodile(g, awake, ...now); });
 
 const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Made>> = {
   'ember-dancer/1': fox(1), 'ember-dancer/2': fox(2), 'ember-dancer/3': fox(3),
   'wind-slinger/1': bird(1), 'wind-slinger/2': bird(2), 'wind-slinger/3': bird(3),
   'stone-bearer/1': bear(1), 'stone-bearer/2': bear(2), 'stone-bearer/3': bear(3),
   'tide-spear/1': jellyfish(1), 'tide-spear/2': jellyfish(2), 'tide-spear/3': jellyfish(3),
+  'champion/1': lion(false), 'champion-awake/1': lion(true),
+  'champion-enemy/1': crocodile(false), 'champion-awake-enemy/1': crocodile(true),
 };
 /** What this style has of its own. */
 export const BEASTS_OWN = Object.keys(MAKERS);

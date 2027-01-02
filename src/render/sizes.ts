@@ -11,7 +11,15 @@ const SPECIAL = 0.86;
 
 const USUAL: readonly Shape[] = [
   ...(['melee', 'ranged', 'armored', 'antiArmor'] as const),
-  ...(['champion', 'tideStaff', 'burningFists', 'greatLance', 'lightningSpears', 'beast'] as const),
+  ...([
+    'champion',
+    'awakened',
+    'tideStaff',
+    'burningFists',
+    'greatLance',
+    'lightningSpears',
+    'beast',
+  ] as const),
 ];
 
 /** Creatures from the ritual circle, and what a champion becomes. The tree of a Grove Giant has to stay below the top of the screen. */
