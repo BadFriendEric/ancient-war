@@ -208,7 +208,7 @@
         // Springs heal your own front, and everything else hits theirs.
         const front = (units) => Math.max(0, ...units.map(({ progress }) => progress));
         const at = element === 'water' ? front(own.units) : LANE_LENGTH - front(enemy.units);
-        own.placing = { element, spotsLeft: 1, ticksLeft: 200 };
+        own.placing = { element, spotsLeft: 1, ticksLeft: 200, nextLanding: 0 };
         match.runner.send(user, { type: 'placeSpot', at });
         user = 1 - user;
       };

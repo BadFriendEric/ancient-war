@@ -3,7 +3,9 @@ import { type Gift, GIFTS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
 import { USUAL_CLASH } from '../../src/render/drawings/clash';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
+import { INK_GIFT_EFFECTS } from '../../src/render/drawings/ink/giftEffects';
 import { INK, INK_OWN, wearsGifts } from '../../src/render/drawings/ink/set';
+import { GIFT_EFFECTS } from '../../src/render/drawings/fine/giftEffects';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { INK_PICTURES } from '../../src/render/drawings/ink/sparks';
 import { PICTURES, SHARPNESS } from '../../src/render/drawings/sparks';
@@ -52,6 +54,12 @@ describe('Beast Cloaks 3', () => {
     const names = PICTURES.map(({ name }) => name);
     for (const { name } of INK_PICTURES) expect(names).toContain(name);
     expect(new Set(INK_PICTURES.map(({ name }) => name)).size).toBe(INK_PICTURES.length);
+  });
+
+  it('has every effect of a gift, with as many pictures', () => {
+    const list = (effects: typeof GIFT_EFFECTS) =>
+      effects.map(({ name, count }) => `${name} ${count}`).sort();
+    expect(list(INK_GIFT_EFFECTS)).toEqual(list(GIFT_EFFECTS));
   });
 
   it('puts all pieces of effects into one texture', () => {

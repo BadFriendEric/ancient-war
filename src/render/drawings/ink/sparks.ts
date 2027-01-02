@@ -4,22 +4,10 @@
 import type { ElementType } from '../../../sim';
 import { BLOOM_FRAMES, type Paint, type Picture, ROCKS } from '../sparks';
 import { ink, light, M, type Material, part } from './kit';
+import { SPIRIT_PICTURES } from './spirits';
+import { arc, layered, TONES, type Tones } from './tones';
+import { TRICK_PIECES } from './tricks';
 import { at, blendOf, brushed, type Color, css, form, type G, halo, inside, luck, mix, nth, oval, type Point, ribbon, stroke, TAU } from './paint';
-
-/** From the outside in: ink, the shade, the colour, its light and its heart. */
-type Tones = readonly [Color, Color, Color, Color, Color];
-const TONES: Record<ElementType, Tones> = {
-  fire: ['#1c0810', '#a3131f', '#ff5014', '#ffc04a', '#fffbe6'],
-  water: ['#071634', '#14489a', '#2b8fe6', '#7fdcff', '#f2fdff'],
-  earth: ['#141a12', '#3b5a22', '#7fb534', '#cdf067', '#fbffe2'],
-  air: ['#123545', '#2c8792', '#7fe0d2', '#d2fff4', '#ffffff'],
-};
-
-/** One stroke of the brush in every tone, each narrower than the one before. */
-function layered(g: G, line: readonly Point[], width: number, tones: Tones, { from = 0, taper = 0.7 }: { from?: number; taper?: number } = {}): void {
-  tones.forEach((tone, i) => { if (i >= from) brushed(g, line, css(tone), width * ([1.35, 1, 0.72, 0.42, 0.18][i] ?? 0.2), taper); });
-}
-const arc = (r: number, from: number, to: number, flat = 1, n = 9): Point[] => Array.from({ length: n }, (_, i): Point => { const a = from + ((to - from) * i) / (n - 1); return [Math.cos(a) * r, Math.sin(a) * r * flat]; });
 
 // ---------- What comes out of the ground. `t` runs from 0 to 1 ----------
 
@@ -288,4 +276,6 @@ export const INK_PICTURES: readonly Picture[] = [
   { name: 'wood', width: 36, height: 20, paint: splinter(M.WOOD, [[-15, -3], [11, -6], [15, 2], [4, 3], [-12, 6]]) },
   { name: 'bone', width: 36, height: 24, paint: splinter(M.BONE, [[-14, 3], [-6, -7], [14, -5], [4, 7]]) },
   { name: 'leaf', width: 32, height: 20, paint: leaf },
+  ...SPIRIT_PICTURES,
+  ...TRICK_PIECES,
 ];

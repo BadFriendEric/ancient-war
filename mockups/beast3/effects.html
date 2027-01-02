@@ -1,18 +1,21 @@
 <!doctype html>
-<body style="margin: 0; background: #a58a63">
+<body style="margin: 0; background: #2c3a4c">
   <script type="module">
-    // All pieces of battle effects, old and new next to each other. ?s=1.5 for their size.
+    // All pieces of battle effects, old and new next to each other. ?s=1.5 for their size, and ?only=beast for
+    // those with that in their name.
     import { PICTURES } from '/src/render/drawings/sparks.ts';
     import { INK_PICTURES } from '/src/render/drawings/ink/sparks.ts';
-    const size = Number(new URLSearchParams(location.search).get('s') ?? 1.3);
-    for (const mine of INK_PICTURES) {
+    const q = new URLSearchParams(location.search);
+    const size = Number(q.get('s') ?? 1.3);
+    const only = new RegExp(q.get('only') ?? '');
+    for (const mine of INK_PICTURES.filter(({ name }) => only.test(name))) {
       const old = PICTURES.find(({ name }) => name === mine.name);
       for (const picture of [old, mine]) {
         const canvas = document.createElement('canvas');
         canvas.title = picture.name;
         canvas.width = picture.width * size;
         // The lower half of what stands on the ground is empty.
-        canvas.height = (picture.height > 190 ? picture.height / 2 + 14 : picture.height) * size;
+        canvas.height = (/bloom|rock/.test(picture.name) ? picture.height / 2 + 14 : picture.height) * size;
         canvas.style.marginRight = picture === mine ? '14px' : '0';
         document.body.append(canvas);
         const g = canvas.getContext('2d');

@@ -25,6 +25,7 @@ import { paintInkLand } from './land';
 import { mossRam } from './mossRam';
 import { altar, championLodge, plot } from './places';
 import { site } from './sites';
+import { INK_GIFT_EFFECTS } from './giftEffects';
 import { INK_PICTURES } from './sparks';
 import { HEALER_STRIDE, spiritHealer } from './spiritHealer';
 import { SPECIAL_LODGES } from './specialLodges';
@@ -190,5 +191,6 @@ export const INK: DrawnStyle = {
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
   effects: INK_PICTURES,
+  giftEffects: INK_GIFT_EFFECTS,
   clash: INK_CLASH,
 };

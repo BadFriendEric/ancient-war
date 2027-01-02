@@ -54,7 +54,7 @@ function jet(g: G): void {
   for (let i = 0; i < 12; i++) { const a = -2.6 + luck(i * 3) * 2.8; const d = 9 + luck(i * 5) * 15; g.fillStyle = i % 2 === 0 ? '#ffffff' : lamp.hot; g.fill(oval(23 + Math.cos(a) * d, -90 + Math.sin(a) * d * 0.8, 1 + luck(i) * 1.8).path); }
 }
 /** A standing stone that is 100 high, with light in its cracks. */
-function pillar(g: G, seed: number): void {
+export function pillar(g: G, seed: number): void {
   part(g, form([[-13, 6, true], [-14, -40], [-11, -78, true], [1, -100, true], [10, -82, true], [13, -44], [14, 6, true]]), M.CLIFF, { drop: 0, size: 1, grain: 1, turn: 1.5, paint: () => {
     for (const [a, b, c] of [[[-12, -74], [0, -66], [11, -78]], [[0, -66], [-1, -30], [2, 4]], [[-14, -30], [-1, -30], [13, -40]]] as const) stroke(g, [a, b, c], ink('#141828', 0.9), 1.3, false);
     for (let i = 0; i < 20; i++) { const [x, y] = [(luck(i * 3 + seed) - 0.5) * 24, -luck(i * 5 + seed) * 96]; brushed(g, [[x, y - 6], [x + 1, y], [x - 0.5, y + 6]], css(i % 3 === 0 ? '#c8d4dc' : '#10142a', 0.4), 2.2, 0.8); }

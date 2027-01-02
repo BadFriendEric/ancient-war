@@ -70,7 +70,7 @@ export function everySheet(): EverySheet {
       ...clashSheets(),
       treeLightSheet,
       effectSheet,
-      giftEffectSheet,
+      giftEffectSheet(),
       terrainSheet(),
     ]),
   };

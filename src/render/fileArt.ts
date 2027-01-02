@@ -3,6 +3,7 @@ import type { Gift } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
 import { type ClashDrawings, USUAL_CLASH } from './drawings/clash';
+import type { GiftEffect } from './drawings/fine/giftEffects';
 import type { Land } from './drawings/land';
 import type { Picture } from './drawings/sparks';
 import type { Look } from './drawings/levels';
@@ -33,6 +34,8 @@ export interface DrawnStyle {
   paintVillage?: (g: CanvasRenderingContext2D) => void;
   /** Pieces of battle effects that replace the usual ones with the same names. */
   effects?: readonly Picture[];
+  /** What surrounds those with gifts, with the same names as the usual ones. */
+  giftEffects?: readonly GiftEffect[];
   clash?: ClashDrawings;
 }
 
