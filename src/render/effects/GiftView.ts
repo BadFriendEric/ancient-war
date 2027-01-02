@@ -55,6 +55,8 @@ const WIDE: Partial<Record<CombatantType, number>> = {
 };
 /** Fire and wind get wider than this, but not taller. */
 const TALLEST = 1.2;
+/** Flames and wind stay below the chest, so that the body shows. */
+const LOW = 0.6;
 /** Rounds each second: fire, wind, and sparks that circle someone. */
 const SPEED = { fire: 1, wind: 2, circle: 0.5 };
 const CIRCLE = { wide: 34, high: 10, up: 62 };
@@ -133,12 +135,11 @@ export class GiftView {
     const marks = marksOf(unit, worn, strength, rules);
     const past = this.#remember(`${player}-${unit.id}`, marks, feet);
     const wide = (WIDE[unit.type] ?? 1) * size;
-    const tall = Math.min(wide, TALLEST * size);
+    const tall = Math.min(wide, TALLEST * size) * LOW;
     // Neighbours flicker at different moments.
     const time = this.#time + unit.id * 0.37;
     const at = { ...feet, depth: picture.depth };
     if (marks.slowed) this.#add('mud', at, LAYERS.ground, wide, wide, 0);
-    if (marks.gust) this.#wind('gustBack', at, LAYERS.back, wide, tall, time);
     this.#circle(marks.more, at, wide, size, time);
     if (marks.stone > 0) this.#stone(shown, marks.stone, at, wide * popped(past.grows));
     if (marks.gust) this.#wind('gustFront', at, LAYERS.front, wide, tall, time);
@@ -212,12 +213,12 @@ export class GiftView {
     const { texture, frame, flipX, originX, originY, scaleX, scaleY } = picture;
     const skin = (this.#skins[this.#skinned] ??= this.#scene.add.image(0, 0, texture.key));
     this.#skinned += 1;
-    const feet = originY * frame.height;
+    const feet = originY * frame.realHeight;
     const top = Math.max(0, feet - (TALL[unit.type] * size * share) / Math.abs(scaleY));
     const across = (BODY * wide) / Math.abs(scaleX);
     // Phaser puts a cropped picture in the wrong place while it is flipped, so its scale turns it around.
     const middle = flipX ? 1 - originX : originX;
-    const left = Math.max(0, middle * frame.width - across);
+    const left = Math.max(0, middle * frame.realWidth - across);
     skin
       .setTexture(texture.key, frame.name)
       .setOrigin(middle, originY)
@@ -229,7 +230,7 @@ export class GiftView {
       .setTint2(STONE.adds)
       .setTintMode(TintModes.MULTIPLY_ADD)
       .setAlpha(STONE.alpha * picture.alpha)
-      .setCrop(left, top, 2 * across, frame.height - top)
+      .setCrop(left, top, 2 * across, frame.realHeight - top)
       .setVisible(true);
   }
 

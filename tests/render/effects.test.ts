@@ -187,7 +187,7 @@ describe('flash limit', () => {
 
 it('sees everyone a Stormcaller hits', () => {
   const enemies: Placed[] = [
-    ['melee', MIDDLE - 20_000],
+    ['melee', MIDDLE - DEFAULT_RULES.units.stormcaller.range - 1_000],
     ['melee', MIDDLE],
     ['melee', MIDDLE - 1000],
   ];

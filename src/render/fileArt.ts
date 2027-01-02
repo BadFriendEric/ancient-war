@@ -1,8 +1,14 @@
 import type { GameObjects } from 'phaser';
-import type { Gift } from '../sim';
+import type { ElementType, Gift, PowerId, PowerKind } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
+import type { BuildTab } from './buildTabs';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
+import { type ClashDrawings, USUAL_CLASH } from './drawings/clash';
+import type { RelicCard } from './drawings/relics';
+import type { GiftEffect } from './drawings/fine/giftEffects';
+import { useIcons } from './drawings/icons';
 import type { Land } from './drawings/land';
+import type { Picture } from './drawings/sparks';
 import type { Look } from './drawings/levels';
 
 /** Pictures from files that are sharper than this on a small screen only take memory. */
@@ -22,11 +28,40 @@ export interface DrawnArt {
   movements: readonly Movement[];
 }
 
+/** The cards of an Ascension, if their pictures are painted ahead instead of again and again. */
+export interface RelicArt {
+  /** From the top left corner of a card. */
+  extent: Extent;
+  /** How long one round takes. */
+  seconds: number;
+  picture: (power: PowerId, kind: PowerKind, element: ElementType | null) => Movement;
+  /** Everything around the picture, which shows through it. */
+  paintFrame: (g: CanvasRenderingContext2D, card: RelicCard) => void;
+}
+
 /** A whole style of drawings that replaces the usual ones, like a set of files. */
 export interface DrawnStyle {
   /** Null for what this style doesn't have. Only units wear a gift, and not in every style. */
   artOf: (folder: Folder, look: Look, gift?: Gift | null) => DrawnArt | null;
   paintLand: (g: CanvasRenderingContext2D, land: Land) => void;
+  /** What stands around the Spirit Tree, on top of the land. Without it, the usual village. */
+  paintVillage?: (g: CanvasRenderingContext2D) => void;
+  /** Pieces of battle effects that replace the usual ones with the same names. */
+  effects?: readonly Picture[];
+  /** What surrounds those with gifts, with the same names as the usual ones. */
+  giftEffects?: readonly GiftEffect[];
+  clash?: ClashDrawings;
+  /** The signs of the elements, 28 tall around the middle. */
+  paintIcon?: (g: CanvasRenderingContext2D, element: ElementType) => void;
+  /** The signs of the building menu, 52 tall around the middle. */
+  paintTabIcon?: (g: CanvasRenderingContext2D, tab: BuildTab) => void;
+  relics?: RelicArt;
+  /** Heads for cards and small signs, where a whole body would be too small to see. */
+  paintPortrait?: (g: CanvasRenderingContext2D, folder: Folder) => void;
+  /** An eagle from above that flies to the right, 124 wide. `flap` goes from -1 to 1. */
+  paintEagle?: (g: CanvasRenderingContext2D, flap: number) => void;
+  /** Only if it is dark: what the stones of a fallen castle are multiplied by. Light on the ground is soft then. */
+  night?: { ruin: number };
 }
 
 /** Something from a set or another style, ready to be put into a texture like a drawing. */
@@ -60,9 +95,12 @@ export function useArtSet(set: ArtSet<HTMLImageElement>): void {
 /** The same for a style that the game draws itself. Null for the drawings of version 1. */
 export function useDrawnStyle(chosen: DrawnStyle | null): void {
   style = chosen;
+  useIcons(chosen?.paintIcon ?? null);
 }
 
 export const drawnStyle = (): DrawnStyle | null => style;
+
+export const clashDrawings = (): ClashDrawings => style?.clash ?? USUAL_CLASH;
 
 /** The background of the set, or null if the land has to be drawn. */
 export const landFile = (): HTMLImageElement | null => current.land;

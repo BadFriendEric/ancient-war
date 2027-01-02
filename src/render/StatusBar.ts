@@ -10,91 +10,93 @@ import {
   type Rules,
 } from '../sim';
 import { formatClock } from './format';
-import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { addIcon } from './landArt';
-import { addUnitArt } from './unitArt';
+import { PLATEAU, RESOURCES, roadPosition } from './map';
+import { COLORS, PLAYER_COLORS, textStyle } from './style';
 
-const Y = 35;
-const FRONT = { x: 562, width: 536, height: 16 };
-const CHAMPION_SCALE = 0.4;
+/** Below the pop-ups, which may hide it. */
+const DEPTH = 0.24;
+/** Above the shade of an Ascension, so that the battle can still be read there. */
+const ALWAYS = 1.1;
+/** In the button that pauses the match. */
+const CLOCK = { x: 1228, y: 28 };
+/** On the edge of the cliff, below the fight that it sums up. */
+const FRONT = {
+  x: roadPosition(0, 0).x,
+  y: PLATEAU.edge + 4,
+  width: roadPosition(0, LANE_LENGTH).x - roadPosition(0, 0).x,
+  height: 7,
+};
+const ORDER: readonly ElementType[] = ['fire', 'water', 'earth', 'air'];
 
-/** Your elements, the clock, and the whole battle as one straight bar. */
+/** Your elements, the clock, and who holds which part of the road. */
 export class StatusBar {
   readonly #amounts: Record<ElementType, GameObjects.Text>;
   /** What each one gains per second. */
   readonly #incomes: Record<ElementType, GameObjects.Text>;
+  readonly #elements: GameObjects.Container;
   readonly #clock: GameObjects.Text;
   readonly #territories: readonly [GameObjects.Rectangle, GameObjects.Rectangle];
-  readonly #champions: readonly [GameObjects.Image, GameObjects.Image];
 
   constructor(scene: Scene) {
-    // Above the shade of an Ascension, so that the battle can still be read there.
-    const layer = scene.add.container(0, 0).setDepth(1.1);
-    const pill = (x: number, width: number, height = 54) =>
-      layer.add(
-        scene.add
-          .rectangle(x, Y, width, height, COLORS.shade, 0.8)
-          .setOrigin(0, 0.5)
-          .setRounded(27),
-      );
-    const add = <T extends GameObjects.GameObject>(object: T): T => {
-      layer.add(object);
-      return object;
+    const { x: left, y: top, width, height } = RESOURCES;
+    const back = scene.add
+      .rectangle(left, top, width, height, COLORS.shade, 0.8)
+      .setOrigin(0)
+      .setRounded(24);
+    this.#elements = scene.add.container(0, 0, [back]).setDepth(DEPTH);
+    /** In two rows of two. */
+    const textsOf = (size: number, down: number, color?: string) => {
+      const textOf = (element: ElementType) => {
+        const i = ORDER.indexOf(element);
+        const x = left + 54 + ((i % 2) * width) / 2;
+        const y = top + 30 + (Math.floor(i / 2) * (height - 2)) / 2;
+        const text = scene.add.text(x, y + down, '', textStyle(size, color)).setOrigin(0, 0.5);
+        this.#elements.add(text);
+        if (down < 0) this.#elements.add(addIcon(scene, element).setPosition(x - 22, y));
+        return text;
+      };
+      return {
+        fire: textOf('fire'),
+        water: textOf('water'),
+        earth: textOf('earth'),
+        air: textOf('air'),
+      };
     };
+    this.#amounts = textsOf(28, -12);
+    this.#incomes = textsOf(24, 14, '#b8bfcc');
 
-    pill(12, 470, 62);
-    const amount = (x: number, element: ElementType) => {
-      add(addIcon(scene, element).setPosition(x, Y));
-      return add(scene.add.text(x + 20, Y - 13, '', textStyle(28)).setOrigin(0, 0.5));
-    };
-    const income = (x: number) =>
-      add(scene.add.text(x + 20, Y + 15, '', textStyle(24, '#b8bfcc')).setOrigin(0, 0.5));
-    this.#incomes = {
-      fire: income(40),
-      water: income(155),
-      earth: income(270),
-      air: income(385),
-    };
-    this.#amounts = {
-      fire: amount(40, 'fire'),
-      water: amount(155, 'water'),
-      earth: amount(270, 'earth'),
-      air: amount(385, 'air'),
-    };
-
-    pill(FRONT.x - 28, FRONT.width + 56);
-    const { x, width, height } = FRONT;
-    add(scene.add.rectangle(x, Y, width, height, COLORS.road).setOrigin(0, 0.5));
+    const bar = (from: number, y: number, long: number, high: number, color: number, origin = 0) =>
+      scene.add.rectangle(from, y, long, high, color).setOrigin(origin, 0.5).setDepth(ALWAYS);
+    bar(FRONT.x - 2, FRONT.y, FRONT.width + 4, FRONT.height + 4, COLORS.shade).setAlpha(0.8);
+    const end = FRONT.x + FRONT.width;
     this.#territories = [
-      add(scene.add.rectangle(x, Y, width, height, PLAYER_COLORS[0]).setOrigin(0, 0.5)),
-      add(scene.add.rectangle(x + width, Y, width, height, PLAYER_COLORS[1]).setOrigin(1, 0.5)),
+      bar(FRONT.x, FRONT.y, FRONT.width, FRONT.height, PLAYER_COLORS[0]),
+      bar(end, FRONT.y, FRONT.width, FRONT.height, PLAYER_COLORS[1], 1),
     ];
-    add(scene.add.rectangle(x + width / 2, Y, 4, 32, 0xf3eee2));
-    this.#champions = [
-      add(addUnitArt(scene, 'champion', 1, 0, CHAMPION_SCALE)),
-      add(addUnitArt(scene, 'champion', 1, 1, CHAMPION_SCALE)),
-    ];
+    bar(FRONT.x + FRONT.width / 2, FRONT.y, 4, 17, 0xf3eee2, 0.5);
 
-    pill(1148, 120);
-    this.#clock = add(scene.add.text(1208, Y, '', textStyle(32)).setOrigin(0.5));
+    this.#clock = scene.add
+      .text(CLOCK.x, CLOCK.y, '', textStyle(30))
+      .setOrigin(0.5)
+      .setDepth(ALWAYS);
   }
 
-  update({ clock, own, enemy }: PlayerView, rules: DeepReadonly<Rules>): void {
+  /** `isCovered` is whether a picture hides the land below the cliff. */
+  update(
+    { clock, own, enemy, choice }: PlayerView,
+    rules: DeepReadonly<Rules>,
+    isCovered: boolean,
+  ): void {
+    this.#elements.setVisible(choice === null && !isCovered);
     for (const element of ELEMENTS) {
       this.#amounts[element].setText(String(own.resources[element]));
       const perSecond = Number(incomePerSecond(own, element, rules).toFixed(1));
       this.#incomes[element].setText(`+${perSecond}`);
     }
     this.#clock.setText(formatClock(Math.max(0, rules.matchTicks - clock)));
-
     for (const [player, { units }] of ([own, enemy] as const).entries()) {
-      const front = frontOf(units);
-      this.#territories[player]?.setScale(front / LANE_LENGTH, 1);
-      const champion = units.find(({ type }) => type === 'champion');
-      const share = (champion?.progress ?? 0) / LANE_LENGTH;
-      this.#champions[player]
-        ?.setVisible(champion !== undefined)
-        .setPosition(FRONT.x + FRONT.width * (player === 0 ? share : 1 - share), Y + 24);
+      this.#territories[player]?.setScale(frontOf(units) / LANE_LENGTH, 1);
     }
   }
 }

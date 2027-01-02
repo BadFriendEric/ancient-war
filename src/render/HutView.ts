@@ -29,24 +29,22 @@ import { HUT_WORK } from './hutWork';
 import { ACTS, BOLT_MS, hutMove, WAKE_MS, windUpTicks } from './hutMoves';
 import { HutPictures } from './HutPictures';
 import { LandMarks } from './LandMarks';
-import { placePosition, type Point, ROAD_WIDTH, roadPosition } from './map';
+import { PLATEAU, placePosition, type Point, roadPosition } from './map';
 import type { RisingText } from './RisingText';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 
 /** From the middle of a plot to the foot of its hut. */
 const FOOT = 32;
-/** The enemy's own plots would overlap yours, so theirs stand small at the edge of the road. */
-const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
-/** The enemy's closest to the middle are drawn this far from their castle, or they would stand in the river. */
-const BANK = 41_000;
+/** The enemy's own plots would overlap yours, so theirs stand small at the back of the plateau. */
+const ENEMY = { size: 0.62, y: PLATEAU.back + 18 };
 /** From the foot of a hut up to where what it does comes from. */
 const TOP = { standIn: 52, picture: 80 };
 /** By stage: two cracks, and then as a Beast, a Great Beast, and just before the Ancient One. */
 const EGG_SIZES = [0.8, 0.87, 0.94, 1.04, 1.18, 1.28];
 /** How large a giant is once it stands up, by player. The enemy's is small while it sleeps. */
 const AWAKE_SIZE = [1.4, 1.75] as const;
-/** How much of the way to the road yours steps forward then, from above it and from below. */
-const STEPS = { above: 0.62, below: 0.2 };
+/** How much of the way to the road yours steps forward then. */
+const STEPS = 0.2;
 const PULSE_MS = 700;
 /** From the feet of a unit up to where a number about it rises. */
 const NUMBER_UP = 84;
@@ -68,6 +66,9 @@ export interface Preview {
   reach: number;
   element: ElementType | null;
 }
+
+/** Where the feet of each unit are on screen, yours first. */
+type Spots = readonly [ReadonlyMap<number, Point>, ReadonlyMap<number, Point>];
 
 interface Standing {
   player: PlayerId;
@@ -138,10 +139,10 @@ export class HutView {
   }
 
   /** Call after every tick, to notice what huts did. */
-  recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
+  recordTick(view: PlayerView, rules: DeepReadonly<Rules>, spots: Spots): void {
     this.#infusions.recordTick(view, rules);
     const huts = standing(view);
-    for (const hut of huts) this.#recordHut(hut, view, rules);
+    for (const hut of huts) this.#recordHut(hut, view, rules, spots);
     this.#recordNewUnits(huts, view);
     this.#recordWork(view, rules);
     this.#known = new Set(unitsOf(view).map(({ key }) => key));
@@ -151,7 +152,7 @@ export class HutView {
     for (const key of this.#lives.keys()) if (!keys.has(key)) this.#lives.delete(key);
   }
 
-  #recordHut(hut: Standing, view: PlayerView, rules: DeepReadonly<Rules>): void {
+  #recordHut(hut: Standing, view: PlayerView, rules: DeepReadonly<Rules>, spots: Spots): void {
     const { player, type, slot, stage } = hut;
     const life = this.#lifeOf(hut);
     const [own, foes] = player === 0 ? [view.own, view.enemy] : [view.enemy, view.own];
@@ -159,8 +160,8 @@ export class HutView {
     /** Whether damage lands in this many ticks. */
     const landsIn = (ticks: number) => isRunning && (view.clock + ticks) % TICK_RATE === 0;
     const near = () =>
-      foesNear(hutReach(type, hut.longArms, rules), slot, own.units, foes.units).map(
-        ({ progress }) => roadPosition(player === 0 ? 1 : 0, progress),
+      foesNear(hutReach(type, hut.longArms, rules), slot, own.units, foes.units).map((foe) =>
+        feetOf(player === 0 ? 1 : 0, foe, spots),
       );
 
     if (type === 'watchfire') {
@@ -173,8 +174,8 @@ export class HutView {
     if (type === 'healingPool' && landsIn(0)) {
       const friends = friendsNear(hutReach(type, hut.longArms, rules), slot, own.units);
       if (friends.length > 0) life.acting = 0;
-      for (const { progress } of friends) {
-        const { x, y } = roadPosition(player, progress);
+      for (const friend of friends) {
+        const { x, y } = feetOf(player, friend, spots);
         this.#show('heal', { x, y: y - 20 }, { x, y: y - 74 }, 800);
       }
     }
@@ -322,7 +323,7 @@ export class HutView {
       const { element } = rules.huts[type];
       const reach = hutReach(type, hut.longArms, rules);
       if (reach !== null) {
-        const strength = isHeld(slot, units) ? 0.9 : 0.35;
+        const strength = isHeld(slot, units) ? 0.45 : 0.2;
         const at = PLOT_PLACES[slot] ?? 0;
         this.#marks.reach({ player, at, reach, element, strength });
         // The marks of both its elements take turns.
@@ -428,6 +429,15 @@ export class HutView {
   }
 }
 
+/** Where someone stands in their row, or in the middle of the road if they aren't drawn yet. */
+function feetOf(
+  player: PlayerId,
+  { id, progress }: { id: number; progress: number },
+  spots: Spots,
+): Point {
+  return spots[player].get(id) ?? roadPosition(player, progress);
+}
+
 /** A hut did what it winds up for. If nobody saw that coming, it skips the first part. */
 function land(life: Life): void {
   const { ms = 0, windUp = 0 } = ACTS[life.type] ?? {};
@@ -487,7 +497,7 @@ function stepForward(hut: Standing, risen: number): Point {
   const { x, y } = footOf(hut);
   if (hut.player === 1) return { x, y };
   const road = roadPosition(0, PLOT_PLACES[hut.slot] ?? 0).y;
-  return { x, y: y + (road - y) * risen * (road > y ? STEPS.above : STEPS.below) };
+  return { x, y: y + (road - y) * risen * STEPS };
 }
 
 function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {
@@ -495,10 +505,7 @@ function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {
     const { x, y } = placePosition(slot);
     return { x, y: y + FOOT };
   }
-  const isUpper = placePosition(slot).y < roadPosition(0, PLOT_PLACES[slot] ?? 0).y;
-  const place = PLOT_PLACES[slot] ?? 0;
-  const { x, y } = roadPosition(1, 2 * place < LANE_LENGTH ? Math.min(place, BANK) : place);
-  return { x, y: y + (isUpper ? -ENEMY.off + 14 : ENEMY.off + 14) };
+  return { x: roadPosition(1, PLOT_PLACES[slot] ?? 0).x, y: ENEMY.y };
 }
 
 /** The foot of a hut, for what comes out of it. */

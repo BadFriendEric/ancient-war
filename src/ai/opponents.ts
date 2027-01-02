@@ -354,8 +354,7 @@ export function createOpponent(
     const [idle] = waiting(own.gatherers);
     if (idle !== undefined) {
       const first = opening ?? rules.units[plan.units[firstUnit] ?? 'melee'].element;
-      const to = own.gatherersBought === 0 ? first : mostNeeded(own);
-      return { type: 'moveGatherer', gatherer: idle.id, to };
+      return { type: 'moveGatherer', gatherer: idle.id, to: first };
     }
     if (view.countdown > 0 || preferences.asleep === true) return null;
     const built = own.buildings.filter((building) => building !== null).length;
@@ -368,9 +367,8 @@ export function createOpponent(
       const spot = nextSpot(view, rules);
       if (spot !== null) return spot;
     }
-    if (own.freeGatherers > 0 && canApply(view, { type: 'buyGatherer' }, rules)) {
-      return { type: 'buyGatherer' };
-    }
+    const call = { type: 'buyGatherer', to: mostNeeded(own) } as const;
+    if (own.freeGatherers > 0 && canApply(view, call, rules)) return call;
     const unleashed = nextUnleash(view, patience, rules);
     if (unleashed !== null) return unleashed;
     const reforged = nextReforge(view, enemies, rules);
@@ -440,10 +438,7 @@ export function createOpponent(
       const more = hasWildCard(own.champion, 'sixthSoul') ? rules.wildCards.sixthSoulGatherers : 0;
       const mostBought = plan.maxGatherersBought + more;
       if (full || own.gatherersBought >= mostBought) return null;
-      return (
-        ifPossible(view, { type: 'buyGatherer' }, rules) ??
-        saveFor(view, gathererCost(own, rules), rules)
-      );
+      return ifPossible(view, call, rules) ?? saveFor(view, gathererCost(own, rules), rules);
     }
     const hut = hutPlan[built] ?? null;
     if (hut !== null && view.clock >= opensAt(hut, rules)) {

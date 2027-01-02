@@ -46,8 +46,8 @@ describe('every power', () => {
         { ...own, champion: { ...own.champion, growth: 2 } },
         DEFAULT_RULES,
       );
-      expect(lines.length, lines.join(' / ')).toBeLessThanOrEqual(5);
-      expect(Math.max(...lines.map(({ length }) => length))).toBeLessThanOrEqual(28);
+      expect(lines.length, lines.join(' / ')).toBeLessThanOrEqual(3);
+      expect(Math.max(...lines.map(({ length }) => length))).toBeLessThanOrEqual(46);
       const above = wrapText(powerDetails(power, strongest, DEFAULT_RULES), 52);
       expect(above.length).toBeLessThanOrEqual(3);
     }

@@ -3,7 +3,7 @@ import type { Gift } from '../../../../sim';
 import { reach } from '../../draw';
 import type { Tribe } from '../../drawFigure';
 import { blob, BONE, Brush, CLOTHS, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
-import { clamp, keyed, keys, luck, mixPoint, shaded, smooth, span, STRIKE } from './motion';
+import { clamp, keyed, keys, luck, mixPoint, type Play, shaded, smooth, span, STRIKE } from './motion';
 import { WEARING } from '../wearing';
 import { pennant, rake, TRIBE } from './parts';
 
@@ -12,7 +12,7 @@ export type HoundMove = 'idle' | 'walk' | 'attack' | 'cheer' | 'fall';
 const faded = (far: boolean, color: string) => shaded(far, color, '#180f22', 0.42);
 
 const ASH = { light: '#cbc4c6', main: '#8f868d', mid: '#675e68', dark: '#453d49', deep: '#272029' };
-interface Dog { hip: Point; chest: Point; head: Point; turn: number; gape: number; tail: number; arch: number; nearFront: Point; farFront: Point; nearHind: Point; farHind: Point; fire: number }
+export interface Dog { hip: Point; chest: Point; head: Point; turn: number; gape: number; tail: number; arch: number; nearFront: Point; farFront: Point; nearHind: Point; farHind: Point; fire: number }
 const DOG: Dog = { hip: [-46, -78], chest: [34, -80], head: [78, -112], turn: 0.1, gape: 0, tail: -0.5, arch: 0, nearFront: [38, 0], farFront: [54, 0], nearHind: [-58, 0], farHind: [-40, 0], fire: 1 };
 const MOVES = {
   // A leap with open jaws, a shake, and away again before anyone can hit back.
@@ -75,9 +75,8 @@ function dogLeg(brush: Brush, from: Point, foot: Point, hind: boolean, far: bool
   brush.light(disc(x + 12, y - 2, 4.4, 2.6), faded(far, FIRE.glow[2]));
 }
 
-/** At a moment `t` of its movement, from 0 to 1. */
-export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
-  const brush = new Brush(g);
+/** Where everything is, at a moment `t` of a movement. */
+export function houndPose(move: HoundMove, t: number, time: number, play: Play = keyed): Dog {
   let p = DOG;
   if (move === 'idle') { const b = Math.sin(time * Math.PI); p = { ...DOG, head: [78 + b * 2, -110 + Math.sin(time * TAU) * 4], turn: 0.1 + b * 0.08, tail: -0.6 + Math.sin(time * TAU) * 0.35, gape: 2 + Math.sin(time * TAU) * 1.5, chest: [34, -80 - Math.sin(time * TAU) * 1.5] }; }
   if (move === 'walk') {
@@ -87,7 +86,14 @@ export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: numbe
     // Stretches out flat, then folds up so far that its back feet land in front of its front feet.
     p = { ...DOG, hip: [-46 - c * 10, -82 - s * 9], chest: [36 + c * 12, -82 + s * 7], arch: 9 - c * 11, head: [84 + c * 16, -104 + s * 5], turn: 0.12 - s * 0.06, tail: 0.05 + c * 0.2, gape: 3 + c * 2, nearFront: step(44, 74, 0), farFront: step(56, 74, -0.1), nearHind: step(-30, 74, 0.5), farHind: step(-20, 74, 0.4) };
   }
-  if (move === 'attack' || move === 'fall' || move === 'cheer') p = keyed(MOVES[move], t);
+  if (move === 'attack' || move === 'fall' || move === 'cheer') p = play(MOVES[move], t);
+  return p;
+}
+
+/** At a moment `t` of its movement, from 0 to 1. */
+export function drawHound(g: CanvasRenderingContext2D, move: HoundMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
+  const brush = new Brush(g);
+  const p = houndPose(move, t, time);
   const gone = move === 'fall' ? span(t, 0.5, 0.86) : 0;
   const [hip, chest] = [p.hip, p.chest];
   const mid: Point = [(hip[0] + chest[0]) / 2, (hip[1] + chest[1]) / 2 - p.arch];

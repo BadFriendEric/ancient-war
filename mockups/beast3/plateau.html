@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Battle on the plateau</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #17131f;
+      color: #f3ead8;
+      font:
+        16px/1.4 system-ui,
+        sans-serif;
+      text-align: center;
+    }
+    #view {
+      width: min(100%, calc((100vh - 130px) * 16 / 9));
+      border-radius: 10px;
+    }
+    #buttons,
+    #buttons div {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 6px;
+    }
+    button {
+      padding: 8px 14px;
+      border: 2px solid #4d4560;
+      border-radius: 10px;
+      background: #2a2338;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: #ffcf6e;
+      background: #4a3a1c;
+    }
+  </style>
+  <canvas id="view"></canvas>
+  <div id="buttons"></div>
+  <button id="today">Open today's view to compare</button>
+  <script type="module" src="./plateau.js"></script>
+</html>

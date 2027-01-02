@@ -1,8 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
-import { clamp } from '../../drawings/draw';
+import { clamp, type Point } from '../../drawings/draw';
 import { EFFECTS, SHARPNESS } from '../effectArt';
 import { colorOf } from './Brush';
-import { LIGHTS } from './clashArt';
+import { lightPlace, LIGHTS } from './clashArt';
 
 /** Small pictures that are put somewhere else every frame, without remembering anything. */
 export class Stamps {
@@ -28,8 +28,32 @@ export class Stamps {
       .setPosition(x, y)
       .setScale(rx / 64, ry / 64)
       .setRotation(0)
+      .setFlipX(false)
       .setTint(colorOf(color))
       .setAlpha(clamp(alpha));
+  }
+
+  /** One of the lights of the clash, with its 0,0 at this place. White ones need a colour. */
+  light(
+    name: string,
+    x: number,
+    y: number,
+    [sx, sy]: Point,
+    turn: number,
+    alpha: number,
+    color: string | null = null,
+  ): void {
+    const place = lightPlace(name);
+    if (alpha <= 0 || place === null) return;
+    const image = this.#next(LIGHTS, name)
+      .setOrigin(place.x, place.y)
+      .setPosition(x, y)
+      .setScale(sx / place.scale, sy / place.scale)
+      .setRotation(turn)
+      .setFlipX(false)
+      .setAlpha(clamp(alpha));
+    if (color === null) image.clearTint();
+    else image.setTint(colorOf(color));
   }
 
   /** One of the pieces that all effects are made of. */

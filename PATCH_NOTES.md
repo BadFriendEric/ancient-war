@@ -4,6 +4,49 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**Fights are easier to see**
+
+- **The battle is now on a plateau, and your land lies below its cliff.** All eight plots stand in one row at its foot, each below the part of the road that it affects. Three are across the river.
+- **Everyone has a row of their own.** The road is much deeper, and units spread over five rows instead of standing in front of each other.
+- **Large units stand behind small ones,** and everyone slowly drifts to a place where you can see them.
+- **The ground shows whose unit it is:** blue light under yours, red under the enemy's.
+- **Damage numbers add up.** Hits that follow each other make one number that climbs, grows and shakes harder each time. Their colour shows which element did the damage, and gold is for champions, beasts and everything without an element.
+- **Look closer at any group:** rest the mouse on it, or hold a finger on it. It lights up, and a panel says who they are, how healthy they are, and what beats them.
+- **Calmer effects:** flames, stones and wind no longer cover your units all the time.
+- **One sign above each group** shows its element and how many they are, with a blue edge for yours and a red one for the enemy's.
+- **The fight has the top of the screen to itself.** Your elements are now beside your plots, above your powers, and the clock is in the button that pauses the match.
+- **A line on the edge of the cliff** shows who holds which part of the road. It replaces the bar at the top.
+- **The village has more room,** and the Spirit Tree and the sites are larger.
+- **Plots are in new places along the road,** so defences cover other parts of it. All eight are now in one row, so the neighbours of a building have changed too.
+- **What fights and what you move is large,** and the rest makes room: gatherers are larger, while buildings and castles are a bit smaller.
+- **No menu covers the road any more,** and the panel about a gatherer or a power covers no plot.
+- **The switch for calm effects is now in the pause screen.**
+
+**A clear front and back**
+
+- **Units that fight from afar reach much further:** Wind Slingers 35% of the road instead of 22%, Stormcallers 24% instead of 16%, and Tide Spears 17% instead of 11%. Spirit Healers heal from 30% away instead of 22%.
+- **Wind Slingers do a little less damage for it:** 23 instead of 26.
+- **Armies march further apart,** so that the back line stays away from the crowd.
+- **Hawk Riders take off from further away,** so that they can still reach the back line.
+
+**Gatherers and the Spirit Tree**
+
+- **The next gatherer waves at you.** When your four baskets are full, they come and wave beside them. Tap them, and then the place where they should work. That pays, and they start there at once. A tap anywhere else cancels, and nothing is paid. Nobody stands around waiting any more.
+- **Tap the baskets** before they are full to see how much you have of each element, and which you lack most. Calling is gone from the menu of the Spirit Tree.
+- **The Spirit Tree has a new picture.** It shows everything that can grow, with each great bud above the small one it needs. Lines fill with colour as buds open, so you can see that the small one stays open. "Or" stands between the two great ones of a bough, because you only get one.
+- **New names:** a small one is a bud, and a great one is now a blossom.
+- **Planting is clearer.** What you can plant now glows. Tap any bud or blossom to read what it does, what stays and what closes, and then tap Plant. The dark second screen is gone.
+- The tree no longer covers the road, so you can follow the fight while you plan.
+
+**Faster and lighter, above all on phones**
+
+- **The game starts sooner,** because your phone no longer has to draw every picture itself.
+- **It needs far less memory:** about a third as much in long battles. So phones should no longer close the page in the middle of a match.
+- **Effects also show on phones** that only allow smaller pictures.
+- **In return, it loads more:** about 13 MB at the start, and up to about 30 MB in a long match.
+
+## 0.8: Every building has a second element (1 January 2027)
+
 **New: infuse every building**
 
 - **Every building can now take a second element,** not only the four basic lodges: also the lodges of special units and all eight other buildings. Only the Stormcaller's lodge can't. It costs 100 of that element, once and for good.
@@ -40,6 +83,10 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 - **Each element answers** when you infuse a building with it.
 - **Soft sounds during a fight** tell you when an enemy is fully ablaze, when a Gust begins, and when stone closes or breaks off.
+
+**Smoother effects**
+
+- Flames, splashes and whirlwinds of a hit move more smoothly.
 
 ## 0.7: Your tree, your way (1 January 2027)
 

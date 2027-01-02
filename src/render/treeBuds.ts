@@ -1,6 +1,6 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { addPiece, bake, bakePieces, type Piece } from './bake';
+import { addPiece, type Piece, piecesIn } from './bake';
 import { drawBudHalo, drawBudSpark, drawPetal, type FruitElement } from './drawings/fine/buds';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
@@ -19,13 +19,15 @@ import {
   STORM_PLACE,
   STORM_WAYS,
 } from './treePlan';
+import { bake } from './sheets';
 import { villageSheet } from './villageSheet';
 
 const LIGHTS = 'bud-lights';
-/** Scales of a bud: open in the crown, glowing because you can choose it, and while it opens. */
-const SIZE = { blossom: 0.44, offered: 1.25, opening: 1.3, fruit: 0.86 };
-/** In front of the tree, above the units while you choose, and in front of everyone in the village. */
-const DEPTH = { blossom: 0.006_02, offer: 0.5, show: 0.0095, ring: 0.0094 };
+/** Scales of a bud: open in the crown, and while it opens. */
+const SIZE = { blossom: 0.44, opening: 1.3, fruit: 0.86 };
+/** In front of the tree, around ripe fruit, and in front of everyone in the village. */
+/** The blossoms are just in front of the tree. */
+const DEPTH = { blossom: TREE.y / 100_000 + 0.000_02, sparks: 0.5, show: 0.0095, ring: 0.0094 };
 /** A great bud that closes for good. */
 const CLOSED = { bud: 0x77747f, petal: 0x8d8a96 };
 /** The key of the storm blossom among the buds that were planted. */
@@ -34,7 +36,7 @@ const STORM = 'storm';
 const REACH = 44;
 const TAU = Math.PI * 2;
 /** Around the roots while the tree grows, and around a ripe fruit. */
-const RING = { wide: 66, high: 21, down: 22, fruit: 38 };
+const RING = { wide: 54, high: 17, down: 9, fruit: 38 };
 const GROWS = { back: 0x5d5a68, main: 0xc3a8f0, light: 0xf0e4ff };
 
 export interface Fruit {
@@ -51,8 +53,8 @@ export interface TreeState {
   open: readonly Bud[];
   /** Whether a storm seed was planted. */
   storm: boolean;
-  /** The one or two that the player can choose now. */
-  offered: readonly Bud[];
+  /** The boughs on which something could open now. */
+  soon: readonly ElementType[];
   /** How far the tree is from taking the next seed, from 0 to 1. Null if it can take one now. */
   growing: number | null;
   fruit: readonly Fruit[];
@@ -72,13 +74,17 @@ const pieceOf = (element: ElementType, light: Light): Piece => {
   };
 };
 
+/** Air has none. */
+export const FRUIT_FOLDERS = ['fire-fruit', 'water-fruit', 'earth-fruit'] as const;
+
+const EVERY_LIGHT: readonly Light[] = ['halo', 'spark', 'petal'];
+export const budLightSheet = piecesIn(
+  LIGHTS,
+  ELEMENTS.flatMap((element) => EVERY_LIGHT.map((light) => pieceOf(element, light))),
+);
+
 export function createBudLights(scene: Scene): void {
-  const lights: readonly Light[] = ['halo', 'spark', 'petal'];
-  bakePieces(
-    scene,
-    LIGHTS,
-    ELEMENTS.flatMap((element) => lights.map((light) => pieceOf(element, light))),
-  );
+  bake(scene, budLightSheet);
 }
 
 const screen = ([x, y]: readonly [number, number]): Point => ({
@@ -137,16 +143,6 @@ export class TreeBuds {
     return null;
   }
 
-  /** The offered bud that a tap is meant for. */
-  tapped(tap: Point): Bud | null {
-    return (
-      this.#state?.offered.find((bud) => {
-        const { x, y } = screen(budPlace(bud));
-        return Math.hypot(tap.x - x, tap.y - y) <= REACH;
-      }) ?? null
-    );
-  }
-
   /** The ripe fruit that a tap is meant for. */
   tappedFruit(tap: Point): FruitElement | null {
     const fruit = this.#state?.fruit.find(({ element, ripe }) => {
@@ -192,13 +188,8 @@ export class TreeBuds {
       }
     }
     if (state.storm) this.#showStorm(this.#goOn(STORM, elapsed), calm);
-    for (const bud of state.offered) {
-      if (open.has(budFolder(bud))) continue;
-      shown.add(budFolder(bud));
-      this.#showOffer(bud, calm);
-      // Its bough will look like this soon.
-      prepareBough(this.#scene, bud.element, this.grown[bud.element] + 1);
-    }
+    // Their boughs will look like this soon.
+    for (const element of state.soon) prepareBough(this.#scene, element, this.grown[element] + 1);
     for (const [name, image] of this.#buds) if (!shown.has(name)) image.setVisible(false);
 
     this.#showGrowing(state.growing);
@@ -218,10 +209,11 @@ export class TreeBuds {
 
   #budImage(bud: Bud): GameObjects.Image {
     const name = budFolder(bud);
-    const { key, frame, scale, movements, pictureOf } = villageSheet(name);
+    const sheet = villageSheet(name);
+    const { key, frame, pictureOf } = sheet;
     let image = this.#buds.get(name);
     if (image === undefined) {
-      if (!this.#scene.textures.exists(key)) bake(this.#scene, key, frame, scale, movements());
+      bake(this.#scene, sheet);
       image = this.#scene.add.image(0, 0, key, pictureOf('idle', 0));
       standOnFeet(image, frame);
       this.#buds.set(name, image);
@@ -245,14 +237,6 @@ export class TreeBuds {
 
   #showBlossom(bud: Bud): void {
     this.#placeBud(bud, screen(budPlace(bud)), 1, SIZE.blossom, DEPTH.blossom);
-  }
-
-  #showOffer(bud: Bud, calm: boolean): void {
-    const at = screen(budPlace(bud));
-    const breath = calm ? 1 : 1 + 0.05 * Math.sin(this.#seconds * Math.PI);
-    this.#light(bud.element, 'halo', at, { size: 1.25 * breath, depth: DEPTH.offer });
-    this.#placeBud(bud, at, null, SIZE.offered * breath, DEPTH.offer);
-    if (!calm) this.#showSparks(bud.element, at, 46);
   }
 
   /** The seed sinks, its light climbs up, the bud opens, and shrinks into a blossom. */
@@ -372,7 +356,7 @@ export class TreeBuds {
         y: y + Math.sin(angle) * reach * 0.6 - up * 24,
       };
       const alpha = Math.sin(up * Math.PI);
-      this.#light(element, 'spark', at, { size: 0.5, alpha, depth: DEPTH.offer });
+      this.#light(element, 'spark', at, { size: 0.5, alpha, depth: DEPTH.sparks });
     }
   }
 
@@ -450,8 +434,9 @@ export class TreeBuds {
   #fruitImage(element: FruitElement): GameObjects.Image {
     let image = this.#fruit.get(element);
     if (image === undefined) {
-      const { key, frame, scale, movements, pictureOf } = villageSheet(`${element}-fruit`);
-      if (!this.#scene.textures.exists(key)) bake(this.#scene, key, frame, scale, movements());
+      const sheet = villageSheet(`${element}-fruit`);
+      const { key, frame, pictureOf } = sheet;
+      bake(this.#scene, sheet);
       image = this.#scene.add.image(0, 0, key, pictureOf('idle', 0)).setDepth(DEPTH.blossom);
       standOnFeet(image, frame);
       this.#fruit.set(element, image);

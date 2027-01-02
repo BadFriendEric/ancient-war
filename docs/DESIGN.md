@@ -1,6 +1,6 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.7 and the changes since then. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.8. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
 The documents in [experiments](experiments) explain why rules are the way they are: [the wheel and lodges](experiments/ELEMENTS.md), [infusions](experiments/INFUSIONS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
@@ -61,10 +61,10 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 An army has a **front**, a **middle** and a **back**. The front takes the hits, the middle strikes past it, and the back does steady damage from far behind.
 
-- While marching, the middle stays 8% of the road behind the front, and the back 16%. They follow the foremost front unit that is at most 20% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
-- In a fight, their reach keeps them apart. Nobody walks back.
+- While marching, the middle stays 14% of the road behind the front, and the back 28%. They follow the foremost front unit that is at most 30% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
+- In a fight, their reach keeps them apart: 3% of the road for the front, 17 to 24% for the middle, and 30 to 35% for the back. Nobody walks back.
 - Champions and beasts belong to the front.
-- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
+- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 40% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
 - **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
 - While a Hawk Rider flies, rings on the road close in on the place where it will land.
 - Where a rule asks for the foremost unit of an army, Moss Rams and whoever has flown over the enemy don't count.
@@ -77,9 +77,9 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ember Dancer | Fire | Front | 22 s | 150 | 26 | 1 s | 3% | 13 s | Charges in before the rest |
 | Stone Bearer | Earth | Front | 48 s | 900 | 20 | 1.5 s | 3% | 60 s | Slow and very hard to kill |
-| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 11% | 35 s | One heavy hit, then a long pause |
-| Wind Slinger | Air | Back | 60 s | 120 | 26 | 1.1 s | 22% | 32 s | Fragile, but hits from far away |
-| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 16% | 32 s | Hits three enemies at once |
+| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 17% | 35 s | One heavy hit, then a long pause |
+| Wind Slinger | Air | Back | 60 s | 120 | 23 | 1.1 s | 35% | 32 s | Fragile, but hits from very far away |
+| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 24% | 32 s | Hits three enemies at once |
 | Hawk Riders | Air | None | 48 s | 240 | 135 | 2.2 s | 3% | 21 s | Fly over the front and attack those behind it |
 
 - The first unit of a new lodge comes after a third of this time.
@@ -89,7 +89,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
-| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
+| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 30% | 32 s | Heals and never fights |
 | Moss Rams | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
 
 - **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts. If its lodge is infused, it passes the gift on to whomever it heals, for 4 seconds.
@@ -109,7 +109,7 @@ There are four elements. They pay for everything, and they decide which units be
 - All four come in slowly by themselves, at 0.5 per second, even where nobody gathers. **(proposed)**
 - A lodge costs 100 of its own element, except for those of Spirit Healers, Hawk Riders, Moss Rams and Stormcallers. **(proposed)** So where your gatherers work decides which army you can afford.
 - The lodge of Hawk Riders costs 120 Air and 80 Fire.
-- The Stormcaller's lodge costs 240 Air and 180 Fire, and needs a [storm seed](#great-buds-fruit-and-the-storm-seed) first. **(proposed)**
+- The Stormcaller's lodge costs 240 Air and 180 Fire, and needs a [storm seed](#blossoms-fruit-and-the-storm-seed) first. **(proposed)**
 - You pay for buildings only. Units are then free. This may be revisited later.
 - Each player has eight plots and chooses which one to build on. For lodges it doesn't matter which, but for [other buildings](#other-buildings) it does.
 - Buildings can be sold for half of what was paid for them. Units already on the lane stay.
@@ -125,7 +125,7 @@ A match opens up in chapters, so that nobody has to read everything in the first
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
 - After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
-- The Stormcaller isn't part of this. A [storm seed](#great-buds-fruit-and-the-storm-seed) unlocks it at any time.
+- The Stormcaller isn't part of this. A [storm seed](#blossoms-fruit-and-the-storm-seed) unlocks it at any time.
 
 ### Swapping
 
@@ -244,8 +244,8 @@ Eight buildings don't send out units of their own. The owner played them and kee
 - You start with one gatherer and can have five at most.
 - You also start with 60 of each element. **(proposed)** You choose where the first gatherer starts, during the countdown or later.
 - Each gatherer brings in 2 per second. **(proposed)**
-- **You call a new gatherer with an offering** at the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)**
-- They wait beside the tree, bringing in nothing, until you send them. Their first walk takes no time.
+- **You call a new gatherer with an offering** in front of the Spirit Tree: 75 of every element, and 15 more each time. **(proposed)**
+- Calling also says where they start. They begin to work there at once.
 - Moving a gatherer is free, but it walks for 2 seconds and brings in nothing meanwhile. So changing your plan has a small price, and planning ahead avoids it. Someone who is still walking can turn around, and then needs the full 2 seconds again.
 - **Gatherers learn.** Each one gains 1 experience for each second of work, and none while walking, up to 100 in all. That is its **ring**, with a part for each element it worked on. It keeps the ring when it moves.
 - With 50 experience a gatherer collects everything 10% faster, and with 100 it collects 20% faster.
@@ -256,10 +256,10 @@ Numbers in this section are first guesses. **(proposed)**
 
 - With a full ring, a gatherer carries a **seed** of the element with the largest part. If two are equal, it is the one gathered last. It keeps working, and the seed stays the same until it is planted.
 - **A seed takes a full ring of work that counts.** Once a bough is finished, its part of every ring turns **grey**, and work on that element teaches nothing more. Work elsewhere replaces the grey first, and a seed only appears once no grey is left. The faster gathering stays.
-- **You plant a seed at the Spirit Tree** in the middle of your village, and choose which bud of its element opens. The gatherer walks there for 2 seconds, which can't be cancelled, and then back to work. Its ring starts again from nothing.
+- **You plant a seed at the Spirit Tree** in the middle of your village, and choose what opens on the bough of its element. The gatherer walks there for 2 seconds, which can't be cancelled, and then back to work. Its ring starts again from nothing.
 - The bud works at once and for the rest of the match, also for units already on the road.
 - Afterwards, the tree grows for 45 seconds before it takes the next seed, however many gatherers you have.
-- The tree has a bough for each element. Each bough has two twigs, one for the army and one for the village, with a small bud and then a great one. These are the small ones:
+- The tree has a bough for each element. Each bough has two twigs, one for the army and one for the village, with a **bud** and then a **blossom** above it. **(proposed)** Both work for the rest of the match. These are the buds:
 
 | Element | Army                                                                                                         | Village                                                          |
 | ------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -271,11 +271,11 @@ Numbers in this section are first guesses. **(proposed)**
 - "Your units" doesn't include champions, beasts or copies. Spoils pay for everyone who falls, also those.
 - The enemy sees how far each bough of your tree has grown, but not which buds are open. What a bud does on the road, both players see.
 
-#### Great buds, fruit and the storm seed
+#### Blossoms, fruit and the storm seed
 
-- A great bud needs the small bud of its own twig.
-- **One great bud for each bough.** As soon as one opens, the other closes for the rest of the match: it turns grey, and its petals fall. Before you choose, its name says what it closes. Both small buds stay possible.
-- A bough with both small buds and a great one is **finished.** So a tree has at most 12 buds and the storm seed.
+- A blossom needs the bud of its own twig, which stays open.
+- **One blossom for each bough.** As soon as one opens, the other closes for the rest of the match: it turns grey, and its petals fall. Both buds stay possible.
+- A bough with both buds and a blossom is **finished.** So a tree has at most 8 buds, 4 blossoms and the storm seed.
 
 | Element | Army | Village |
 | --- | --- | --- |
@@ -287,9 +287,9 @@ Numbers in this section are first guesses. **(proposed)**
 - **Return of the Tide:** a unit stands up only once, and then it is made of water. Its fall still counts for the enemy, such as for their Spoils.
 - **Walking Mountain** counts all your lodges together. Giants do the same damage as others.
 - **Wall of Ancestors:** whoever stands where it rises is thrown back beyond it, and loses 60% of the health it has left. Champions and beasts are not. As long as it stands, no enemy on foot walks through it, also no champion, beast or ram. Hawk Riders fly over it, shots pass, and your own units walk through.
-- **Echo** is only offered to those who have a Command.
+- **Echo** is only offered to those who have a Command. The picture of the tree says so.
 
-**Fruit** grows on the tree for some great buds:
+**Fruit** hangs on some blossoms:
 
 - It ripens for 60 seconds. Then one tap uses it, and the next one starts to ripen.
 - If you don't tap it within 30 seconds, the tree uses it by itself, as soon as it does something.
@@ -310,7 +310,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The Stormcaller
 
-- A [storm seed](#great-buds-fruit-and-the-storm-seed) unlocks it.
+- A [storm seed](#blossoms-fruit-and-the-storm-seed) unlocks it.
 - It attacks every 2 seconds, and each attack hits the three closest enemies in range. It has 450 health and does 150 damage to each. **(proposed)**
 - It is an Air unit: strong against Stone Bearers, and weak to Ember Dancers.
 
@@ -375,36 +375,50 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Screen
 
-- The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
+- The whole screen is one place: a plateau with your castle on the left, the enemy's on the right and the battle between them, and your land below its cliff. A river falls down the cliff, and the bridge over it marks halfway.
+- It has two areas. The **war grounds** are the eight plots, in one row at the foot of the cliff. Each stands below the part of the road that it affects, and the last three are across the river. Your **village** lies below them, with the Spirit Tree in its middle and two sites on each side: Earth and Water on the left, Fire and Air on the right.
+- **Units fight in five rows,** so that they hide less of each other. Large kinds stand further back and small ones in front of them, and a large crowd spreads over all rows. Everyone drifts slowly to a better place, and nobody hurries. Rows are only for the eye: for the rules, only the distance along the road counts.
+- **One sign above each group** shows the element of its units and how many they are. Its edge has the colour of whose they are: blue for you, red for the enemy.
+- **The ground under every unit is lit** in blue for yours and in red for the enemy's.
+- **Numbers show the damage you deal,** in the colour of the element that did it. Gold is for champions, beasts and everything without an element. Strong hits are larger and burst.
+- **Hits that follow each other within half a second add up,** such as 68, 131, 205. With each of them the number grows and shakes harder, and once it is complete it pops a last time. Enemies who stand close together share a number. After 2 seconds a new one begins.
+- **Rest the mouse on a group, or hold a finger on it, to learn more:** it lights up and everyone else turns dark. The panel in the lower right corner says who they are, their level and health, what they beat, where they fight and how hard they hit. It also works for the enemy. You never need it to follow the fight.
+- Buds and gifts only leave small marks on units, so that they don't cover the fight.
+- The enemy's buildings stand small at the back of the plateau.
+- **The top of the screen belongs to the fight.** You rarely tap there, so it is something to glance at while you work below. Only the clock is there, in the button that pauses the match.
+- **A line on the edge of the cliff** shows who holds which part of the road, exactly below the fight.
+- **Your elements are in the lower half,** across the river, close to your plots and above your powers.
 - Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
 - A seed floats above a gatherer with a full ring. It shines while the tree can take it.
 - The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.
-- **Tapping the tree shows all buds,** what they do and which are open. Those that a waiting seed could open are gold: tap one, and then the glowing bud. Or tap a gatherer with a seed first, and then the tree.
-- While you choose, the land goes dark, and only the one or two buds of that seed glow, with their names.
+- **Tapping the tree opens one picture of everything that can grow,** for planning and for planting. It covers only the village, so the road, both castles and your powers stay free. The match goes on.
+- **It grows upwards:** each bough has its two buds below and its two blossoms above them. Lines connect them, and fill with the colour of the element as they open. "Or" stands between the two blossoms, and the one that closes turns grey. A small fruit hangs beside the blossoms that have one. The storm seed stands between the Fire and Air boughs.
+- **What a seed could open now glows.** Tap any bud or blossom to read what it does, what it needs, what stays and what it closes, such as "Frenzy stays. Closes Burning Drums." If you can plant it now, a **Plant** button stands beside the text. If several gatherers carry a fitting seed, the first one goes.
+- Tap a gatherer with a seed first, and then the tree, and only what that seed could open glows.
+- While the tree grows, nothing glows, and the picture says how many seconds are left. A tap on the land closes it.
 - **While the tree grows, it is dark, and light rises through it from the roots.** The seconds that are left stand in its crown. It says so when it is ready for the next seed.
 - The enemy's tree stands beside their castle, and shows how far each of their boughs has grown.
 - Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar with the parts of their ring, and which seed comes next and when. The names are only for show.
-- **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
+- **Panels about what you selected belong in the lower right corner,** below the plots across the river. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting a gatherer, you can also tap one of your buildings to send them there. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
-- Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. When all are full, they glow and a gatherer waits before its jaws. Without room for another, they are gone.
-- You call a new gatherer by tapping the Spirit Tree, which also shows how much you have of each element and which you lack most. They are selected at once, so your next tap can be their site.
+- Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. Tapping them shows how much you have of each element, and which you lack most. Without room for another, they are gone.
+- **When all are full, the next gatherer comes and waves beside them,** with a plus above their head. Tap them, and the price shows and all four sites light up. Tap a site: that pays, and they start there. A tap anywhere else cancels, and nothing is paid. If you spend the elements on something else, they leave again.
 - Tapping a place on your land opens its options next to it.
 - Tapping a building and then "Swap or sell" opens the same menu, with what is left to pay on each card. Beside the cards stands what you paid, and the button to sell.
-- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
-- Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
+- Tapping an empty plot opens a menu below the plots, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
+- Every level of a unit and its building has its own look, for both players. Its body usually stays about as large, and its headwear and decoration grow.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
+- The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
-- A bar at the top shows how far each side has pushed, even during an Ascension.
-- A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
+- The line on the edge of the cliff shows how far each side has pushed, even during an Ascension.
+- A pause button in the upper right corner stops the match, also during an Ascension. Its screen also has the switches for sound, drums and calm effects. A tap anywhere continues it. Matches between people will not have it.
 
 ### Before and after a match **(proposed)**
 
@@ -419,8 +433,8 @@ A lasting gift to all your units of that element: on the road, still to come, an
 | You can pay for a lodge                            | Tap an empty plot to build a lodge. It sends units     |
 | The first Ascension                                | The match waits. Choose one power                      |
 | The first enemy unit                               | Such as: Water beats Fire. Build a Tide Spear lodge    |
-| All four baskets are full                          | Your baskets are full. Tap the tree to call a gatherer |
-| A seed is ready                                    | A seed is ready. Tap the tree and choose what grows    |
+| All four baskets are full                          | Your baskets are full. Tap who waves, then a place to work |
+| A seed is ready                                    | A seed is ready. Tap the tree, then a bud that glows    |
 | The first ripe fruit that does something           | A fruit is ripe. Tap it on the tree to use it          |
 | The enemy reaches your castle for the first time   | Your castle is under attack. Build what beats them     |
 
@@ -479,7 +493,7 @@ Multiple lanes, factions and extra time formats.
   - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. Its second version is the default for now. See [ART.md](art/ART.md).
+- Cartoon tribal art style, called Beast Cloaks. Its second version is the style of the game until Beast Cloaks 4 is released. See [ART.md](art/ART.md#which-style-to-use).
 
 ## Technical constraints **(proposed)**
 

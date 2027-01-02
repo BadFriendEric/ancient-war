@@ -9,6 +9,8 @@ import { Brush } from './Brush';
 import { ClashChampion } from './ClashChampion';
 import { addPlace } from './clashArt';
 import { Gaze } from './Gaze';
+import { clashDrawings } from '../../fileArt';
+import { drawPaintedBlow, drawPaintedPower, drawRing } from './paintedPowers';
 import { drawPower } from './powers';
 import { Stamps } from './Stamps';
 import {
@@ -65,6 +67,8 @@ export class FirstClash {
   readonly #dusk: GameObjects.Rectangle;
   /** Light that flies to the road, over everything. */
   readonly #comets: Brush;
+  /** Whether the style has painted pieces for powers and blows. */
+  readonly #isPainted = clashDrawings().isPainted;
   /** Whether the blow that shows now may flash. */
   #bright: boolean | null = null;
 
@@ -284,7 +288,10 @@ export class FirstClash {
       const x = mirror(player, champions.x);
       const power = player === 0 ? own : enemy;
       const side = player === 0 ? 1 : -1;
-      if (power !== null) drawPower(this.#behind, this.#glows, power, x, side, gain, time);
+      if (power !== null) {
+        if (this.#isPainted) drawPaintedPower(this.#glows, power, x, side, gain, time);
+        else drawPower(this.#behind, this.#glows, power, x, side, gain, time);
+      }
       if (skid > 0) this.#dust(x + side * 60, skid, 9, 120);
     }
     if (calm) return;
@@ -321,7 +328,8 @@ export class FirstClash {
   /** The shapes that fly out of a blow. */
   #blow(x: number, y: number, t: number, size: number): void {
     if (t < 0 || t > 1.1) return;
-    const fade = 1 - part(t, 0.12, 0.42);
+    if (this.#isPainted) drawPaintedBlow(this.#sparks, x, y, t, size);
+    const fade = this.#isPainted ? 0 : 1 - part(t, 0.12, 0.42);
     for (let i = 0; i < 14 && fade > 0; i++) {
       const a = (i / 14) * TAU + 0.17;
       const long = size * (340 + ((i * 83) % 240)) * ease(t / 0.16);
@@ -337,7 +345,7 @@ export class FirstClash {
       );
     }
     const k = part(t, 0.02, 0.6);
-    this.#ring(x, y, k, size * 60, size * 760, 60 * size);
+    if (!this.#isPainted) this.#ring(x, y, k, size * 60, size * 760, 60 * size);
     if (k <= 0 || k >= 1) return;
     const far = 360 * size;
     FOUR.forEach((name, e) => {
@@ -360,6 +368,11 @@ export class FirstClash {
   #ring(x: number, y: number, k: number, from: number, by: number, width: number): void {
     if (k <= 0 || k >= 1) return;
     const r = from + by * ease(k);
+    if (this.#isPainted) {
+      const colors = FOUR.map((name) => PALETTES[name].glow[1]);
+      drawRing(this.#sparks, x, y, r, 0.5 + k, 1.3 * (1 - k), colors);
+      return;
+    }
     FOUR.forEach((name, i) => {
       const a = i * (TAU / 4) + 0.5 + k;
       this.#front.arc(
@@ -402,6 +415,23 @@ export class FirstClash {
     const out = ease(k);
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
+      if (this.#isPainted) {
+        const far = scatter(i) * 0.4 + out * (0.4 + scatter(i * 3) * 0.7);
+        const size = (16 + 30 * out * (0.5 + scatter(i))) / 30;
+        const y = GROUND - 4 - scatter(i * 5) * 34 * out;
+        const color = i % 3 ? '#b58aa0' : '#f0b898';
+        const turn = scatter(i * 7) * 0.6;
+        this.#glows.light(
+          'puff',
+          x + side * (12 + reach * far),
+          y,
+          [side * size, size],
+          turn,
+          1 - k,
+          color,
+        );
+        continue;
+      }
       this.#behind.disc(
         x + side * (12 + reach * (scatter(i) * 0.4 + out * (0.4 + scatter(i * 3) * 0.7))),
         GROUND - 4 - scatter(i * 5) * 34 * out,
@@ -420,12 +450,21 @@ export class FirstClash {
       const up = ((time * (0.25 + scatter(i) * 0.3) + scatter(i * 3)) % 1) * k;
       const size = (3 + scatter(i * 7) * 6) * Math.sin(Math.min(1, up * 1.4) * Math.PI);
       if (size <= 0) continue;
-      const at = turned(
-        x + (scatter(i * 5) - 0.5) * 2 * spread,
-        GROUND - up * 210,
-        size,
-        time * 2 + i,
-      );
+      const px = x + (scatter(i * 5) - 0.5) * 2 * spread;
+      if (this.#isPainted) {
+        const grown = size / 9;
+        this.#glows.light(
+          'chunk',
+          px,
+          GROUND - up * 210,
+          [grown, grown],
+          time * 2 + i,
+          1,
+          '#c9a0c4',
+        );
+        continue;
+      }
+      const at = turned(px, GROUND - up * 210, size, time * 2 + i);
       this.#behind.shape(STONE.map(at), i % 3 ? '#5a3a58' : '#8a5a6a');
     }
   }
@@ -438,7 +477,12 @@ export class FirstClash {
       const y = GROUND - (260 + scatter(i * 3) * 420) * t + 900 * t * t;
       if (y > GROUND + 12) continue;
       const px = x + side * (40 + (120 + scatter(i) * 420) * t);
-      const at = turned(px, y, 7 + scatter(i * 7) * 13, t * 7 + i);
+      const size = 7 + scatter(i * 7) * 13;
+      if (this.#isPainted) {
+        this.#sparks.light('chunk', px, y, [size / 13, size / 13], t * 7 + i, 1, '#c9a0c4');
+        continue;
+      }
+      const at = turned(px, y, size, t * 7 + i);
       this.#front.shape(STONE.map(at), '#3a1f3c');
       this.#front.shape(STONE_TOP.map(at), '#7a4658');
     }

@@ -1,5 +1,5 @@
 import type { BuildingType, ElementType, HutType, UnitType } from '../sim';
-import { ELEMENT_NAMES } from './names';
+import { ELEMENT_NAMES, UNIT_PLURALS } from './names';
 
 /** What a unit gets from an element, whoever it is. */
 export const GIFT_NAMES: Record<ElementType, string> = {
@@ -33,19 +33,6 @@ export interface InfusionNumbers {
   thunderhead: { embers: number; heal: number; slow: number; slowSeconds: number };
 }
 
-/** In the plural, because a lodge sends out many. */
-const UNITS: Record<UnitType, string> = {
-  melee: 'Ember Dancers',
-  ranged: 'Wind Slingers',
-  armored: 'Stone Bearers',
-  antiArmor: 'Tide Spears',
-  stormcaller: 'Stormcallers',
-  ashHound: 'Ash Hounds',
-  spiritHealer: 'Spirit Healers',
-  hawkRider: 'Hawk Riders',
-  ramBearer: 'Moss Rams',
-};
-
 /** Those who get a gift from a building that isn't a lodge. Everything else strikes. */
 const RECEIVERS = {
   warDrums: { who: 'Extra units', one: false },
@@ -57,7 +44,7 @@ const RECEIVERS = {
 type Receiver = keyof typeof RECEIVERS;
 type Striker = Exclude<HutType, Receiver>;
 
-const isUnit = (type: BuildingType): type is UnitType => type in UNITS;
+const isUnit = (type: BuildingType): type is UnitType => type in UNIT_PLURALS;
 const isReceiver = (type: HutType): type is Receiver => type in RECEIVERS;
 const times = (count: number) => (count === 2 ? 'twice' : `${count} times`);
 const every = (seconds: number) => (seconds === 1 ? 'for each second' : `for every ${seconds} s`);
@@ -77,7 +64,7 @@ export function infusionLine(
   numbers: InfusionNumbers,
 ): string {
   if (type === 'spiritHealer') return giftLine('Healed units', false, element, numbers);
-  if (isUnit(type)) return giftLine(UNITS[type], false, element, numbers);
+  if (isUnit(type)) return giftLine(UNIT_PLURALS[type], false, element, numbers);
   if (!isReceiver(type)) return strikeLine(type, element, numbers);
   const { who, one } = RECEIVERS[type];
   return giftLine(who, one, element, numbers);

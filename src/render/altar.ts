@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { bake, bakeStill, frameAround, frameKey, RANKS } from './bake';
+import { frameAround, frameKey, RANKS } from './bake';
 import { drawAltar } from './drawings/sacred';
 import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
@@ -8,6 +8,8 @@ import { rush } from './effects/rush';
 import { type FileSheet, fileSheet } from './fileArt';
 import { LODGE_SCALE } from './landArt';
 import type { Point } from './map';
+import { bake, bakeStill } from './sheets';
+import { SIZES } from './sizes';
 
 const KEY = 'altar';
 const EMPTY = 'empty';
@@ -18,22 +20,24 @@ const FRAME = frameAround({ left: 130, up: 242, right: 130, down: 24 }, SCALE);
 /** The same time as in the drawing, so that it repeats without a jump. */
 const LOOP = { count: 12, seconds: 2 };
 /** From the ground up to the bowl, in pixels. */
-const BOWL = 34;
+const BOWL = 34 * SIZES.lodge;
 
 /** From an art set, or null if it has to be drawn. */
 const filed = (): FileSheet | null => fileSheet(['altar']);
 
+export const altarSheet = filed;
+
 export function createAltarArt(scene: Scene): void {
   const files = filed();
   if (files !== null) {
-    bakeStill(scene, files.key, files.frame, files.scale, files.movements(), RANKS.land);
+    bakeStill(scene, files, RANKS.land);
     return;
   }
-  bake(scene, KEY, FRAME, SCALE, [
+  const movements = () => [
     {
       name: EMPTY,
       count: 1,
-      paint: (g) => {
+      paint: (g: CanvasRenderingContext2D) => {
         drawAltar(g, null, 0);
       },
     },
@@ -44,7 +48,8 @@ export function createAltarArt(scene: Scene): void {
         drawAltar(g, element, phase);
       },
     })),
-  ]);
+  ];
+  bake(scene, { key: KEY, frame: FRAME, scale: SCALE, movements });
 }
 
 /** Your element, alive in a bowl of stone. It flares when another element takes the lead. */
@@ -63,7 +68,7 @@ export class Altar {
     this.#picture = scene.add
       .image(foot.x, foot.y, key, this.#files?.pictureOf('idle', 0) ?? frameKey(EMPTY, 0))
       .setOrigin(frame.x / frame.width, frame.y / frame.height)
-      .setScale(size);
+      .setScale(size * SIZES.lodge);
     this.#pieces = new Pieces(scene, { ground: 0.0001, air: 0.006 });
     this.#pieces.budget = 40;
   }

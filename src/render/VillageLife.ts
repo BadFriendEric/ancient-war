@@ -1,13 +1,14 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Folder } from './artSets';
-import { bakeStill, RANKS } from './bake';
+import { RANKS } from './bake';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
 import type { Point } from './map';
 import { FLAGS, FLOWERS, GOATS, hopper, HOPPERS, LEAP } from './villagePlan';
+import { bakeStill } from './sheets';
 import { villageSheet } from './villageSheet';
 
-const FOLDERS = [
+export const LIFE_FOLDERS = [
   'village-flags',
   'leaf-ear',
   'moss-goat',
@@ -15,7 +16,7 @@ const FOLDERS = [
   'bird',
   'river-fish',
 ] as const satisfies readonly Folder[];
-type Kind = (typeof FOLDERS)[number];
+type Kind = (typeof LIFE_FOLDERS)[number];
 
 /** Each kind has several colours, which darken the picture. */
 const FURS = [0xffffff, 0xd8c8c8, 0xe6d2b4, 0xc8b8b0];
@@ -34,9 +35,8 @@ const FISH = { every: 11, lasts: 1.8 };
 const SKY = 0.009;
 
 export function createLifeArt(scene: Scene): void {
-  for (const folder of FOLDERS) {
-    const { key, frame, scale, movements } = villageSheet(folder);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.later);
+  for (const folder of LIFE_FOLDERS) {
+    bakeStill(scene, villageSheet(folder), RANKS.later);
   }
 }
 

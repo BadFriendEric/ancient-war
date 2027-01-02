@@ -1,5 +1,5 @@
 import type { ElementType } from '../sim';
-import type { Point } from './map';
+import { type Point, TREE } from './map';
 
 /** A gatherer as drawn on screen, by the point at its feet. */
 export interface Standing extends Point {
@@ -12,6 +12,13 @@ export interface Standing extends Point {
 const BODY = 25;
 /** Half of a comfortable tap target. */
 const REACH = 44;
+
+/** The first of the four baskets in front of the Spirit Tree, and how far they are apart. */
+export const BASKETS = { x: TREE.x - 54, y: 711, apart: 36 } as const;
+/** Whoever wants to come to your village waves here, beside the full baskets. */
+export const GUEST: Point = { x: TREE.x + 92, y: 711 };
+/** The baskets are low, so their tap target reaches further up. */
+const AT_BASKETS = { left: BASKETS.x - 18, right: TREE.x + 70, top: 660 };
 const HELPER_REACH = 30;
 /** Two taps this close together are meant for the same spot. */
 const SAME_SPOT = 16;
@@ -49,4 +56,23 @@ export function tappedGatherer(
  */
 export function tapsHelper(tap: Point, helper: Point): boolean {
   return Math.hypot(tap.x - helper.x, tap.y - (helper.y - BODY)) <= HELPER_REACH;
+}
+
+/**
+ * Whether a tap is meant for what you have saved for the next gatherer, or for whoever waves there
+ * once it is enough. Your own gatherers come first if they are closer.
+ */
+export function tapsOffering(
+  tap: Point,
+  isFull: boolean,
+  standing: readonly Standing[],
+): 'baskets' | 'guest' | null {
+  const distance = ({ x, y }: Point) => Math.hypot(tap.x - x, tap.y - (y - BODY));
+  const nearest = Math.min(Infinity, ...standing.map(distance));
+  const toGuest = distance(GUEST);
+  if (isFull && toGuest <= REACH && toGuest <= nearest) return 'guest';
+  const { left, right, top } = AT_BASKETS;
+  const isHere = tap.x >= left && tap.x <= right && tap.y >= top;
+  if (!isHere || nearest <= REACH) return null;
+  return isFull ? 'guest' : 'baskets';
 }

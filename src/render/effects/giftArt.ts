@@ -1,40 +1,52 @@
 import type { GameObjects, Scene } from 'phaser';
-import { bakePieces, frameAround, frameKey, type Piece } from '../bake';
-import { GIFT_EFFECTS } from '../drawings/fine/giftEffects';
+import { frameAround, frameKey, piecesIn, type Recipe } from '../bake';
+import { GIFT_EFFECTS, type GiftEffect } from '../drawings/fine/giftEffects';
+import { drawnStyle } from '../fileArt';
 import type { Point } from '../map';
+import { bake } from '../sheets';
 
 const TEXTURE = 'gift-effects';
 /** Texture pixels per game pixel. */
 const SHARPNESS = 1.4;
 
-const PIECES: Piece[] = GIFT_EFFECTS.flatMap(
-  ({ name, count, reach: [left, up, right, down], paint }) =>
-    Array.from({ length: count }, (_, i) => ({
-      name: frameKey(name, i),
-      extent: { left, up, right, down },
-      scale: SHARPNESS,
-      paint: (g: CanvasRenderingContext2D) => {
-        paint(g, i / count);
-      },
-    })),
-);
+/** Those of the chosen style, which only is known once the game starts. */
+const effects = (): readonly GiftEffect[] => {
+  const own = new Map(drawnStyle()?.giftEffects?.map((effect) => [effect.name, effect]));
+  return GIFT_EFFECTS.map((usual) => own.get(usual.name) ?? usual);
+};
+export const giftEffectSheet = (): Recipe =>
+  piecesIn(
+    TEXTURE,
+    effects().flatMap(({ name, count, reach: [left, up, right, down], paint }) =>
+      Array.from({ length: count }, (_, i) => ({
+        name: frameKey(name, i),
+        extent: { left, up, right, down },
+        scale: SHARPNESS,
+        paint: (g: CanvasRenderingContext2D) => {
+          paint(g, i / count);
+        },
+      })),
+    ),
+  );
 /** How many pictures each effect has, and where its feet are in them. */
-const PLACES = new Map(
-  GIFT_EFFECTS.map(({ name, count, reach: [left, up, right, down] }) => {
-    const { x, y, width, height } = frameAround({ left, up, right, down }, SHARPNESS);
-    return [name, { count, origin: { x: x / width, y: y / height } }];
-  }),
-);
+const placesOf = () =>
+  new Map(
+    effects().map(({ name, count, reach: [left, up, right, down] }) => {
+      const { x, y, width, height } = frameAround({ left, up, right, down }, SHARPNESS);
+      return [name, { count, origin: { x: x / width, y: y / height } }];
+    }),
+  );
 
 /** The pictures of everything around those with gifts, which are small enough to keep all of them. */
 export class GiftPictures {
   readonly #scene: Scene;
   readonly #pictures: GameObjects.Image[] = [];
+  readonly #places = placesOf();
   #used = 0;
 
   constructor(scene: Scene) {
     // Only once for the whole session.
-    bakePieces(scene, TEXTURE, PIECES);
+    bake(scene, giftEffectSheet());
     this.#scene = scene;
   }
 
@@ -54,7 +66,7 @@ export class GiftPictures {
     depth: number,
     { wide = 1, tall = wide, turn = 0 }: { wide?: number; tall?: number; turn?: number } = {},
   ): GameObjects.Image {
-    const { count = 1, origin = { x: 0.5, y: 1 } } = PLACES.get(name) ?? {};
+    const { count = 1, origin = { x: 0.5, y: 1 } } = this.#places.get(name) ?? {};
     const picture = (this.#pictures[this.#used] ??= this.#scene.add.image(0, 0, TEXTURE));
     this.#used += 1;
     return picture

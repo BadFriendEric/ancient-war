@@ -1,0 +1,125 @@
+// The champion's lodge, an empty plot and the altar. Each stands on 0,0 and repeats every two seconds.
+import type { ElementType } from '../../../sim';
+import { drawIcon } from '../icons';
+import { antlers, greatSkull, PELT, TIPS } from './champion';
+import { crystal, banner, bed, bone, bound, doorway, flame, GOLD, hem, hides, LAMPS, MOONLIT, type Now, nowAt, post, turf } from './home';
+import { furry, ink, light, M, type Material, part } from './kit';
+import { at, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, oval, type Point, shine, sprite, stroke, TAU } from './paint';
+import { whirl } from './sites';
+import { onStage } from './stage';
+import { rock } from './stoneBearer';
+
+const SIDES = [-1, 1] as const;
+const mirrored = (k: number, points: readonly Point[]): Point[] => points.map(([x, y]) => [x * k, y]);
+const CLOTH: Record<ElementType, Material> = { fire: M.HIDE, water: M.TIDE, earth: M.MOSS, air: M.CLOUD };
+const ELEMENTS_LEFT_TO_RIGHT = ['earth', 'water', 'fire', 'air'] as const;
+
+// ---------- The champion's lodge ----------
+
+/** The head of the champion without its jaw. */
+function antlered(s: G): void {
+  antlers(s);
+  greatSkull(s, () => { stroke(s, [[-16, -36], [-15, -52], [-9, -61], [2, -67], [17, -68]], ink('#e8a62c'), 6); });
+}
+
+/** The largest lodge, in the pelt of the beast, with a banner for each element. */
+export function championLodge(g: G, phase: number): void {
+  const now = nowAt(phase);
+  const flicker = 1 + now.wave(1.5) * 0.05 + now.wave(4, 2) * 0.03;
+  light.color = '#ffd08a';
+  bed(g, 180, GOLD, 0.8 * flicker);
+  onStage(g, (body) => {
+    ELEMENTS_LEFT_TO_RIGHT.forEach((element, i) => {
+      const x = [-182, -146, 146, 182][i] ?? 0;
+      const high = i === 0 || i === 3 ? 122 : 158;
+      post(body, [[x, 18], [x, -60], [x, -high - 12]], [9, 8, 6]);
+      bone(body, [[x - 9, -high - 8], [x, -high - 15], [x + 9, -high - 8], [x + 11, -high - 24]], [5, 7, 5, 1]);
+      banner(body, [x, -high], 17, 84, CLOTH[element], now.wave(0.5, i) * 6, (shift) => { at(body, [x + shift * 0.5, -high + 36], 0, () => { drawIcon(body, element); }, 0.95); });
+    });
+    sprite(body, 'champion-lodge', [-200, -250, 200, 45], (s) => {
+      for (const k of SIDES) bone(s, mirrored(k, [[54, -140], [66, -192], [40, -232], [10, -244]]), [16, 14, 9, 1], true);
+      const half: readonly Corner[] = [[0, -188], [-40, -184], [-88, -156], [-122, -104], [-138, -44], [-144, 14, true], [0, 22]];
+      hides(s, {
+        m: PELT, lamp: { ...GOLD, glow: '#c85aff' }, light: [0, -40, 190, 0.7],
+        outline: [...half, ...[...half].slice(1, -1).reverse().map(([x, y, sharp]): Corner => (sharp === true ? [-x, y, true] : [-x, y]))],
+        ribs: SIDES.flatMap((k) => [mirrored(k, [[110, 12], [106, -80], [66, -152], [18, -182]]), mirrored(k, [[68, 12], [64, -96], [32, -168]])]),
+        paint: () => {
+          for (let row = 0; row < 9; row++) for (let i = 0; i < 22; i++) { const [x, y] = [-146 + i * 14 + (row % 2) * 7, -190 + row * 20]; brushed(s, [[x, y], [x + 1, y + 11], [x - 3 + luck(i + row) * 5, y + 23]], ink(luck(row * 22 + i) > 0.55 ? PELT.hi : PELT.low, 0.5), 6.5, 0.8); }
+          hem(s, 148, 1, 22, [PELT.deep as string, '#ffe0a0', '#e8a62c']);
+        },
+      });
+      for (const k of SIDES) { bone(s, mirrored(k, [[134, 18], [146, -66], [118, -142], [64, -196], [18, -232]]), [23, 21, 17, 11, 1]); bound(s, [k * 143, -36], 1.5, 13, 4, M.PLUME); }
+      // Fur hangs over the door.
+      const edge: Point[] = [[-74, -46], [-50, -56], [-24, -62], [0, -64], [24, -62], [50, -56], [74, -46]];
+      furry(s, curve(edge, 4), () => Math.PI / 2, PELT, { long: 19, wide: 5.5, rows: 3 });
+      part(s, form([[-76, -44], [-62, -88], [0, -112], [62, -88], [76, -44], [50, -56], [24, -62], [0, -64], [-24, -62], [-50, -56]]), PELT, { drop: 4, size: 0.9, grain: 1 });
+    });
+    doorway(body, 0, 17, 46, 82, GOLD, flicker);
+    sprite(body, 'champion-skull', [-120, -290, 130, 20], (s) => { at(s, [-32, -76], 0, () => { antlered(s); }, 1.12); });
+    const eye: Point = [-6, -119];
+    halo(body, ...eye, 30, GOLD.glow, 0.95 + now.wave(0.5) * 0.1); for (const [k, color, far] of [[1.2, GOLD.glow, 12], [0.86, GOLD.hot, 6], [0.46, GOLD.core, 0]] as const) shine(body, form([[-6 - 14 * k, -120 - 7 * k, true], [-6 + 17 * k, -119 + 2 * k, true], [-6 + 7 * k, -119 + 9 * k, true], [-6 - 10 * k, -119 + 7 * k, true]]), color, GOLD.glow, far);
+  }, [215, 320, 215, 50], { ambient: MOONLIT, lights: [[0, 4, 170, GOLD.hot, 0.85 * flicker], ...[-182, -146, 146, 182].map((x, i) => [x, i % 3 === 0 ? -84 : -120, 50, '#dfe8ff', 0.55] as const), [0, -130, 110, '#ffe8d0', 0.55], [-6, -119, 46, GOLD.hot, 0.7]] });
+  // A light for each element burns on the antlers.
+  (['earth', 'water', 'air', 'fire'] as const).forEach((element, i) => { const [x, y] = TIPS[i] ?? [0, 0]; const p: Point = [-32 + x * 1.12, -84 + y * 1.12 + now.wave(0.5, i * 2 + 1) * 2]; const { core, glow } = LAMPS[element]; halo(g, ...p, 22, glow, 0.8); shine(g, oval(...p, 6), core, glow, 9); });
+}
+
+// ---------- An empty plot ----------
+
+/** Trodden sand in a ring of stones, lit by the moon. */
+export function plot(g: G): void {
+  light.color = '#dcebff';
+  at(g, [0, -26], 0, () => { halo(g, 0, 0, 180, '#03040e', 0.9); }, 1, 0.45);
+  onStage(g, (body) => {
+    const floor = oval(0, -28, 146, 58);
+    body.fillStyle = '#131b44'; body.fill(oval(0, -24, 150, 60).path);
+    body.fillStyle = blendOf(body, [-100, -80, 90, 30], ['#cfc8c4', '#a69fa8', '#77728c']); body.fill(floor.path);
+    inside(body, floor, () => {
+      for (let i = 0; i < 260; i++) { const a = luck(i * 3) * TAU; const r = Math.sqrt(luck(i * 7)); const p = (b: number): Point => [Math.cos(b) * 142 * r, -28 + Math.sin(b) * 56 * r]; brushed(body, [p(a - 0.1), p(a), p(a + 0.1)], css(['#77728c', '#a69fa8', '#cfc8c4', '#ebe4d8'][i % 4] ?? '#a69fa8', 0.5), 4 + luck(i) * 4, 0.8); }
+      halo(body, 0, -28, 60, '#2a2440', 0.5);
+      // Old ashes, and the marks of a lodge that could stand here.
+      for (let i = 0; i < 22; i++) { const [a, b] = [(i / 22) * TAU, ((i + 0.55) / 22) * TAU]; stroke(body, [[Math.cos(a) * 98, -27 + Math.sin(a) * 36], [Math.cos(b) * 98, -27 + Math.sin(b) * 36]], '#e6f0ff', 4.6); }
+    });
+    for (let i = 0; i < 17; i++) { const a = (i / 17) * TAU + 0.1; const [x, y, r] = [Math.cos(a) * 146, -26 + Math.sin(a) * 58, 13 + luck(i) * 7]; rock(body, [[x - r, y + 5], [x - r * 0.8, y - r * 0.6], [x + r * 0.1, y - r * 0.95], [x + r * 0.9, y - r * 0.4], [x + r, y + 5]], M.STONE, 0.5); if (i % 4 === 1) turf(body, [[x - r * 0.4, y - r * 0.7], [x + r * 0.2, y - r * 0.8]], 5, i); }
+    for (const k of SIDES) {
+      bone(body, mirrored(k, [[126, 6], [140, -40], [126, -84], [92, -106]]), [17, 15, 10, 1], false, 4); bound(body, [k * 138, -32], 1.5, 11);
+      part(body, form(mirrored(k, [[130, -78], [96, -70], [106, -58], [94, -44], [132, -46]]).map(([x, y]): Corner => [x, y, true])), M.TIP, { drop: 2, size: 0.4 });
+    }
+  }, [180, 125, 180, 50], { ambient: ['#c4cff4', '#a3afdc'], lights: [] });
+}
+
+// ---------- The altar ----------
+
+/** What burns in it: nothing, or the element that a champion brought back. */
+const OFFERED: Record<ElementType, (g: G, now: Now) => void> = {
+  fire: (g, now) => { flame(g, [-10, -76], 1.7, now, 2); flame(g, [14, -76], 1.4, now, 7); flame(g, [2, -78], 2.1, now, 12); },
+  water: (g, now) => {
+    for (let i = 0; i < 9; i++) { const a = (i - 4) / 4; const s = now.wave(0.5, i) * 3; const line: Point[] = [[a * 6, -78], [a * 10, -128 - (1 - Math.abs(a)) * 36 + s], [a * 30, -150 - (1 - Math.abs(a)) * 26 + s], [a * 44, -110], [a * 48, -78]]; brushed(g, line, css(i % 2 === 0 ? '#1f6fd0' : '#4fb8ff', 0.9), 11, 0.5); brushed(g, line, '#e6faff', 3, 0.7); }
+    for (let i = 0; i < 12; i++) { const [t, n] = now.cycle(1, i / 12); const a = (luck(i + n * 3) - 0.5) * 2; shine(g, oval(a * 52 * t, -160 + (t * t * 110 - t * 50), 3.4 * (1 - t * 0.5), 4.6 * (1 - t * 0.5)), css('#dff8ff', 1 - t * 0.5), '#38b6ff', 5); }
+  },
+  earth: (g) => { for (const [x, h, lean] of [[-34, 46, -0.4], [34, 50, 0.4], [-18, 74, -0.16], [20, 80, 0.18], [0, 104, 0]] as const) crystal(g, [x, -76], h, LAMPS.earth, lean); turf(g, [[-40, -78], [-14, -74], [14, -74], [40, -78]], 9, 3); },
+  air: (g, now) => { at(g, [0, -78], 0, () => { whirl(g, now, 104, 10, 44); }); },
+};
+
+/** A bowl of stone. Cold and empty without an element. */
+export function altar(g: G, element: ElementType | null, phase: number): void {
+  const now = nowAt(phase);
+  const lamp = element === null ? null : LAMPS[element];
+  light.color = lamp?.hot ?? '#cfe0ff';
+  bed(g, 78, lamp, 0.8);
+  onStage(g, (body) => {
+    sprite(body, `altar-${element ?? 'cold'}`, [-90, -120, 90, 24], (s) => {
+      rock(s, [[-62, 14], [-58, 0], [-44, -8], [-32, 2], [-32, 14]], M.STONE, 0.4); rock(s, [[36, 15], [38, 4], [50, -2], [62, 6], [62, 15]], M.STONE, 0.4);
+      rock(s, [[-36, 14], [-22, -50], [22, -50], [36, 14]], M.STONE, 0.9);
+      for (const k of SIDES) bone(s, mirrored(k, [[40, -52], [74, -66], [82, -92], [70, -114]]), [17, 15, 9, 1], false, 4);
+      part(s, form([[-62, -82, true], [62, -82, true], [46, -50], [24, -38], [-24, -38], [-46, -50]]), M.STONE, { drop: 3, size: 1, paint: () => { stroke(s, Array.from({ length: 13 }, (_, i): Point => [-60 + i * 10, -66 + (i % 2) * 11]), lamp?.glow ?? '#2a3050', 4, false); } });
+      part(s, oval(0, -80, 63, 15), M.STONE, { drop: 1, size: 0.4 });
+      s.fillStyle = lamp?.deep ?? '#0c1030'; s.fill(oval(0, -79, 52, 10.5).path);
+      if (lamp === null) { for (const x of [-20, 4, 24]) rock(s, [[x - 9, -75], [x - 4, -82], [x + 6, -81], [x + 10, -75]], M.COAL, 0.3); } else { s.fillStyle = lamp.hot; s.fill(oval(0, -78, 42, 7).path); }
+    });
+    if (element !== null) OFFERED[element](body, now);
+    sprite(body, `altar-lip-${element ?? 'cold'}`, [-90, -120, 90, 24], (s) => {
+      part(s, form([[-64, -82, true], [-34, -69], [0, -65], [34, -69], [64, -82, true], [50, -64], [0, -55], [-50, -64]]), M.STONE, { drop: 1, size: 0.4 });
+      if (element !== null) { s.fillStyle = '#0c1030'; s.fill(oval(0, -18, 18).path); at(s, [0, -18], 0, () => { drawIcon(s, element); }, 1); }
+    });
+  }, [120, 260, 120, 30], { ambient: MOONLIT, lights: lamp === null ? [] : [[0, -90, 150, lamp.hot, 1]] });
+}

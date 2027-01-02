@@ -4,6 +4,22 @@
 
 **Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
+## Which style to use
+
+**Draw everything new in Beast Cloaks 2, until Beast Cloaks 4 is released.** The owner decided this on 1 January 2027, after playtesters clearly preferred it to version 3.
+
+| Style                                   | Status                      | What it means for your work                                                                                              |
+| --------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Beast Cloaks 2**                      | The style of the game       | Use it for every new unit, building, effect, card and sign                                                               |
+| **[Beast Cloaks 3](BEAST-CLOAKS-3.md)** | Archived                    | Add and improve nothing. Whatever it lacks, it borrows from version 2                                                    |
+| **[Beast Cloaks 4](BEAST-CLOAKS-4.md)** | Planned, with mockups first | Don't use it for features, and don't wait for it. It builds on version 2, so new art in version 2 is a good start for it |
+
+- **Archived doesn't mean deleted.** The code of version 3 stays, and testing mode can still show it. If you change shared code, make sure that it still builds and opens, but don't spend time on its looks.
+- **Judge features, and show them to playtesters, in Beast Cloaks 2.**
+- **Once Beast Cloaks 4 is released,** update this section, and the line about art style in `CLAUDE.md`.
+
+## The style today
+
 The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
 
 **What version 2 adds:** a soft turn from light to shadow on every shape, stitches, fur, feathers and worn bone, light in the air around whatever glows, and more pictures in each movement. Outlines, colours, sizes and every rule below stay the same.
@@ -42,7 +58,7 @@ The game shows **Beast Cloaks 2**, the same style as the first version with more
 
 The higher the level, the more **the element takes over**. Level 1 is plain, level 2 has caught its element, and level 3 is a dark, cracked shell with the element around it. Each level 3 has its own outline: a wheel of fire, a whirlwind, a wave or a mountain. Lodges follow their units. The champion, the Stormcaller and its lodge look the same at every level.
 
-Level 3 units show their large shapes everywhere on the road, by the owner's choice.
+**Levels usually keep about the same body size, and mostly headwear and decoration grow.** This makes fights easier to see. It is a guideline, not a rule: a unit may be larger where that suits it, such as an extra big earth unit at level 3. Check such a unit in a crowded fight. Beast Cloaks 3 follows it. Older styles still have large shapes on every level 3. See [SEEING-THE-FIGHT.md](../experiments/SEEING-THE-FIGHT.md).
 
 **Gifts** change the outline of a unit, each in its own place, so that they can be told apart on a phone: with Embers a dark coal glows on the weapon, Wellspring runs around the hips, Gust is a wing of wind on the back, and Rooted is a stone with roots on the back and stone around the feet. Large flames only mean that someone burns. They must stay in front of flames, waves and cloaks.
 
@@ -105,7 +121,7 @@ The game draws everything in code when it starts, so there are no picture files.
 | `drawings/draw.ts`                     | Drawing tools and the shading                                               |
 | `drawings/sparks.ts`, `tricks.ts`      | The pieces that effects are made of                                         |
 | `effects/`                             | When effects appear, and how they move                                      |
-| `bake.ts`                              | Turns drawings into textures with a picture per movement                    |
+| `bake.ts`, `sheets.ts`                 | Turn drawings into sheets with a picture per movement, and load them        |
 | `unitArt.ts`, `landArt.ts`             | Which pictures exist, and how large they are                                |
 | `unitMotion.ts`, `GathererView.ts`     | Which movement to show                                                      |
 | `drawings/evolving.ts`                 | Seeds, signs, totems, pennants and the Stormcaller                          |
@@ -122,7 +138,7 @@ To see the units large, at game size and as black shapes, run `npm run dev` and 
 
 - An ordinary unit is about 200 units tall in the drawing code, and 70 game pixels at scale 1. The road draws them at 1.3, and menus smaller. If the road's scale grows, raise `SHARPNESS` in `unitArt.ts`, or they get blurry.
 - Everyone faces right. The game flips the enemy.
-- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`. Units and lodges have an entry in `EXTENTS` for each level, in the units of the drawing. Keep them tight, because they decide how much memory a sheet needs.
+- If a drawing is cut off, enlarge its frame in `unitArt.ts`, `landArt.ts` or `GathererView.ts`. Units and lodges have an entry in `EXTENTS` for each level, in the units of the drawing. Empty edges are cut off, so a frame that is a little too large costs almost no memory.
 - Prettier skips `drawings/`, because it would put each coordinate on its own line.
 
 ## Not drawn yet

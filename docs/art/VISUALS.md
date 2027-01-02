@@ -90,11 +90,11 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                                                                        | Gameplay session                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                        | `src/sim`, `src/ai`, `balance`, `tests/sim`                                    |
-| `src/render/effects/` (new)                                                                                                            | `DESIGN.md`, `ROADMAP.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `powerInfo.ts` |
+| Visuals session                                                                                                                      | Gameplay session                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                      | `src/sim`, `src/ai`, `balance`, `tests/sim`                                    |
+| `src/render/effects/` (new)                                                                                                          | `DESIGN.md`, `ROADMAP.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `rows.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `powerInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 
@@ -418,10 +418,10 @@ The owner likes the steps from a seed to a fruit in the fourth round, before hav
 The tree at every height, the buds, planting and fruit are ready. Try them in [mockups/tree.html](../../mockups/tree.html), which runs the same classes as the game. **Step 1 of the experiment uses all of it** except the fruit, on `feature/spirit-tree`. Signs, totems and pennants are gone there. What buds do outside the tree, in `budShapes.ts`, are stand-ins for you to replace.
 
 - **The height of each bough:** `LandView` calls `SpiritTree.update` with `grown`: how many buds are open on each bough, from 0 to 4, for you and for the enemy. That is all the view may say about the enemy's tree.
-- **Your buds and fruit:** make a `TreeBuds` (`treeBuds.ts`), and call `createBudLights` in `PreloadScene`. In every frame, give it the state of your tree: the open buds, those on offer, how far the tree has grown, and the fruit. It sees by itself what is new, plants it, and shows when a fruit was used.
+- **Your buds and fruit:** make a `TreeBuds` (`treeBuds.ts`), and call `createBudLights` in `PreloadScene`. In every frame, give it the state of your tree: the open buds, the boughs on which one could open soon, how far the tree has grown, and the fruit. It sees by itself what is new, plants it, and shows when a fruit was used.
 - **Use `TreeBuds.grown` for your own tree,** so that a bough wakes when the light reaches its bud, 1.4 seconds after the command.
 - **Play time:** `update` takes the time since the last frame. Give it 0 while the match is paused.
-- **Taps:** `tapped` and `tappedFruit` say what a tap is meant for. Those on offer are at least 88 pixels apart.
+- **Taps:** `tappedFruit` says which fruit a tap is meant for. Buds are chosen in the picture that `TreeMenu.ts` shows.
 - **Places and times** are in `treePlan.ts`, without Phaser. A bud is an element, `army` or `village`, and small or great.
 - **Not included:** names beside the buds, the dark background while you choose, the corner that explains them, and the gatherer who walks to the roots (`seedPlace`). The words depend on your rules. `mockups/spirit/story.js` shows how all of it can look together.
 

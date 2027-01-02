@@ -69,15 +69,19 @@
       // Throwaway. Runs the real game, but fills the road by hand and never ends the match.
       import { Game } from 'phaser';
       import { createGameConfig } from '/src/render/config';
+      import { FINE } from '/src/render/drawings/fine/set';
+      import { INK } from '/src/render/drawings/ink/set';
+      import { useDrawnStyle } from '/src/render/fileArt';
       import { isCalm, setCalm } from '/src/render/effects/calm';
       import { MatchScene } from '/src/render/MatchScene';
       import {
-        combatStats,
         DEFAULT_RULES as rules,
         ELEMENTS,
+        HUT_TYPES,
         LANE_LENGTH,
         UNIT_TYPES,
       } from '/src/sim';
+      import { spawnUnit } from '/src/sim/spawn';
 
       const SIZES = { Duel: 1, Skirmish: 6, 'Late game': 30, Crowded: 40, Extreme: 60 };
       const COMMANDS = { eruption: 'fire', springs: 'water', stampede: 'earth', wrath: 'air' };
@@ -90,8 +94,16 @@
       ];
       let size = SIZES[decodeURIComponent(location.hash.slice(1))] ?? SIZES.Skirmish;
       let round = Number(new URLSearchParams(location.search).get('round') ?? 0);
+      // ?art=beast-cloaks-2 or 3. Without it, version 1.
+      const art = new URLSearchParams(location.search).get('art');
+      useDrawnStyle({ 'beast-cloaks-2': FINE, 'beast-cloaks-3': INK }[art] ?? null);
+      /** ?only=melee fills the road with one kind of unit. */
+      const only = new URLSearchParams(location.search).get('only');
+      /** ?huts puts huts on the plots instead of lodges, and ?beasts sends out one of each size. */
+      const hasHuts = new URLSearchParams(location.search).has('huts');
+      const hasBeasts = new URLSearchParams(location.search).has('beasts');
       const match = new MatchScene();
-      const game = (window.game = new Game(createGameConfig('game', match)));
+      const game = (window.game = new Game(createGameConfig('game', match, 'Match')));
 
       /** 1 to 3, or 0 for a mix with many at level 3. */
       let level = Number(new URLSearchParams(location.search).get('level') ?? 1);
@@ -104,12 +116,11 @@
       };
 
       function add(player, type, progress) {
-        const id = player.nextUnitId++;
+        const id = player.nextUnitId;
         const unitLevel = type === 'champion' ? 1 : levelOf(Math.floor(id / 4));
-        const unit = { type, level: unitLevel, infusion: infusionOf(type, unitLevel, id) };
-        const { health } = combatStats(unit, player.champion, rules);
-        const ready = { ticksUntilAttack: id % 20, attacks: 0, burning: null };
-        player.units.push({ id, ...unit, health, progress, ...ready });
+        const infusion = infusionOf(type, unitLevel, id);
+        spawnUnit(player, { type, level: unitLevel, infusion }, rules, { progress });
+        player.units.at(-1).ticksUntilAttack = id % 20;
       }
 
       function fill(state) {
@@ -121,17 +132,27 @@
         if (duelOver) round += 1;
         state.players.forEach((player, p) => {
           player.baseHealth = rules.baseHealth;
-          for (const building of player.buildings) if (building) building.ticksUntilDone = 60;
+          for (const building of player.buildings)
+            if (building && !hasHuts) building.ticksUntilDone = 60;
           if (size === 1) {
             if (!duelOver) return;
             player.units.length = 0;
             add(player, DUEL[round % DUEL.length][p], 46000);
             return;
           }
+          if (hasBeasts && !player.units.some(({ type }) => type === 'beast'))
+            for (const beastSize of [1, 2, 3])
+              spawnUnit(
+                player,
+                { type: 'beast', level: 1, infusion: null, beast: { size: beastSize } },
+                rules,
+                { progress: 46000 - beastSize * 7000 },
+              );
           while (player.units.length < size) {
             const start = state.tick < 5 ? 47000 - player.units.length * 500 : 30000;
             const wantsChampion = !player.units.some(({ type }) => type === 'champion');
-            const type = wantsChampion ? 'champion' : UNIT_TYPES[(player.nextUnitId * 7 + p) % 4];
+            const usual = only ?? UNIT_TYPES[(player.nextUnitId * 7 + p) % 4];
+            const type = wantsChampion && !only ? 'champion' : usual;
             add(player, type, Math.max(0, start - (player.nextUnitId % 9) * 900));
           }
         });
@@ -139,20 +160,35 @@
 
       function begin() {
         const { state } = match.runner;
-        const kinds = UNIT_TYPES.filter((type) => type !== 'stormcaller');
+        const kinds = UNIT_TYPES.slice(0, 4);
         const types = [...kinds, ...kinds];
         state.players.forEach((player) => {
           player.units.length = 0;
           player.champion.ticksUntilReturn = null;
           player.orders = ELEMENTS.map((element) => ({ element, ticksUntilReady: 0 }));
-          player.buildings = types.map((type, i) => ({
+          const paid = { fire: 0, water: 0, earth: 0, air: 0 };
+          const huts = HUT_TYPES.map((type) => ({
+            type,
+            infusion: null,
+            paid,
+            ticksUntilDone: 300,
+            stage: 2,
+            unleashed: false,
+            awakeTicks: 0,
+            struck: [],
+            rained: [],
+            done: 0,
+            healed: 0,
+          }));
+          const lodges = types.map((type, i) => ({
             type,
             level: levelOf(i),
             infusion: infusionOf(type, levelOf(i), i),
-            paid: { fire: 0, water: 0, earth: 0, air: 0 },
+            paid,
             ticksUntilDone: 60,
             sent: 0,
           }));
+          player.buildings = hasHuts ? huts : lodges;
         });
         fill(state);
       }
@@ -205,7 +241,7 @@
         // Springs heal your own front, and everything else hits theirs.
         const front = (units) => Math.max(0, ...units.map(({ progress }) => progress));
         const at = element === 'water' ? front(own.units) : LANE_LENGTH - front(enemy.units);
-        own.placing = { element, spotsLeft: 1, ticksLeft: 200 };
+        own.placing = { element, spotsLeft: 1, ticksLeft: 200, nextLanding: 0 };
         match.runner.send(user, { type: 'placeSpot', at });
         user = 1 - user;
       };

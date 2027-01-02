@@ -1,6 +1,5 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
 import {
-  type BudId,
   buildingStats,
   canApply,
   championStats,
@@ -45,11 +44,12 @@ import {
   type Point,
   SITE_AREA,
   SITES,
+  TREE,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { SpiritTree } from './spiritTree';
+import { plantings } from './treeMenuPlan';
 import { TreeBuds } from './treeBuds';
-import type { Bud } from './treePlan';
 import { VillageLife } from './VillageLife';
 import { VillageSigns } from './VillageSigns';
 import { prepareUnitArt } from './unitArt';
@@ -67,12 +67,16 @@ const HUT_MARK: Point = { x: -46, y: -34 };
 /** Above the picture of a hut, which covers the edge of its plot. */
 const BAR_DEPTH = 0.0005;
 /** In front of the tree and the sites, and behind whoever stands before them. */
-const TREE_DEPTH = 0.0061;
+const TREE_DEPTH = TREE.y / 100_000 + 0.000_05;
+/** In front of everyone on the land and the baskets, because numbers have to be read. */
+const TEXT_DEPTH = 0.0078;
+/** Away from whoever stands beside the baskets. */
+const COUNT_ASIDE: Record<ElementType, number> = { earth: 0, water: -10, fire: 8, air: 0 };
 /** Like everyone who stands on the land, so that gatherers can walk past behind a site. */
 const siteDepth = (element: ElementType): number => (SITES[element].y + 2) / 100_000;
 
 /** From the middle of the place of your champion to the altar beside its house. */
-const ALTAR = 59;
+const ALTAR = 48;
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
@@ -148,7 +152,7 @@ export class LandView {
     addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
-    this.#championStatus = label(champion.x, champion.y + 48).setDepth(TREE_DEPTH);
+    this.#championStatus = label(champion.x, champion.y + 48).setDepth(TEXT_DEPTH);
 
     this.#altar = new Altar(scene, { x: champion.x + ALTAR, y: champion.y + DOORSTEP });
 
@@ -159,15 +163,16 @@ export class LandView {
     const createSite = (element: ElementType): GameObjects.Text => {
       const { x, y } = SITES[element];
       const depth = siteDepth(element);
+      const aside = COUNT_ASIDE[element];
       addLandArt(scene, element)
         .setPosition(x, y + 4)
         .setDepth(depth);
       addIcon(scene, element)
-        .setPosition(x - 16, y + 50)
-        .setDepth(depth);
-      return label(x + 2, y + 50)
+        .setPosition(x - 16 + aside, y + 50)
+        .setDepth(TEXT_DEPTH);
+      return label(x + 2 + aside, y + 50)
         .setOrigin(0, 0.5)
-        .setDepth(depth);
+        .setDepth(TEXT_DEPTH);
     };
     this.#sites = {
       fire: createSite('fire'),
@@ -230,10 +235,8 @@ export class LandView {
     view: PlayerView,
     rules: DeepReadonly<Rules>,
     selected: PlaceId | null,
-    /** The ID of the selected gatherer. */
-    gatherer: number | null,
-    /** The buds you choose between now. */
-    offered: readonly BudId[],
+    /** Who is selected and can be sent somewhere: a gatherer by its ID, or whoever you could call. */
+    sent: number | 'guest' | null,
     /** Play time since the last frame, in milliseconds. */
     elapsed: number,
     /** How far time is between the last tick and the next. */
@@ -257,14 +260,16 @@ export class LandView {
       this.#selection.setPosition(x, y).setSize(width, height).setRounded(12);
     }
 
+    const gatherer = sent === 'guest' ? null : sent;
     for (const element of ELEMENTS) this.#updateSite(element, own);
     this.#gatherers.update(own, rules, gatherer, alpha);
     this.#baskets.update(view, rules);
     this.#signs.update(view, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);
     for (const to of ELEMENTS) {
-      const command = { type: 'moveGatherer', gatherer: gatherer ?? -1, to } as const;
-      this.#destinations[to].setVisible(canGo(command));
+      const go = canGo({ type: 'moveGatherer', gatherer: gatherer ?? -1, to });
+      const comes = sent === 'guest' && canApply(view, { type: 'buyGatherer', to }, rules);
+      this.#destinations[to].setVisible(go || comes);
     }
     this.#upgrades.update(elapsed);
     this.#plots.forEach((plot, slot) => {
@@ -275,11 +280,9 @@ export class LandView {
     this.#updateChampion(own, clock, rules);
     const leaders = leadingElements(own.gathered);
     this.#altar.update(leaders.filter((element) => own.gathered[element] > 0));
-    this.#updateTree(view, rules, offered, elapsed);
+    this.#updateTree(view, rules, elapsed);
     const planter = own.gatherers.find(({ id }) => id === gatherer);
-    this.#planting.setVisible(
-      planter !== undefined && offered.length === 0 && plantable(planter, view, rules) !== null,
-    );
+    this.#planting.setVisible(planter !== undefined && plantable(planter, view, rules) !== null);
     this.#life.update();
   }
 
@@ -288,30 +291,23 @@ export class LandView {
     return this.#gatherers.standing;
   }
 
-  /** The offered bud that a tap is meant for. */
-  tappedBud(tap: Point): Bud | null {
-    return this.#buds.tapped(tap);
-  }
-
   /** The ripe fruit that a tap is meant for. */
   tappedFruit(tap: Point): FruitId | null {
     const element = this.#buds.tappedFruit(tap);
     return FRUIT_IDS.find((id) => BUDS[id].element === element) ?? null;
   }
 
-  #updateTree(
-    { own, enemy }: PlayerView,
-    rules: DeepReadonly<Rules>,
-    offered: readonly BudId[],
-    elapsed: number,
-  ): void {
+  #updateTree(view: PlayerView, rules: DeepReadonly<Rules>, elapsed: number): void {
+    const { own, enemy } = view;
     const { grown, ticksUntilReady, fruit } = own.tree;
     const share = 1 - ticksUntilReady / Math.max(1, rules.tree.growTicks);
     this.#buds.update(
       {
         open: grown.flatMap((id) => (id === 'stormcaller' ? [] : [budOnTree(id)])),
         storm: grown.includes('stormcaller'),
-        offered: offered.map(budOnTree),
+        soon: [...plantings(view, rules).keys()].flatMap((id) =>
+          id === 'stormcaller' ? [] : [BUDS[id].element],
+        ),
         growing: ticksUntilReady === 0 ? null : share,
         fruit: fruit.flatMap(({ bud, ripensIn, waitsFor }) => {
           const { element } = BUDS[bud];
@@ -395,7 +391,7 @@ export class LandView {
     } else this.#upgrades.stop(slot);
     plot.built = building && { type: building.type, level: building.level };
 
-    const picture = building ? lodgeLook(scene, building.type, building.level) : 'emptyPlot';
+    const picture = building ? lodgeLook(building.type, building.level) : 'emptyPlot';
     if (plot.shown !== picture) this.#redrawPlot(plot, slot, picture);
     plot.art?.setVisible(!this.#upgrades.isShowing(slot));
   }

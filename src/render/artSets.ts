@@ -8,7 +8,7 @@ const UNIT = { levels: LOOKS, movements: ['idle', 'walk', 'attack'] } as const;
 const ONE_LEVEL = [1] as const;
 const LODGE = { levels: LOOKS, movements: ['idle'] } as const;
 const PLACE = { levels: ONE_LEVEL, movements: ['idle'] } as const;
-const GATHERER = { levels: ONE_LEVEL, movements: ['idle', 'walk', 'work'] } as const;
+const GATHERER = { levels: ONE_LEVEL, movements: ['idle', 'walk', 'work', 'wave'] } as const;
 const WATCHFIRE = { levels: ONE_LEVEL, movements: ['idle', 'throw'] } as const;
 const POOL = { levels: ONE_LEVEL, movements: ['idle', 'heal'] } as const;
 /** Marks on the land. `idle` is for no element, and is gold. */

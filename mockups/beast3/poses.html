@@ -1,0 +1,24 @@
+<!doctype html>
+<body style="margin: 0; background: #84b357">
+  <script type="module">
+    // Single pictures of Beast Cloaks 3, large: ?only=tide-spear/1&at=idle:0,walk:0.3,attack:0.5&s=1.6&box=400,320
+    import { inkArt } from '/src/render/drawings/ink/set.ts';
+    const q = new URLSearchParams(location.search);
+    const [folder, level] = (q.get('only') ?? 'ember-dancer/1').split('/');
+    const size = Number(q.get('s') ?? 1.6);
+    const [wide, high] = (q.get('box') ?? '400,320').split(',').map(Number);
+    const art = inkArt(folder, Number(level));
+    for (const one of (q.get('at') ?? 'idle:0,walk:0.1,walk:0.4,attack:0.4,attack:0.5').split(',')) {
+      const [name, phase] = one.split(':');
+      const canvas = document.createElement('canvas');
+      canvas.width = wide * size;
+      canvas.height = high * size;
+      document.body.append(canvas);
+      const g = canvas.getContext('2d');
+      g.scale(size, size);
+      g.translate(wide * 0.44, high - 14);
+      art.movements.find((movement) => movement.name === name).paint(g, Number(phase));
+    }
+    document.title = 'done';
+  </script>
+</body>

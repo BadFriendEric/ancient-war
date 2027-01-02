@@ -27,6 +27,8 @@ export interface Land {
   paths: readonly (readonly [MapPoint, MapPoint])[];
   trees: readonly MapPoint[];
   meadow: { x: number; y: number; width: number; height: number };
+  /** The road lies on it. Where it begins at the back, where it ends, and the foot of its cliff. */
+  plateau: { back: number; edge: number; foot: number };
 }
 
 export function paintLand(g: CanvasRenderingContext2D, land: Land): void {

@@ -3,7 +3,10 @@ import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
+import { INK } from '../render/drawings/ink/set';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
+import { limitMemory, memoryLimit } from '../render/sheetMemory';
+import { pictureInfo } from '../render/sheets';
 import {
   checkStat,
   DEFAULT_RULES,
@@ -25,11 +28,15 @@ const STORAGE_KEY = 'ancient-war:tuning';
 const SANDBOX = 'sandbox';
 /** What the address calls the first version of Beast Cloaks. */
 const VERSION_1 = 'beast-cloaks-1';
+/** Unfinished. What it doesn't have yet comes from version 2. */
+const VERSION_3 = 'beast-cloaks-3';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
 /** Adds the button and panel for changing the game while playing it. Call before the game starts. */
 export async function addTestingMode(match: MatchScene): Promise<void> {
+  const megabytes = Number(new URL(location.href).searchParams.get('memory'));
+  if (megabytes > 0) limitMemory(megabytes);
   let values = loadValues();
   match.startRules = withStats(DEFAULT_RULES, values);
 
@@ -118,6 +125,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   const time = document.createElement('output');
   const clock = document.createElement('span');
   const seed = document.createElement('code');
+  const pictures = document.createElement('output');
   const refresh = () => {
     const { info, paused } = match;
     pause.textContent = paused ? 'Resume' : 'Pause';
@@ -130,6 +138,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     setText(time, paused ? 'Changes and taps wait for the next tick' : 'Running');
     setText(clock, formatClock(info.clock));
     setText(seed, String(info.seed));
+    setText(pictures, describePictures());
   };
 
   const resetAll = createButton('Reset all', () => {
@@ -173,6 +182,7 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
     createLine(pause, tick, ...speeds),
     time,
     createLine(seedLine),
+    pictures,
     createLine(
       createButton('Restart, same seed', () => {
         match.restart(match.info.seed);
@@ -197,6 +207,17 @@ export async function addTestingMode(match: MatchScene): Promise<void> {
   showChanges();
   refresh();
   setInterval(refresh, REFRESH_MS);
+}
+
+/** How long the pictures took, and how much memory they need. */
+function describePictures(): string {
+  const { bytes, most, sheets, isPainted, drawn, readyAt } = pictureInfo();
+  const mb = (one: number) => String(Math.round(one / 1_000_000));
+  return [
+    `Pictures: ${mb(bytes)} of ${mb(memoryLimit())} MB in ${sheets} sheets, at most ${mb(most)} MB`,
+    readyAt === null ? 'loading' : `ready after ${(readyAt / 1000).toFixed(1)} s`,
+    isPainted ? `painted ahead, ${drawn} drawn here` : `${drawn} drawn here`,
+  ].join(' · ');
 }
 
 /** How the opponent plays, from now on. */
@@ -229,11 +250,12 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   const select = document.createElement('select');
   select.append(
     new Option('Beast Cloaks 2 (as in the game)', ''),
+    new Option('Beast Cloaks 3 (unfinished)', VERSION_3),
     new Option('Beast Cloaks 1 (the first version)', VERSION_1),
     ...SET_NAMES.map((name) => new Option(name)),
   );
   const isSet = SET_NAMES.includes(chosen);
-  select.value = isSet || chosen === VERSION_1 ? chosen : '';
+  select.value = isSet || chosen === VERSION_1 || chosen === VERSION_3 ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -244,6 +266,11 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   label.append('Art style ', select);
   // The second name is from when version 2 wasn't the usual one yet.
   if (chosen === '' || chosen === 'beast-cloaks-2') return [createLine(label)];
+
+  if (chosen === VERSION_3) {
+    useDrawnStyle(INK);
+    return [createLine(label)];
+  }
 
   // Version 1 also draws what a set doesn't have.
   if (isSet || chosen === VERSION_1) useDrawnStyle(null);

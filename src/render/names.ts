@@ -13,6 +13,19 @@ export const BUILDING_NAMES: Record<UnitType, string> = {
   ramBearer: 'Moss Ram',
 };
 
+/** Several of them, such as everyone a lodge sends out. */
+export const UNIT_PLURALS: Record<UnitType, string> = {
+  melee: 'Ember Dancers',
+  ranged: 'Wind Slingers',
+  armored: 'Stone Bearers',
+  antiArmor: 'Tide Spears',
+  stormcaller: 'Stormcallers',
+  ashHound: 'Ash Hounds',
+  spiritHealer: 'Spirit Healers',
+  hawkRider: 'Hawk Riders',
+  ramBearer: 'Moss Rams',
+};
+
 export const ELEMENT_NAMES: Record<ElementType, string> = {
   fire: 'Fire',
   water: 'Water',

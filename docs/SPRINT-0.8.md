@@ -1,6 +1,6 @@
 # Version 0.8, first half: every building can be infused
 
-The plan for the sprint after version 0.7. Three sessions work at the same time, and the owner plays everything together at the end. The ritual circle is the second half of this version, and not part of this sprint.
+**Finished, played and kept on 1 January 2027.** The plan for the sprint after version 0.7. Three sessions work at the same time, and the owner plays everything together at the end. The ritual circle is the second half of this version, and not part of this sprint.
 
 **Read [INFUSIONS.md](experiments/INFUSIONS.md) first.** It has all rules and the reasons. This document only says who builds what. Details marked **(proposed)** are first answers: build them as written, and the owner judges them while playing.
 

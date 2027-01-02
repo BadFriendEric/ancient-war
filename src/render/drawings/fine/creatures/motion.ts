@@ -17,7 +17,7 @@ export const mixPoint = (a: Point, b: Point, k: number): Point => [lerp(a[0], b[
 export const shaded = (far: boolean, color: Color, dark = '#14182e', k = 0.34): Color => (far ? mix(color, dark, k) : color);
 
 /** A pose: numbers and points by their names. */
-type Pose<P> = Readonly<Record<keyof P, number | Point>>;
+export type Pose<P> = Readonly<Record<keyof P, number | Point>>;
 /** A pose at a moment from 0 to 1. `fast` rushes into it, as a blow does. */
 export type Key<P> = readonly [when: number, pose: P, how?: 'fast'];
 
@@ -25,6 +25,8 @@ export type Key<P> = readonly [when: number, pose: P, how?: 'fast'];
 export const keys = <P extends object>(rest: P, list: readonly (readonly [when: number, pose: Partial<P>, how?: 'fast'])[]): Key<P>[] =>
   list.map(([when, pose, how]) => (how === undefined ? [when, { ...rest, ...pose }] : [when, { ...rest, ...pose }, how]));
 
+/** How to get from pose to pose. Another style can have its own way. */
+export type Play = <P extends Pose<P>>(list: readonly Key<P>[], t: number) => P;
 /** The pose at a moment. */
 export function keyed<P extends Pose<P>>(list: readonly Key<P>[], t: number): P {
   const i = Math.max(0, list.findLastIndex(([when]) => when <= t));

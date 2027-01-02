@@ -1,7 +1,6 @@
 import { Scene } from 'phaser';
 import { createOpponent, type Opponent, type Preferences } from '../../ai/opponents';
 import { isLodge, type PlayerView, SimRunner, TICK_RATE, viewFor } from '../../sim';
-import { bakeWaiting } from '../bake';
 import { isCalm, setCalm } from '../effects/calm';
 import { Castles } from '../effects/Castles';
 import { FlashLimiter } from '../effects/FlashLimiter';
@@ -10,6 +9,7 @@ import { RoadView } from '../RoadView';
 import { changeSettings, settings } from '../settings';
 import { COLORS, textStyle } from '../style';
 import { addTerrain } from '../Terrain';
+import { bakeWaiting } from '../sheets';
 import { prepareUnitArt } from '../unitArt';
 import { sounds } from '../sound/SoundEngine';
 import { Button, switchLook } from './button';
@@ -133,7 +133,7 @@ export class StartScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
+    bakeWaiting(this, BAKING_MS);
     sounds.update(false, 0);
     const { runner } = this;
     runner.advance(delta, this.afterTick);
@@ -146,7 +146,7 @@ export class StartScene extends Scene {
     }
     const { rules, alpha } = runner;
     this.road.draw(view, rules, alpha, delta);
-    this.land.update(view, rules, null, null, [], delta, alpha);
+    this.land.update(view, rules, null, null, delta, alpha);
     this.castles.update(view, rules, delta, 0);
   }
 

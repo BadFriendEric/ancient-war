@@ -40,7 +40,8 @@ export class MatchSounds {
     const now = nameOf(selected);
     // What the game selects by itself is heard too, because it asks you to do something.
     if (now !== this.#selected && now !== '') {
-      sounds.tap(selected?.kind === 'gatherer' ? 'gathererChosen' : 'placeChosen');
+      const isSomeone = selected?.kind === 'gatherer' || selected?.kind === 'guest';
+      sounds.tap(isSomeone ? 'gathererChosen' : 'placeChosen');
     }
     this.#selected = now;
     sounds.update(isPaused, this.#drums.tension);
@@ -54,6 +55,16 @@ export class MatchSounds {
 
 function nameOf(selected: Selection): string {
   if (selected === null) return '';
-  if (selected.kind === 'place') return `place ${selected.place}`;
-  return `${selected.kind} ${selected.kind === 'power' ? selected.index : selected.id}`;
+  switch (selected.kind) {
+    case 'place':
+      return `place ${selected.place}`;
+    case 'tree':
+      return `tree ${selected.bud ?? ''}`;
+    case 'power':
+      return `power ${selected.index}`;
+    case 'gatherer':
+      return `gatherer ${selected.id}`;
+    default:
+      return selected.kind;
+  }
 }

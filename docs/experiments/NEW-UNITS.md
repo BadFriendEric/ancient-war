@@ -106,6 +106,8 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 
 ## The ritual circle
 
+**[RITUAL.md](RITUAL.md) has the rules that count now.** This is the first idea, kept for its reasons. Since then, gatherers dance for a summon, it brings the gifts of its elements, and each arrives at its own place.
+
 - **It has its own place in the village.** It gives you something to spend elements on when all plots are full, so it must not need one.
 - **Tapping it shows the summons as cards:** picture, name, price, stones and one short sentence. One tap summons.
 - Then the circle glows in the colours of the summon for 10 seconds, for both players, and the creature steps out at your castle.
@@ -136,6 +138,8 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 
 ## Champion forms
 
+**[CHAMPION-FORMS.md](CHAMPION-FORMS.md) has the rules that count now.** This is the first idea, kept for its reasons. Since then, forms are bought at the champion's lodge instead of on a plot, in two steps, and the Tide Shaman rides a wave.
+
 **A champion building gives your champion a new form.** It should feel like having a different champion.
 
 - It costs a plot and 100 of its element. Giving up a lodge for your champion is a big decision.
@@ -161,7 +165,7 @@ Each step is played before the next one starts.
 1. **[Positioning](POSITIONING.md),** with Hawk Riders as the first rule breaker.
 2. **Ash Hounds, Spirit Healer and Moss Rams,** and a match that opens up in chapters.
 3. **Swapping buildings.**
-4. **The ritual circle,** first with Mist Walkers, Frost Spirit and Grove Giant: two that need the right moment, and one that is always useful. Then the other three.
+4. **The ritual circle,** as described in [RITUAL.md](RITUAL.md), first with Frost Spirit, Sand Worm and Grove Giant.
 5. **Champion forms,** first the Magma Golem and the Thunderbird, because they differ most. Then the other two.
 6. **Decks,** much later.
 

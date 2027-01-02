@@ -11,14 +11,12 @@ import {
 import type { Folder } from './artSets';
 import { BUILD_TABS, type BuildTab } from './buildTabs';
 import {
-  bake,
-  bakeLater,
-  bakeStill,
   type Extent,
   type Frame,
   frameAround,
   frameKey,
   type Movement,
+  type MovingRecipe,
   RANKS,
 } from './bake';
 import {
@@ -35,7 +33,9 @@ import { drawTabIcon } from './drawings/marks';
 import type { LevelledUnit } from './drawings/levelUnits';
 import { FINE } from './drawings/fine/set';
 import { drawSite } from './drawings/sites';
-import { fileSheet, sheetIn } from './fileArt';
+import { drawnStyle, fileSheet, sheetIn } from './fileArt';
+import { SIZES } from './sizes';
+import { bake, bakeLater, bakeStill, isBaked } from './sheets';
 
 type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller' | SpecialType;
 export type LandPicture =
@@ -128,11 +128,7 @@ const LODGE_FILES: Record<UnitType, Folder> = {
   ramBearer: 'ram-bearer-lodge',
 };
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends MovingRecipe {
   count: number;
   /** What the picture is scaled by in the game. */
   size: number;
@@ -218,9 +214,9 @@ function sourceOf(picture: LandPicture): Source {
 
 /** Draws only the first picture now, and the others during the next frames. */
 function prepare(scene: Scene, picture: LandPicture): void {
-  const { key, frame, scale, movements, count } = sheetOf(picture);
-  bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-  addLoop(scene, key, count);
+  const sheet = sheetOf(picture);
+  bakeStill(scene, sheet, RANKS.land);
+  addLoop(scene, sheet.key, sheet.count);
 }
 
 /**
@@ -228,30 +224,43 @@ function prepare(scene: Scene, picture: LandPicture): void {
  * most matches never see follow once someone builds them.
  */
 export function createLandArt(scene: Scene): void {
-  const pictures: LandPicture[] = [
-    ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).map((type) => lodgePicture(type, 1)),
-    ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
-    ...ELEMENTS,
-  ];
-  for (const picture of pictures) prepare(scene, picture);
-  for (const icon of ELEMENTS) {
-    bake(scene, iconKey(icon), ICON, ICON_SHARPNESS, [
-      {
-        name: LOOP,
-        count: 1,
-        paint: (g) => {
-          drawIcon(g, icon);
-        },
-      },
-    ]);
-  }
-  for (const tab of BUILD_TABS) {
-    const paint = (g: CanvasRenderingContext2D) => {
-      drawTabIcon(g, tab);
-    };
-    bake(scene, tabKey(tab), TAB_ICON, ICON_SHARPNESS, [{ name: LOOP, count: 1, paint }]);
-  }
+  for (const picture of AT_START) prepare(scene, picture);
+  for (const symbol of symbolSheets()) bake(scene, symbol);
 }
+
+const AT_START: readonly LandPicture[] = [
+  ...(['melee', 'ranged', 'antiArmor', 'armored'] as const).map((type) => lodgePicture(type, 1)),
+  ...(['championLodge', 'emptyPlot', 'castle0', 'castle1'] as const),
+  ...ELEMENTS,
+];
+
+/** Everything on the land that is there from the start, and the lodges that may follow. */
+export function landSheets(): { start: MovingRecipe[]; later: MovingRecipe[] } {
+  const lodges = UNIT_TYPES.flatMap((type) => LOOKS.map((look) => lodgePicture(type, look)));
+  const later = [...new Set(lodges)].filter((picture) => !AT_START.includes(picture));
+  return { start: AT_START.map(sheetOf), later: later.map(sheetOf) };
+}
+
+/** The icons of the elements, and the symbols of the building menu's tabs. */
+export const symbolSheets = (): MovingRecipe[] => [
+  ...ELEMENTS.map((icon) =>
+    symbol(iconKey(icon), ICON, (g) => {
+      drawIcon(g, icon);
+    }),
+  ),
+  ...BUILD_TABS.map((tab) =>
+    symbol(tabKey(tab), TAB_ICON, (g) => {
+      (drawnStyle()?.paintTabIcon ?? drawTabIcon)(g, tab);
+    }),
+  ),
+];
+
+const symbol = (key: string, frame: Frame, paint: Paint): MovingRecipe => ({
+  key,
+  frame,
+  scale: ICON_SHARPNESS,
+  movements: () => loop(paint, 1),
+});
 
 function lodgePaint(type: UnitType, look: Look): Paint {
   return (g, time) => {
@@ -262,10 +271,9 @@ function lodgePaint(type: UnitType, look: Look): Paint {
 
 /** Starts to draw how a lodge looks at this level, if that hasn't happened yet. */
 export function prepareLodge(scene: Scene, type: UnitType, level: number): void {
-  const { key, frame, scale, movements, count } = sheetOf(lodgePicture(type, lookOf(level)));
-  bakeLater(scene, key, frame, scale, movements, () => {
-    addLoop(scene, key, count);
-  });
+  const sheet = sheetOf(lodgePicture(type, lookOf(level)));
+  bakeLater(scene, sheet);
+  addLoop(scene, sheet.key, sheet.count);
 }
 
 /** Lodges without levels always look the same. */
@@ -274,11 +282,15 @@ function lodgePicture(type: UnitType, look: Look): LodgePicture {
 }
 
 /** The picture of a lodge at this level, or of a lower level while this one is still being drawn. */
-export function lodgeLook(scene: Scene, type: UnitType, level: number): LandPicture {
+export function lodgeLook(type: UnitType, level: number): LandPicture {
   let look = lookOf(level);
-  while (look > 1 && !scene.anims.exists(sheetOf(lodgePicture(type, look)).key))
-    look = lookOf(look - 1);
+  while (look > 1 && !isBaked(sheetOf(lodgePicture(type, look)).key)) look = lookOf(look - 1);
   return lodgePicture(type, look);
+}
+
+function shownSize(picture: LandPicture): number {
+  if (picture === 'castle0' || picture === 'castle1') return SIZES.castle;
+  return ELEMENTS.some((element) => element === picture) ? SIZES.site : SIZES.lodge;
 }
 
 /** Positioned by the middle of its doorstep. Multiply its scale to change its size. */
@@ -289,7 +301,7 @@ export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Spri
   const sprite = scene.add
     .sprite(0, 0, key, frameKey(LOOP, 0))
     .setOrigin(x / width, y / height)
-    .setScale(size);
+    .setScale(size * shownSize(picture));
   // Not all fires flicker together.
   return sprite.play({ key, startFrame: Math.floor(Math.random() * count) });
 }
