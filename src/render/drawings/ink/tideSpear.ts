@@ -2,7 +2,7 @@
 import { clamp } from '../draw';
 import { STRIKE } from '../poses';
 import { surge } from './blows';
-import { arm, belt, capeLine, crestOf, eyes, type Face, fist, flesh, type Glow, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { arm, belt, capeLine, crestOf, eyes, type Face, fist, flesh, type Glow, HEADWEAR, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { glowing, hemOf, limb, spill, standingWave } from './higher';
 import { cracks, LAMPS } from './home';
 import { ink, lashing, light, M, type Material, part, turnedAway } from './kit';
@@ -76,8 +76,8 @@ const FACE: Face = {
 interface Skin { name: string; cape: Material; skin: Material; spear: number }
 const SKINS: Record<Look, Skin> = {
   1: { name: 'spear', cape: M.TIDE, skin: M.SKIN, spear: 1 },
-  2: { name: 'spear2', cape: M.TIDE, skin: M.SKIN, spear: 1.06 },
-  3: { name: 'spear3', cape: M.ABYSS, skin: M.ABYSS, spear: 1.12 },
+  2: { name: 'spear2', cape: M.TIDE, skin: M.SKIN, spear: 1.1 },
+  3: { name: 'spear3', cape: M.ABYSS, skin: M.ABYSS, spear: 1.2 },
 };
 
 function shaft(g: G, { at: hold, turn }: Grip, now: Moment, size: number): void {
@@ -110,7 +110,7 @@ function shaft(g: G, { at: hold, turn }: Grip, now: Moment, size: number): void 
 }
 
 /** Fins like torn sails behind the head, each with its spine. */
-function fins(g: G, lag: Point): void {
+function fins(g: G, lag: Point, grow: number): void {
   const list: [Point, Point, number][] = [[[-22, -22], [-62, -14], 20], [[-23, -36], [-82, -42], 24], [[-20, -52], [-78, -78], 25], [[-8, -64], [-46, -108], 23]];
   list.forEach(([root, tip, wide], i) => {
     const long = Math.hypot(tip[0] - root[0], tip[1] - root[1]);
@@ -120,7 +120,7 @@ function fins(g: G, lag: Point): void {
         for (const k of [0.2, 0.5]) brushed(s, [[-6, wide * k * 0.3], [long * 0.3, wide * k * 0.5], [long * 0.5, wide * k]], ink(M.DEEP.deep, 0.7), 2);
       } });
       brushed(s, [[-8, -wide * 0.2], [long * 0.5, -wide * 0.3], [long, 0]], '#bdf2ff', 2.6, 0.5);
-    }); }, Math.hypot(end[0] - root[0], end[1] - root[1]) / long, 1);
+    }); }, (Math.hypot(end[0] - root[0], end[1] - root[1]) / long) * grow, grow);
   });
 }
 
@@ -129,7 +129,7 @@ export function spearHead(g: G, now: Worn, empty = false, level: Look = 1): void
   const { joints: j } = now;
   const lag = lagOf(now, BUILD.head);
   at(g, j.neck, j.head, () => {
-    fins(g, lag);
+    fins(g, lag, HEADWEAR[level]);
     if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, cape, { ...M.DEEP, hi: '#7fe4ee' }); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.water, 1.8); });
     sprite(g, `${name}-skull`, [-40, -200, 116, 20], (s) => {
       const spine: Point[] = [[10, -62], [48, -76], [84, -104], [101, -146], [99, -186]];

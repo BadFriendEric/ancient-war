@@ -96,6 +96,8 @@ What a unit wears as a gift is in `wearing.ts`, with the colour of the power tha
 
 Level 3 must still read in a crowd: keep its element thin and behind the unit, so that the bright skull stands out. Check it with `battle.html?art=beast-cloaks-3&level=3&only=melee#Skirmish`.
 
+The levels of a unit keep about the same body size, and mostly headwear and weapons grow: `HEADWEAR` in `body.ts` says by how much. This is a guideline, not a rule. The Stone Bearer is the exception: its whole body is larger at level 3. Check such a unit in a crowd with `battle.html?art=beast-cloaks-3&level=3&only=armored#Crowded`, where its first mountain hid the horns of everyone behind it, so now it is smaller.
+
 The champions are in `champion.ts`. Their lodge wears the same skull. See them fight with `battle.html?art=beast-cloaks-3&round=1#Duel`.
 
 Gatherers are in `gatherer.ts`, creatures and flags in `creatures.ts`, and the offering in `baskets.ts`.

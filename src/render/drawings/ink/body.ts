@@ -4,6 +4,10 @@ import { cast, curve, between, angle, at, blendOf, brushed, type Corner, css, fo
 import { furry, ink, light, M, type Material, part, tatters, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, ease, type Grip, headAt, hipAt, type Joints, type Leg, type Limb } from './motion';
 import type { Moment, Worn } from './record';
+import type { Look } from '../levels';
+
+/** How much the headwear grows with each level. The body keeps its size, so that fights stay easy to see. */
+export const HEADWEAR: Record<Look, number> = { 1: 1, 2: 1.16, 3: 1.32 };
 
 const DOWN = Math.PI / 2;
 /** The skin of whoever is painted next. Gatherers set a brighter one, and put this back. */

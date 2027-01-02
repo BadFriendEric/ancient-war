@@ -105,7 +105,7 @@ function mountain(g: G, now: Moment): void {
       cracks(s, [[[-44, 36], [-30, -2], [-46, -34], [-28, -70], [-36, -96]], [[-30, -2], [-12, -18]], [[-28, -70], [-10, -82]], [[-92, 34], [-82, 2], [-90, -24]], [[46, -14], [38, -46], [48, -70]]], LAMPS.earth, 2.8);
     });
     gems(g, now, [[-74, -8, 40, -0.6], [-62, 14, 28, -1]]);
-  });
+  }, 0.8);
 }
 
 /** The stone on its back, older than the village. Its sign is one of ours: a hill with the sun inside. */
