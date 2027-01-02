@@ -1,17 +1,17 @@
 # Seeing the fight
 
-Late fights are hard to read. **The new layout and the deep road are built, and the owner likes them after a first match:** the battle is on a plateau, and all eight plots stand in one row below its cliff. Their rules are in [DESIGN.md](../DESIGN.md#screen). What is marked **(proposed)** isn't agreed.
+Late fights are hard to read. **All five steps are built, and the owner keeps them:** the battle is on a plateau, and all eight plots stand in one row below its cliff. Their rules are in [DESIGN.md](../DESIGN.md#screen). What is marked **(proposed)** isn't agreed.
 
 ## Order of work
 
 1. **Land and places** (built): the plateau, the row of plots, and new places and sizes for everything else.
 2. **The deep road** (built): a row for every unit, and one sign with a number above each group.
-3. **Readable fights** (built, not played yet): calmer effects, lit ground, damage numbers that add up, and rows by size.
-4. **Details on demand** (built, not played yet): point at a group to learn more.
-5. **Ranges** (built, not played yet): a clear front and back line.
-6. **[The ritual circle](RITUAL.md).**
+3. **Readable fights** (built): calmer effects, lit ground, damage numbers that add up, and rows by size.
+4. **Details on demand** (built): point at a group to learn more.
+5. **Ranges** (built): a clear front and back line.
+6. **[The ritual circle](RITUAL.md),** which comes next.
 
-Play 3, 4 and 5 before 6 starts. Swings in a match are a [topic of their own](../ROADMAP.md#swings-in-a-match) for later.
+Swings in a match are a [topic of their own](../ROADMAP.md#swings-in-a-match) for later.
 
 ## Readable fights
 

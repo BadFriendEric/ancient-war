@@ -14,24 +14,32 @@ import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
 import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
 import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
+import { eagle } from './eagle';
+import { inkIcon, inkTabIcon } from './icons';
 import { INK_CLASH } from './clash';
 import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { hawkRider } from './hawkRider';
+import { fireBolt, healingPool, skySling, warDrums, watchfire } from './huts';
 import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
 import type { Tribe } from './home';
 import { paintInkLand } from './plateau';
 import { mossRam } from './mossRam';
+import { BEAST_STRIDE, nestBeast } from './nestBeast';
 import { altar, championLodge, plot } from './places';
 import { site } from './sites';
+import { INK_GIFT_EFFECTS } from './giftEffects';
 import { INK_PICTURES } from './sparks';
 import { HEALER_STRIDE, spiritHealer } from './spiritHealer';
 import { SPECIAL_LODGES } from './specialLodges';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { CALLER_STRIDE, stormcaller } from './stormcaller';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
+import { portrait } from './portraits';
+import { inkRelic, RELIC_PICTURE, RELIC_SECONDS, relicMovement } from './relics';
 import { bough, treeFace, trunk } from './tree';
+import { beastNest, CLOUD_STAGES, mirrorPool, sleepingGiant, thunderhead } from './strangeHuts';
 import { paintInkVillage } from './village';
 import { wearing } from './wearing';
 import { SLINGER_STRIDE, windSlinger } from './windSlinger';
@@ -74,6 +82,8 @@ const healers = (tribe: Tribe) => special(spiritHealer(tribe), HEALER_STRIDE, { 
 const hawks = (tribe: Tribe) => special(hawkRider(tribe), 150, { idle: [16, 2], walk: [16, 1], fly: [20, 1, true], land: [8, 0.42, true], attack: [22, 1], cheer: [8, 0.8], fall: [14, 1, true] }, 1);
 const rams = (tribe: Tribe) => special(mossRam(tribe), 107, { idle: [16, 2], walk: [18, 1.4], push: [14, 1.4], attack: [24, 2], cheer: [8, 1], fall: [18, 1.4, true] }, 1);
 
+const beasts = (tribe: Tribe) => special(nestBeast(tribe), BEAST_STRIDE, { idle: [24, 2], walk: [20, 1], attack: [24, 1.2], fall: [10, 0.9, true] }, 1.5, 0.5);
+
 /** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
 const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
   scale: 0.36, sharpness: 1.7, stride: GATHERER_STRIDE * 0.36,
@@ -84,6 +94,13 @@ const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
 const SIZE = { lodge: 0.35, castle: 0.4, tree: 0.4, site: 0.52, championLodge: 0.33 };
 /** Something that never stops. Each round takes two seconds. */
 const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
+/** What goes on all the time, and what happens once when the game wants it. */
+type Act = readonly [name: string, paint: (g: G, phase: number) => void, count?: number];
+const hut = (...movements: readonly Act[]) => (): Omit<DrawnArt, 'extent'> => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: movements.map(([name, paint, count = 24]) => ({ name, count, paint })) });
+const nest = (tribe: Tribe) => hut(['idle', beastNest(tribe, 0), 18], ['warm', beastNest(tribe, 1), 18], ['cracked', beastNest(tribe, 2), 18], ['opening', beastNest(tribe, 3), 18], ['hatch', beastNest(tribe, 3, true), 32]);
+const mirror = (tribe: Tribe) => hut(['idle', mirrorPool(tribe, false)], ['ready', mirrorPool(tribe, true)], ['copy', mirrorPool(tribe, true, true)]);
+const sleeper = (tribe: Tribe) => hut(['idle', sleepingGiant(tribe, 'idle')], ['wake', sleepingGiant(tribe, 'wake'), 30], ['awake', sleepingGiant(tribe, 'awake'), 30]);
+const storms = (tribe: Tribe) => hut(...CLOUD_STAGES.map((stage): Act => [stage, thunderhead(tribe, stage), 16]));
 const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
 
 /** What only makes the village look lived in. The game decides how long its movements take. */
@@ -119,6 +136,8 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
   'spirit-healer-enemy/1': healers(1),
   'hawk-rider/1': hawks(0),
   'hawk-rider-enemy/1': hawks(1),
+  'beast/1': beasts(0),
+  'beast-enemy/1': beasts(1),
   'champion/1': champions(0),
   'champion-enemy/1': champions(1),
   'ember-dancer-lodge/1': lodges('melee', 1),
@@ -138,6 +157,21 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
   'spirit-healer-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.spiritHealer),
   'hawk-rider-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.hawkRider),
   'ram-bearer-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.ramBearer),
+  'watchfire/1': hut(['idle', watchfire(0, false)], ['throw', watchfire(0, true)]),
+  'watchfire-enemy/1': hut(['idle', watchfire(1, false)], ['throw', watchfire(1, true)]),
+  'watchfire-bolt/1': hut(['idle', fireBolt, 12]),
+  'healing-pool/1': hut(['idle', healingPool(0, false)], ['heal', healingPool(0, true)]),
+  'healing-pool-enemy/1': hut(['idle', healingPool(1, false)], ['heal', healingPool(1, true)]),
+  'war-drums/1': hut(['idle', warDrums(false)], ['beat', warDrums(true)]),
+  'sky-sling/1': hut(['idle', skySling(false)], ['throw', skySling(true)]),
+  'beast-nest/1': nest(0),
+  'beast-nest-enemy/1': nest(1),
+  'mirror-pool/1': mirror(0),
+  'mirror-pool-enemy/1': mirror(1),
+  'sleeping-giant/1': sleeper(0),
+  'sleeping-giant-enemy/1': sleeper(1),
+  'thunderhead/1': storms(0),
+  'thunderhead-enemy/1': storms(1),
   'champion-lodge/1': place(SIZE.championLodge, championLodge),
   'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
   'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
@@ -174,7 +208,7 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
 export const INK_OWN = Object.keys(MAKERS);
 
 /** Only units wear gifts. */
-export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer|(ash-hound|spirit-healer|hawk-rider|ram-bearer)(-enemy)?)\//.test(id);
+export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer|(ash-hound|spirit-healer|hawk-rider|ram-bearer|beast)(-enemy)?)\//.test(id);
 
 export function inkArt(folder: Folder, look: Look, gift: Gift | null = null): DrawnArt | null {
   const id = `${folder}/${look}`;
@@ -190,5 +224,12 @@ export const INK: DrawnStyle = {
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
   effects: INK_PICTURES,
+  giftEffects: INK_GIFT_EFFECTS,
   clash: INK_CLASH,
+  paintIcon: inkIcon,
+  paintTabIcon: inkTabIcon,
+  paintPortrait: (g, folder) => { portrait(g, folder, inkArt(folder, 1)?.movements[0]); },
+  paintEagle: eagle,
+  relics: { extent: RELIC_PICTURE, seconds: RELIC_SECONDS, picture: relicMovement, paintFrame: inkRelic },
+  night: { ruin: 0x66719c },
 };

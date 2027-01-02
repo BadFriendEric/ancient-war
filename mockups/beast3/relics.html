@@ -1,0 +1,47 @@
+<!doctype html>
+<body style="margin: 0; background: #100b18; color: #fff">
+  <script type="module">
+    // The cards of an Ascension and the signs on them. ?at=0.2 for their moment, ?only=twinBirth:fire,reforge, ?c=4 for columns,
+    // and ?signs for the signs of elements and tabs, old and new.
+    import { relicMovement, inkRelic } from '/src/render/drawings/ink/relics.ts';
+    import { inkIcon, inkTabIcon } from '/src/render/drawings/ink/icons.ts';
+    import { drawIcon, useIcons } from '/src/render/drawings/icons.ts';
+    import { drawTabIcon } from '/src/render/drawings/marks.ts';
+    const q = new URLSearchParams(location.search);
+    const board = (w, h, s) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w * s;
+      canvas.height = h * s;
+      document.body.append(canvas);
+      const g = canvas.getContext('2d');
+      g.scale(s, s);
+      return g;
+    };
+    const kinds = { twinBirth: 'devotion', unbowed: 'devotion', trueNature: 'devotion', eruption: 'order', sacredSprings: 'order', stampede: 'order', skysWrath: 'order', earlyWisdom: 'wildCard', sixthSoul: 'wildCard', reforge: 'wildCard' };
+    const own = { eruption: 'fire', sacredSprings: 'water', stampede: 'earth', skysWrath: 'air' };
+    if (q.has('signs')) {
+      for (const s of [1, 1.5, 5]) for (const paint of [drawIcon, inkIcon]) for (const element of ['fire', 'water', 'earth', 'air']) {
+        const g = board(40, 40, s); g.fillStyle = '#272d3a'; g.fillRect(0, 0, 40, 40); g.translate(20, 20); paint(g, element);
+      }
+      for (const s of [1, 3]) for (const paint of [drawTabIcon, inkTabIcon]) for (const tab of ['units', 'special', 'defence', 'village']) {
+        const g = board(70, 70, s); g.fillStyle = '#272d3a'; g.fillRect(0, 0, 70, 70); g.translate(35, 35); paint(g, tab);
+      }
+    } else {
+      useIcons(inkIcon);
+      for (const one of (q.get('only') ?? 'twinBirth:fire,unbowed:water,trueNature:earth,eruption,sacredSprings,stampede,skysWrath,earlyWisdom,sixthSoul,reforge').split(',')) {
+        const [power, of] = one.split(':');
+        const kind = kinds[power];
+        const element = of ?? own[power] ?? null;
+        const s = Number(q.get('s') ?? 1.2);
+        const g = board(410, 292, s);
+        g.translate(10, 34);
+        const t = performance.now();
+        relicMovement(power, kind, element).paint(g, Math.round(Number(q.get('at') ?? 0.2) * 24) / 24);
+        const spent = performance.now() - t;
+        inkRelic(g, { power, kind, element, label: { devotion: 'Devotion', order: 'Order', wildCard: 'Wild card' }[kind], name: 'Name of a Power', lines: ['What it does for you', 'What that means for you now'] });
+        console.log(power, Math.round(spent), Math.round(performance.now() - t - spent));
+      }
+    }
+    document.title = 'done';
+  </script>
+</body>

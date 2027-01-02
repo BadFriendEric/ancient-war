@@ -32,40 +32,40 @@ The owner approved this list and its order on 1 January 2027.
 
 **Redesign** means a new body, pose and movement. **Repaint** means the idea stays, and the painting and movement are new.
 
-| What                                                        | Needs    | Why                                                                                                                                                                 |
-| ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ember Dancer, level 1                                       | Done     | A great hound with two torches                                                                                                                                      |
-| Tide Spear, level 1                                         | Done     | A horn like the moon, scales and a red scarf. Both hands hold the spear                                                                                             |
-| Wind Slinger, level 1                                       | Done     | A bird with a long beak and a swept-back crest. Its arms are wings                                                                                                  |
-| Stone Bearer, level 1                                       | Done     | A giant under a bull's skull, with a standing stone on its back and fists of rock                                                                                   |
-| Ember Dancer, levels 2 and 3                                | Done     | Level 2 burns along mane and cape. Level 3 is cracked black with a thin wheel of fire                                                                               |
-| Gifts on the four units                                     | Done     | Power in red, blue, white or green that rises from the ground and through the body, and coals, a ring of water, wings of wind, or stones with roots                 |
-| Tide Spear, 2 and 3                                         | Done     | Level 2: water runs off the cloak. Level 3: dark as the deep, below a slim wave                                                                                     |
-| Wind Slinger, 2 and 3                                       | Done     | Level 2: wind streams from the feathers. Level 3: dark as a storm, inside thin rings of a whirlwind                                                                 |
-| Stone Bearer, 2 and 3                                       | Done     | Level 2: gems grow out of its stone. Level 3: turned to rock, and carries a mountain                                                                                |
-| The clash                                                   | Done     | The champion up close with fire that smokes off its mane, a beach below a red moon, and painted pieces for the blow and all ten powers of the reveal                |
-| Stormcaller                                                 | Done     | The flying fox, on a small thundercloud. Its arms are wings of skin that open when it gathers lightning. Gold on violet, so that it never looks like a Wind Slinger |
-| Champions                                                   | Done     | Keeps the tall, fierce skull and the upright outline of version 2. The owner turned down a flatter head that sat low between the shoulders                          |
-| Spirit Healer                                               | Done     | Ferns, leaf ears, and a robe that becomes water at the hem. A strip of cloth down the front shows whose it is                                                       |
-| Hawk Rider                                                  | Done     | Every feather is drawn and ends in embers. The saddle, a scarf and a long strip of cloth show whose it is                                                           |
-| Moss Ram                                                    | Done     | Curls of moss with embers between them, and stones on its back. It turns to stone when it falls                                                                     |
-| Ash Hound                                                   | Done     | The same shape, as an animal with real legs, a fire behind its ribs, and a mane that burns. Ash grey, while the Ember Dancer is red                                 |
-| The beast from the nest                                     | Repaint  | Strong idea, flat body                                                                                                                                              |
-| Lodges, level 1                                             | Done     | Each has its own outline: flames, a boat turned over, two sails, and a hill of stones                                                                               |
-| Lodges, 2 and 3                                             | Done     | The lodge of level 1 after its element broke into it, and then a dark shell below a wheel of fire, a wave, a whirlwind or a mountain                                |
-| Special lodges                                              | Done     | A den in a mound of ash, a spring under a hill of leaves, an eyrie, a hill with the face of a ram, and a tent on a thundercloud                                     |
-| Champion's lodge, plot, altar                               | Done     | The pelt of the beast, its antlers, and a banner for each element                                                                                                   |
-| Castles                                                     | Done     | A hall behind the skull of something huge. You walk in between its jaws                                                                                             |
-| Gathering sites                                             | Done     | The same four sleeping giants, with real stone, water and wind                                                                                                      |
-| Gatherers                                                   | Done     | Small folk with round ears, bare arms and feet, a patterned hip cloth, shells and a flower. Their finds glow in a basket                                            |
-| Spirit Tree, boughs and faces                               | Done     | Painted leaves, and a long skull like an elk. The tufts are where they were                                                                                         |
-| Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                                                                       |
-| The land: road, river, trees, huts                          | Done     | An island at night. It was painted as an evening first, but the owner missed the mood of the mockup                                                                 |
-| Effects of hits: flames, spikes, whirlwinds                 | Done     | Ink behind, the colour of the element on it, and a hot heart                                                                                                        |
-| Effects of powers and gifts: the herd, spirits, blazes      | Redesign | Still flat. They use the champion's skull, so they come after the champions                                                                                         |
-| Small creatures, flags, baskets                             | Done     | Hares with leaves for ears, goats with moss, moths, herons and fish. Dull, because they only decorate                                                               |
-| Buds, fruits and marks                                      | Keep     | Signs more than pictures, and clear as they are                                                                                                                     |
-| `wind-market`                                               | Drop     | The game no longer uses it                                                                                                                                          |
+| What                                                        | Needs | Why                                                                                                                                                                  |
+| ----------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ember Dancer, level 1                                       | Done  | A great hound with two torches                                                                                                                                       |
+| Tide Spear, level 1                                         | Done  | A horn like the moon, scales and a red scarf. Both hands hold the spear                                                                                              |
+| Wind Slinger, level 1                                       | Done  | A bird with a long beak and a swept-back crest. Its arms are wings                                                                                                   |
+| Stone Bearer, level 1                                       | Done  | A giant under a bull's skull, with a standing stone on its back and fists of rock                                                                                    |
+| Ember Dancer, levels 2 and 3                                | Done  | Level 2 burns along mane and cape. Level 3 is cracked black with a thin wheel of fire                                                                                |
+| Gifts on the four units                                     | Done  | Power in red, blue, white or green that rises from the ground and through the body, and coals, a ring of water, wings of wind, or stones with roots                  |
+| Tide Spear, 2 and 3                                         | Done  | Level 2: water runs off the cloak. Level 3: dark as the deep, below a slim wave                                                                                      |
+| Wind Slinger, 2 and 3                                       | Done  | Level 2: wind streams from the feathers. Level 3: dark as a storm, inside thin rings of a whirlwind                                                                  |
+| Stone Bearer, 2 and 3                                       | Done  | Level 2: gems grow out of its stone. Level 3: turned to rock, and carries a mountain                                                                                 |
+| The clash                                                   | Done  | The champion up close with fire that smokes off its mane, a beach below a red moon, and painted pieces for the blow and all ten powers of the reveal                 |
+| Stormcaller                                                 | Done  | The flying fox, on a small thundercloud. Its arms are wings of skin that open when it gathers lightning. Gold on violet, so that it never looks like a Wind Slinger  |
+| Champions                                                   | Done  | Keeps the tall, fierce skull and the upright outline of version 2. The owner turned down a flatter head that sat low between the shoulders                           |
+| Spirit Healer                                               | Done  | Ferns, leaf ears, and a robe that becomes water at the hem. A strip of cloth down the front shows whose it is                                                        |
+| Hawk Rider                                                  | Done  | Every feather is drawn and ends in embers. The saddle, a scarf and a long strip of cloth show whose it is                                                            |
+| Moss Ram                                                    | Done  | Curls of moss with embers between them, and stones on its back. It turns to stone when it falls                                                                      |
+| Ash Hound                                                   | Done  | The same shape, as an animal with real legs, a fire behind its ribs, and a mane that burns. Ash grey, while the Ember Dancer is red                                  |
+| The beast from the nest                                     | Done  | The silhouette of version 2 with real legs, plates and heat in its cracks. Its tribe shows in its eyes and on a cloth                                                |
+| Lodges, level 1                                             | Done  | Each has its own outline: flames, a boat turned over, two sails, and a hill of stones                                                                                |
+| Lodges, 2 and 3                                             | Done  | The lodge of level 1 after its element broke into it, and then a dark shell below a wheel of fire, a wave, a whirlwind or a mountain                                 |
+| Special lodges                                              | Done  | A den in a mound of ash, a spring under a hill of leaves, an eyrie, a hill with the face of a ram, and a tent on a thundercloud                                      |
+| Champion's lodge, plot, altar                               | Done  | The pelt of the beast, its antlers, and a banner for each element                                                                                                    |
+| Castles                                                     | Done  | A hall behind the skull of something huge. You walk in between its jaws                                                                                              |
+| Gathering sites                                             | Done  | The same four sleeping giants, with real stone, water and wind                                                                                                       |
+| Gatherers                                                   | Done  | Small folk with round ears, bare arms and feet, a patterned hip cloth, shells and a flower. Their finds glow in a basket                                             |
+| Spirit Tree, boughs and faces                               | Done  | Painted leaves, and a long skull like an elk. The tufts are where they were                                                                                          |
+| Watchfire, pool, drums, nest, giant and the other buildings | Done  | The designs and the timing of version 2, repainted for the night                                                                                                     |
+| The land: road, river, trees, huts                          | Done  | An island at night. It was painted as an evening first, but the owner missed the mood of the mockup                                                                  |
+| Effects of hits: flames, spikes, whirlwinds                 | Done  | Ink behind, the colour of the element on it, and a hot heart                                                                                                         |
+| Effects of powers and gifts: the herd, spirits, blazes      | Done  | The champion's skull as a giant spirit with a mane of the elements, a herd of burning elks, a storm cloud, the units' tricks, and everything around those with gifts |
+| Small creatures, flags, baskets                             | Done  | Hares with leaves for ears, goats with moss, moths, herons and fish. Dull, because they only decorate                                                                |
+| Buds, fruits and marks                                      | Keep  | Signs more than pictures, and clear as they are                                                                                                                      |
+| `wind-market`                                               | Drop  | The game no longer uses it                                                                                                                                           |
 
 ## Order
 
@@ -77,8 +77,8 @@ On 1 January 2027, the owner suggested painting the buildings earlier, so that t
 4. **Lodges of level 2 and 3** (done). Special lodges moved to step 7, because they wear the headwear of units that aren't drawn yet.
 5. **Gatherers, small creatures, flags and baskets** (done).
 6. **Levels 2 and 3 of the four units,** with their gifts (done).
-7. **Champions** and **the clash** (done), the Stormcaller and the other special units with their lodges (done), and then the effects of powers and gifts.
-8. **The other buildings.**
+7. **Champions** and **the clash** (done), the Stormcaller and the other special units with their lodges (done), and the effects of powers and gifts (done).
+8. **The beast from the nest and the other buildings** (done).
 
 Each step ends with a look at a real match.
 
@@ -102,9 +102,26 @@ The champions are in `champion.ts`. Their lodge wears the same skull. See them f
 
 Gatherers are in `gatherer.ts`, creatures and flags in `creatures.ts`, and the offering in `baskets.ts`.
 
-The pieces of battle effects are in `sparks.ts`. Each replaces the one of the same name in `drawings/sparks.ts`, so how effects move stays the same in every style. `/ancient-war/mockups/beast3/effects.html` shows old and new side by side.
+The pieces of battle effects are in `sparks.ts`. Each replaces the one of the same name in `drawings/sparks.ts`, so how effects move stays the same in every style. `/ancient-war/mockups/beast3/effects.html` shows old and new side by side, and `?only=beast` only those with that in their name. The herd, the great spirits, souls and the storm cloud are in `spirits.ts`, the units' tricks in `tricks.ts`, and the colours and strokes that all of them share in `tones.ts`. What surrounds those with gifts is in `giftEffects.ts`, with `giftEffects.html` to compare. Try the powers with the buttons of `battle.html`.
+
+## Signs, cards and heads
+
+Some things are not pictures of a folder, so `DrawnStyle` has an optional field for each. Styles without it look as before.
+
+- `icons.ts`: the signs of the elements and of the building menu's tabs. They keep the outlines that everyone has learnt.
+- `relics.ts`: the cards of an Ascension. The moving picture is painted ahead, and the card around it is drawn once. `relics.html` shows all cards, and `relics.html?signs` the signs beside the old ones.
+- `portraits.ts`: heads for cards and for the champions on the bar at the top, where a whole body is too small. `portraits.html` shows them, and `eagle.ts`.
+- `night`: the ruin of a castle goes dark, and the light under waiting gatherers is soft.
+
+`screens.html` runs the real game in this style, to look at every screen. Add `?start` for the start screen.
+
+## Later: level 3 of the special units
+
+Ash Hounds, Hawk Riders, Moss Rams and Spirit Healers will get a level 3, each with a great trick. The plan is `docs/experiments/SPECIAL-TRICKS.md`. **Don't draw it yet,** but keep their drawings easy to extend: each of them is one function that takes its `Tribe`, so a level can become its second argument, as `dancer(level)` has it. The Hawk Rider will also need to carry an enemy in its claws, over `fly`: the place is where `hawkRider.ts` draws the near foot.
 
 ## The view from the side
+
+The buildings without units are in `huts.ts` and `strangeHuts.ts`, what they share in `hutKit.ts`, and the beast in `nestBeast.ts`. The plot is always drawn below a building, so one that stands on open legs needs something between them. `moments.html` shows chosen moments of any movement in rows, such as `?list=beast/1:attack:0.1,0.4,0.6;watchfire/1:throw:0.3`. To see them in a match, add `&huts` or `&beasts` to `battle.html`, and wait about ten seconds until everything is painted.
 
 The owner likes the mockup of a battle on a plateau above the village (`/ancient-war/mockups/beast3/plateau.html`) and chose its medium size. Another session builds it as an experiment beside today's view. That session owns the layout and the land of the new view. Units and buildings are drawn from the front or the side, so they suit both.
 

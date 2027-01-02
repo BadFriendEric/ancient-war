@@ -49,8 +49,8 @@ Each step is one release with its own patch notes. The order can change, and so 
 Infusions are on the live page, and the owner is happy with them. The order from here:
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
-2. **[Seeing the fight](#seeing-the-fight)** (all built). The owner likes the land and the deep road. Readable fights, details on demand and new ranges wait to be played.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), right after that playtest, so that there is always something worth buying late. New upgrades for champions and new units come after it; the owner has plans for both.
+2. **[Seeing the fight](#seeing-the-fight)** (done). The owner keeps all of it, from the new land to readable fights, details on demand and longer ranges.
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), next, so that there is always something worth buying late. New upgrades for champions and new units come after it; the owner has plans for both.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 
@@ -66,7 +66,7 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**All of it is built, and the last three steps wait to be played.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
+**All of it is built, and the owner keeps it.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
 
 What the owner said:
 

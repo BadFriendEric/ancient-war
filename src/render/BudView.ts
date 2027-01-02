@@ -27,6 +27,7 @@ import {
   type Side,
 } from './budMoments';
 import { drawArm, drawEagle, drawEmberFlight, drawStone, luck } from './budShapes';
+import { addEagle, showEagle } from './eagleArt';
 import type { Spots } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
 import { type Infused, Totems } from './effects/Totems';
@@ -109,6 +110,8 @@ export class BudView {
   readonly #behind: GameObjects.Graphics;
   readonly #front: GameObjects.Graphics;
   readonly #sky: GameObjects.Graphics;
+  /** The eagle, in styles that have a picture of it. */
+  readonly #bird: GameObjects.Image | null;
   readonly #labels: readonly [GameObjects.Text, GameObjects.Text];
   readonly #lodges = new Map<number, EnemyLodge>();
   readonly #totems: Totems;
@@ -138,6 +141,7 @@ export class BudView {
     this.#behind = layer(DEPTH.behind);
     this.#front = layer(DEPTH.front);
     this.#sky = layer(DEPTH.sky);
+    this.#bird = addEagle(scene)?.setDepth(DEPTH.sky).setVisible(false) ?? null;
     const label = () =>
       scene.add.text(0, 0, '', outlinedTextStyle(24, '#ffb04a')).setOrigin(0.5).setDepth(DEPTH.sky);
     this.#labels = [label(), label()];
@@ -527,6 +531,9 @@ export class BudView {
     // Its shadow on the ground shows how high it is.
     this.#front.fillStyle(0x000000, 0.22).fillEllipse(now.x, now.y, 90 * size, 30 * size);
     const turn = Math.atan2(next.y - now.y, next.x - now.x);
-    drawEagle(this.#sky, { x: now.x, y: now.y - EAGLE.high }, size, turn, flap);
+    const at = { x: now.x, y: now.y - EAGLE.high };
+    if (this.#bird === null) drawEagle(this.#sky, at, size, turn, flap);
+    else
+      showEagle(this.#bird.setVisible(true).setPosition(at.x, at.y).setRotation(turn), size, flap);
   }
 }

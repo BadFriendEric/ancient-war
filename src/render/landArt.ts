@@ -33,7 +33,7 @@ import { drawTabIcon } from './drawings/marks';
 import type { LevelledUnit } from './drawings/levelUnits';
 import { FINE } from './drawings/fine/set';
 import { drawSite } from './drawings/sites';
-import { fileSheet, sheetIn } from './fileArt';
+import { drawnStyle, fileSheet, sheetIn } from './fileArt';
 import { SIZES } from './sizes';
 import { bake, bakeLater, bakeStill, isBaked } from './sheets';
 
@@ -250,7 +250,7 @@ export const symbolSheets = (): MovingRecipe[] => [
   ),
   ...BUILD_TABS.map((tab) =>
     symbol(tabKey(tab), TAB_ICON, (g) => {
-      drawTabIcon(g, tab);
+      (drawnStyle()?.paintTabIcon ?? drawTabIcon)(g, tab);
     }),
   ),
 ];

@@ -5,6 +5,7 @@ import { type FileSheet, standOnFeet } from './fileArt';
 import { BASKETS, GUEST } from './gathererTaps';
 import { CLOAK_SECONDS, DOOR, sheetOf } from './GathererView';
 import { offering } from './offering';
+import { addGroundLight } from './groundLight';
 import { bake, isWhole } from './sheets';
 import { COLORS, outlinedTextStyle } from './style';
 import { villageSheet } from './villageSheet';
@@ -33,9 +34,9 @@ interface Basket {
 export class Baskets {
   readonly #scene: Scene;
   readonly #baskets: readonly Basket[];
-  readonly #glow: GameObjects.Ellipse;
+  readonly #glow: GameObjects.Ellipse | GameObjects.Image;
   readonly #guest: GameObjects.Image;
-  readonly #ground: GameObjects.Ellipse;
+  readonly #ground: GameObjects.Ellipse | GameObjects.Image;
   readonly #sign: GameObjects.Container;
   /** How far the next gatherer has come, from 0 at the tree to 1 beside the baskets. */
   #come = 0;
@@ -45,9 +46,8 @@ export class Baskets {
   constructor(scene: Scene) {
     this.#scene = scene;
     const { x, y, apart } = BASKETS;
-    this.#glow = scene.add
-      .ellipse(x + apart * 1.5, y - 18, apart * 4 + 26, 74, COLORS.highlight)
-      .setDepth(DEPTH - 0.0001);
+    const middle = x + apart * 1.5;
+    this.#glow = addGroundLight(scene, middle, y - 18, apart * 4 + 26, 74).setDepth(DEPTH - 0.0001);
     this.#baskets = ELEMENTS.map((element, i) => {
       const sheet = villageSheet(`${element}-basket`);
       const { key, frame, size, pictureOf } = sheet;
@@ -56,9 +56,9 @@ export class Baskets {
       standOnFeet(image.setScale(size).setDepth(DEPTH), frame);
       return { sheet, image, since: null };
     });
-    this.#ground = scene.add
-      .ellipse(GUEST.x, GUEST.y, 64, 26, COLORS.highlight)
-      .setDepth(GUEST.y / 100_000 - 0.000_002);
+    this.#ground = addGroundLight(scene, GUEST.x, GUEST.y, 64, 26).setDepth(
+      GUEST.y / 100_000 - 0.000_002,
+    );
     const { key, frame, size } = sheetOf('fire');
     this.#guest = scene.add.image(DOOR.x, DOOR.y, key).setScale(size);
     standOnFeet(this.#guest, frame);

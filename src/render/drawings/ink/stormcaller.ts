@@ -16,6 +16,8 @@ const HIGH = 46;
 const SKIN: Material = { hi: '#8f8fd8', base: '#40427f', low: '#272852', deep: '#0d0c26' };
 const FUR: Material = { hi: '#ffc45a', base: '#d97a26', low: '#86331c', deep: '#30101a' };
 const [GLOW, HOT, CORE] = ['#ff9a1c', '#ffcf4a', '#fffbe0'];
+type Bolt = Pick<Glow, 'glow' | 'hot' | 'core'>;
+const GOLDEN: Bolt = { glow: GLOW, hot: HOT, core: CORE };
 const STORM_EYES: Glow = { glow: GLOW, hot: HOT, core: CORE, sockets: [[22, -50]], eyes: [[1, -22, 8.4, 0.3], [19, -22, 7.4, -0.26]] };
 
 const REST: Pose = {
@@ -68,10 +70,10 @@ const boneOf = (side: Side, n: number): ChainPlan => {
 const WINGS = Object.fromEntries((['near', 'far'] as const).flatMap((side) => BONES.map((_, n) => [`${side}${n}`, boneOf(side, n)] as const)));
 
 /** A fork of lightning along a line. */
-export function fork(g: G, line: readonly Point[], seed: number, wide: number, alpha = 1): void {
+export function fork(g: G, line: readonly Point[], seed: number, wide: number, alpha = 1, { glow, hot, core }: Bolt = GOLDEN): void {
   const all = curve(line, 4);
   const jagged = all.map(([x, y], i): Point => (i === 0 || i === all.length - 1 ? [x, y] : [x + (luck(seed + i * 3) - 0.5) * wide * 4.4, y + (luck(seed + i * 5) - 0.5) * wide * 4.4]));
-  for (const [color, k] of [[css(GLOW, 0.85 * alpha), 2.6], [css(HOT, alpha), 1.4], [css(CORE, alpha), 0.6]] as const) stroke(g, jagged, color, wide * k, false);
+  for (const [color, k] of [[css(glow, 0.85 * alpha), 2.6], [css(hot, alpha), 1.4], [css(core, alpha), 0.6]] as const) stroke(g, jagged, color, wide * k, false);
 }
 
 function wing(g: G, now: Moment, side: Side): void {
@@ -107,7 +109,7 @@ function wing(g: G, now: Moment, side: Side): void {
 
 const PUFFS = Array.from({ length: 22 }, (_, i) => { const a = luck(i * 3 + 2) * TAU; const d = Math.sqrt(luck(i * 5 + 1)); return { x: Math.cos(a) * d * 74, y: Math.sin(a) * d * 15, r: 27 - Math.abs(Math.cos(a) * d) * 13 + luck(i) * 6, i }; });
 /** Half of its cloud: what is behind its feet, or in front of them. `fire` is how bright it is inside. */
-export function cloud(g: G, now: Pick<Moment, 'wave' | 'cycle'>, front: boolean, fire: number): void {
+export function cloud(g: G, now: Pick<Moment, 'wave' | 'cycle'>, front: boolean, fire: number, bolt = GOLDEN): void {
   const list = PUFFS.filter(({ i }) => i % 2 === (front ? 0 : 1)).map(({ x, y, r, i }) => ({ x: x + now.wave(0.5, i) * 2 - 4, y: y + (front ? 7 : -5) - HIGH + 10 + now.wave(0.5, i * 2.1) * 2, r, i })).sort((a, b) => a.y - b.y);
   const tones = front ? ['#0a0d22', '#27305a', '#4c5b92', '#93a7d6'] : ['#070a1a', '#1a2146', '#303c6e', '#56689c'];
   for (const { x, y, r, i } of list) tones.forEach((color, pass) => {
@@ -121,9 +123,9 @@ export function cloud(g: G, now: Pick<Moment, 'wave' | 'cycle'>, front: boolean,
   });
   g.save(); g.globalCompositeOperation = 'source-atop';
   // Its belly glows from the fire inside.
-  for (const [x, seed] of [[-42, 1], [2, 2], [40, 3]] as const) halo(g, x, -HIGH + 30, 46, GLOW, clamp((0.34 + 0.24 * now.wave(1, seed * 2)) * (front ? 1 : 0.6) + fire * 0.5));
+  for (const [x, seed] of [[-42, 1], [2, 2], [40, 3]] as const) halo(g, x, -HIGH + 30, 46, bolt.glow, clamp((0.34 + 0.24 * now.wave(1, seed * 2)) * (front ? 1 : 0.6) + fire * 0.5));
   g.restore();
-  if (front) for (const [line, seed] of [[[[-62, -HIGH + 14], [-40, -HIGH + 24], [-16, -HIGH + 16]], 5], [[[8, -HIGH + 24], [34, -HIGH + 14], [60, -HIGH + 20]], 9]] as const) fork(g, line, seed + now.cycle(1.5, seed * 0.3)[1] * 4, 1.5 + fire, clamp(0.35 + 0.65 * now.wave(1.5, seed)) + fire);
+  if (front) for (const [line, seed] of [[[[-62, -HIGH + 14], [-40, -HIGH + 24], [-16, -HIGH + 16]], 5], [[[8, -HIGH + 24], [34, -HIGH + 14], [60, -HIGH + 20]], 9]] as const) fork(g, line, seed + now.cycle(1.5, seed * 0.3)[1] * 4, 1.5 + fire, clamp(0.35 + 0.65 * now.wave(1.5, seed)) + fire, bolt);
 }
 /** Short bolts that fall out of it, and rain that is made of light. */
 function below(g: G, now: Moment, fire: number): void {

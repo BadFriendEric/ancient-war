@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type Gift, GIFTS } from '../../src/sim';
+import { ELEMENTS, FORMS, type Gift, GIFTS, type Power, powerId, WILD_CARDS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
 import { USUAL_CLASH } from '../../src/render/drawings/clash';
+import { frameAround } from '../../src/render/bake';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
+import { INK_GIFT_EFFECTS } from '../../src/render/drawings/ink/giftEffects';
 import { INK, INK_OWN, wearsGifts } from '../../src/render/drawings/ink/set';
+import { GIFT_EFFECTS } from '../../src/render/drawings/fine/giftEffects';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { INK_PICTURES } from '../../src/render/drawings/ink/sparks';
 import { PICTURES, SHARPNESS } from '../../src/render/drawings/sparks';
@@ -16,6 +19,7 @@ const LARGEST = 4096;
 const OWN_GIFT: Partial<Record<string, Gift>> = {
   'ash-hound': 'embers',
   'spirit-healer': 'wellspring',
+  beast: 'embers',
   'hawk-rider': 'gust',
   'ram-bearer': 'rooted',
 };
@@ -25,6 +29,22 @@ const own = INK_OWN.map((id) => {
 });
 
 describe('Beast Cloaks 3', () => {
+  it('has a moving picture on the card of every power, which fits into a texture', () => {
+    const relics = INK.relics;
+    if (relics === undefined) throw new Error('There are no cards.');
+    const { width, height } = frameAround(relics.extent, 1.5);
+    const powers: Power[] = [
+      ...FORMS.map((form) => ({ kind: 'devotion', form, element: 'fire' }) as const),
+      ...ELEMENTS.map((element) => ({ kind: 'order', element }) as const),
+      ...WILD_CARDS.map((card) => ({ kind: 'wildCard', card }) as const),
+    ];
+    for (const power of powers) {
+      const { count } = relics.picture(powerId(power), power.kind, null);
+      expect(count).toBeGreaterThan(1);
+      expect(Math.ceil(count / Math.floor(LARGEST / width)) * height).toBeLessThan(LARGEST);
+    }
+  });
+
   it('has a measured size for everything it draws', () => {
     for (const { id } of own) expect(EXTENTS).toHaveProperty([id]);
   });
@@ -52,6 +72,12 @@ describe('Beast Cloaks 3', () => {
     const names = PICTURES.map(({ name }) => name);
     for (const { name } of INK_PICTURES) expect(names).toContain(name);
     expect(new Set(INK_PICTURES.map(({ name }) => name)).size).toBe(INK_PICTURES.length);
+  });
+
+  it('has every effect of a gift, with as many pictures', () => {
+    const list = (effects: typeof GIFT_EFFECTS) =>
+      effects.map(({ name, count }) => `${name} ${count}`).sort();
+    expect(list(INK_GIFT_EFFECTS)).toEqual(list(GIFT_EFFECTS));
   });
 
   it('puts all pieces of effects into one texture', () => {
@@ -85,7 +111,7 @@ describe('Beast Cloaks 3', () => {
   });
 
   it('borrows from version 2 what it lacks', () => {
-    expect(INK.artOf('watchfire', 1)?.extent).toEqual(FINE.artOf('watchfire', 1)?.extent);
+    expect(INK.artOf('wind-market', 1)?.extent).toEqual(FINE.artOf('wind-market', 1)?.extent);
   });
 
   it('shows every gift on the units that it draws itself', () => {

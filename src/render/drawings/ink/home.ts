@@ -26,9 +26,9 @@ export const TRIBE: Record<Tribe, { cloth: Material; lamp: Lamp; mark: string }>
 const SECONDS = 2;
 const here = Array.from({ length: 110 }, () => ({ tip: [0, 0] as Point, root: [0, 0] as Point }));
 export type Now = Air & Pick<Worn, 'wave' | 'action' | 'phase'>;
-/** A moment of something that never goes anywhere. Whatever it asks for fits into two seconds. */
-export function nowAt(phase: number): Now {
-  const times = (perSecond: number) => Math.max(1, Math.round(perSecond * SECONDS));
+/** A moment of something that never goes anywhere. Whatever it asks for fits into `seconds`. */
+export function nowAt(phase: number, seconds = SECONDS): Now {
+  const times = (perSecond: number) => Math.max(1, Math.round(perSecond * seconds));
   return {
     action: 'idle', phase, tick: 1 / 120, ground: 0,
     wave: (perSecond, offset = 0) => Math.sin(phase * times(perSecond) * TAU + offset),
