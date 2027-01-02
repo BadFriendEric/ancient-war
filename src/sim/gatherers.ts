@@ -23,6 +23,7 @@ export function createGatherer(id: number, at: ElementType | null): Gatherer {
     lastLearned: null,
     planting: null,
     fortifying: null,
+    dancing: null,
   };
 }
 
@@ -37,12 +38,16 @@ export function mostGatherers(
 
 /** Those who wait at the tree, because they were never sent anywhere. */
 export function waiting<G extends DeepReadonly<Gatherer>>(gatherers: readonly G[]): G[] {
-  return gatherers.filter(({ at, fortifying }) => at === null && fortifying === null);
+  return gatherers.filter(
+    ({ at, fortifying, dancing }) => at === null && fortifying === null && dancing === null,
+  );
 }
 
 /** Only those at work gather and learn. */
-function isWorking({ at, walking, planting, fortifying }: DeepReadonly<Gatherer>): boolean {
-  return at !== null && walking === null && planting === null && fortifying === null;
+function isWorking(gatherer: DeepReadonly<Gatherer>): boolean {
+  const { at, walking, planting, fortifying, dancing } = gatherer;
+  const isBusy = [walking, planting, fortifying, dancing].some((other) => other !== null);
+  return at !== null && !isBusy;
 }
 
 /** Those at work on an element, whoever has been there longest first. */

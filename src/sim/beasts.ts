@@ -36,7 +36,7 @@ function breaths(owner: PlayerState, enemy: PlayerState, rules: ReadonlyRules) {
   const { breathInterval, breathPercent, giantPercent } = rules.huts.beastNest;
   return owner.units.flatMap((unit) => {
     const { beast } = unit;
-    if (beast === null || beast.size < LARGEST_BEAST) return [];
+    if (beast === null || beast.size < LARGEST_BEAST || unit.frozen > 0) return [];
     if (beast.ticksUntilBreath > 0) beast.ticksUntilBreath -= 1;
     if (beast.ticksUntilBreath > 0) return [];
     const burned = inBreath(unit, enemy.units, rules);

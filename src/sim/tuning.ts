@@ -104,6 +104,7 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
         const ticks = after.units[unit.type].swoop?.ticks ?? 0;
         unit.swoop.ticksLeft = Math.min(unit.swoop.ticksLeft, ticks);
       }
+      unit.frozen = Math.min(unit.frozen, after.ritual.frostTicks);
       if (unit.beast !== null) {
         const { breathInterval } = after.huts.beastNest;
         unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);
@@ -130,6 +131,10 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
     const { cooldownTicks } = echoed(player, after);
     for (const order of orders) {
       order.ticksUntilReady = Math.min(order.ticksUntilReady, placeTicks + cooldownTicks);
+    }
+    const { rite } = player.ritual;
+    if (rite !== null && rite.comesIn !== null) {
+      rite.comesIn = Math.min(rite.comesIn, after.ritual.glowTicks);
     }
     if (placing !== null) placing.ticksLeft = Math.min(placing.ticksLeft, placeTicks);
     // Its first arrival has a fixed time instead.

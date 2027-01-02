@@ -36,6 +36,11 @@ const CLOUD = {
   levels: ONE_LEVEL,
   movements: ['idle', 'growing', 'dark', 'ready', 'gone'],
 } as const;
+/** How it appears and how it leaves, once each. */
+const SUMMON = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'walk', 'attack', 'arrive', 'fall'],
+} as const;
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -145,6 +150,13 @@ export const FOLDERS = {
   thunderhead: CLOUD,
   'thunderhead-enemy': CLOUD,
   'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
+  /** The creatures that answer a dance, the same for both players. */
+  'frost-spirit': SUMMON,
+  'sand-worm': SUMMON,
+  'grove-giant': SUMMON,
+  /** Their circle, and one of the six stones around it. */
+  'ritual-ground': PLACE,
+  'ritual-stone': { levels: ONE_LEVEL, movements: ['idle', 'awake'] },
   /** How far a defence reaches: along the edge of the road, and across it at both ends. */
   'reach-mark': MARK,
   'reach-mark-enemy': MARK,

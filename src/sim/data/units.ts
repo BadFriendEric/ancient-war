@@ -17,14 +17,23 @@ export function isSpecial(type: CombatantType): type is SpecialType {
   return SPECIAL_TYPES.some((special) => special === type);
 }
 
-/** They belong to no element, and much that works on units doesn't work on them. */
-export type Giant = 'champion' | 'beast';
+/** Creatures that answer a dance at the ritual circle. */
+export const SUMMON_TYPES = ['frostSpirit', 'sandWorm', 'groveGiant'] as const;
+
+export type SummonType = (typeof SUMMON_TYPES)[number];
+
+export function isSummon(type: CombatantType): type is SummonType {
+  return SUMMON_TYPES.some((summon) => summon === type);
+}
+
+/** They beat no element and none beats them, and much that works on units doesn't work on them. */
+export type Giant = 'champion' | 'beast' | SummonType;
 
 /** Everything that can stand on the lane. */
 export type CombatantType = UnitType | Giant;
 
 export function isGiant(type: CombatantType): type is Giant {
-  return type === 'champion' || type === 'beast';
+  return type === 'champion' || type === 'beast' || isSummon(type);
 }
 
 /** Times are in ticks (20 per second) and distances in lane units (100,000 per lane). */
@@ -230,7 +239,7 @@ export const UNITS: Record<UnitType, UnitStats> = {
   },
 };
 
-/** Champions and beasts fight. */
+/** All giants fight. */
 export function roleOf(type: CombatantType): Role {
   return isGiant(type) ? 'fighter' : UNITS[type].role;
 }

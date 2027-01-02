@@ -12,9 +12,10 @@ type Flier = DeepReadonly<Pick<Unit, 'swoop'>>;
 /** Whether a unit is in the air right now. It doesn't attack then, but it can be hit. */
 export const isSwooping = ({ swoop }: Flier): boolean => swoop !== null && swoop.ticksLeft > 0;
 
-/** Whether a unit can only be in front of the enemy. Not if it flew over them, or walks past them. */
+/** Whether a unit can only be in front of the enemy. Not if it flew over them, walks past them, or
+ * came out of the ground among them. */
 export const staysInFront = ({ type, swoop }: Flier & Pick<Unit, 'type'>): boolean =>
-  swoop === null && roleOf(type) !== 'breaker';
+  swoop === null && roleOf(type) !== 'breaker' && type !== 'sandWorm';
 
 /** How far an army has come, without those who get past the enemy. 0 if nobody is left. */
 export function frontOf(

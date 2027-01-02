@@ -9,6 +9,7 @@ import { flyHome } from './falls/champion';
 import { runOff } from './falls/copy';
 import { burnOut } from './falls/emberDancer';
 import { crashDown } from './falls/hawkRider';
+import { digIn, melt, wither } from './falls/summons';
 import { turnToStone } from './falls/mossRam';
 import { sinkAway } from './falls/spiritHealer';
 import { crumble } from './falls/stoneBearer';
@@ -32,6 +33,9 @@ const WAYS: Record<CombatantType, Way> = {
   ramBearer: turnToStone,
   champion: flyHome,
   beast: crash,
+  frostSpirit: melt,
+  sandWorm: digIn,
+  groveGiant: wither,
 };
 
 export class Falls {

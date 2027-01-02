@@ -18,6 +18,7 @@ it('shows only what everyone may know about the enemy', () => {
     lightning: null,
     champion: { growth: 0, powers: [] },
     spots: [],
+    ritual: { stones: 0, dancing: false, coming: null },
     huts: [],
     lodges: [],
   });

@@ -4,9 +4,10 @@ import type { Form, Offer, Power, PowerKind } from './data/ascensions';
 import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
-import type { CombatantType, UnitType } from './data/units';
+import type { CombatantType, SummonType, UnitType } from './data/units';
 import { FRUIT_IDS, type FruitId, type Growth } from './data/tree';
 import { createGatherer } from './gatherers';
+import { createRitual } from './ritual';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
@@ -82,6 +83,8 @@ export interface Unit {
   mountain: boolean;
   /** Whether Return of the Tide brought it back. That happens only once. */
   risen: boolean;
+  /** Ticks until it leaves by itself, as some summons do. `null` for everyone who stays. */
+  leavesIn: number | null;
   /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
   landsIn: number | null;
   /**
@@ -112,6 +115,8 @@ export interface Unit {
   rested: number;
   /** It walks slower by this percentage, for so long. `null` if it doesn't. */
   slowed: { percent: number; ticksLeft: number } | null;
+  /** For how many ticks it can't move, attack or heal, because it is frozen. */
+  frozen: number;
 }
 
 /** Burning on a unit or a castle. The damage comes once a second. */
@@ -169,7 +174,7 @@ export interface Gatherer {
    */
   at: ElementType | null;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
-  walking: { from: ElementType | 'tree' | 'building'; ticksLeft: number } | null;
+  walking: { from: ElementType | 'tree' | 'building' | 'circle'; ticksLeft: number } | null;
   /**
    * Its ring: what it learned from each element, in hundredths, so that it can grow at any speed. All
    * together never more than a full ring. `seedOf` says which seed that is.
@@ -181,6 +186,11 @@ export interface Gatherer {
   planting: { bud: Growth; ticksLeft: number } | null;
   /** The building it helps in or is walking to. `null` otherwise. */
   fortifying: { slot: number; walkTicksLeft: number; arrived: boolean } | null;
+  /**
+   * It dances at the ritual circle once it has arrived there. Afterwards it goes back to the building
+   * on the slot that it `helped`, or to `at`. `null` otherwise.
+   */
+  dancing: { walkTicksLeft: number; helped: number | null } | null;
 }
 
 export interface Tree {
@@ -212,6 +222,24 @@ export interface Fruit {
   picked: boolean;
 }
 
+/** The ritual circle of a player. */
+export interface Ritual {
+  /** How many of its stones are awake. */
+  stones: number;
+  /** Until the next one wakes, once the circle is open. Stands still while all are awake. */
+  nextStoneIn: number;
+  /** What is being called, from the first dancer until it arrives. */
+  rite: {
+    summon: SummonType;
+    /** How much was danced already. `danceShare` turns this into a share. */
+    danced: number;
+    /** The circle glows for so long until the creature arrives. `null` until the dance is over. */
+    comesIn: number | null;
+    /** How long it has waited for an enemy since then. */
+    waited: number;
+  } | null;
+}
+
 /** What a player owns besides units. */
 export interface Economy {
   resources: Elements;
@@ -233,6 +261,7 @@ export interface Economy {
   /** The order that waits for its spots now. */
   placing: Placing | null;
   champion: Champion;
+  ritual: Ritual;
 }
 
 export interface PlayerState extends Economy {
@@ -310,7 +339,10 @@ export function createTree(): Tree {
 /** What nobody has yet who just entered the road. */
 export function createEffects(
   rules: DeepReadonly<Rules> = DEFAULT_RULES,
-): Pick<Unit, 'second' | 'lent' | 'embers' | 'stood' | 'gust' | 'rested' | 'slowed'> {
+): Pick<
+  Unit,
+  'second' | 'lent' | 'embers' | 'stood' | 'gust' | 'rested' | 'slowed' | 'frozen' | 'leavesIn'
+> {
   return {
     second: null,
     lent: eachElement(() => 0),
@@ -320,6 +352,8 @@ export function createEffects(
     // Whoever comes fresh has rested enough.
     rested: rules.tricks.gustRestTicks,
     slowed: null,
+    frozen: 0,
+    leavesIn: null,
   };
 }
 
@@ -347,6 +381,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
       powers: [],
       ticksUntilReturn: rules.ascensions.times[0] ?? rules.champion.returnTicks,
     },
+    ritual: createRitual(rules),
     units: [],
     nextUnitId: 0,
     spots: [],

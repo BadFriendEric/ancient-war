@@ -337,6 +337,76 @@ const RECIPES = {
       clip.crackle(0.15, 1.2, 70, 0.9);
     },
   },
+  danceBegins: {
+    group: 'moments',
+    size: 'medium',
+    length: 1.9,
+    about: 'A gatherer begins to dance at your ritual circle',
+    make: (clip) => {
+      for (const [at, hertz] of [
+        [0, 92],
+        [0.3, 92],
+        [0.45, 120],
+        [0.75, 92],
+      ] as const)
+        clip.drum(at, hertz, 0.7, 0.16);
+      shout(clip, 0.9, 0.5, 0.5, 1.15);
+      clip.rattle(0, 1.3, 26, 0.25).echo(0.35);
+    },
+  },
+  circleGlows: {
+    group: 'moments',
+    size: 'large',
+    length: 2.6,
+    about: 'A ritual circle glows: in ten seconds, someone answers',
+    make: (clip) => {
+      clip.horn(0, 1.7, 98, 0.7).horn(0.12, 1.7, 147, 0.5);
+      [392, 494, 587, 784].forEach((hertz, i) => plink(clip, 0.1 + 0.16 * i, hertz, 0.3));
+      clip.drum(0, 58, 0.8, 0.3).echo(0.5);
+    },
+  },
+  frostSpiritComes: {
+    group: 'moments',
+    size: 'large',
+    length: 2.5,
+    about: 'A Frost Spirit arrives, and ice runs along the road',
+    make: (clip) => {
+      clip.noise(0, 1.7, { from: 5_200, to: 900, q: 1.6, volume: 0.5, attack: 0.04, fade: 1.6 });
+      for (let i = 0; i < 18; i++) {
+        clip.knock(0.05 * i, 'bone', 2_600 - 70 * i + clip.between(0, 400), 0.4, 0.03);
+      }
+      thud(clip, 0.02, 0.5);
+      [1_568, 1_245, 988, 740].forEach((hertz, i) => clip.tone(0.1 + 0.14 * i, hertz, 0.3, 0.2));
+      clip.echo(0.5);
+    },
+  },
+  sandWormComes: {
+    group: 'moments',
+    size: 'large',
+    length: 2.7,
+    about: 'A Sand Worm bursts out of the ground',
+    make: (clip) => {
+      thud(clip, 0, 1.2);
+      rubble(clip, 0.04, 1.3, 34, 0.35);
+      roar(clip, 0.12, 1.5, 52, 1);
+      clip.noise(0, 1.4, { from: 1_800, to: 300, q: 0.5, volume: 0.5, attack: 0.02, fade: 2 });
+      clip.drive(1.2).echo(0.3);
+    },
+  },
+  groveGiantComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A Grove Giant rises from the road',
+    make: (clip) => {
+      for (let i = 0; i < 14; i++) {
+        clip.knock(0.08 * i, 'wood', 130 + 14 * i + clip.between(0, 60), 0.5, 0.06);
+      }
+      clip.noise(0, 1.3, { from: 900, to: 2_400, q: 0.7, volume: 0.25, attack: 0.3 });
+      thud(clip, 0.55, 1);
+      clip.horn(0.6, 1.5, 73, 0.7).horn(0.7, 1.4, 110, 0.5).echo(0.45);
+    },
+  },
   giantWakes: {
     group: 'moments',
     size: 'large',

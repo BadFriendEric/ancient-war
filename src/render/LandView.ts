@@ -218,7 +218,7 @@ export class LandView {
 
     this.#upgrades = new UpgradeShows(scene, flashes);
 
-    const places: PlaceId[] = ['champion', 'tree', ...ELEMENTS, ...PLOTS.keys()];
+    const places: PlaceId[] = ['champion', 'tree', 'circle', ...ELEMENTS, ...PLOTS.keys()];
     for (const id of places) {
       const { x, y } = placePosition(id);
       const { width, height } = areaOf(id);
@@ -241,6 +241,8 @@ export class LandView {
     elapsed: number,
     /** How far time is between the last tick and the next. */
     alpha: number,
+    /** Whether everyone who could dance waves at you, because you have to choose one of them. */
+    callsDancers = false,
   ): void {
     const { clock, own, enemy } = view;
     [own, enemy].forEach(({ baseHealth }, player) => {
@@ -262,7 +264,7 @@ export class LandView {
 
     const gatherer = sent === 'guest' ? null : sent;
     for (const element of ELEMENTS) this.#updateSite(element, own);
-    this.#gatherers.update(own, rules, gatherer, alpha);
+    this.#gatherers.update(own, rules, gatherer, alpha, callsDancers);
     this.#baskets.update(view, rules);
     this.#signs.update(view, (id) => this.standing.find((one) => one.id === id));
     const canGo = (command: Command) => gatherer !== null && canApply(view, command, rules);

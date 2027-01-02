@@ -5,8 +5,11 @@ import {
   type ElementType,
   GIFTS,
   isSpecial,
+  isSummon,
   type PlayerId,
   type SpecialType,
+  SUMMON_TYPES,
+  type SummonType,
   UNIT_TYPES,
   type UnitType,
 } from '../sim';
@@ -30,8 +33,13 @@ import { bake, bakeLater, bakeStill, CARD_PICTURE, cardOf, isBaked } from './she
 import type { SpecialMove } from './specialMoves';
 import { drawnStyle, fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
 
-/** What only some special units do, and what is shown instead if nobody has drawn it. */
-const USUAL: Record<SpecialMove, Action> = { fly: 'walk', land: 'idle', push: 'walk' };
+/** What only some units do, and what is shown instead if nobody has drawn it. */
+const USUAL: Record<SpecialMove, Action> = {
+  fly: 'walk',
+  land: 'idle',
+  push: 'walk',
+  arrive: 'idle',
+};
 
 /** How large units are on the road. */
 export const UNIT_SCALE = 1.3;
@@ -54,7 +62,7 @@ const COPY_TINT = 0x62bcff;
 const BEAST = { size: 1.4, tint: 0xff8a4a };
 
 /** Those with pictures of their own. */
-type Drawn = Exclude<CombatantType, 'beast' | SpecialType>;
+type Drawn = Exclude<CombatantType, 'beast' | SpecialType | SummonType>;
 
 /** Slow attacks need more pictures. Cloth and flames move for a whole number of seconds. */
 const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
@@ -81,6 +89,9 @@ const DRAWN_BACK: Record<CombatantType, number> = {
   spiritHealer: 0.3,
   hawkRider: 0.3,
   ramBearer: 0.3,
+  frostSpirit: 0.3,
+  sandWorm: 0.3,
+  groveGiant: 0.3,
   champion: 0.42,
 };
 
@@ -134,6 +145,9 @@ const FILES: Record<Exclude<CombatantType, 'beast'>, Folder> = {
   spiritHealer: 'spirit-healer',
   hawkRider: 'hawk-rider',
   ramBearer: 'ram-bearer',
+  frostSpirit: 'frost-spirit',
+  sandWorm: 'sand-worm',
+  groveGiant: 'grove-giant',
   champion: 'champion',
 };
 
@@ -195,7 +209,7 @@ function sheetOf(
   infusion: ElementType | null = null,
 ): Sheet {
   // They have one look, however strong they are.
-  const hasOneLook = type === 'beast' || isSpecial(type);
+  const hasOneLook = type === 'beast' || isSpecial(type) || isSummon(type);
   if (hasOneLook && look > 1) return sheetOf(type, 1, player, infusion);
   const id = `${type}-${look}-${player}-${infusion ?? ''}`;
   let sheet = sheets.get(id);
@@ -208,8 +222,8 @@ function sheetOf(
     sheet = fileSheet(folders) ?? borrowedBeast(player);
   } else {
     sheet = fileSheet(folders, look) ?? undefined;
-    // Special units only have one style of their own.
-    if (isSpecial(type)) sheet ??= sheetIn(FINE, folders[0]) ?? undefined;
+    // Special units and summons only have one style of their own.
+    if (isSpecial(type) || isSummon(type)) sheet ??= sheetIn(FINE, folders[0]) ?? undefined;
     else sheet ??= drawnSheet(type, look, player);
     if (sheet === undefined) throw new Error(`There are no pictures of ${type}`);
   }
@@ -293,11 +307,7 @@ export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] }
   const start = atStart().map(([type, player]) => sheetOf(type, 1, player));
   const ofBoth = (types: readonly CombatantType[], look: Look, infusion: ElementType | null) =>
     types.flatMap((type) => PLAYERS.map((player) => sheetOf(type, look, player, infusion)));
-  const cards = ofBoth(
-    UNIT_TYPES.filter((type) => !isBasic(type)),
-    1,
-    null,
-  );
+  const cards = ofBoth([...UNIT_TYPES.filter((type) => !isBasic(type)), ...SUMMON_TYPES], 1, null);
   const units = LOOKS.flatMap((look) => [
     ...ofBoth(UNIT_TYPES, look, null),
     // Basic units wear nothing at level 1.
@@ -311,7 +321,8 @@ export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] }
   ]);
   const beasts = [null, ...ELEMENTS].flatMap((infusion) => ofBoth(['beast'], 1, infusion));
   // A Mirror Pool never copies giants.
-  return { start, cards, later: [...units, ...beasts, ...units.map(copyOf)] };
+  const summons = ofBoth(SUMMON_TYPES, 1, null);
+  return { start, cards, later: [...units, ...beasts, ...summons, ...units.map(copyOf)] };
 }
 
 /** Draws the basic units at level 1, and the champions. They stay for the whole session. */

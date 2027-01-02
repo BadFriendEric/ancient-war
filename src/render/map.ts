@@ -10,7 +10,7 @@ export interface Point {
 }
 
 /** A place you can tap. Numbers are building slots. */
-export type PlaceId = 'champion' | 'tree' | ElementType | number;
+export type PlaceId = 'champion' | 'tree' | 'circle' | ElementType | number;
 
 /**
  * The battle is on a plateau, and your village lies below its cliff: where the plateau begins at
@@ -50,8 +50,13 @@ export const PLACES = {
   champion: { x: 74, y: 494 },
   /** The middle of the area that reacts to taps: the face of the tree and the crown above it. */
   tree: { x: 396, y: 546 },
+  /** Where your gatherers dance, across the river. */
+  circle: { x: 925, y: 534 },
   ...SITES,
 } as const;
+
+/** The enemy's circle, on the cliff below their castle. Smaller, because it is far away. */
+export const ENEMY_CIRCLE = { x: 1085, y: 312, size: 0.42 } as const;
 
 /**
  * War grounds, one for each building slot. They stand in one row at the foot of the cliff, each
@@ -68,6 +73,8 @@ export const PLACE_AREA = { width: 100, height: 116 };
 export const SITE_AREA = { width: 144, height: 120 };
 /** Taller, because the tree is. It fits between the sites on both sides. */
 const TREE_AREA = { width: 116, height: 188 };
+/** All of its ground, and the stones that stand on it. */
+const CIRCLE_AREA = { width: 212, height: 140 };
 
 /** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
 export const GATHERER_PANEL = { x: 396, bottom: 486 };
@@ -115,6 +122,7 @@ export function isSite(id: PlaceId): id is ElementType {
 /** How large the area is that reacts to taps on a place. */
 export function areaOf(id: PlaceId): { width: number; height: number } {
   if (id === 'tree') return TREE_AREA;
+  if (id === 'circle') return CIRCLE_AREA;
   return isSite(id) ? SITE_AREA : PLACE_AREA;
 }
 

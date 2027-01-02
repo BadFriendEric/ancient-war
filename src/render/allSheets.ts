@@ -1,6 +1,7 @@
 import { altarSheet } from './altar';
 import type { Folder } from './artSets';
 import type { MovingRecipe, Recipe } from './bake';
+import { CIRCLE_FOLDERS } from './CircleView';
 import { eagleSheet } from './eagleArt';
 import { clashSheets } from './effects/clash/clashArt';
 import { effectSheet } from './effects/effectArt';
@@ -41,7 +42,12 @@ export function everySheet(): EverySheet {
   const land = landSheets();
   const tree = treeSheets();
   const huts = hutSheets();
-  const villagers: Folder[] = [...BUDS.map(budFolder), ...FRUIT_FOLDERS, ...LIFE_FOLDERS];
+  const villagers: Folder[] = [
+    ...BUDS.map(budFolder),
+    ...FRUIT_FOLDERS,
+    ...LIFE_FOLDERS,
+    ...CIRCLE_FOLDERS,
+  ];
   const still: MovingRecipe[] = [
     ...units.start,
     ...land.start,

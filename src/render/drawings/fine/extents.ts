@@ -5,6 +5,11 @@ type Reach = readonly [left: number, up: number, right: number, down: number];
 
 /** By folder and level, and by the gift that a unit wears. */
 export const EXTENTS: Readonly<Record<string, Reach>> = {
+  'frost-spirit/1': [179, 451, 298, 78],
+  'sand-worm/1': [193, 421, 322, 34],
+  'grove-giant/1': [247, 641, 300, 36],
+  'ritual-ground/1': [335, 161, 334, 160],
+  'ritual-stone/1': [105, 195, 106, 20],
   'ember-dancer/1': [108, 223, 173, 6],
   'ember-dancer/2': [163, 298, 208, 16],
   'ember-dancer/2/wellspring': [163, 298, 208, 16],
