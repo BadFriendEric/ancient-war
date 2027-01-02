@@ -61,9 +61,9 @@ export const WAYS: readonly (readonly (readonly [x: number, y: number])[])[] = [
 
 /** Leaf-ears hop between these places, and stay a while at each. */
 export const HOPPERS: readonly (readonly Point[])[] = [
-  [at(150, 556), at(186, 570), at(214, 556)],
+  [at(164, 556), at(190, 570), at(214, 556)],
   [at(614, 566), at(656, 560), at(700, 568)],
-  [at(146, 708), at(118, 712), at(136, 704)],
+  [at(150, 452), at(186, 464), at(212, 450)],
   [at(690, 540), at(712, 516), at(668, 500)],
 ];
 

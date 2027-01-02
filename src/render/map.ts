@@ -47,7 +47,7 @@ export const MEADOW = { x: 6, y: 436, width: 752, height: 280 };
 
 export const PLACES = {
   /** Between the first plot and the meadow. */
-  champion: { x: 74, y: 506 },
+  champion: { x: 74, y: 494 },
   /** The middle of the area that reacts to taps: the face of the tree and the crown above it. */
   tree: { x: 396, y: 546 },
   ...SITES,
