@@ -72,6 +72,14 @@ const BEAST = { min: 10, max: 1_000, step: 10 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
+/** How a transformed champion differs from the usual one. */
+const FORM = {
+  healthPercent: { label: 'Health (% of the usual champion)', min: 10, max: 400, step: 5 },
+  attackPercent: { label: 'Damage (% of the usual champion)', min: 10, max: 400, step: 5 },
+  range: { label: 'Range', ...RANGE },
+  speed: { label: 'Speed', ...SPEED },
+};
+
 const UNIT_NAMES = {
   melee: 'Ember Dancer',
   ranged: 'Wind Slinger',
@@ -360,6 +368,27 @@ export const TUNABLES: readonly Tunable[] = [
     returnTicks: { label: 'Time to return', min: 20, max: 2_400, step: 20, unit: 'ticks' },
     growthHealthPercent: { label: 'Health per Ascension (%)', ...PERCENT },
     growthAttackPercent: { label: 'Damage per Ascension (%)', ...PERCENT },
+  }),
+  ...group('Champion forms', 'forms.', {
+    opensAt: { label: 'Relics open at', min: 0, max: 12_000, step: 20, unit: 'ticks' },
+    relicPrice: { label: 'Price of a relic', ...COST },
+    formPrice: { label: 'Price of a transformation', ...COST },
+    transformTicks: { label: 'It takes', min: 20, max: 100, step: 1, unit: 'ticks' },
+  }),
+  ...group('Tide Shaman', 'forms.tideShaman.', {
+    ...FORM,
+    staffReach: { label: 'Staff: heals friends this near', ...DISTANCE },
+    staffPercent: { label: 'Staff: heals this share of a hit (%)', ...PERCENT },
+    waveTicks: { label: 'A wave every', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    waveReach: { label: 'Wave: reach ahead', ...DISTANCE, max: 100_000 },
+    wavePush: { label: 'Wave: carries everyone by', ...DISTANCE },
+  }),
+  ...group('Magma Golem', 'forms.magmaGolem.', {
+    ...FORM,
+    groundTicks: { label: 'Ground burns for', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    groundReach: { ...REACH, label: 'Burning ground: reach, both ways' },
+    pieces: { label: 'Breaks into', min: 0, max: 6, step: 1 },
+    piecePercent: { label: 'Small golems: health and damage (%)', min: 5, max: 100, step: 5 },
   }),
   ...group('Devotions', 'devotions.', {
     twinEvery: { label: 'Twin Birth: two every so many times', min: 1, max: 10, step: 1 },

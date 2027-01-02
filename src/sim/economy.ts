@@ -32,6 +32,7 @@ import { addSpot, hasTargets } from './orders';
 import { hasWildCard } from './powers';
 import { LANE_LENGTH } from './constants';
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState, SimState } from './state';
+import { canTakeForm, formCost, takeForm } from './forms';
 import { canUse } from './fruit';
 import { beginRite, canDance, circleOpensAt, summonCost, takesDancers } from './ritual';
 import { canPlant, echoed, offeredBy, seedOf } from './tree';
@@ -158,6 +159,11 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
       return gatherer !== undefined && canDance(gatherer) && takesDancers(own);
     }
+    case 'takeForm':
+      return (
+        canTakeForm(own, command.form, view.clock, rules) &&
+        canAfford(resources, formCost(command.form, own.champion, rules))
+      );
     case 'giveOrder': {
       const order = orders.find(({ element }) => element === command.element);
       return (
@@ -373,6 +379,10 @@ export function applyCommand(
       break;
     case 'dance':
       sendDancing(player, command.gatherer, rules);
+      break;
+    case 'takeForm':
+      subtract(resources, formCost(command.form, player.champion, rules));
+      takeForm(player, command.form, rules);
       break;
     case 'choosePower':
       if (state.choice) state.choice.picks[playerId] = command.kind;

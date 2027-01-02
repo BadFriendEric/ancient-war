@@ -1,6 +1,7 @@
 import type { PlayerId } from './commands';
 import { drawForms } from './ascension';
 import type { Form, Offer, Power, PowerKind } from './data/ascensions';
+import type { ChampionForm } from './data/forms';
 import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
@@ -117,6 +118,10 @@ export interface Unit {
   slowed: { percent: number; ticksLeft: number } | null;
   /** For how many ticks it can't move, attack or heal, because it is frozen. */
   frozen: number;
+  /** For how many ticks it still turns into its form. It does nothing then, and nothing hurts it. */
+  transforming: number;
+  /** Until the power of its form is ready again, such as the wave of a Tide Shaman. */
+  ticksUntilPower: number;
 }
 
 /** Burning on a unit or a castle. The damage comes once a second. */
@@ -152,16 +157,26 @@ export interface Spot {
   landsAt: number;
 }
 
+/** What a champion has become, for the rest of the match. */
+export interface TakenForm {
+  type: ChampionForm;
+  /** Until then, it only carries the relic of that form. */
+  transformed: boolean;
+}
+
 /** What decides how strong a champion is. Everyone may know this. */
 export interface ChampionStrength {
   /** How many times it has grown. */
   growth: number;
   /** Everything chosen at an Ascension, in order. */
   powers: Power[];
+  /** Nothing is the same as `null`: the usual champion. */
+  form?: TakenForm | null;
 }
 
 export interface Champion extends ChampionStrength {
-  /** `null` while it is on the lane, where it is one of the player's units. */
+  form: TakenForm | null;
+  /** `null` while it is on the lane, where it is one of the player's units, or while pieces of it are. */
   ticksUntilReturn: number | null;
 }
 
@@ -270,6 +285,8 @@ export interface PlayerState extends Economy {
   baseHealth: number;
   /** What burns on the castle. */
   baseEmbers: Embers | null;
+  /** Ground that a Magma Golem set on fire, as distance from its owner's castle. */
+  burning: { at: number; ticksLeft: number }[];
   /** In spawn order. */
   units: Unit[];
   nextUnitId: number;
@@ -341,7 +358,17 @@ export function createEffects(
   rules: DeepReadonly<Rules> = DEFAULT_RULES,
 ): Pick<
   Unit,
-  'second' | 'lent' | 'embers' | 'stood' | 'gust' | 'rested' | 'slowed' | 'frozen' | 'leavesIn'
+  | 'second'
+  | 'lent'
+  | 'embers'
+  | 'stood'
+  | 'gust'
+  | 'rested'
+  | 'slowed'
+  | 'frozen'
+  | 'leavesIn'
+  | 'transforming'
+  | 'ticksUntilPower'
 > {
   return {
     second: null,
@@ -354,6 +381,8 @@ export function createEffects(
     slowed: null,
     frozen: 0,
     leavesIn: null,
+    transforming: 0,
+    ticksUntilPower: 0,
   };
 }
 
@@ -365,6 +394,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
     baseEmbers: null,
+    burning: [],
     resources: eachElement(() => rules.startingAmount),
     fractions: eachElement(() => 0),
     gatherers: Array.from({ length: rules.startingGatherers }, (_, id) => createGatherer(id, null)),
@@ -379,6 +409,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     champion: {
       growth: 0,
       powers: [],
+      form: null,
       ticksUntilReturn: rules.ascensions.times[0] ?? rules.champion.returnTicks,
     },
     ritual: createRitual(rules),

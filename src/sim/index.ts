@@ -11,6 +11,8 @@ export {
   summonCost,
   takesDancers,
 } from './ritual';
+export { CHAMPION_FORMS, type ChampionForm, FORM_ELEMENTS } from './data/forms';
+export { canTakeForm, formCost, formsOpenAt, inWave, isNextForm, lineOf, shapeOf } from './forms';
 export { inBreath } from './beasts';
 export { championStats, combatStats, marchSpeed, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
@@ -131,6 +133,7 @@ export {
   type Ritual,
   type SimState,
   type Spot,
+  type TakenForm,
   type Tree,
   type Unit,
 } from './state';

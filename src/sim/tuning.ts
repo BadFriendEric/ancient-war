@@ -105,11 +105,16 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
         unit.swoop.ticksLeft = Math.min(unit.swoop.ticksLeft, ticks);
       }
       unit.frozen = Math.min(unit.frozen, after.ritual.frostTicks);
+      unit.transforming = Math.min(unit.transforming, after.forms.transformTicks);
+      unit.ticksUntilPower = Math.min(unit.ticksUntilPower, after.forms.tideShaman.waveTicks);
       if (unit.beast !== null) {
         const { breathInterval } = after.huts.beastNest;
         unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);
       }
       unit.ticksUntilAttack = Math.min(unit.ticksUntilAttack, attackInterval);
+    }
+    for (const patch of player.burning) {
+      patch.ticksLeft = Math.min(patch.ticksLeft, after.forms.magmaGolem.groundTicks);
     }
     if (player.baseEmbers !== null) {
       const { ticksLeft } = player.baseEmbers;

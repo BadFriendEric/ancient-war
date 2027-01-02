@@ -9,6 +9,7 @@ import {
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
+import { FORM_RULES, type FormRules } from './forms';
 import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { TREE, type TreeRules } from './tree';
@@ -23,6 +24,8 @@ export interface Rules {
   /** Buildings that don't send out units. */
   huts: HutRules;
   champion: ChampionRules;
+  /** What a champion can become. */
+  forms: FormRules;
   ascensions: AscensionRules;
   devotions: DevotionRules;
   orders: OrderRules;
@@ -77,6 +80,7 @@ export const DEFAULT_RULES: Rules = {
   units: UNITS,
   huts: HUTS,
   champion: CHAMPION,
+  forms: FORM_RULES,
   ascensions: ASCENSION_RULES,
   devotions: DEVOTIONS,
   orders: ORDER_RULES,

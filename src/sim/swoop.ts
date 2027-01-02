@@ -1,11 +1,11 @@
 import { LANE_LENGTH } from './constants';
-import { LINES } from './data/lines';
+import type { Line } from './data/lines';
 import type { Rules } from './data/rules';
 import { isGiant, roleOf } from './data/units';
 import type { DeepReadonly, Unit } from './state';
 
 /** Where a unit was before anyone moved. */
-export type Place = Readonly<Pick<Unit, 'id' | 'type' | 'progress'>>;
+export type Place = Readonly<Pick<Unit, 'id' | 'progress'>> & { readonly line: Line };
 
 type Flier = DeepReadonly<Pick<Unit, 'swoop'>>;
 
@@ -57,7 +57,7 @@ function takeOff(
   if (able === null || landsIn !== null) return null;
   const ahead = (enemy: Place) => LANE_LENGTH - progress - enemy.progress;
   const [target] = enemies
-    .filter((enemy) => LINES[enemy.type] === 'middle' || LINES[enemy.type] === 'back')
+    .filter(({ line }) => line === 'middle' || line === 'back')
     // Someone this close can be attacked without flying.
     .filter((enemy) => ahead(enemy) > range && ahead(enemy) <= able.reach)
     .sort((a, b) => ahead(a) - ahead(b));
