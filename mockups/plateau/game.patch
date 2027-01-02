@@ -1,0 +1,1409 @@
+diff --git a/src/main.ts b/src/main.ts
+index 7be5d17..e3b3f6b 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,6 +1,8 @@
+ import { Game } from 'phaser';
+ import { createGameConfig } from './render/config';
+-import { FINE } from './render/drawings/fine/set';
++import { INK as FINE } from './render/drawings/ink/set';
++import { PLOT_PLACES, PLOT_ROWS } from './sim/data/plots';
++import { MOCK, ROW_A, ROW_X } from './render/mock';
+ import { useDrawnStyle } from './render/fileArt';
+ import { MatchScene } from './render/MatchScene';
+ 
+@@ -18,3 +20,29 @@ if (isTesting) {
+ 
+ // Testing mode skips the start screen, unless the address asks for it with `?start`.
+ new Game(createGameConfig('game', match, isTesting && !address.has('start') ? 'Match' : 'Start'));
++/** Version A moves the plots along the road, and makes one row of neighbours. The match before the moment is the same for all. */
++function newRules() {
++  if (!MOCK.A) return;
++  ROW_A.forEach((slot, i) => { (PLOT_PLACES as number[])[slot] = Math.round((((ROW_X[i] ?? 0) - 130) / 1020) * 100) * 1000; });
++  (PLOT_ROWS as unknown as number[][]).splice(0, 2, [...ROW_A]);
++}
++(globalThis as any).__rules = newRules;
++if (address.has('moment')) {
++  const [seed = 37, at = 500] = (address.get('moment') ?? '').split('@').map(Number);
++  const wait = setInterval(() => { const g = globalThis as any; if (!g.__road || !g.__play || !match.info.playing) return; clearInterval(wait); g.__play(seed); setTimeout(() => { const m = match as any; while (m.runner.state.clock < Math.max(20, at * 20 - 260) && m.runner.state.result === null) m.runner.stepOnce(m.afterTick); newRules(); setTimeout(() => { m.paused = false; m.speed = 5; const settle = setInterval(() => { if (m.runner.state.clock < at * 20 - 20) return; clearInterval(settle); m.speed = 1; }, 50); }, 1500); }, 800); }, 200);
++}
++// Only in this worktree: for taking pictures of late moments.
++{
++  const { createOpponent } = await import('./ai/opponents');
++  const g = globalThis as any;
++  g.__match = match;
++  g.__play = (seed: number) => { g.__seed = seed; g.__you = createOpponent('adapter', seed + 100_000); (match as any).paused = true; match.restart(seed); };
++  const m = match as any;
++  const original = m.afterTick;
++  m.afterTick = () => {
++    const c = g.__you?.(m.view(), m.runner.rules);
++    if (c) m.runner.send(0, c);
++    original();
++    if (m.runner.state.clock === g.__stopAt) m.paused = true;
++  };
++}
+diff --git a/src/render/BudView.ts b/src/render/BudView.ts
+index 4c9fd0b..c04badc 100644
+--- a/src/render/BudView.ts
++++ b/src/render/BudView.ts
+@@ -1,3 +1,4 @@
++import { MOCK } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import {
+   type BudId,
+@@ -292,16 +293,17 @@ export class BudView {
+       const wide = spot.wide ? 1.4 : 1;
+       // Not everyone moves in step.
+       const own = time + unit.id * 0.37;
+-      if (heat > 0) {
++      if (heat > 0 && !MOCK.on) {
+         drawFlames(this.#behind, spot, heat, own, wide);
+         if (!isCalm()) drawEmbers(this.#front, spot, heat, own);
+       }
+-      if (hasBud(side, 'thickHides')) {
++      if (hasBud(side, 'thickHides') && !MOCK.on) {
+         const hit = this.#hits.get(`${player}-${unit.id}`);
+         const shaken = hit === undefined ? 0 : 1 - hit / MS.hit;
+         drawStones(this.#behind, this.#front, spot, own, isCalm() ? 0 : shaken, wide);
+         if (shaken > 0 && !isCalm()) this.#drawChips(spot, 1 - shaken);
+       }
++      if (MOCK.on) continue;
+       if (isCarried(unit, side)) drawWind(this.#front, spot, facing, own, !isCalm());
+       else if (isCalmBlooded(unit, side) && unit.health < unitStats(unit, side, rules).health) {
+         drawWhirl(this.#behind, spot, own, wide);
+@@ -312,8 +314,8 @@ export class BudView {
+     const percent = Math.round(hottest.heat * rules.tree.frenzyMostPercent);
+     label
+       .setText(`${hottest.heat >= 1 ? 'FRENZY!' : 'Frenzy'} +${percent}%`)
+-      .setPosition(hottest.x, hottest.y + LABEL[player])
+-      .setScale(1 + 0.5 * hottest.heat);
++      .setPosition(MOCK.on ? (player === 0 ? 92 : 1188) : hottest.x, MOCK.on ? 176 : hottest.y + LABEL[player])
++      .setScale(MOCK.on ? 1 : 1 + 0.5 * hottest.heat);
+   }
+ 
+   /** Splinters fly off the hide of someone who was hit. */
+@@ -376,6 +378,8 @@ export class BudView {
+     const at = PLOT_PLACES[slot] ?? 0;
+     const foot = hutFoot(player, slot);
+     const side = foot.y < roadPosition(player, at).y ? -1 : 1;
++    // So far away, arms would lie across everything. There, the bracket on the cliff grows longer.
++    if (MOCK.B) { foot.x = roadPosition(player, at).x; foot.y = roadPosition(player, at).y + side * (ROAD_WIDTH / 2 + 12); }
+     const edge = side * (ROAD_WIDTH / 2 + 10);
+     for (const way of [-1, 1]) {
+       const end = Math.min(LANE_LENGTH, Math.max(0, at + way * reach * grown));
+diff --git a/src/render/ElementMark.ts b/src/render/ElementMark.ts
+index 2c75c29..e89c726 100644
+--- a/src/render/ElementMark.ts
++++ b/src/render/ElementMark.ts
+@@ -25,9 +25,9 @@ export class ElementMark {
+     this.#number = scene.add.text(0, 0, '', outlinedTextStyle(24)).setOrigin(0.5).setDepth(depth);
+   }
+ 
+-  show({ x, y }: Point, element: ElementType, infusion: ElementType | null, number = ''): void {
++  show({ x, y }: Point, element: ElementType, infusion: ElementType | null, number = '', edge: number = COLORS.neutral): void {
+     const left = number === '' ? x : x - NUMBER_AT / 2;
+-    this.#main.show({ x: left, y }, element);
++    this.#main.show({ x: left, y }, element, edge);
+     if (infusion === null) this.#second.hide();
+     else this.#second.show({ x: left + SECOND_AT.x, y: y + SECOND_AT.y }, infusion);
+     this.#number
+@@ -57,7 +57,8 @@ class Badge {
+     this.#icon = icon.setScale(icon.scale * scale).setDepth(depth);
+   }
+ 
+-  show({ x, y }: Point, element: ElementType): void {
++  show({ x, y }: Point, element: ElementType, edge: number = COLORS.neutral): void {
++    this.#plate.setStrokeStyle(edge === COLORS.neutral ? 2 : 4, edge);
+     setIcon(this.#icon, element);
+     this.#icon.setPosition(x, y).setVisible(true);
+     this.#plate.setPosition(x, y).setVisible(true);
+diff --git a/src/render/GathererView.ts b/src/render/GathererView.ts
+index 7162ccf..e03ce5c 100644
+--- a/src/render/GathererView.ts
++++ b/src/render/GathererView.ts
+@@ -1,3 +1,4 @@
++import { SIZE } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import {
+   canPlant,
+@@ -58,10 +59,10 @@ const PLACES_AT_SITE = [
+ const AT_BUILDING: Point = { x: 36, y: 40 };
+ /** Where they wait to be sent: on both sides of the Spirit Tree's jaws, and beside its baskets. */
+ const WAITING: readonly Point[] = [
+-  { x: 350, y: 654 },
+-  { x: 430, y: 654 },
+-  { x: 302, y: 711 },
+-  { x: 478, y: 711 },
++  { x: TREE.x - 40, y: TREE.y + 44 },
++  { x: TREE.x + 40, y: TREE.y + 44 },
++  { x: TREE.x - 88, y: 711 },
++  { x: TREE.x + 88, y: 711 },
+ ];
+ /** Where they go in and come out. */
+ export const DOOR: Point = { x: TREE.x, y: TREE.y + 34 };
+@@ -198,7 +199,7 @@ export class GathererView {
+       picture
+         .setTexture(key, pictureOf(action, phase))
+         .setPosition(x, y - up)
+-        .setScale(size, size * stretch * (calm ? 1 : settling(age * 1000)))
++        .setScale(size * SIZE.gatherer, size * SIZE.gatherer * stretch * (calm ? 1 : settling(age * 1000)))
+         .setAngle(tilt)
+         .setFlipX(facingLeft)
+         .setDepth(y / 100_000)
+diff --git a/src/render/GreatBudView.ts b/src/render/GreatBudView.ts
+index ee25b90..71792ac 100644
+--- a/src/render/GreatBudView.ts
++++ b/src/render/GreatBudView.ts
+@@ -1,3 +1,4 @@
++import { MOCK } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import {
+   canApply,
+@@ -221,9 +222,9 @@ export class GreatBudView {
+         ? lodgesOf(0, view).map(({ x, y }) => ({ x, y: y + DRUM.y, drum: DRUM.x, size: DRUM.size }))
+         : [{ x: ENEMY_DRUM.x, y: ENEMY_DRUM.y, drum: 0, size: ENEMY_DRUM.size }];
+     for (const { x, y, drum, size } of places) {
+-      drawFlames(this.#village, { x, y }, 1, calm ? 0 : this.#seconds + x, 1.3);
+-      drawBeat(this.#village, { x, y }, 95, beat);
+-      drawDrum(this.#sky, { x: x + drum, y }, size, beat);
++      if (!MOCK.on) drawFlames(this.#village, { x, y }, 1, calm ? 0 : this.#seconds + x, 1.3);
++      if (!MOCK.on) drawBeat(this.#village, { x, y }, 95, beat);
++      drawDrum(this.#sky, { x: x + drum, y }, size * (MOCK.on ? 0.5 : 1), beat);
+     }
+   }
+ 
+diff --git a/src/render/HutPictures.ts b/src/render/HutPictures.ts
+index 3e3e5f2..04541d2 100644
+--- a/src/render/HutPictures.ts
++++ b/src/render/HutPictures.ts
+@@ -1,3 +1,4 @@
++import { SIZE } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import type { HutType, PlayerId } from '../sim';
+ import type { Folder } from './artSets';
+@@ -89,6 +90,7 @@ export class HutPictures {
+   ): void {
+     const sheet = this.#sheet(type, player);
+     if (sheet === null) return;
++    size *= SIZE.lodge;
+     const picture = isBaked(sheet.key)
+       ? this.#next(sheet.key, sheet.pictureOf(movement, phase))
+       : this.#next(cardOf(this.#scene, sheet), CARD_PICTURE);
+diff --git a/src/render/HutView.ts b/src/render/HutView.ts
+index 9a8aeca..e07eef5 100644
+--- a/src/render/HutView.ts
++++ b/src/render/HutView.ts
+@@ -1,3 +1,5 @@
++import { MOCK, Y } from './mock';
++import { ReachSigns } from './ReachSigns';
+ import type { GameObjects, Scene } from 'phaser';
+ import {
+   buildingStats,
+@@ -36,7 +38,9 @@ import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+ /** From the middle of a plot to the foot of its hut. */
+ const FOOT = 32;
+ /** The enemy's own plots would overlap yours, so theirs stand small at the edge of the road. */
+-const ENEMY = { size: 0.7, off: ROAD_WIDTH / 2 + 26 };
++/** In version B, two of today's places are nearly the same. Nobody may stand in front of somebody else. */
++const enemyPlace = (slot: number): number => (PLOT_PLACES[slot] ?? 0) + (MOCK.B ? ([0, 0, 0, -3_000, 4_500, -5_500, 3_500, -3_500][slot] ?? 0) : 0);
++const ENEMY = { size: MOCK.plateau ? 0.62 : 0.7, off: ROAD_WIDTH / 2 + 26 };
+ /** The enemy's closest to the middle are drawn this far from their castle, or they would stand in the river. */
+ const BANK = 41_000;
+ /** From the foot of a hut up to where what it does comes from. */
+@@ -109,6 +113,8 @@ interface Life {
+ export class HutView {
+   readonly #scene: Scene;
+   readonly #marks: LandMarks;
++  readonly #signs: ReachSigns | null;
++  selected: number | null = null;
+   readonly #pictures: HutPictures;
+   readonly #infusions: InfusionView;
+   readonly #rising: RisingText;
+@@ -127,6 +133,7 @@ export class HutView {
+     this.#scene = scene;
+     this.#rising = rising;
+     this.#marks = new LandMarks(scene, MARK_DEPTH);
++    this.#signs = MOCK.plateau ? new ReachSigns(scene) : null;
+     this.#pictures = new HutPictures(scene);
+     this.#infusions = new InfusionView(scene);
+     this.#huts = scene.add.graphics({ lineJoin: 'round' }).setDepth(HUT_DEPTH);
+@@ -303,6 +310,7 @@ export class HutView {
+   }
+ 
+   #show(kind: Show['kind'], from: Point, to: Point, ms: number): void {
++    if (MOCK.on && kind === 'beat') return;
+     this.#playing.push({ kind, from, to, age: 0, ms });
+   }
+ 
+@@ -334,6 +342,7 @@ export class HutView {
+     }
+     this.#showPreview(preview, view);
+     this.#infusions.update(infusedOf(view), TOTEM_DEPTH, elapsed);
++    this.#signs?.update(view, rules, preview, this.selected, (type, x, y) => { if (this.#pictures.isReady(type, 0)) this.#pictures.show(type, 0, { x, y }, 0.5, hutMove({ type, blowMs: 1, stage: 0, stageAge: 0, ready: true, acting: null, seconds: view.clock / TICK_RATE, calm: isCalm() }), HUT_DEPTH); });
+     this.#marks.end();
+     this.#play(elapsed);
+     this.#pictures.end();
+@@ -495,6 +504,7 @@ function footOf({ player, slot }: Pick<Standing, 'player' | 'slot'>): Point {
+     const { x, y } = placePosition(slot);
+     return { x, y: y + FOOT };
+   }
++  if (MOCK.plateau) return { x: 1150 - ((enemyPlace(slot)) / 100_000) * 1020, y: Y.back + 2 };
+   const isUpper = placePosition(slot).y < roadPosition(0, PLOT_PLACES[slot] ?? 0).y;
+   const place = PLOT_PLACES[slot] ?? 0;
+   const { x, y } = roadPosition(1, 2 * place < LANE_LENGTH ? Math.min(place, BANK) : place);
+diff --git a/src/render/LandView.ts b/src/render/LandView.ts
+index 67c8792..30bde72 100644
+--- a/src/render/LandView.ts
++++ b/src/render/LandView.ts
+@@ -22,6 +22,8 @@ import {
+   workersAt,
+ } from '../sim';
+ import { Altar } from './altar';
++import { MOCK } from './mock';
++import { Ritual } from './Ritual';
+ import { Baskets } from './Baskets';
+ import type { FlashLimiter } from './effects/FlashLimiter';
+ import { UpgradeShows } from './effects/UpgradeShows';
+@@ -117,6 +119,7 @@ export class LandView {
+   readonly #championStatus: GameObjects.Text;
+   /** Where your element burns. */
+   readonly #altar: Altar;
++  readonly #ritual: Ritual | null;
+ 
+   constructor(scene: Scene, flashes: FlashLimiter, onTap: (id: PlaceId, at: Point) => void) {
+     this.#scene = scene;
+@@ -151,6 +154,7 @@ export class LandView {
+ 
+     this.#altar = new Altar(scene, { x: champion.x + ALTAR, y: champion.y + DOORSTEP });
+ 
++    this.#ritual = MOCK.plateau ? new Ritual(scene) : null;
+     this.#life = new VillageLife(scene);
+     this.#tree = new SpiritTree(scene);
+     this.#buds = new TreeBuds(scene);
+@@ -278,6 +282,7 @@ export class LandView {
+     const planter = own.gatherers.find(({ id }) => id === gatherer);
+     this.#planting.setVisible(planter !== undefined && plantable(planter, view, rules) !== null);
+     this.#life.update();
++    this.#ritual?.update(view);
+   }
+ 
+   /** Everyone on screen now, to find out who was tapped. */
+diff --git a/src/render/MatchScene.ts b/src/render/MatchScene.ts
+index 40c8a42..c7e524f 100644
+--- a/src/render/MatchScene.ts
++++ b/src/render/MatchScene.ts
+@@ -68,7 +68,7 @@ const SKIP_DELAY_MS = 300;
+ /** How much closer the picture comes when a castle falls. */
+ const CLOSER = 0.4;
+ /** Time in each frame for drawing what is needed soon. */
+-const BAKING_MS = 4;
++const BAKING_MS = 40;
+ 
+ /** One match against the scripted opponent. You are player 0, on the left. */
+ export class MatchScene extends Scene {
+@@ -261,6 +261,7 @@ export class MatchScene extends Scene {
+     this.tree.update(view, rules, this.selected?.kind === 'tree' ? this.selected : null);
+     const plot = typeof place === 'number' && this.isBuilding(place, view) ? place : null;
+     this.menu.update(plot, view, rules);
++    this.huts.selected = typeof place === 'number' ? place : null;
+     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
+     this.ready.update(view, rules);
+     this.mends.update(this.road.spots, elapsed);
+diff --git a/src/render/PauseButton.ts b/src/render/PauseButton.ts
+index d749d20..dccac20 100644
+--- a/src/render/PauseButton.ts
++++ b/src/render/PauseButton.ts
+@@ -1,10 +1,11 @@
++import { MOCK } from './mock';
+ import { type GameObjects, Input, type Scene } from 'phaser';
+ import { changeSettings, settings } from './settings';
+ import { Button, switchLook } from './start/button';
+ import { COLORS, textStyle } from './style';
+ 
+ /** Left of the switch for effects, away from the battle. */
+-const PLACE = { x: 1092, y: 116, width: 96, height: 88 };
++const PLACE = { x: MOCK.on ? 1222 : 1092, y: 116, width: 96, height: 88 };
+ /** Above what blocks taps during a clash, so that you can also pause then. */
+ const BUTTON_DEPTH = 1.3;
+ /** Above everything, so that no tap reaches the match. */
+diff --git a/src/render/ReachSigns.ts b/src/render/ReachSigns.ts
+new file mode 100644
+index 0000000..926cec4
+--- /dev/null
++++ b/src/render/ReachSigns.ts
+@@ -0,0 +1,62 @@
++import type { GameObjects, Scene } from 'phaser';
++import { type DeepReadonly, type ElementType, hasBud, hutReach, isHeld, isLodge, LANE_LENGTH, type PlayerView, type Rules, PLOT_PLACES, type HutType } from '../sim';
++import { addIcon, setIcon } from './landArt';
++import { placePosition, roadPosition } from './map';
++import { MOCK, Y } from './mock';
++import type { Preview } from './HutView';
++import { COLORS } from './style';
++
++/** Only for mockups: a bracket on the cliff below the part of the road that a defence reaches. */
++export class ReachSigns {
++  readonly #g: GameObjects.Graphics;
++  readonly #icons: GameObjects.Image[] = [];
++  readonly #scene: Scene;
++  constructor(scene: Scene) { this.#scene = scene; this.#g = scene.add.graphics({ lineJoin: 'round' }).setDepth(0.000_44); }
++  update(view: PlayerView, rules: DeepReadonly<Rules>, preview: Preview | null, selected: number | null, totem: (type: HutType, x: number, y: number) => void): void {
++    const g = this.#g.clear();
++    const list = view.own.buildings.flatMap((b, slot) => {
++      if (b === null || isLodge(b)) return [];
++      const reach = hutReach(b.type, hasBud(view.own, 'longArms'), rules);
++      return reach === null ? [] : [{ slot, reach, type: b.type as HutType | null, element: rules.huts[b.type].element as ElementType | null, held: isHeld(slot, view.own.units) }];
++    });
++    if (preview?.kind === 'defence' && !list.some(({ slot }) => slot === preview.slot)) list.push({ slot: preview.slot, reach: preview.reach, type: null, element: preview.element, held: true });
++    const lanes: number[] = [];
++    list.sort((a, b) => (PLOT_PLACES[a.slot] ?? 0) - (PLOT_PLACES[b.slot] ?? 0));
++    let used = 0;
++    for (const { slot, reach, type, element, held } of list) {
++      const at = PLOT_PLACES[slot] ?? 0;
++      const x = roadPosition(0, at).x;
++      const [from, to] = [roadPosition(0, Math.max(0, at - reach)).x, roadPosition(0, Math.min(LANE_LENGTH, at + reach)).x];
++      let lane = lanes.findIndex((end) => end < from + 4);
++      if (lane < 0) lane = lanes.push(0) - 1;
++      lanes[lane] = to;
++      const y = Y.edge + 9 + lane * 13;
++      const color = element === null ? COLORS.highlight : COLORS[element];
++      const on = selected === slot || preview?.slot === slot;
++      const alpha = on ? 1 : held ? 0.85 : 0.35;
++      const line = (width: number, c: number) => { g.lineStyle(width, c, alpha).beginPath().moveTo(from + 3, y - 9).lineTo(from + 3, y).lineTo(to - 3, y).lineTo(to - 3, y - 9).strokePath(); };
++      line(on ? 13 : 10, 0x070a1e); line(on ? 7 : 5, color);
++      const foot = placePosition(slot);
++      if (MOCK.B) {
++        // From the building up to the cliff, and along it to where it works.
++        const [sx, sy] = [foot.x, foot.y - 30];
++        const way = [{ x: sx, y: sy }, { x: sx, y: y + 3 }, { x, y: y + 3 }];
++        const long = way.slice(1).reduce((n, p, i) => n + Math.abs(p.x - (way[i]?.x ?? 0)) + Math.abs(p.y - (way[i]?.y ?? 0)), 0);
++        const run = (this.#scene.time.now / 50) % 22;
++        for (let d = run; d < long; d += on ? 22 : 44) {
++          let left = d; let p = way[0] ?? { x, y };
++          for (let i = 1; i < way.length; i++) { const [a, b] = [way[i - 1] ?? p, way[i] ?? p]; const l = Math.abs(b.x - a.x) + Math.abs(b.y - a.y); if (left <= l) { p = { x: a.x + Math.sign(b.x - a.x) * (b.x === a.x ? 0 : left), y: a.y + Math.sign(b.y - a.y) * (b.y === a.y ? 0 : left) }; break; } left -= l; p = b; }
++          g.fillStyle(0x070a1e, alpha * 0.8).fillCircle(p.x, p.y, 5.5).fillStyle(color, on ? 1 : 0.6).fillCircle(p.x, p.y, 3.6);
++        }
++        if (type !== null) { totem(type, x, Y.foot + 2); continue; }
++      }
++      if (element === null) continue;
++      const icon = (this.#icons[used] ??= addIcon(this.#scene, element).setDepth(0.000_45));
++      used += 1;
++      g.fillStyle(0x070a1e, alpha).fillCircle(x, y, 15);
++      setIcon(icon, element);
++      icon.setPosition(x, y).setScale(0.36).setAlpha(alpha).setVisible(true);
++    }
++    for (const icon of this.#icons.slice(used)) icon.setVisible(false);
++  }
++}
+diff --git a/src/render/RisingText.ts b/src/render/RisingText.ts
+index 268291c..0e9a304 100644
+--- a/src/render/RisingText.ts
++++ b/src/render/RisingText.ts
+@@ -1,3 +1,4 @@
++import { MOCK } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import type { Point } from './map';
+ import { outlinedTextStyle } from './style';
+@@ -22,6 +23,7 @@ export class RisingText {
+   }
+ 
+   show(text: string, { x, y }: Point, color: string, kind: keyof typeof MS): void {
++    if (MOCK.on && kind === 'number') return;
+     const isTaken = (top: number) =>
+       this.#texts.some(
+         ({ object }) => Math.abs(object.x - x) < NEAR.x && Math.abs(object.y - top) < NEAR.y,
+diff --git a/src/render/Ritual.ts b/src/render/Ritual.ts
+new file mode 100644
+index 0000000..d8d3c09
+--- /dev/null
++++ b/src/render/Ritual.ts
+@@ -0,0 +1,76 @@
++import type { GameObjects, Scene } from 'phaser';
++import { type ElementType, type PlayerView, TICK_RATE } from '../sim';
++import { sheetOf } from './GathererView';
++import { standOnFeet } from './fileArt';
++import { CIRCLE, ENEMY_CIRCLE, SIZE } from './mock';
++import { bake } from './sheets';
++import { COLORS } from './style';
++
++const DANCERS: readonly ElementType[] = ['fire', 'earth', 'air'];
++/** Only for mockups: six stones that wake, dancers, and the glow. It follows the clock and no rules. */
++export class Ritual {
++  readonly #back: GameObjects.Graphics;
++  readonly #front: GameObjects.Graphics;
++  readonly #far: GameObjects.Graphics;
++  readonly #dancers: GameObjects.Image[];
++  readonly #scene: Scene;
++  constructor(scene: Scene) {
++    this.#scene = scene;
++    this.#back = scene.add.graphics().setDepth((CIRCLE.y - 30) / 100_000);
++    this.#front = scene.add.graphics().setDepth((CIRCLE.y + 40) / 100_000);
++    this.#far = scene.add.graphics().setDepth(0.0002);
++    this.#dancers = DANCERS.map((element) => {
++      const sheet = sheetOf(element);
++      bake(scene, sheet);
++      const image = scene.add.image(0, 0, sheet.key).setScale(sheet.size * SIZE.gatherer);
++      standOnFeet(image, sheet.frame);
++      return image;
++    });
++    scene.add.zone(CIRCLE.x, CIRCLE.y - 12, 220, 124).setInteractive({ useHandCursor: true });
++  }
++  update({ clock }: PlayerView): void {
++    const seconds = clock / TICK_RATE;
++    const now = this.#scene.time.now / 1000;
++    const open = seconds >= 180;
++    const awake = open ? 4 : Math.floor(seconds / 30);
++    this.#stones(this.#back, this.#front, CIRCLE, 1, awake, now);
++    // Theirs is about to call something: water and air.
++    this.#far.clear();
++    if (open) this.#glow(this.#far, ENEMY_CIRCLE, 0.46, now, [COLORS.water, COLORS.air]);
++    this.#stones(this.#far, this.#far, ENEMY_CIRCLE, 0.46, open ? 3 : awake, now, false, 0xff9a84);
++    if (open) for (const k of [0, 1]) { const a = now * 1.4 + k * 3.1; this.#far.fillStyle(0x0a0d22).fillEllipse(ENEMY_CIRCLE.x + Math.cos(a) * 22, ENEMY_CIRCLE.y - 9 + Math.sin(a) * 8, 10, 20).fillStyle(0xb98cff).fillCircle(ENEMY_CIRCLE.x + Math.cos(a) * 22, ENEMY_CIRCLE.y - 20 + Math.sin(a) * 8, 4); }
++    this.#dancers.forEach((image, i) => {
++      image.setVisible(open);
++      if (!open) return;
++      const a = now * 0.9 + (i / 3) * Math.PI * 2;
++      const { frame, pictureOf } = sheetOf(DANCERS[i] ?? 'fire');
++      image.setFrame(pictureOf('walk', (now * 1.4 + i * 0.3) % 1), false, false);
++      const left = Math.sin(a) > 0;
++      const y = CIRCLE.y + 4 + Math.sin(a) * 24;
++      image.setFlipX(left).setOrigin(left ? 1 - frame.x / frame.width : frame.x / frame.width, frame.y / frame.height);
++      image.setPosition(CIRCLE.x + Math.cos(a) * 52, y - Math.abs(Math.sin(now * 5 + i)) * 6).setDepth((CIRCLE.y + Math.sin(a) * 24) / 100_000);
++    });
++  }
++  #glow(g: GameObjects.Graphics, { x, y }: { x: number; y: number }, s: number, now: number, [a, b]: readonly [number, number]): void {
++    const beat = 0.6 + 0.4 * Math.sin(now * 3.2);
++    for (const [r, alpha] of [[1.5, 0.16], [1.2, 0.22], [0.9, 0.34]] as const) g.fillStyle(r === 1.2 ? b : a, alpha * beat).fillEllipse(x, y, 208 * s * r, 94 * s * r);
++    for (const k of [-1, 1]) g.fillStyle(k < 0 ? a : b, 0.2 * beat).fillTriangle(x + k * 30 * s - 26 * s, y, x + k * 30 * s + 26 * s, y, x + k * 46 * s, y - 150 * s);
++  }
++  #stones(back: GameObjects.Graphics, front: GameObjects.Graphics, { x, y }: { x: number; y: number }, s: number, awake: number, now: number, clears = true, rune = 0xf2fdff): void {
++    if (clears) { back.clear(); front.clear(); }
++    for (let i = 0; i < 6; i++) {
++      // From the left at the back, clockwise.
++      const a = Math.PI * (1 + i / 3);
++      const g = Math.sin(a) < 0.3 ? back : front;
++      const [px, py, tall, wide] = [x + Math.cos(a) * 92 * s, y + Math.sin(a) * 42 * s, (50 + (i % 3) * 5) * s, 22 * s];
++      const lean = Math.cos(a) * 5 * s;
++      const lit = i < awake;
++      const stone = (grow: number, color: number) => { g.fillStyle(color).fillPoints([{ x: px - wide / 2 - grow, y: py + 4 * s + grow }, { x: px - wide * 0.42 - grow + lean, y: py - tall * 0.8 }, { x: px - wide * 0.1 + lean, y: py - tall - grow * 1.4 }, { x: px + wide * 0.4 + grow + lean, y: py - tall * 0.84 }, { x: px + wide / 2 + grow, y: py + 4 * s + grow }], true); };
++      if (lit) g.fillStyle(0x9fe8ff, 0.16 + 0.05 * Math.sin(now * 2 + i)).fillEllipse(px + lean * 0.6, py - tall * 0.5, wide * 3.1, tall * 1.7);
++      stone(2.4 * s + 0.6, 0x04050f);
++      stone(0, lit ? 0x8397cf : 0x38446f);
++      g.fillStyle(lit ? 0xc6d6fb : 0x4b5988).fillPoints([{ x: px + wide * 0.1, y: py + 2 * s }, { x: px + wide * 0.02 + lean, y: py - tall * 0.9 }, { x: px + wide * 0.34 + lean, y: py - tall * 0.8 }, { x: px + wide * 0.4, y: py + 2 * s }], true);
++      g.lineStyle(Math.max(1.4, 3.4 * s), lit ? rune : 0x1c2547).strokeCircle(px + lean * 0.5 - wide * 0.05, py - tall * 0.52, wide * 0.24);
++    }
++  }
++}
+diff --git a/src/render/RoadView.ts b/src/render/RoadView.ts
+index 59bf2b5..8ab5b01 100644
+--- a/src/render/RoadView.ts
++++ b/src/render/RoadView.ts
+@@ -1,7 +1,9 @@
++import { bodySize, deepPlaces, MOCK, OUTLINE } from './mock';
+ import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'phaser';
+ import {
+   type ChampionStrength,
+   type CombatantType,
++  type ElementType,
+   combatStats,
+   frontOf,
+   hasBud,
+@@ -122,6 +124,7 @@ export class RoadView {
+   readonly #sacred: SacredGround;
+   /** Whose unit it is. Above what shines on the ground. */
+   readonly #rings: GameObjects.Graphics;
++  readonly #outlines: readonly [GameObjects.Image[], GameObjects.Image[]] = [[], []];
+   readonly #bars: GameObjects.Graphics;
+   readonly effects: BattleEffects;
+   #rules!: DeepReadonly<Rules>;
+@@ -130,6 +133,7 @@ export class RoadView {
+ 
+   constructor(scene: Scene, flashes: FlashLimiter) {
+     this.#scene = scene;
++    (globalThis as any).__road = this;
+     // Below the castles, which stand on the ends of the road.
+     this.#ground = scene.add.graphics({ lineJoin: 'round' }).setDepth(-0.5);
+     this.#sides = [this.#createSide(0), this.#createSide(1)];
+@@ -141,6 +145,7 @@ export class RoadView {
+     this.#gifts = new GiftView(scene, this.effects.parts);
+   }
+ 
++  get sides() { return this.#sides; }
+   /** Call after every simulation tick. */
+   recordTick(view: PlayerView, rules: DeepReadonly<Rules>): void {
+     this.effects.recordTick(view, rules);
+@@ -275,8 +280,14 @@ export class RoadView {
+     let used = 0;
+     let marked = 0;
+     side.spots.clear();
++    const deep = MOCK.deep
++      ? deepPlaces(stacks.flatMap(({ units, count, type }) => units.slice(0, formation(count, type).length)), toLane, player)
++      : null;
++    const signs: { type: CombatantType; element: ElementType; x: number; y: number; n: number; count: number }[] = [];
++    let outlined = 0;
+     for (const stack of stacks) {
+       const { type, level, infusion, count, progress, units } = stack;
++      if (MOCK.groups) for (const one of units.slice(0, 3)) prepareUnitArt(this.#scene, one.type, one.level, { player, infusion: one.infusion, copy: one.copy || one.risen });
+       const drawn: Spot[] = [];
+       const element = isGiant(type) ? null : this.#rules.units[type].element;
+       const devotions = element === null ? 0 : devotionsTo(element, strength);
+@@ -300,7 +311,14 @@ export class RoadView {
+         used += 1;
+         // The front of the picture, not its middle, is where the unit really is.
+         const middle = progress - (back + depth({ type, count: 1 }) / 2) * ROW;
+-        const place = stepTo(side.places, unit.id, { back: unit.progress - middle, across }, share);
++        const place = stepTo(
++          side.places,
++          unit.id,
++          deep
++            ? { back: unit.progress - (deep.get(unit.id)?.progress ?? 0) + ROW / 2, across: (deep.get(unit.id)?.across ?? 0) / SPACING }
++            : { back: unit.progress - middle, across },
++          share,
++        );
+         places.set(unit.id, place);
+         const { x, y } = roadPosition(player, unit.progress - place.back, place.across * SPACING);
+         // Whoever stands lower on the screen is closer, so they are drawn in front.
+@@ -342,6 +360,15 @@ export class RoadView {
+           .setTint(tint ?? usual)
+           .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
+           .setVisible(true);
++        if (MOCK.on) {
++          for (const [dx, dy] of [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]] as const) {
++            const line = (this.#outlines[player][outlined] ??= this.#scene.add.image(0, 0, picture.texture.key).setName('outline'));
++            outlined += 1;
++            line.setTexture(picture.texture.key, picture.frame.name).setFlipX(picture.flipX).setOrigin(picture.originX, picture.originY)
++              .setPosition(picture.x + dx, picture.y + dy).setScale(picture.scaleX, picture.scaleY).setAngle(picture.angle)
++              .setTint(OUTLINE[player]).setTintMode(TintModes.FILL).setAlpha(picture.alpha).setDepth(picture.depth - 0.000_005).setVisible(true);
++          }
++        }
+         const shown = { player, unit, picture, size: sizeOf(unit), feet, worn };
+         this.#gifts.show(shown, strength, this.#rules);
+         if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
+@@ -360,6 +387,13 @@ export class RoadView {
+       centres.push(centre);
+       const { x, y: onRoad } = roadPosition(player, centre.at);
+       if (element === null) continue;
++      if (MOCK.on) {
++        const at = { x: drawn.reduce((sum, { x }) => sum + x, 0) / drawn.length, y: Math.min(...drawn.map(({ y, high }) => y - (high ?? 0))) };
++        const near = signs.find((one) => one.type === type && Math.abs(one.x - at.x) < 110);
++        if (near) Object.assign(near, { x: (near.x * near.n + at.x) / (near.n + 1), y: Math.min(near.y, at.y), n: near.n + 1, count: near.count + count });
++        else signs.push({ type, element, ...at, n: 1, count });
++        continue;
++      }
+       const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
+       marked += 1;
+       // Above the road for you and below it for the enemy, so that they never overlap.
+@@ -368,6 +402,16 @@ export class RoadView {
+       // Whoever wears the gift needs no sign for it.
+       mark.show({ x, y }, element, wearsGift ? null : infusion, number);
+     }
++    const put: Point[] = [];
++    for (const { element, x, y, count } of signs) {
++      const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
++      marked += 1;
++      const at = { x, y: Math.max(MOCK.plateau ? 88 : 0, y - 118) };
++      while (put.some((other) => Math.abs(other.x - at.x) < 50 && Math.abs(other.y - at.y) < 28)) { if (MOCK.plateau) at.x += 14 * (player === 0 ? -1 : 1); else at.y -= 14; }
++      put.push(at);
++      mark.show(at, element, null, count > 1 ? String(count) : '', OUTLINE[player]);
++    }
++    for (const line of this.#outlines[player].slice(outlined)) line.setVisible(false);
+     // Whoever is gone, or no longer drawn, has no place any more.
+     side.places = places;
+     side.centres = centres;
+@@ -553,9 +597,10 @@ function warm(tint: number, heat: number): number {
+ }
+ 
+ /** How much larger than others of its kind a unit is drawn. */
+-function sizeOf({ beast, mountain }: Pick<MovingUnit, 'beast' | 'mountain'>): number {
+-  if (mountain) return MOUNTAIN_SIZE;
+-  return beast === null ? 1 : (BEAST_SIZES[beast.size - 1] ?? 1);
++function sizeOf(unit: Pick<MovingUnit, 'beast' | 'mountain'> & { type?: string; level?: number }): number {
++  const { beast, mountain } = unit;
++  if (mountain) return MOCK.on ? 1.3 * bodySize(unit) : MOUNTAIN_SIZE;
++  return beast === null ? bodySize(unit) : (BEAST_SIZES[beast.size - 1] ?? 1) * bodySize(unit);
+ }
+ 
+ function gate(player: PlayerId): Point {
+diff --git a/src/render/drawings/fine/gifts.ts b/src/render/drawings/fine/gifts.ts
+index 07ed449..1f7a357 100644
+--- a/src/render/drawings/fine/gifts.ts
++++ b/src/render/drawings/fine/gifts.ts
+@@ -1,4 +1,5 @@
+ // Where the gifts go on the four basic units. `wearing.ts` draws them.
++import { MOCK } from '../../mock';
+ import type { Limb } from '../draw';
+ import type { Build } from '../drawFigure';
+ import type { Look } from '../levels';
+@@ -32,8 +33,8 @@ function tips({ type, level, pose, b, near: { end: near }, far: { end: far } }:
+ export function placesOn(one: Wearer): Places {
+   const { local, b, level, time, lean, legs } = one;
+   return {
+-    time, lean, tips: tips(one), size: level === 3 ? 1.25 : 1,
+-    waist: local(0, -b.torso * 0.3), round: b.shoulders * 0.92 + (level === 3 ? 44 : 28),
++    time, lean, tips: tips(one), size: MOCK.on ? 0.72 : level === 3 ? 1.25 : 1,
++    waist: local(0, -b.torso * 0.3), round: b.shoulders * 0.92 + (MOCK.on ? 14 : level === 3 ? 44 : 28),
+     back: local(-b.shoulders * 0.3, -b.torso * 0.72), feet: legs.map(({ end }) => end),
+   };
+ }
+diff --git a/src/render/drawings/fine/units.ts b/src/render/drawings/fine/units.ts
+index b4dec2f..530bc5b 100644
+--- a/src/render/drawings/fine/units.ts
++++ b/src/render/drawings/fine/units.ts
+@@ -1,5 +1,6 @@
+ // The four units in version 2, at every level. They move exactly like in version 1, but cloth, ears and feathers follow
+ // a little later. Level 2 has caught its element, and at level 3 only a dark shell is left with the element around it.
++import { MOCK, TRIM } from '../../mock';
+ import type { Gift } from '../../../sim';
+ import { clamp, type Limb, reach } from '../draw';
+ import { type Build, BUILDS } from '../drawFigure';
+@@ -339,9 +340,9 @@ const dancer: Style = {
+     const at = (x: number, y: number, k: number): Point => [x + dx * k + sway(k * 3) * k, y + dy * k];
+     if (level === 3) {
+       const wheel: Point = [-8, -h * 0.95];
+-      fireWheel(brush, wheel, 98, time * Math.PI, time);
++      fireWheel(brush, wheel, 98 * TRIM, time * Math.PI, time);
+       // It carries stones of the earth in its recipe.
+-      for (let i = 0; i < 4; i++) { const a = -time * Math.PI * 0.5 + (i / 4) * TAU + 0.4; boulder(brush, [wheel[0] + Math.cos(a) * 98, wheel[1] + Math.sin(a) * 98], 16, { crack: FIRE.glow }); }
++      for (let i = 0; i < 4; i++) { const a = -time * Math.PI * 0.5 + (i / 4) * TAU + 0.4; boulder(brush, [wheel[0] + Math.cos(a) * 98 * TRIM, wheel[1] + Math.sin(a) * 98 * TRIM], 16 * TRIM, { crack: FIRE.glow }); }
+     } else {
+       // The hide of the beast, torn at the bottom.
+       brush.fill(blob([[8, -h], [-16, -h * 1.02], [-34, -h * 0.72], at(-42, -14, 0.5), at(-56, 22, 1), at(-42, 15, 0.95), at(-36, 34, 1.05), at(-25, 18, 0.9), at(-14, 32, 0.95), at(-6, 14, 0.7), [8, -10]], 9), '#c63a24', {
+@@ -390,7 +391,7 @@ const dancer: Style = {
+       if (level === 2) for (const [q, s] of [[0.78, -1], [0.98, -1], [0.78, 1], [0.98, 1]] as const) brush.fill(poly([[long * q - 4, s * 6], [long * q + 4, s * 7], [long * q + 5, s * 18]]), BONE, { size: 0.3 });
+     });
+     const lean = action === 'attack' ? -Math.cos(turn) * 26 : action === 'walk' ? -20 : -8;
+-    brush.fire(tip[0], tip[1] + 12, w, h, time + (isNear ? 0 : 0.4), lean, { light: 0.35 });
++    brush.fire(tip[0], tip[1] + 12, w * (TRIM + 1) / 2, h * (TRIM + 1) / 2, time + (isNear ? 0 : 0.4), lean, { light: 0.35 });
+   },
+   body(c) {
+     const { brush, level, b, shell, time } = c;
+@@ -410,7 +411,7 @@ const dancer: Style = {
+   },
+   head(c) {
+     const { brush, level, drag: [dx, dy], sway, time } = c;
+-    if (level > 1) brush.fire(-14, -36, level === 2 ? 56 : 74, level === 2 ? 84 : 118, time, -34 + dx * 0.4, { light: 0.25 });
++    if (level > 1) brush.fire(-14, -36, (level === 2 ? 56 : 74) * (TRIM + 1) / 2, (level === 2 ? 84 : 118) * TRIM, time, -34 + dx * 0.4, { light: 0.25 });
+     const s = level === 3 ? 0.8 : 1;
+     const [a, z] = level === 3 ? [c.shell, mix(c.shell, '#ffffff', 0.1)] : ['#a42c22', FIRE.main];
+     ear(brush, [-15, -50], [-33 * s + dx * 0.3 + sway(0) * 0.4, -92 * s + dy * 0.2], 12, a, level === 3 ? FIRE.glow[2] : '#4f1520', -3);
+@@ -427,7 +428,7 @@ const hasThrown = ({ action, phase }: Moment) => action === 'attack' && phase >
+ 
+ const slinger: Style = {
+   ground({ brush, level, time, hip }) {
+-    if (level === 3) funnel(brush, -hip[1] - 14, 13, 54, time, 7, 19);
++    if (level === 3) funnel(brush, -hip[1] - 14, 13, 54 * (TRIM + 1) / 2, time, 7, 19);
+   },
+   behind({ brush, b, sway, level, drag: [dx, dy] }) {
+     const top = -b.torso;
+@@ -500,7 +501,7 @@ const spear: Style = {
+   ground({ brush, level, time, pose, phase, action, hip }) {
+     if (level < 3) return;
+     const curl = action === 'attack' && phase > 0.43 ? clamp((1 - phase) / 0.3) : 0;
+-    brush.at([-14 + hip[0] * 0.6, -pose.up * 0.4], 0, () => { greatWave(brush, 0.98, time, curl); });
++    brush.at([-14 + hip[0] * 0.6, -pose.up * 0.4], 0, () => { greatWave(brush, 0.98 * (TRIM - (MOCK.on ? 0.05 : 0)), time, curl); });
+   },
+   behind({ brush, b, sway, level, drag: [dx, dy], time }) {
+     const h = b.torso;
+@@ -632,14 +633,14 @@ const bearer: Style = {
+       monolith(brush, [-w * 0.3, top * 0.7], 42, 96, -10, { dark: 0.12, crack: WATER.glow });
+     } else if (level === 3) {
+       // It carries a mountain, with a spring at the top.
+-      monolith(brush, [w * 0.72, top * 0.7], 48, 122, 22, { dark: 0.4 });
+-      monolith(brush, [-w * 1.15, top * 0.35], 50, 118, -40, { dark: 0.36 });
+-      monolith(brush, [-w * 0.72, top * 0.6], 60, 158, -26, { dark: 0.22, crack: EARTH.glow });
+-      monolith(brush, [w * 0.05, top * 0.8], 68, 178, 0, { dark: 0.12 });
++      monolith(brush, [w * 0.72, top * 0.7], 48 * (TRIM + 1) / 2, 122 * TRIM, 22 * TRIM, { dark: 0.4 });
++      monolith(brush, [-w * 1.15, top * 0.35], 50 * (TRIM + 1) / 2, 118 * TRIM, -40 * TRIM, { dark: 0.36 });
++      monolith(brush, [-w * 0.72, top * 0.6], 60 * (TRIM + 1) / 2, 158 * TRIM, -26 * TRIM, { dark: 0.22, crack: EARTH.glow });
++      monolith(brush, [w * 0.05, top * 0.8], 68 * (TRIM + 1) / 2, 178 * TRIM, 0, { dark: 0.12 });
+       const run = (k: number) => Math.sin(time * TAU + k) * 2;
+-      brush.stream([[-w * 0.3, top * 2.42], [-w * 0.42 + run(0), top * 1.8], [-w * 0.52 + run(1), top * 1.2], [-w * 0.7, top * 0.5]], [9, 21, 26, 30], time);
++      if (!MOCK.on) brush.stream([[-w * 0.3, top * 2.42], [-w * 0.42 + run(0), top * 1.8], [-w * 0.52 + run(1), top * 1.2], [-w * 0.7, top * 0.5]], [9, 21, 26, 30], time);
+       // A small wood grows up there.
+-      for (const [x, y, s] of [[w * 0.34, top * 2.62, 1], [w * 0.62, top * 2.4, 0.7], [-w * 1.02, top * 2.16, 0.75]] as const) brush.at([x, y], 0, () => {
++      if (!MOCK.on) for (const [x, y, s] of [[w * 0.34, top * 2.62, 1], [w * 0.62, top * 2.4, 0.7], [-w * 1.02, top * 2.16, 0.75]] as const) brush.at([x, y], 0, () => {
+         brush.light(tube([[0, 4], [0, -8]], [4, 3]), '#5a3a2c');
+         for (const [r, y2] of [[13, -6], [10, -16], [6, -25]] as const) brush.fill(poly([[-r, y2], [0, y2 - 14], [r, y2]]), '#4f8f45', { size: 0.4 });
+       }, s);
+@@ -685,7 +686,7 @@ const bearer: Style = {
+   },
+   head(c) {
+     const { brush, level } = c;
+-    wideHorns(brush, pick(level, 0.62, 1, 1.3), WATER);
++    wideHorns(brush, pick(level, 0.62, MOCK.on ? 0.85 : 1, MOCK.on ? 0.95 : 1.3), WATER);
+     hood(c);
+     broadSkull(brush, skullOf(c, WATER, level === 3 ? EARTH : WATER));
+     if (level === 3) brush.light(blob([[-24, -62], [-8, -80], [16, -84], [40, -68], [28, -66], [20, -72], [8, -68], [-4, -72], [-14, -62]], 7), EARTH.light, EARTH.mid, [0, -82, 0, -62]);
+diff --git a/src/render/drawings/ink/land.ts b/src/render/drawings/ink/land.ts
+index d8abf06..125af4b 100644
+--- a/src/render/drawings/ink/land.ts
++++ b/src/render/drawings/ink/land.ts
+@@ -19,7 +19,7 @@ const SKY = { moon: 752, sea: 56, shore: 92 } as const;
+ const BONES: Point = [1064, 628];
+ 
+ /** A soft random field from 0 to 1, the same every time. */
+-function noise(x: number, y: number): number {
++export function noise(x: number, y: number): number {
+   const [i, j] = [Math.floor(x), Math.floor(y)];
+   const soft = (t: number) => t * t * (3 - 2 * t);
+   const [u, v] = [soft(x - i), soft(y - j)];
+@@ -44,7 +44,7 @@ function line(g: G, points: readonly Point[], width: number, color: string): voi
+ const torn = (seed: number, size: number) => (i: number): number => (noise(i * 0.45 + seed, seed * 3) - 0.5) * size * 2;
+ 
+ /** What no grass grows on, in half the size of the game. Returns how bare a place is, from 0 to 1. */
+-function bareGround(width: number, height: number, paint: (g: G) => void): (x: number, y: number) => number {
++export function bareGround(width: number, height: number, paint: (g: G) => void): (x: number, y: number) => number {
+   const made = document.createElement('canvas');
+   made.width = width / 2; made.height = height / 2;
+   const g = made.getContext('2d', { willReadFrequently: true });
+@@ -57,7 +57,7 @@ function bareGround(width: number, height: number, paint: (g: G) => void): (x: n
+ }
+ 
+ /** Blades of grass, from the back to the front. All of one colour in a row are painted at once. */
+-function grass(g: G, { width, height }: Land, bare: (x: number, y: number) => number, meadow: (x: number, y: number) => number): void {
++export function grass(g: G, { width, height }: Land, bare: (x: number, y: number) => number, meadow: (x: number, y: number) => number): void {
+   const ROW = 9;
+   for (let row = 0; row * ROW < height + 12; row++) {
+     const paths = GRASS.map(() => new Path2D());
+@@ -90,7 +90,7 @@ function grass(g: G, { width, height }: Land, bare: (x: number, y: number) => nu
+ }
+ 
+ /** Grass that hangs over an edge. */
+-function fringe(g: G, edge: readonly Point[], every: number, tall: number, seed: number): void {
++export function fringe(g: G, edge: readonly Point[], every: number, tall: number, seed: number): void {
+   edge.forEach(([x, y], i) => {
+     if (i % every !== 0) return;
+     for (let n = 0; n < 4; n++) {
+@@ -102,7 +102,7 @@ function fringe(g: G, edge: readonly Point[], every: number, tall: number, seed:
+ }
+ 
+ /** Bare earth with a soft edge, worn by feet. */
+-function path(g: G, points: readonly Point[], wide: number, seed: number): void {
++export function path(g: G, points: readonly Point[], wide: number, seed: number): void {
+   const way = curve(points, 10);
+   const width = (grow: number) => way.map((_, i) => wide + grow + torn(seed, 3.4)(i * 1.7));
+   g.fillStyle = css('#060a20', 0.5); g.fill(ribbon(way, width(9), 2).path);
+@@ -121,7 +121,7 @@ function path(g: G, points: readonly Point[], wide: number, seed: number): void
+   });
+ }
+ 
+-function river(g: G, { river: points }: Land): void {
++export function river(g: G, { river: points }: Land): void {
+   const way = points.map(({ x, y }): Point => [x, y]);
+   const wave = (k: number, size: number) => (i: number) => Math.sin(i * 0.21 + k) * size + torn(k, 1.6)(i);
+   line(g, beside(way, wave(1, 2)), 78, css('#060a20', 0.5));
+diff --git a/src/render/drawings/ink/plateau.ts b/src/render/drawings/ink/plateau.ts
+new file mode 100644
+index 0000000..8b4336b
+--- /dev/null
++++ b/src/render/drawings/ink/plateau.ts
+@@ -0,0 +1,139 @@
++// Only for mockups: the battle on a plateau under the moon, and the village at the foot of its cliff.
++import { BRIDGE, CIRCLE, ENEMY_CIRCLE, MOCK, Y } from '../../mock';
++import { PLOTS } from '../../map';
++import type { Land } from '../land';
++import { at, blendOf, brushed, css, curve, form, type G, halo, inside, luck, oval, type Point, ribbon } from './paint';
++import { bareGround, fringe, grass, path, river } from './land';
++import { bush, ribs, stone, tree } from './wild';
++
++const [W, H] = [1280, 720];
++const ROCK = ['#070a1e', '#1a2450', '#33417a', '#5f74ae', '#a9c4ee'] as const;
++const pickOf = <T>(list: readonly T[], i: number): T => list[i % list.length] as T;
++
++function sky(g: G): void {
++  g.fillStyle = blendOf(g, [0, 0, 0, Y.sea], ['#0b1030', '#1c2f66', '#3f6ba8', '#86b2d0']); g.fillRect(0, 0, W, Y.sea + 2);
++  const [mx, my] = [BRIDGE.x, 108];
++  halo(g, mx, my, 330, '#cfeaff', 0.75); g.fillStyle = '#f4fbff'; g.fill(oval(mx, my, 50).path);
++  for (const [x, y, r] of [[-17, -15, 10], [13, 8, 13], [-11, 23, 7], [22, -21, 5]] as const) { g.fillStyle = css('#b9d6ec', 0.55); g.fill(oval(mx + x, my + y, r).path); }
++  for (let i = 0; i < 90; i++) { g.fillStyle = css('#ffffff', luck(i * 3) * 0.9); g.fill(oval(luck(i) * W, luck(i * 5) * 120, 0.5 + luck(i * 7) * 0.9).path); }
++  for (let i = 0; i < 30; i++) { const [x, y] = [luck(i * 9) * W, 62 + luck(i * 11) * 78]; brushed(g, [[x - 110, y + 4], [x, y - 3], [x + 120, y + 1]], css(i % 3 ? '#0e1740' : '#a9cbe6', 0.3), 5 + luck(i) * 10, 0.9); }
++  for (const [high, color, seed] of [[46, '#25407c', 21], [26, '#111d48', 5]] as const) {
++    const tops = Array.from({ length: 19 }, (_, i): Point => [i * 75 - 40, Y.sea + 2 - high * (0.15 + 0.85 * luck(seed + i * 3)) * (i % 2 ? 1 : 0.55)]);
++    g.fillStyle = color; g.fill(form([...tops, [W + 60, Y.sea + 4, true], [-60, Y.sea + 4, true]]).path);
++  }
++  g.fillStyle = blendOf(g, [0, Y.sea, 0, Y.shore + 8], ['#4f8cc4', '#1d4f92', '#0f356f']); g.fillRect(0, Y.sea, W, Y.shore - Y.sea + 14);
++  for (let i = 0; i < 320; i++) {
++    const near = i < 180; const k = luck(i * 3); const y = Y.sea + 2 + k * (Y.shore - Y.sea + 6);
++    const x = near ? mx + (luck(i * 7) + luck(i * 5) - 1) * (70 + k * 80) : luck(i * 7) * W;
++    const long = (5 + luck(i) * 12) * (0.6 + k * 0.7);
++    brushed(g, [[x - long, y], [x, y - 0.6], [x + long, y]], css(near ? '#f4fbff' : '#62aee0', near ? 0.8 : 0.5), 1 + k, 0.8);
++  }
++}
++
++/** Pale sand, because dark figures fight on it. Calm, so that nobody gets lost in it. */
++function plateau(g: G): void {
++  const top = Array.from({ length: 34 }, (_, i): Point => [i * 40 - 20, Y.shore + (luck(i * 3) - 0.5) * 7]);
++  const lip = Array.from({ length: 66 }, (_, i): Point => [i * 20 - 10, Y.edge + (luck(i * 7) - 0.5) * 7]);
++  g.fillStyle = blendOf(g, [0, Y.shore, 0, Y.edge], ['#1e3f74', '#2a3a70', '#34447c', '#1a2858']);
++  g.fill(form([...top, ...[...lip].reverse()]).path);
++  const middle = Y.road + 10;
++  for (let i = 0; i < 1500; i++) {
++    const k = luck(i * 5) + luck(i * 11) - 1; const [x, y] = [luck(i) * W, middle + k * 66];
++    brushed(g, [[x - 30, y], [x, y - 1], [x + 30, y + 0.5]], css(pickOf(['#46558c', '#5f6fa6', '#7485b8', '#8a9bcb'], i), 0.62 * (1 - Math.abs(k) * 0.7)), 4 + luck(i * 3) * 5, 0.8);
++  }
++  for (let i = 0; i < 46; i++) { const x = luck(i * 13) * W; if (Math.abs(x - BRIDGE.x) < 84) continue; tuft(g, x, Y.shore + 9 + luck(i) * 8, 8 + luck(i * 3) * 6, i); }
++}
++
++function tuft(g: G, x: number, y: number, tall: number, seed: number): void {
++  const lit = Math.floor(luck(seed + 4) * 6);
++  for (let n = 0; n < 6; n++) { const dx = (n - 2.5) * 1.9; brushed(g, [[x + dx, y + 1], [x + dx * 1.25, y - tall * 0.5], [x + dx * 2.3, y - tall * (0.65 + luck(seed * 3 + n) * 0.45)]], n === lit ? css('#7cc4f4', 0.85) : '#070b22', 2.2, 0.75); }
++}
++
++function cliff(g: G): void {
++  const shape = form([...Array.from({ length: 33 }, (_, i): readonly [number, number, boolean] => [i * 42 - 20, Y.edge + (luck(i * 7) - 0.5) * 7, true]), [W + 30, Y.foot + 6, true], ...Array.from({ length: 33 }, (_, i): readonly [number, number, boolean] => [W + 20 - i * 42, Y.foot + (luck(i * 5) - 0.5) * 12, true])]);
++  halo(g, 640, Y.foot + 8, 1, '#000', 0);
++  g.fillStyle = blendOf(g, [0, Y.edge, 0, Y.foot], ['#33417a', '#1a2450', '#0a0f2c']); g.fill(shape.path);
++  inside(g, shape, () => {
++    for (let i = 0; i < 210; i++) { const x = luck(i * 3) * W; const y = Y.edge + luck(i * 7) * 16; const long = 14 + luck(i * 5) * 26; brushed(g, [[x, y], [x + (luck(i) - 0.5) * 8, y + long * 0.5], [x + (luck(i * 9) - 0.5) * 12, y + long]], css(pickOf(ROCK.slice(0, 4), i), 0.7), 4 + luck(i) * 8, 0.5); }
++    for (let i = 0; i < 90; i++) { const x = luck(i * 17) * W; brushed(g, [[x - 14, Y.edge + 2], [x, Y.edge + 1], [x + 14, Y.edge + 3]], css(ROCK[4], 0.6), 3, 0.7); }
++  });
++  for (let i = 0; i < 150; i++) { const x = luck(i * 31) * W; if (Math.abs(x - BRIDGE.x) < 46) continue; brushed(g, [[x, Y.edge - 3], [x + 2, Y.edge + 5], [x + 1, Y.edge + 7 + luck(i) * 9]], css(pickOf(['#1e3f74', '#255687', '#3d8cae', '#62b0cc'], i), 0.95), 3.4, 0.7); }
++  // Steps from the village up to your castle.
++  const sx = 40;
++  for (let i = 0; i < 6; i++) { const y = Y.foot + 4 - i * 8; const w = 26 - i * 1.4; g.fillStyle = '#0a0f2c'; g.fillRect(sx - w, y - 8, w * 2, 9); g.fillStyle = css(pickOf(['#6878ad', '#8a9bcb'], i)); g.fillRect(sx - w, y - 8, w * 2, 4.5); }
++}
++
++/** A gap in the plateau with planks across it, and the water that falls out of it. */
++function bridge(g: G): void {
++  const { x, half } = BRIDGE;
++  const [back, front] = [Y.shore + 4, Y.edge - 6];
++  g.fillStyle = '#060a22'; g.fill(form([[x - half + 12, back, true], [x + half - 12, back, true], [x + half + 4, front + 8, true], [x + 42, Y.foot + 8, true], [x - 42, Y.foot + 8, true], [x - half - 4, front + 8, true]]).path);
++  g.fillStyle = blendOf(g, [0, back, 0, back + 18], ['#1d4f92', '#0f356f']); g.fillRect(x - half + 14, back - 6, half * 2 - 28, 24);
++  const fall = form([[x - 32, front, true], [x + 32, front, true], [x + 36, Y.foot + 12, true], [x - 36, Y.foot + 12, true]]);
++  g.fillStyle = blendOf(g, [0, front, 0, Y.foot], ['#0f356f', '#1c5c9f', '#8fd0f4']); g.fill(fall.path);
++  for (let i = 0; i < 15; i++) {
++    const k = i / 15; const [a, b] = [x - half - 6 + k * (half * 2 + 12), 8.4];
++    g.fillStyle = blendOf(g, [0, back, 0, front], [pickOf(['#50588c', '#474e80'], i), pickOf(['#7c86b6', '#6c76a8'], i)]);
++    g.fill(form([[640 + (a - 640) * 0.9, back + 12 + luck(i) * 4, true], [640 + (a + b - 640) * 0.9, back + 12 + luck(i * 3) * 4, true], [a + b, front + luck(i * 5) * 4, true], [a, front + luck(i * 7) * 4, true]]).path);
++    brushed(g, [[a + 2, back + 20], [a + 2, 260], [a + 1, front - 4]], css('#aebbe6', 0.28), 1.6, 0.5);
++  }
++  g.fillStyle = '#10163c'; g.fillRect(x - half - 6, front + 1, half * 2 + 13, 5);
++  for (const k of [-1, 1]) for (const [py, tall] of [[back + 16, 26], [front + 4, 34]] as const) { const px = x + k * (half + (py > 250 ? 8 : 0)); const line: Point[] = [[px, py], [px + k * 5, py - tall * 0.5], [px, py - tall]]; g.fillStyle = '#070a1e'; g.fill(ribbon(line, [10, 9, 3]).path); g.fillStyle = '#c6d2ee'; g.fill(ribbon(line, [7, 6, 1]).path); }
++}
++
++/** A worn floor with six feet of stones. What lights up is drawn by `Ritual`. */
++function circle(g: G, { x, y }: { x: number; y: number }, size: number): void {
++  at(g, [x, y], 0, () => {
++    halo(g, 0, 0, 130, '#050718', 0.5);
++    g.fillStyle = '#0c1233'; g.fill(oval(0, 3, 108, 50).path);
++    g.fillStyle = '#4c5b92'; g.fill(oval(0, 0, 104, 47).path);
++    inside(g, oval(0, 0, 104, 47), () => { for (let i = 0; i < 260; i++) { const a = luck(i * 3) * 6.283; const r = Math.sqrt(luck(i * 7)); const p = (b: number): Point => [Math.cos(b) * 102 * r, Math.sin(b) * 46 * r]; brushed(g, [p(a - 0.1), p(a), p(a + 0.1)], css(pickOf(['#46568e', '#6576ab', '#8193c6', '#a4b7e2'], i), 0.5), 4, 0.8); } });
++    g.lineWidth = 2.5; g.strokeStyle = css('#10163c', 0.8);
++    g.stroke(oval(0, 0, 66, 29).path); g.stroke(oval(0, 0, 24, 11).path);
++    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52; g.beginPath(); g.moveTo(Math.cos(a) * 25, Math.sin(a) * 12); g.lineTo(Math.cos(a) * 82, Math.sin(a) * 37); g.stroke(); }
++  }, size);
++}
++
++export function paintPlateau(g: G, land: Land): void {
++  g.lineCap = g.lineJoin = 'round';
++  const { meadow: m } = land;
++  const spread = (x: number, y: number) => Math.hypot((x - m.x - m.width / 2) / (m.width * 0.52), (y - m.y - m.height / 2) / (m.height * 0.55));
++  const open = (x: number, y: number) => Math.max(0, Math.min(1, (1.06 - spread(x, y)) * 5));
++  const stream = land.river.map(({ x, y }): Point => [x, y]);
++  const bare = bareGround(W, H, (b) => {
++    b.lineWidth = 64; b.beginPath(); for (const [x, y] of stream) b.lineTo(x, y); b.stroke();
++    b.fillRect(0, 0, W, Y.foot - 8);
++  });
++  g.fillStyle = blendOf(g, [0, 0, 300, H], ['#255687', '#1e3f74', '#1e3f74']); g.fillRect(0, 0, W, H);
++  grass(g, land, bare, open);
++  river(g, land);
++  const c = CIRCLE;
++  // Ways: along the plots, and across the stream to the circle.
++  const ways: Point[][] = MOCK.A
++    ? [[[40, 378], [60, 430], [150, 452], [352, 458], [554, 452], [600, 470]], [[560, 462], [700, 470], [760, 458], [934, 454]], [[620, 600], [730, 575], [850, 556], [c.x - 90, c.y + 6]]]
++    : [[[40, 378], [146, 420], [146, 500], [280, 590], [400, 680]], [[590, 600], [700, 540], [800, 505], [c.x - 90, c.y + 4]], [[c.x + 90, c.y], [1010, 490], [1136, 500], [1137, 580]], [[1137, 500], [1137, 420]]];
++  ways.forEach((way, i) => { path(g, way, 20, i * 31 + 3); });
++  // A few planks where the way crosses the stream.
++  const [bx, by] = MOCK.A ? [778, 566] : [772, 520];
++  for (let i = 0; i < 11; i++) { g.fillStyle = '#0a0f2c'; g.fillRect(bx - 42 + i * 8, by - 16 - (i - 5) * 1.2, 7.4, 33); g.fillStyle = pickOf(['#7f7f9f', '#686c96'], i); g.fillRect(bx - 42 + i * 8, by - 18 - (i - 5) * 1.2, 7, 31); }
++  circle(g, c, 1);
++  const wild = MOCK.A
++    ? [[1180, 470, 0.9], [1236, 500, 1], [1150, 440, 0.8], [1262, 430, 0.8], [1216, 420, 0.7], [856, 500, 0.7], [860, 700, 0.9], [1262, 590, 0.9], [20, 470, 0.7]] as const
++    : [[300, 408, 0.66], [730, 700, 0.7], [846, 420, 0.7], [960, 404, 0.66], [20, 612, 0.7], [1262, 612, 0.7], [806, 600, 0.8], [960, 590, 0.7], [860, 620, 0.7], [272, 716, 0.8]] as const;
++  for (const [x, y, s] of [...wild].sort((a, b) => a[1] - b[1])) tree(g, [x, y], s, Math.round(x));
++  const low = MOCK.A ? [[820, 600], [1180, 560], [610, 700], [1010, 420]] as const : [[560, 420], [1000, 560], [240, 620]] as const;
++  for (const [x, y] of low) bush(g, [x, y], 0.9, x);
++
++  sky(g); plateau(g); cliff(g); bridge(g);
++  fringe(g, curve(Array.from({ length: 65 }, (_, i): Point => [i * 20, Y.shore + 4 + (luck(i) - 0.5) * 5]), 2).filter(([x]) => Math.abs(x - BRIDGE.x) > 60), 1, 8, 44);
++  for (const [x, y, s] of [[244, 206, 0.46], [292, 203, 0.4], [420, 202, 0.38], [872, 203, 0.38]] as const) tree(g, [x, y], s, x);
++  ribs(g, [520, 205], 0.3);
++  if (MOCK.A) {
++    const { x, y } = ENEMY_CIRCLE;
++    g.fillStyle = '#04071a'; g.fill(form([[x - 84, y - 20, true], [x - 72, y + 20], [x - 30, y + 32], [x + 34, y + 30], [x + 84, y + 14, true], [x + 84, y - 26, true]]).path);
++    g.fillStyle = blendOf(g, [0, y - 24, 0, y + 24], ['#33417a', '#1a2450']); g.fill(form([[x - 80, y - 24, true], [x - 66, y + 12], [x - 28, y + 24], [x + 34, y + 22], [x + 84, y + 8, true], [x + 84, y - 30, true]]).path);
++    for (let i = 0; i < 26; i++) brushed(g, [[x - 62 + i * 5.4, y + 14], [x - 60 + i * 5.4, y + 20], [x - 61 + i * 5.4, y + 27]], css(pickOf(ROCK, i), 0.55), 4, 0.5);
++  }
++  circle(g, ENEMY_CIRCLE, 0.46);
++  for (let i = 0; i < 26; i++) { const x = luck(i * 41) * W; if (Math.abs(x - 640) < 60 || PLOTS.some((p) => Math.abs(p.x - x) < 46 && p.y < 420)) continue; stone(g, [x, Y.foot + 6 + luck(i) * 6], 0.5 + luck(i * 3) * 0.5, i); }
++}
+diff --git a/src/render/drawings/ink/set.ts b/src/render/drawings/ink/set.ts
+index 66e938b..e8ce81c 100644
+--- a/src/render/drawings/ink/set.ts
++++ b/src/render/drawings/ink/set.ts
+@@ -19,7 +19,9 @@ import { lodge } from './lodgeLevels';
+ import type { G } from './paint';
+ import { type Character, recorded } from './record';
+ import type { Tribe } from './home';
++import { MOCK } from '../../mock';
+ import { paintInkLand } from './land';
++import { paintPlateau } from './plateau';
+ import { altar, championLodge, plot } from './places';
+ import { site } from './sites';
+ import { INK_PICTURES } from './sparks';
+@@ -62,7 +64,7 @@ const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
+ });
+ 
+ /** The sizes of version 2, so that everything keeps its place. */
+-const SIZE = { lodge: 0.35, castle: 0.4, tree: 0.4, site: 0.52, championLodge: 0.33 };
++const SIZE = { lodge: 0.35, castle: 0.4, tree: MOCK.on ? 0.31 : 0.4, site: 0.52, championLodge: 0.33 };
+ /** Something that never stops. Each round takes two seconds. */
+ const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
+ const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
+@@ -154,7 +156,7 @@ export function inkArt(folder: Folder, look: Look, gift: Gift | null = null): Dr
+ 
+ export const INK: DrawnStyle = {
+   artOf: (folder, look, gift = null) => inkArt(folder, look, gift) ?? FINE.artOf(folder, look, gift),
+-  paintLand: paintInkLand,
++  paintLand: (g, land) => { (MOCK.plateau ? paintPlateau : paintInkLand)(g, land); },
+   paintVillage: paintInkVillage,
+   effects: INK_PICTURES,
+   clash: INK_CLASH,
+diff --git a/src/render/effects/CalmSwitch.ts b/src/render/effects/CalmSwitch.ts
+index 1f57497..ab5dfcb 100644
+--- a/src/render/effects/CalmSwitch.ts
++++ b/src/render/effects/CalmSwitch.ts
+@@ -1,3 +1,4 @@
++import { MOCK } from '../mock';
+ import { Input, type Scene } from 'phaser';
+ import { COLORS, textStyle } from '../style';
+ import { isCalm, setCalm } from './calm';
+@@ -6,6 +7,7 @@ import { isCalm, setCalm } from './calm';
+ const PLACE = { x: 1208, y: 116, width: 120, height: 88 };
+ 
+ export function addCalmSwitch(scene: Scene): void {
++  if (MOCK.on) return;
+   const { x, y, width, height } = PLACE;
+   scene.add
+     .rectangle(x, y, width, height - 20, COLORS.shade, 0.6)
+diff --git a/src/render/effects/DamageNumbers.ts b/src/render/effects/DamageNumbers.ts
+index dd6e90c..9a9f587 100644
+--- a/src/render/effects/DamageNumbers.ts
++++ b/src/render/effects/DamageNumbers.ts
+@@ -1,3 +1,4 @@
++import { MOCK } from '../mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import type { BlowTone } from './blows';
+ import { isCalm } from './calm';
+@@ -47,6 +48,7 @@ export class DamageNumbers {
+   }
+ 
+   add(blows: readonly Landed[]): void {
++    if (MOCK.on) blows = blows.filter(({ size }) => size === 'huge');
+     if (blows.length > 0) this.#numbers = addBlows(this.#numbers, blows, Math.random);
+   }
+ 
+diff --git a/src/render/effects/numberPlan.ts b/src/render/effects/numberPlan.ts
+index 64e678a..ad7a819 100644
+--- a/src/render/effects/numberPlan.ts
++++ b/src/render/effects/numberPlan.ts
+@@ -1,8 +1,9 @@
++import { MOCK } from '../mock';
+ import type { Point } from '../map';
+ import { type Blow, BLOW_SIZES, type BlowSize, type BlowTone } from './blows';
+ 
+ /** More numbers than this hide the fight. */
+-export const MOST_NUMBERS = 12;
++export const MOST_NUMBERS = MOCK.on ? 4 : 12;
+ /** Everything one enemy takes within this time after the first hit becomes one number. */
+ const TOGETHER_MS = 500;
+ /** How hard a number lands. */
+@@ -25,11 +26,11 @@ const LOOKS: Record<
+     ...{ impact: 1.8, shake: 3, swing: 0.2, settles: 170 },
+   },
+   double: {
+-    ...{ height: 54, ms: 900, far: 56, up: 44, tilt: 14 },
++    ...{ height: MOCK.on ? 30 : 54, ms: 900, far: 56, up: 44, tilt: 14 },
+     ...{ impact: 2.4, shake: 8, swing: 0.32, settles: 320 },
+   },
+   huge: {
+-    ...{ height: 86, ms: 1_400, far: 60, up: 60, tilt: 8 },
++    ...{ height: MOCK.on ? 46 : 86, ms: 1_400, far: 60, up: 60, tilt: 8 },
+     ...{ impact: 3, shake: 13, swing: 0.4, settles: 480 },
+   },
+ };
+@@ -38,8 +39,8 @@ const LOOKS: Record<
+  * head so that the fight stays visible, land softer and go sooner. The first that fits counts.
+  */
+ const CROWDS = [
+-  { from: 7, height: 42 },
+-  { from: 3, height: 58 },
++  { from: 7, height: MOCK.on ? 30 : 42 },
++  { from: 3, height: MOCK.on ? 34 : 58 },
+ ];
+ const CROWD = { ms: 800, above: 24, impact: 1.7, shake: 4, swing: 0.18, settles: 260 };
+ /** Each further hit makes a number this much larger, up to a limit, and so does a last blow. */
+diff --git a/src/render/gathererTaps.ts b/src/render/gathererTaps.ts
+index d48f6ee..2e341be 100644
+--- a/src/render/gathererTaps.ts
++++ b/src/render/gathererTaps.ts
+@@ -16,9 +16,9 @@ const REACH = 44;
+ /** The first of the four baskets in front of the Spirit Tree, and how far they are apart. */
+ export const BASKETS = { x: TREE.x - 54, y: 711, apart: 36 } as const;
+ /** Whoever wants to come to your village waves here, beside the full baskets. */
+-export const GUEST: Point = { x: 486, y: 711 };
++export const GUEST: Point = { x: TREE.x + 96, y: 711 };
+ /** The baskets are low, so their tap target reaches further up. */
+-const AT_BASKETS = { left: BASKETS.x - 18, right: 460, top: 628 };
++const AT_BASKETS = { left: BASKETS.x - 18, right: TREE.x + 70, top: 628 };
+ const HELPER_REACH = 30;
+ /** Two taps this close together are meant for the same spot. */
+ const SAME_SPOT = 16;
+diff --git a/src/render/landArt.ts b/src/render/landArt.ts
+index 657f50d..89758c0 100644
+--- a/src/render/landArt.ts
++++ b/src/render/landArt.ts
+@@ -1,3 +1,4 @@
++import { SIZE } from './mock';
+ import type { GameObjects, Scene } from 'phaser';
+ import {
+   ELEMENTS,
+@@ -295,7 +296,7 @@ export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Spri
+   const sprite = scene.add
+     .sprite(0, 0, key, frameKey(LOOP, 0))
+     .setOrigin(x / width, y / height)
+-    .setScale(size);
++    .setScale(size * (/^castle/.test(picture) ? SIZE.castle : ['fire', 'water', 'earth', 'air'].includes(picture) ? SIZE.site : SIZE.lodge));
+   // Not all fires flicker together.
+   return sprite.play({ key, startFrame: Math.floor(Math.random() * count) });
+ }
+diff --git a/src/render/map.ts b/src/render/map.ts
+index 524d51b..df018f5 100644
+--- a/src/render/map.ts
++++ b/src/render/map.ts
+@@ -1,3 +1,6 @@
++import { MOCK, plotPlace, Y } from './mock';
++const P = MOCK.plateau;
++const pick = <T>(a: T, b: T): T => (MOCK.A ? a : b);
+ import { type ElementType, LANE_LENGTH, type PlayerId } from '../sim';
+ 
+ /**
+@@ -12,40 +15,40 @@ export interface Point {
+ /** A place you can tap. Numbers are building slots. */
+ export type PlaceId = 'champion' | 'tree' | ElementType | number;
+ 
+-export const ROAD_WIDTH = 76;
++export const ROAD_WIDTH = P ? 138 : MOCK.deep ? 150 : 76;
+ 
+ /** Your castle, then the enemy's. */
+ export const CASTLES = [
+-  { x: 82, y: 275 },
+-  { x: 1198, y: 255 },
++  { x: 82, y: P ? 240 : MOCK.deep ? 288 : 275 },
++  { x: 1198, y: P ? 240 : MOCK.deep ? 283 : 255 },
+ ] as const;
+ 
+ /** The foot of the Spirit Tree, in the middle of your village. */
+-export const TREE: Point = { x: 390, y: 600 };
++export const TREE: Point = P ? pick({ x: 390, y: 648 }, { x: 500, y: 640 }) : { x: 390, y: MOCK.deep ? 626 : 600 };
+ /** The enemy's, beside their castle. Smaller, because it is far away. */
+-export const ENEMY_TREE: Point = { x: 992, y: 216 };
++export const ENEMY_TREE: Point = P ? { x: 1096, y: 200 } : { x: 992, y: MOCK.deep ? 186 : 216 };
+ 
+ /** Where each element is gathered, around the tree and each below its own bough. */
+-export const SITES: Readonly<Record<ElementType, Point>> = {
+-  earth: { x: 118, y: 556 },
+-  water: { x: 266, y: 622 },
+-  fire: { x: 526, y: 622 },
+-  air: { x: 674, y: 556 },
++export const SITES: Readonly<Record<ElementType, Point>> = P ? pick({ earth: { x: 104, y: 638 }, water: { x: 254, y: 640 }, fire: { x: 526, y: 640 }, air: { x: 673, y: 638 } }, { earth: { x: 348, y: 482 }, water: { x: 356, y: 640 }, fire: { x: 644, y: 640 }, air: { x: 652, y: 482 } }) : {
++  earth: { x: MOCK.deep ? 134 : 118, y: MOCK.deep ? 578 : 556 },
++  water: { x: 266, y: MOCK.deep ? 636 : 622 },
++  fire: { x: 526, y: MOCK.deep ? 636 : 622 },
++  air: { x: MOCK.deep ? 656 : 674, y: MOCK.deep ? 578 : 556 },
+ };
+ 
+ /** The meadow of your village, with the tree and the gathering sites. */
+-export const MEADOW = { x: 6, y: 462, width: 752, height: 254 };
++export const MEADOW = P ? pick({ x: 6, y: 470, width: 752, height: 246 }, { x: 280, y: 400, width: 440, height: 316 }) : MOCK.deep ? { x: 6, y: 496, width: 752, height: 220 } : { x: 6, y: 462, width: 752, height: 254 };
+ 
+ export const PLACES = {
+   /** Between your castle and the meadow. */
+-  champion: { x: 74, y: 428 },
++  champion: P ? pick({ x: 74, y: 520 }, { x: 78, y: 660 }) : { x: 74, y: MOCK.deep ? 462 : 428 },
+   /** The middle of the area that reacts to taps: the face of the tree and the crown above it. */
+-  tree: { x: 396, y: 516 },
++  tree: P ? { x: TREE.x + 6, y: TREE.y - 84 } : { x: 396, y: 516 },
+   ...SITES,
+ } as const;
+ 
+ /** War grounds beside the road, one for each building slot. Five above it, then three below. */
+-export const PLOTS: readonly Point[] = [
++export const PLOTS: readonly Point[] = P ? [0, 1, 2, 3, 4, 5, 6, 7].map(plotPlace) : MOCK.deep ? [[196, 116], [326, 114], [456, 114], [586, 116], [830, 118], [196, 428], [614, 440], [850, 446]].map(([x = 0, y = 0]) => ({ x, y })) : [
+   { x: 196, y: 142 },
+   { x: 326, y: 138 },
+   { x: 456, y: 139 },
+@@ -57,14 +60,14 @@ export const PLOTS: readonly Point[] = [
+ ];
+ 
+ /** The area that reacts to taps, around the point of a place. */
+-export const PLACE_AREA = { width: 116, height: 128 };
++export const PLACE_AREA = { width: MOCK.A ? 100 : 116, height: P ? 116 : 128 };
+ /** Wider, because gatherers stand on both sides of a site. */
+-export const SITE_AREA = { width: 144, height: 128 };
++export const SITE_AREA = { width: 144, height: P ? 120 : 128 };
+ /** Taller, because the tree is. It fits between the sites on both sides. */
+ const TREE_AREA = { width: 116, height: 188 };
+ 
+ /** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
+-export const GATHERER_PANEL = { x: 396, bottom: 466 };
++export const GATHERER_PANEL = P ? { x: TREE.x + 6, bottom: TREE.y - 134 } : { x: 396, bottom: 466 };
+ /**
+  * The picture of everything that can grow. It covers the village and nothing else: the road, your
+  * castle and the powers stay free. What explains a bud is below it, left of the powers.
+@@ -81,7 +84,7 @@ export const TREE_PANEL = {
+  * Explains a selected gatherer or power. This corner is empty and close to a thumb, so new panels
+  * belong here too. Between the last plot, the enemy castle and the time until the next Ascension.
+  */
+-export const INFO_CORNER = { x: 912, y: 376, width: 358, height: 190 };
++export const INFO_CORNER = { x: MOCK.B ? 738 : 912, y: MOCK.B ? 392 : MOCK.A ? 418 : 376, width: 358, height: 190 };
+ 
+ /**
+  * For the powers you chose, from the right. Each has room for its symbol and its name, because nobody
+@@ -89,7 +92,7 @@ export const INFO_CORNER = { x: 912, y: 376, width: 358, height: 190 };
+  */
+ export const POWER_ROW = {
+   right: 1270,
+-  y: 614,
++  y: P ? 620 : 614,
+   height: 98,
+   gap: 10,
+   width: 168,
+@@ -116,12 +119,7 @@ export function placePosition(id: PlaceId): Point {
+ /** The road, in even steps from your castle to the enemy's. */
+ export const ROAD = evenSteps(
+   smooth([
+-    { x: 130, y: 280 },
+-    { x: 330, y: 245 },
+-    { x: 560, y: 275 },
+-    { x: 790, y: 307 },
+-    { x: 1000, y: 280 },
+-    { x: 1150, y: 262 },
++    ...(P ? [[130, Y.road], [400, Y.road], [640, Y.road], [900, Y.road], [1150, Y.road]] : MOCK.deep ? [[130, 290], [330, 276], [560, 284], [790, 298], [1000, 290], [1150, 284]] : [[130, 280], [330, 245], [560, 275], [790, 307], [1000, 280], [1150, 262]]).map(([x = 0, y = 0]) => ({ x, y })),
+   ]),
+   1000,
+ );
+@@ -135,7 +133,7 @@ export const ROAD_LENGTH = lengthOf(ROAD);
+ export const toLane = (pixels: number): number => (pixels / ROAD_LENGTH) * LANE_LENGTH;
+ 
+ /** Flows under the bridge, which is exactly halfway along the road. */
+-export const RIVER = smooth([
++export const RIVER = smooth(P ? pick([[641, 372], [643, 462], [700, 508], [784, 556], [802, 640], [776, 744]], [[641, 372], [690, 394], [762, 428], [776, 540], [756, 640], [732, 744]]).map(([x = 0, y = 0]) => ({ x, y })) : [
+   { x: 745, y: -20 },
+   { x: 695, y: 110 },
+   { x: 655, y: 215 },
+diff --git a/src/render/mock.ts b/src/render/mock.ts
+new file mode 100644
+index 0000000..181fdf3
+--- /dev/null
++++ b/src/render/mock.ts
+@@ -0,0 +1,67 @@
++// Only for mockups: ?v=today, deep, A or B.
++const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
++export const V = (q.get('v') ?? 'today') as 'today' | 'deep' | 'A' | 'B';
++const plateau = V === 'A' || V === 'B';
++export const MOCK = { on: V !== 'today', deep: V !== 'today', plateau, A: V === 'A', B: V === 'B', groups: false as boolean };
++/** Version 2 is only used for special units here. */
++export const TRIM = MOCK.on ? 0.58 : 1;
++export const OUTLINE = [0xf2fbff, 0x6e0614] as const;
++/** The size of units on the plateau. The owner liked 1.15, which was for three rows. */
++export const UNITS = plateau ? Number(q.get('size') ?? 1) : 1;
++export const SIZE = MOCK.on ? { lodge: MOCK.A ? 0.76 : 0.8, site: 0.8, castle: 0.9, tree: 0.31, gatherer: 1.18 } : { lodge: 1, site: 1, castle: 1, tree: 0.4, gatherer: 1 };
++/** Where the plateau is, from the back to the front, and where the village begins below it. */
++export const Y = { sea: 148, shore: 184, back: 200, road: 251, edge: 337, foot: 376 } as const;
++export const BRIDGE = { x: 640, half: 56 } as const;
++/** Your circle, and the small one of the enemy. */
++export const CIRCLE = { A: { x: 1046, y: 540 }, B: { x: 902, y: 486 } }[V === 'B' ? 'B' : 'A'];
++/** In version A on a ledge below their castle, where no unit can hide it. */
++export const ENEMY_CIRCLE = MOCK.A ? { x: 1196, y: 388 } : { x: 986, y: 196 };
++/** From left to right in version A: which building slot stands there. Today's order along the road. */
++export const ROW_A = [5, 0, 1, 2, 3, 6, 7, 4] as const;
++export const ROW_X = [150, 251, 352, 453, 554, 730, 832, 934] as const;
++/** The same slots in version B: four at each side, two by two. */
++export const SIDES_B: Record<number, readonly [number, number]> = { 5: [78, 408], 0: [212, 408], 1: [78, 530], 2: [212, 530], 3: [1070, 408], 6: [1204, 408], 7: [1070, 530], 4: [1204, 530] };
++export const plotPlace = (slot: number): { x: number; y: number } => {
++  if (MOCK.A) return { x: ROW_X[ROW_A.indexOf(slot as 0)] ?? 0, y: 404 };
++  const [x, y] = SIDES_B[slot] ?? [0, 0];
++  return { x, y };
++};
++/** Beast Cloaks 3 draws higher levels larger. Here every level has the same body, and only what it wears grows. */
++const BODY: Record<string, readonly number[]> = { melee: [1, 1, 0.93, 0.885], ranged: [1, 1, 0.95, 0.915], armored: [1, 1, 0.935, 0.89], antiArmor: [1, 1, 0.945, 0.91] };
++export const bodySize = ({ type = '', level = 1 }: { type?: string; level?: number }): number =>
++  UNITS * (!MOCK.on || type === 'beast' || type === 'champion' ? 1 : (BODY[type]?.[level] ?? 0.86));
++const ROWS = [0, 54, -54, 27, -27];
++const WIDTH: Record<string, number> = { champion: 92, beast: 130, ramBearer: 104, ashHound: 92, armored: 64, hawkRider: 80 };
++/** How close they stand, compared with the deep road. */
++const TIGHT = Number(q.get('tight') ?? 1);
++const kept = new Map<string, number>();
++export const forgetRows = (): void => { kept.clear(); };
++/** How many pixels further back someone goes to keep their row. */
++const LOYAL = Number(q.get('loyal') ?? 20);
++/** Everyone keeps to where they really are and to their row, and half a step from their neighbours. */
++export function deepPlaces(units: readonly { id: number; type: string; progress: number; mountain?: boolean }[], toLane: (px: number) => number, side = 0): Map<number, { progress: number; across: number }> {
++  const last = new Map<number, { progress: number; wide: number }>();
++  const places = new Map<number, { progress: number; across: number }>();
++  for (const unit of plateau ? [...units].sort((a, b) => b.progress - a.progress) : units) {
++    const wide = (WIDTH[unit.type] ?? 56) * (unit.mountain ? 1.5 : 1);
++    const spot = (row: number) => {
++      let at = unit.progress;
++      for (const [other, { progress, wide: w }] of last) {
++        const off = Math.abs(other - row);
++        const close = plateau ? TIGHT : 1;
++        at = Math.min(at, progress - toLane(close * ((wide + w) / 2) * (off === 0 ? 1 : off < 30 ? 0.5 : 0.12)));
++      }
++      return at;
++    };
++    let best = { row: 0, progress: -Infinity };
++    // Whoever is taller than all others stays out of the back row, where the bar at the top would hide their head.
++    const rows = plateau && (unit.type === 'champion' || unit.type === 'beast' || unit.mountain) ? ROWS.filter((row) => row > -50) : ROWS;
++    for (const row of rows) { const at = spot(row); if (at > best.progress + 1) best = { row, progress: at }; }
++    const before = kept.get(`${side}-${unit.id}`);
++    if (plateau && before !== undefined) { const at = spot(before); if (at > best.progress - toLane(LOYAL)) best = { row: before, progress: at }; }
++    kept.set(`${side}-${unit.id}`, best.row);
++    last.set(best.row, { progress: best.progress, wide });
++    places.set(unit.id, { progress: best.progress, across: best.row });
++  }
++  return places;
++}
+diff --git a/src/render/sheets.ts b/src/render/sheets.ts
+index 1db90cd..ffbffee 100644
+--- a/src/render/sheets.ts
++++ b/src/render/sheets.ts
+@@ -60,6 +60,8 @@ interface Job {
+ const sheets = new Map<string, Sheet>();
+ /** What is needed, the most important first. */
+ const jobs: Job[] = [];
++/** For taking pictures: how many sheets that are on screen still wait to be painted. */
++(globalThis as any).__waiting = (keys: Set<string>) => jobs.filter((job) => keys.has(job.sheet.texture.key)).length;
+ /** How many files are on their way, and those that arrived. */
+ let loading = 0;
+ const arrived: (() => void)[] = [];
+@@ -104,7 +106,7 @@ function upload(
+   texture: Textures.Texture,
+   picture: HTMLCanvasElement | ImageBitmap | HTMLImageElement,
+ ): Source {
+-  if (!(renderer instanceof Renderer.WebGL.WebGLRenderer) || picture instanceof HTMLImageElement) {
++  if (location.search.includes('measure') || !(renderer instanceof Renderer.WebGL.WebGLRenderer) || picture instanceof HTMLImageElement) {
+     return new Textures.TextureSource(texture, picture as HTMLImageElement);
+   }
+   const { gl } = renderer;
+diff --git a/src/render/stacks.ts b/src/render/stacks.ts
+index 9195d23..007a6cc 100644
+--- a/src/render/stacks.ts
++++ b/src/render/stacks.ts
+@@ -1,8 +1,9 @@
++import { MOCK } from './mock';
+ import type { CombatantType, ElementType } from '../sim';
+ 
+ const ROWS = 3;
+ /** More units than this are drawn as this many, with a number. */
+-export const MOST_SHOWN = 15;
++export const MOST_SHOWN = MOCK.groups ? 3 : 15;
+ 
+ interface Placed {
+   type: CombatantType;
+@@ -39,6 +40,7 @@ const PACK_DEPTH = 2.6;
+ export function depth({ type, count }: Pick<Stack, 'type' | 'count'>): number {
+   if (type === 'beast') return 3;
+   if (type === 'champion') return 2;
++  if (MOCK.groups) return [0, 1, 1.9, 2.8][Math.min(count, 3)] ?? 1;
+   const rows = Math.ceil(Math.min(count, MOST_SHOWN) / ROWS);
+   return type === 'ashHound' ? rows * (count === 1 ? 1 : PACK_DEPTH) : rows;
+ }
+@@ -57,9 +59,9 @@ export function stackUnits<Unit extends Placed>(
+     const joined = stacks.find(
+       (stack) =>
+         stack.type === type &&
+-        stack.level === level &&
+-        stack.infusion === infusion &&
+-        stack.progress - progress < spacing,
++        (MOCK.groups
++          ? stack.progress - progress < 5.5 * spacing
++          : stack.level === level && stack.infusion === infusion && stack.progress - progress < spacing),
+     );
+     if (joined) {
+       joined.count += 1;
+@@ -72,6 +74,10 @@ export function stackUnits<Unit extends Placed>(
+   return stacks.map((stack) => {
+     const progress = Math.min(stack.progress, free);
+     free = progress - depth(stack) * spacing;
++    // The first three show as many different gifts as possible.
++    const seen = new Set<string>();
++    const rank = new Map(stack.units.map((one) => { const key = `${one.level}${one.infusion}`; const isNew = !seen.has(key); seen.add(key); return [one, isNew ? 0 : 1] as const; }));
++    if (MOCK.groups) stack.units.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+     const giantsFirst = [...stack.units].sort(
+       (a, b) => Number(b.mountain === true) - Number(a.mountain === true),
+     );
+@@ -86,6 +92,7 @@ export function formation(
+ ): { back: number; across: number }[] {
+   const shown = Math.min(count, MOST_SHOWN);
+   return Array.from({ length: shown }, (_, i) => {
++    if (MOCK.groups && shown > 1) return [{ back: 0, across: 0.6 }, { back: 0.95, across: -0.8 }, { back: 1.9, across: 0.7 }][i] ?? { back: 0, across: 0 };
+     const back = Math.floor(i / ROWS);
+     const inPack = type === 'ashHound' && count > 1 ? PACK[i % ROWS] : undefined;
+     if (inPack) return { ...inPack, back: back * PACK_DEPTH + inPack.back };
+diff --git a/src/render/treePicture.ts b/src/render/treePicture.ts
+index e18d4b7..784eeee 100644
+--- a/src/render/treePicture.ts
++++ b/src/render/treePicture.ts
+@@ -1,3 +1,4 @@
++import { SIZE } from './mock';
+ import { type GameObjects, type Scene, TintModes } from 'phaser';
+ import { ELEMENTS, type ElementType, type PlayerId } from '../sim';
+ import { type MovingRecipe, RANKS } from './bake';
+@@ -191,4 +192,4 @@ export class TreePicture {
+ }
+ 
+ /** Game pixels per unit of the drawing, for your tree. */
+-export const TREE_SCALE = 0.4;
++export const TREE_SCALE = SIZE.tree;
+diff --git a/src/render/villagePlan.ts b/src/render/villagePlan.ts
+index 2d1b2f2..5b52d6e 100644
+--- a/src/render/villagePlan.ts
++++ b/src/render/villagePlan.ts
+@@ -1,4 +1,8 @@
+-import type { Point } from './map';
++import { type Point, TREE } from './map';
++import { MOCK } from './mock';
++const [DX, DY] = MOCK.plateau ? [TREE.x - 390, TREE.y - 600] : [0, 0];
++/** Whatever would stand in another place stays away. */
++const fits = ({ x, y }: Point): boolean => !MOCK.plateau || (y < 714 && y > 478 && (MOCK.A ? x < 740 : x > 292 && x < 700));
+ 
+ // Where everything stands that only makes the village look lived in. Nothing of it does anything,
+ // so it keeps away from every area that reacts to taps.
+@@ -22,7 +26,7 @@ const piece = (what: Furniture, x: number, y: number, size: number, kind = 0): P
+ });
+ 
+ /** By the point where each touches the ground. */
+-export const FURNITURE: readonly Piece[] = [
++export const FURNITURE: readonly Piece[] = MOCK.A ? [piece('hut', 20, 706, 0.9), piece('hut', 748, 706, 0.9, 2), piece('rack', 600, 700, 0.9), piece('logs', 176, 706, 0.8), piece('pots', 300, 560, 0.8), piece('mat', 490, 566, 0.9), piece('fence', 640, 520, 0.8), piece('stones', 190, 540, 0.8), piece('boat', 824, 640, 0.8), piece('garden', 236, 520, 0.7)] : MOCK.B ? [piece('hut', 222, 676, 0.95), piece('logs', 172, 704, 0.8), piece('pots', 284, 700, 0.8), piece('rack', 690, 706, 0.8), piece('mat', 420, 420, 0.8), piece('stones', 590, 420, 0.8), piece('boat', 776, 600, 0.8)] : [
+   piece('hut', 30, 654, 1),
+   piece('hut', 88, 696, 1.06, 1),
+   piece('hut', 716, 672, 1.05, 2),
+@@ -44,7 +48,7 @@ export const FURNITURE: readonly Piece[] = [
+ ];
+ 
+ /** Worn by many feet: from the tree to everything else. */
+-export const WAYS: readonly (readonly (readonly [x: number, y: number])[])[] = [
++export const WAYS: readonly (readonly (readonly [x: number, y: number])[])[] = MOCK.plateau ? (MOCK.A ? [[[330, 676], [260, 668], [110, 664]], [[450, 676], [520, 668], [670, 664]], [[330, 660], [200, 590], [80, 560]], [[440, 660], [560, 580], [560, 462]]] : [[[470, 668], [400, 672], [356, 668]], [[530, 668], [600, 672], [644, 668]], [[440, 660], [400, 590], [352, 520]], [[560, 660], [600, 590], [652, 520]]]) : [
+   [
+     [330, 628],
+     [300, 560],
+@@ -117,7 +121,7 @@ export const FLAGS: readonly (Point & { isLeft: boolean })[] = [
+ ];
+ 
+ function at(x: number, y: number): Point {
+-  return { x, y };
++  return { x: x + DX, y: MOCK.plateau ? Math.min(712, y + DY) : y };
+ }
+ 
+ /** Seconds that a leaf-ear needs for one place and the way to the next. */
