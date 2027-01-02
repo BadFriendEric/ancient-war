@@ -10,7 +10,7 @@ The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockup
 
 - **All eight plots stand in one row at the foot of the cliff,** each below the part of the road that it affects.
 - **Three of them are across the river.**
-- **Every level of a unit has the same body size.** Only headwear and decoration grow. This replaces the large shapes of level 3.
+- **Levels usually keep about the same body size,** and mostly headwear and decoration grow. This is a guideline, not a rule: a unit may be larger where that suits it, such as an extra big earth unit at level 3.
 
 **It changes two rules,** both in `src/sim/data/plots.ts`:
 
@@ -84,7 +84,7 @@ The owner chose this mockup as a whole. Its single numbers are first guesses **(
 - **The road is 150 pixels deep** instead of 76, and bends less.
 - **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, and takes the row with the most room. Neighbours in different rows stand half a step apart.
 - **Rows are only for the eye.** The rules still know nothing but how far along the road someone is. So balance doesn't change, and nobody should think that rows are lanes to choose from.
-- **Every level has the same body size (agreed),** and shows in the headwear and decoration. Level 3 keeps about 60% of its decoration. Special units are 14% smaller than today.
+- **Levels usually keep about the same body size,** and show in the headwear and decoration. Exceptions are fine. Level 3 keeps about 60% of its decoration. Special units are 14% smaller than today.
 - **Giants of the Walking Mountain** are 1.3 times as large as others instead of 1.5. Beasts and champions keep their size.
 - **The village makes room:** lodges, sites and the champion's house at 80%, castles at 90%, and the tree at about 78%. Gatherers are 18% larger. Areas to tap should keep their size.
 - **Fewer effects:** no flames, stones or wind lines from buds on every unit, small drums without fire, and "Frenzy" beside the castle instead of above the fight.
@@ -122,7 +122,7 @@ The owner collected how ten similar games handle crowds. Most of it comes from a
 
 ## Art and other work
 
-- **Beast Cloaks 3 needs the same body size on every level.** The mockup gets there by drawing ordinary units at level 2 about 6% smaller, and at level 3 about 10%. Painting them that way is better than shrinking them.
+- **Beast Cloaks 3 should aim for about the same body size on every level,** with exceptions where they suit a unit. The mockup gets there by drawing ordinary units at level 2 about 6% smaller, and at level 3 about 10%. Painting them that way is better than shrinking them.
 - **Seeing the fight must work in every art set.** The mockups only used Beast Cloaks 2.
 - **The [new picture of the tree](TREE-MENU.md)** covers everything from 376 pixels down. In the mockup, the deep road ends at about the same height, so it can't get any deeper without moving one of them.
 

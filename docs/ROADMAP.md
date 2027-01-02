@@ -66,7 +66,7 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**The layout is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Every level of a unit has the same body size.
+**The layout is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
 
 What the owner said:
 
