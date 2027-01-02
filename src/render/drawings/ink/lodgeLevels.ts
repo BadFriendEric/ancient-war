@@ -269,8 +269,10 @@ const stone3: Level = {
   lamp: GREEN, wide: 215,
   paint: (g, now, flicker) => {
     // The lodge is inside a mountain now.
+    // Gems grow out of its clefts. No water here: that would look like an infusion.
+    for (const [i, [x, y, h, lean]] of ([[-58, -232, 62, -0.42], [-38, -250, 84, -0.2], [66, -240, 92, 0.24], [88, -222, 62, 0.5]] as const).entries()) { halo(g, x * 1.1, y - h * 0.5, 46, LAMPS.earth.glow, 0.4 + 0.14 * now.wave(0.5, i)); crystal(g, [x, y], h, LAMPS.earth, lean); }
     sprite3(g);
-    fall(g, now, [[46, -256], [70, -232], [88, -150], [112, 10]], 26, 5);
+    for (const [i, [x, y, h, lean]] of ([[100, -128, 66, 0.3], [84, -134, 46, -0.05], [116, -112, 40, 0.62], [-102, -124, 52, -0.34], [-88, -134, 38, 0.02]] as const).entries()) { halo(g, x, y - h * 0.4, 40, LAMPS.earth.glow, 0.4 + 0.14 * now.wave(0.5, i * 2)); crystal(g, [x, y], h, LAMPS.earth, lean); }
     for (const k of SIDES) for (const [x, y, h, lean] of [[150, 24, 50, 0.24], [172, 28, 32, 0.4], [130, 30, 28, -0.1]] as const) crystal(g, [k * x, y], h, LAMPS.earth, k * lean);
     doorway(g, 0, 16, 48, 80, GREEN, flicker);
     worn(g, [-16, -82], 1.2, now, bearerHead);
