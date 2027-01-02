@@ -1,10 +1,11 @@
 import {
-  type CombatantType,
   ELEMENTS,
+  type ChampionForm,
   type ElementType,
   type SummonType,
   type UnitType,
 } from '../../sim';
+import type { Relic, Shape } from '../championShape';
 
 /** The elements something is made of, largest first. The shares add up to 1. */
 export type Mix = readonly { element: ElementType; share: number }[];
@@ -13,7 +14,9 @@ export type Mix = readonly { element: ElementType; share: number }[];
 export const EVERYTHING: Mix = ELEMENTS.map((element) => ({ element, share: 1 / ELEMENTS.length }));
 
 /** Their looks still show the two elements that lodges cost before the experiment in docs/experiments/ELEMENTS.md. */
-const MIXES: Readonly<Record<UnitType | SummonType | 'beast', Mix>> = {
+const MIXES: Readonly<
+  Record<UnitType | SummonType | ChampionForm | Relic | 'beast' | 'smallGolem', Mix>
+> = {
   melee: mix('fire', 40, 'earth', 20),
   ranged: mix('air', 80, 'fire', 40),
   armored: mix('earth', 90, 'water', 50),
@@ -27,6 +30,15 @@ const MIXES: Readonly<Record<UnitType | SummonType | 'beast', Mix>> = {
   frostSpirit: mix('water', 50, 'air', 50),
   sandWorm: mix('earth', 75, 'air', 25),
   groveGiant: mix('earth', 75, 'water', 25),
+  tideStaff: mix('water', 75, 'air', 25),
+  burningFists: mix('fire', 90, 'earth', 10),
+  tideShaman: mix('water', 80, 'air', 20),
+  magmaGolem: mix('fire', 70, 'earth', 30),
+  smallGolem: mix('fire', 50, 'earth', 50),
+  greatLance: mix('earth', 90, 'fire', 10),
+  mammothRider: mix('earth', 90, 'fire', 10),
+  lightningSpears: mix('air', 80, 'water', 20),
+  thunderbird: mix('air', 80, 'water', 20),
 };
 
 function mix(main: ElementType, more: number, second: ElementType, less: number): Mix {
@@ -37,7 +49,7 @@ function mix(main: ElementType, more: number, second: ElementType, less: number)
   ];
 }
 
-export function mixOf(type: CombatantType): Mix {
+export function mixOf(type: Shape): Mix {
   return type === 'champion' ? EVERYTHING : MIXES[type];
 }
 

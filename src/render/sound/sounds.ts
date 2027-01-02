@@ -407,6 +407,174 @@ const RECIPES = {
       clip.horn(0.6, 1.5, 73, 0.7).horn(0.7, 1.4, 110, 0.5).echo(0.45);
     },
   },
+  lodgeRoars: {
+    group: 'moments',
+    size: 'medium',
+    length: 2,
+    about: 'Your champion’s lodge calls you: you can buy something there',
+    make: (clip) => {
+      clip.drum(0, 74, 0.6, 0.2).drum(0.16, 74, 0.7, 0.22);
+      roar(clip, 0.3, 1.1, 86, 0.9);
+      clip.echo(0.4);
+    },
+  },
+  relicTaken: {
+    group: 'moments',
+    size: 'large',
+    length: 2,
+    about: 'A champion takes up its relic',
+    make: (clip) => {
+      clip.knock(0, 'bone', 620, 0.6, 0.3).drum(0, 82, 0.8, 0.24);
+      [294, 440, 587, 880].forEach((hertz, i) => clip.tone(0.08 + 0.09 * i, hertz, 0.3, 0.4));
+      roar(clip, 0.3, 0.8, 92, 0.6);
+      clip.echo(0.45);
+    },
+  },
+  championTransforms: {
+    group: 'moments',
+    size: 'large',
+    length: 1.5,
+    about: 'A champion gathers its power, right before it takes its form',
+    make: (clip) => {
+      // Everything rises towards the moment when it stands there.
+      clip.noise(0, 1.25, { from: 160, to: 3_200, q: 0.8, volume: 0.7, attack: 1.1, fade: 0.4 });
+      clip.growl(0, 1.25, {
+        from: 46,
+        to: 130,
+        volume: 0.8,
+        rough: 0.3,
+        mouth: [
+          [260, 640],
+          [420, 980],
+          [700, 1_400],
+        ],
+      });
+      // Drums that come closer and closer together.
+      for (const [i, at] of [0, 0.3, 0.55, 0.75, 0.9, 1.01, 1.09, 1.15].entries()) {
+        clip.drum(at, 62 + 6 * i, 0.35 + 0.07 * i, 0.16);
+      }
+    },
+  },
+  tideShamanComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Tide Shaman',
+    make: (clip) => {
+      thud(clip, 0, 1.1);
+      clip.noise(0, 2.1, { from: 2_600, to: 300, q: 0.5, volume: 1, attack: 0.03, fade: 1.7 });
+      clip.horn(0.08, 1.9, 110, 0.7).horn(0.16, 1.8, 165, 0.5);
+      [1_175, 880, 1_320, 988, 1_568].forEach((hertz, i) =>
+        plink(clip, 0.25 + 0.13 * i, hertz, 0.3),
+      );
+      roar(clip, 0.12, 1.2, 96, 0.5);
+      clip.echo(0.55);
+    },
+  },
+  magmaGolemComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Magma Golem',
+    make: (clip) => {
+      thud(clip, 0, 1.4);
+      rubble(clip, 0.05, 1.3, 34, 0.4);
+      roar(clip, 0.14, 1.9, 44, 1.2);
+      clip.noise(0, 1.8, { from: 1_300, to: 160, q: 0.4, volume: 0.7, attack: 0.02, fade: 1.8 });
+      clip.crackle(0.2, 1.8, 70, 0.7).drive(1.15).echo(0.35);
+    },
+  },
+  mammothRiderComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Mammoth Rider',
+    make: (clip) => {
+      thud(clip, 0, 1.3);
+      rubble(clip, 0.05, 0.8, 18, 0.3);
+      // It trumpets.
+      clip.horn(0.2, 0.5, 196, 0.8).horn(0.55, 1.5, 294, 0.9).horn(0.6, 1.4, 233, 0.5);
+      roar(clip, 0.3, 1.5, 62, 0.8);
+      thud(clip, 1.5, 0.7);
+      thud(clip, 1.85, 0.8);
+      clip.echo(0.4);
+    },
+  },
+  thunderbirdComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Thunderbird',
+    make: (clip) => {
+      thud(clip, 0, 0.9);
+      clip.noise(0, 0.5, { from: 6_500, to: 700, q: 0.4, volume: 1, attack: 0.005, fade: 0.45 });
+      clip.noise(0.1, 2.2, { from: 420, to: 90, q: 0.4, volume: 0.9, attack: 0.05, fade: 2 });
+      roar(clip, 0.25, 1.1, 210, 0.8);
+      [0.5, 0.95, 1.4].forEach((at) =>
+        clip.noise(at, 0.35, { from: 300, to: 800, q: 0.6, volume: 0.5, attack: 0.12, fade: 0.2 }),
+      );
+      clip.echo(0.5);
+    },
+  },
+  mammothCharges: {
+    group: 'moments',
+    size: 'large',
+    length: 1.5,
+    about: 'A Mammoth Rider charges through the enemy’s front line',
+    make: (clip) => {
+      clip.horn(0, 0.5, 247, 0.5);
+      [0, 0.12, 0.23, 0.33, 0.42].forEach((at, i) => clip.drum(at, 64, 0.5 + 0.1 * i, 0.14));
+      thud(clip, 0.5, 1.1);
+      rubble(clip, 0.5, 0.6, 16, 0.35);
+      clip.echo(0.2);
+    },
+  },
+  thunderbirdDives: {
+    group: 'moments',
+    size: 'large',
+    length: 1.4,
+    about: 'A Thunderbird strikes from above',
+    make: (clip) => {
+      clip.noise(0, 0.25, { from: 7_000, to: 900, q: 0.4, volume: 0.9, attack: 0.004, fade: 0.22 });
+      clip.noise(0.04, 1, { from: 380, to: 90, q: 0.4, volume: 0.7, attack: 0.02, fade: 0.9 });
+      thud(clip, 0.03, 0.7);
+      roar(clip, 0.1, 0.5, 240, 0.35);
+      clip.echo(0.25);
+    },
+  },
+  greatWave: {
+    group: 'moments',
+    size: 'large',
+    length: 2.3,
+    about: 'The great wave of a Tide Shaman runs along the road',
+    make: (clip) => {
+      clip.horn(0, 0.8, 147, 0.35);
+      clip.noise(0, 1.9, { from: 420, to: 1_700, q: 0.4, volume: 0.9, attack: 0.5, fade: 1.3 });
+      clip.noise(0.1, 1.6, { from: 180, to: 90, pass: 'low', volume: 1.2, attack: 0.4, fade: 1.4 });
+      clip.noise(0.75, 1.2, {
+        from: 4_800,
+        to: 1_600,
+        q: 0.7,
+        volume: 0.35,
+        attack: 0.1,
+        fade: 1.6,
+      });
+      clip.echo(0.25);
+    },
+  },
+  golemBreaks: {
+    group: 'moments',
+    size: 'large',
+    length: 2,
+    about: 'A Magma Golem breaks into small ones',
+    make: (clip) => {
+      thud(clip, 0, 1);
+      rubble(clip, 0, 0.9, 30, 0.5);
+      [0.35, 0.5, 0.63].forEach((at, i) => clip.knock(at, 'stone', 260 + 60 * i, 0.7, 0.08));
+      shout(clip, 0.55, 0.45, 0.45, 1.3);
+      clip.crackle(0.1, 1.2, 40, 0.6).echo(0.25);
+    },
+  },
   giantWakes: {
     group: 'moments',
     size: 'large',

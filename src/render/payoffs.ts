@@ -1,4 +1,5 @@
 import {
+  type ChampionForm,
   CLOUD,
   type ElementType,
   type HutType,
@@ -9,6 +10,7 @@ import {
   type PlayerView,
   type SummonType,
 } from '../sim';
+import { EMERGES } from './championShape';
 
 /** Something that built up goes off, and both players should stop and look. */
 export type Payoff =
@@ -26,6 +28,20 @@ export type Payoff =
   | { kind: 'storm'; player: PlayerId; slot: number; infusion: ElementType | null }
   /** Someone answers a dance, and arrives at this distance from their owner's castle. */
   | { kind: 'summon'; player: PlayerId; summon: SummonType; at: number }
+  /** A champion takes up its relic. `id` is `null`, and `at` is 0, while it is away. */
+  | { kind: 'relic'; player: PlayerId; form: ChampionForm; id: number | null; at: number }
+  /** It begins to change, and gathers its power. */
+  | { kind: 'transform'; player: PlayerId; form: ChampionForm; id: number | null; at: number }
+  /** It stands there in its new form. If it is away, that is how it returns. */
+  | { kind: 'formed'; player: PlayerId; form: ChampionForm; id: number | null; at: number }
+  /** A great wave runs along the road, from this distance from its castle. */
+  | { kind: 'wave'; player: PlayerId; at: number }
+  /** A mammoth runs from one place to another. Both are seen from its castle. */
+  | { kind: 'charge'; player: PlayerId; at: number; to: number }
+  /** A Thunderbird strikes at this distance from its castle. */
+  | { kind: 'dive'; player: PlayerId; id: number; at: number }
+  /** A Magma Golem falls, and small ones stand up from its stones. */
+  | { kind: 'breaks'; player: PlayerId; at: number }
   /** Its lightning hits a unit of this player, at this distance from their castle. */
   | { kind: 'strike'; player: PlayerId; at: number; isGiant: boolean };
 
@@ -39,8 +55,15 @@ export interface PayoffMemory {
   stages: ReadonlyMap<string, number>;
   /** Where everyone was, by player and ID. */
   units: ReadonlyMap<string, { at: number; isGiant: boolean }>;
+  /** How far each champion is on its way to a form, and how long it waits for its power. */
+  champions: readonly [Champion, Champion];
   /** Whom the latest storm of each hut has struck, by player, slot and type. */
   struck: ReadonlyMap<string, ReadonlySet<number>>;
+}
+
+interface Champion {
+  step: number;
+  untilPower: number;
 }
 
 interface Seen {
@@ -77,6 +100,53 @@ function beastsOf(view: PlayerView) {
   );
 }
 
+const championIn = ({ units }: PlayerView['own'] | PlayerView['enemy']) =>
+  units.find(({ type }) => type === 'champion');
+
+/** Nothing, a relic, gathering its power, and its new form. */
+const STEPS = [null, 'relic', 'transform', 'formed'] as const;
+
+function championOf(side: PlayerView['own'] | PlayerView['enemy']): Champion {
+  const { form } = side.champion;
+  const unit = championIn(side);
+  const isGathering = (unit?.transforming ?? 0) > EMERGES;
+  const step = form === null ? 0 : !form.transformed ? 1 : isGathering ? 2 : 3;
+  return { step, untilPower: unit?.ticksUntilPower ?? 0 };
+}
+
+function powerOf(
+  form: ChampionForm,
+  player: PlayerId,
+  { id, progress, powerAt }: PlayerView['own']['units'][number],
+): Payoff[] {
+  if (form === 'tideShaman') return [{ kind: 'wave', player, at: progress }];
+  if (form === 'mammothRider') return [{ kind: 'charge', player, at: powerAt, to: progress }];
+  return form === 'thunderbird' ? [{ kind: 'dive', player, id, at: powerAt }] : [];
+}
+
+/** What a champion does besides fighting. */
+function formPayoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
+  return ([0, 1] as const).flatMap((player): Payoff[] => {
+    const side = player === 0 ? view.own : view.enemy;
+    const was = before.champions[player];
+    const now = championOf(side);
+    const unit = championIn(side);
+    const { form } = side.champion;
+    const at = unit?.progress ?? 0;
+    const kind = now.step > was.step ? STEPS[now.step] : null;
+    const golem = side.units.find(
+      ({ id, type }) => type === 'smallGolem' && !before.units.has(`${player}-${id}`),
+    );
+    return [
+      ...(kind && form ? [{ kind, player, form: form.type, id: unit?.id ?? null, at }] : []),
+      ...(was.step === 3 && now.untilPower > was.untilPower && unit && form
+        ? powerOf(form.type, player, unit)
+        : []),
+      ...(golem ? [{ kind: 'breaks' as const, player, at: golem.progress }] : []),
+    ];
+  });
+}
+
 export function rememberPayoffs(view: PlayerView): PayoffMemory {
   return {
     flying: new Set(unitsOf(view).flatMap(({ key, unit }) => (unit.landsIn === null ? [] : [key]))),
@@ -88,6 +158,7 @@ export function rememberPayoffs(view: PlayerView): PayoffMemory {
         { at: progress, isGiant: isGiant(type) },
       ]),
     ),
+    champions: [championOf(view.own), championOf(view.enemy)],
     struck: new Map(hutsOf(view).map((hut) => [keyOf(hut), new Set(hut.struck)])),
   };
 }
@@ -137,5 +208,13 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
       ? [{ kind: 'summon', player, summon: type, at: progress }]
       : [],
   );
-  return [...called, ...giants, ...storms, ...strikes, ...landed, ...beasts];
+  return [
+    ...formPayoffs(before, view),
+    ...called,
+    ...giants,
+    ...storms,
+    ...strikes,
+    ...landed,
+    ...beasts,
+  ];
 }

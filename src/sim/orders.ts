@@ -22,7 +22,8 @@ export function spotDamage(
   champion: DeepReadonly<Pick<Champion, 'growth' | 'powers'>>,
   rules: ReadonlyRules,
 ): number {
-  const { attack } = championStats(champion, rules);
+  // Commands don't grow with a form.
+  const { attack } = championStats({ ...champion, form: null }, rules);
   const { eruptionPercent, stampedePercent, lightningPercent } = rules.orders;
   const percent = {
     eruption: eruptionPercent,

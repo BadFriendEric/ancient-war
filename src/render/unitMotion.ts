@@ -1,4 +1,4 @@
-import type { CombatantType, PlayerView } from '../sim';
+import { type CombatantType, isSwooping, type PlayerView } from '../sim';
 import { type Action, STRIKE } from './drawings/poses';
 
 type Unit = PlayerView['own']['units'][number];
@@ -23,11 +23,14 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   frostSpirit: 26,
   sandWorm: 28,
   groveGiant: 36,
+  smallGolem: 24,
 };
 /** A blade leaves the hand this many ticks before its damage lands, so that both arrive together. */
 export const FLIGHT_TICKS = 3;
-/** How long a unit slides after it was driven back. The rules move it at once. */
+/** How long a unit slides after it was driven back or carried forward. The rules move it at once. */
 const SHOVE_TICKS = 10;
+/** Nobody walks this far in one tick, in lane units, so a wave carried them. */
+const CARRIED = 1_200;
 
 /** What a unit did on the last two ticks. */
 export interface Motion {
@@ -38,7 +41,10 @@ export interface Motion {
   ticksSinceAttack: number | null;
   /** From its last attack to the next one. Shorter than usual during a Gust. */
   interval: number;
-  /** How far it was driven back, and how many ticks ago. Null once it has come to a stop. */
+  /**
+   * How far it was driven back, or carried forward if that is negative, and how many ticks ago. Null
+   * once it has come to a stop.
+   */
   shove: { distance: number; ticks: number } | null;
 }
 
@@ -49,17 +55,19 @@ export function recordMotion(unit: Unit, before: Motion | undefined): Motion {
   // The countdown only jumps up when the unit attacks.
   const attacked = before !== undefined && ticksUntilAttack > before.ticksUntilAttack;
   // Units only ever march forward, so something drove it back.
-  const driven = before === undefined ? 0 : Math.max(0, before.current - progress);
+  const moved = before === undefined ? 0 : before.current - progress;
+  const isCarried = moved < -CARRIED && !isSwooping(unit);
+  const driven = moved > 0 || isCarried ? moved : 0;
   const old = before?.shove ?? null;
   const sliding = old !== null && old.ticks + 1 < SHOVE_TICKS ? old : null;
   return {
-    previous: driven > 0 ? progress : (before?.current ?? progress),
+    previous: driven !== 0 ? progress : (before?.current ?? progress),
     current: progress,
     ticksUntilAttack,
     ticksSinceAttack: attacked ? 0 : since === null ? null : since + 1,
     interval: attacked ? ticksUntilAttack : (before?.interval ?? ticksUntilAttack),
     shove:
-      driven > 0
+      driven !== 0
         ? { distance: driven, ticks: 0 }
         : sliding && { ...sliding, ticks: sliding.ticks + 1 },
   };
@@ -67,13 +75,16 @@ export function recordMotion(unit: Unit, before: Motion | undefined): Motion {
 
 /**
  * How a unit that was driven back slides: how much further forward it still is, in lane units, and
- * how far it leans back, from 0 to 1.
+ * how far it leans back, from 0 to 1. Whoever is carried forward is still behind, and leans forward.
  */
 export function slideOf({ shove }: Motion, alpha: number): { ahead: number; lean: number } {
   if (shove === null) return { ahead: 0, lean: 0 };
   const left = 1 - Math.min(1, (shove.ticks + alpha) / SHOVE_TICKS);
   // Fast at first, then it finds its feet.
-  return { ahead: shove.distance * left * left, lean: Math.sin(left * Math.PI) };
+  return {
+    ahead: shove.distance * left * left,
+    lean: Math.sign(shove.distance) * Math.sin(left * Math.PI),
+  };
 }
 
 /** How long a unit takes for one attack. Never longer than the time until its next one. */

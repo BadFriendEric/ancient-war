@@ -1,5 +1,5 @@
 import type { Scene } from 'phaser';
-import type { CombatantType } from '../../sim';
+import type { Shape } from '../championShape';
 import { isCalm } from './calm';
 import type { Effects } from './Effects';
 import { turnToAsh } from './falls/ashHound';
@@ -9,7 +9,7 @@ import { flyHome } from './falls/champion';
 import { runOff } from './falls/copy';
 import { burnOut } from './falls/emberDancer';
 import { crashDown } from './falls/hawkRider';
-import { digIn, melt, wither } from './falls/summons';
+import { breakApart, digIn, melt, wither } from './falls/summons';
 import { turnToStone } from './falls/mossRam';
 import { sinkAway } from './falls/spiritHealer';
 import { crumble } from './falls/stoneBearer';
@@ -21,7 +21,7 @@ import { blowAway } from './falls/windSlinger';
 const MOST_DETAILED = 6;
 
 /** How each unit falls, whoever defeated it. An infusion changes nothing. */
-const WAYS: Record<CombatantType, Way> = {
+const WAYS: Record<Shape, Way> = {
   melee: burnOut,
   armored: crumble,
   antiArmor: splash,
@@ -36,6 +36,15 @@ const WAYS: Record<CombatantType, Way> = {
   frostSpirit: melt,
   sandWorm: digIn,
   groveGiant: wither,
+  tideStaff: flyHome,
+  burningFists: flyHome,
+  tideShaman: melt,
+  magmaGolem: breakApart,
+  smallGolem: breakApart,
+  greatLance: flyHome,
+  lightningSpears: flyHome,
+  mammothRider: turnToStone,
+  thunderbird: crashDown,
 };
 
 export class Falls {
@@ -48,7 +57,7 @@ export class Falls {
     this.#effects = effects;
   }
 
-  add(type: CombatantType, copy: boolean, body: Body): void {
+  add(type: Shape, copy: boolean, body: Body): void {
     const detailed = this.#falls.length < MOST_DETAILED;
     const tools = { scene: this.#scene, effects: this.#effects, calm: isCalm(), detailed };
     const fall = (copy ? runOff : WAYS[type])(body, tools);

@@ -44,4 +44,5 @@ const sink =
 
 export const melt = sink(0x9fe0f8, 'water', null);
 export const digIn = sink(0xeab05c, 'earth', 'rubble');
+export const breakApart = sink(0xff9a2a, 'fire', 'rubble');
 export const wither = sink(0x86b548, 'earth', 'rubble');

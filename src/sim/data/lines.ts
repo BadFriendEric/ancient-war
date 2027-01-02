@@ -17,7 +17,9 @@ export const LINES: Readonly<Record<CombatantType, Line>> = {
   ashHound: 'front',
   spiritHealer: 'back',
   ramBearer: 'none',
+  // Unless it takes another form. `lineOf` knows.
   champion: 'front',
+  smallGolem: 'front',
   beast: 'front',
   frostSpirit: 'middle',
   // It bursts out among the enemy, so nobody follows it.

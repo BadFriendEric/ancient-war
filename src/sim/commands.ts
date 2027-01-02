@@ -1,4 +1,5 @@
 import type { PowerKind } from './data/ascensions';
+import type { ChampionForm } from './data/forms';
 import type { ElementType } from './data/elements';
 import type { BuildingType } from './buildings';
 import type { SummonType, UnitType } from './data/units';
@@ -44,6 +45,8 @@ export type Command =
   | { type: 'summon'; summon: SummonType; gatherer: number }
   /** Sends one more gatherer to the dance that is under way. */
   | { type: 'dance'; gatherer: number }
+  /** Pays for the relic of a form, or for the transformation if the champion has the relic. */
+  | { type: 'takeForm'; form: ChampionForm }
   /** Picks one of the offered powers during an Ascension. Can be changed until time runs out. */
   | { type: 'choosePower'; kind: PowerKind }
   /** Uses the order of an element: from now on, its spots can be placed. */

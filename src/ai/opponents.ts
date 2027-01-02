@@ -8,6 +8,7 @@ import {
   buildingStats,
   canBeFortified,
   canApply,
+  type ChampionForm,
   type Command,
   createRng,
   type DeepReadonly,
@@ -66,6 +67,7 @@ import {
   workersAt,
 } from '../sim';
 import { chooseInfusion, INFUSION_ROLLS } from './infusing';
+import { formPlan, nextForm } from './forming';
 import { nextSummon, wishOf } from './summoning';
 
 export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as const;
@@ -129,6 +131,8 @@ export interface Preferences {
   special?: SpecialType | null | undefined;
   /** The only creature it calls with its ritual circle, or `null` for none. Otherwise all of them. */
   summon?: SummonType | null | undefined;
+  /** The form of its champion, or `null` for none. By default, one that suits its playstyle. */
+  form?: ChampionForm | null | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -322,6 +326,8 @@ export function createOpponent(
   const some = SPECIAL_TYPES[nextInt(createRng(seed ^ SPECIAL_SEED), 2 * SPECIAL_TYPES.length)];
   const favoured = preferences.special === undefined ? (some ?? null) : preferences.special;
   const special = preferences.units === undefined ? favoured : null;
+  const taken = formPlan(seed, style);
+  const forming = { ...taken, form: preferences.form ?? taken.form };
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
@@ -411,6 +417,13 @@ export function createOpponent(
       }
     }
 
+    if (preferences.form !== null) {
+      const step = nextForm(view, forming, rules);
+      if (step !== null) {
+        return step.cost === null ? step.command : saveFor(view, step.cost, rules);
+      }
+    }
+
     if (preferences.summon !== null) {
       const wish = preferences.summon ?? wishOf(seed, view.clock);
       const busy = learning.map(({ gatherer }) => gatherer.id);
@@ -487,6 +500,7 @@ const PURCHASES: readonly Command['type'][] = [
   'swap',
   'infuse',
   'summon',
+  'takeForm',
 ];
 
 /** A building that is ready, if now is a good moment. */

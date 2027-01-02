@@ -6,7 +6,6 @@ import {
   canApply,
   canBeFortified,
   CLOUD,
-  championStats,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -21,13 +20,11 @@ import {
   isFortified,
   isLodge,
   levelCost,
-  leadingElements,
   losesTo,
   isHeld,
   LANE_LENGTH,
   PLOT_PLACES,
   type PlayerView,
-  powerId,
   type Rules,
   SUMMON_TYPES,
   summonCost,
@@ -47,11 +44,11 @@ import { infusionDetails, infusionLine, infusionName } from './infusionInfo';
 import { infusionNumbers } from './infusionNumbers';
 import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
 import { workLine } from './hutWork';
+import type { FormPart } from './formPlan';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
 import { circleTitle } from './circlePlan';
 import { offering } from './offering';
-import { POWER_NAMES, powerElement, powerLines, withEcho } from './powerInfo';
 import { SUMMON_LINES, SUMMON_NAMES, summonDetails } from './summonInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { wrapText } from './wrapText';
@@ -68,6 +65,8 @@ export type Selection =
   | {
       kind: 'place';
       place: PlaceId;
+      /** Which step of a form you read about at the champion's lodge. */
+      read?: FormPart | null;
       /** What you are choosing for this building: its second element, or what replaces it. */
       menu?: PlaceMenu;
     }
@@ -113,8 +112,6 @@ export interface PlaceOption {
   closes: boolean;
   /** What this selects, instead of giving a command. */
   opens: Selection;
-  /** Bars that compare the elements, from 0 to 1. */
-  experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
   /** Everything about it in plain numbers, for whoever holds this card. */
@@ -207,7 +204,8 @@ export function placeOptions(
     case 'tree':
       return [];
     case 'champion':
-      return championOptions(view, rules);
+      // `FormMenu` shows everything there.
+      return [];
     case 'circle':
       return circleOptions(view, rules);
     case 'fire':
@@ -239,7 +237,6 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   possible: true,
   closes: false,
   opens: null,
-  experience: [],
   ready: false,
   details: null,
   element: null,
@@ -280,40 +277,6 @@ function circleOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOptio
       summon: { type, stones, lit: own.ritual.stones },
     };
   });
-}
-
-/** What your gatherers brought in, how strong your champion is, and everything you chose. */
-function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { champion, gathered, reforged } = own;
-  const { health, attack } = championStats(champion, rules);
-  const leaders = leadingElements(gathered);
-  const most = Math.max(1, ...ELEMENTS.map((element) => gathered[element]));
-  const [leader] = leaders;
-  const names = leaders.map((element) => ELEMENT_NAMES[element]).join(' or ');
-  return [
-    {
-      ...EMPTY,
-      name:
-        leaders.length > 2 || leader === undefined ? 'No element yet' : `Your element: ${names}`,
-      lines: ['Gathered so far'],
-      amounts: ELEMENTS.map((element) => ({
-        element,
-        text: String(Math.floor(gathered[element] / 100)),
-      })),
-      experience: ELEMENTS.map((element) => ({ element, share: gathered[element] / most })),
-      banner: true,
-    },
-    { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
-    ...champion.powers.map((power) => {
-      const element = powerElement(power);
-      return {
-        ...EMPTY,
-        name: POWER_NAMES[powerId(power)],
-        lines: powerLines(power, champion, reforged, withEcho(own, rules)),
-        amounts: element === null ? [] : [{ element, text: ELEMENT_NAMES[element] }],
-      };
-    }),
-  ];
 }
 
 /**

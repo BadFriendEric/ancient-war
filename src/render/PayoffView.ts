@@ -1,5 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  type ChampionForm,
   type DeepReadonly,
   LANE_LENGTH,
   PLOT_PLACES,
@@ -9,9 +10,12 @@ import {
   type SummonType,
   TICK_MS,
 } from '../sim';
+import { EMERGES } from './championShape';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
 import { isCalm } from './effects/calm';
 import type { FlashLimiter } from './effects/FlashLimiter';
+import { FORM_NAMES, RELIC_NAMES } from './formPlan';
+import { type FormMoment, FormView } from './FormView';
 import { hutFoot } from './HutView';
 import { BEAST_NAMES } from './hutInfo';
 import { type Point, roadPosition } from './map';
@@ -55,6 +59,23 @@ const SUMMON_SHAKES: Record<SummonType, readonly [ms: number, strength: number]>
   sandWorm: [800, 0.016],
   groveGiant: [900, 0.012],
 };
+const FORM_FLASHES: Record<ChampionForm, number> = {
+  tideShaman: 0xd6f4ff,
+  magmaGolem: 0xffc98a,
+  mammothRider: 0xe6f5b8,
+  thunderbird: 0xe2dcff,
+};
+/** The name of a relic is smaller, because the large moment is still to come. */
+const RELIC_SIZE = 0.62;
+/** Names of forms are below the line of the front, so that they never hide who has just changed. */
+const FORM_NAME_Y = 378;
+/** How long, and how strong. */
+const POWER_SHAKES = {
+  wave: [600, 0.005],
+  breaks: [450, 0.01],
+  charge: [550, 0.009],
+  dive: [260, 0.007],
+} as const;
 /** From white heat at the jaws to smoke at the far end. */
 const FIRE = [0xfff0b0, 0xffc04a, 0xff7a2f, 0xd8431f] as const;
 
@@ -77,6 +98,8 @@ export class PayoffView {
   readonly #name: GameObjects.Text;
   readonly #whose: GameObjects.Text;
   readonly #storms: StormView;
+  readonly #forms: FormView;
+  #nameSize = 1;
   #memory: PayoffMemory | null = null;
   #shows: Show[] = [];
   #nameAge = NAME_MS;
@@ -89,6 +112,7 @@ export class PayoffView {
     this.#scene = scene;
     this.#flashes = flashes;
     this.#storms = new StormView(scene, flashes);
+    this.#forms = new FormView(scene);
     this.#graphics = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
     this.#flash = scene.add.rectangle(640, 360, 1280, 720, FLASH).setDepth(DEPTH).setVisible(false);
     this.#name = scene.add
@@ -132,8 +156,13 @@ export class PayoffView {
     return this.#frozen > 0;
   }
 
-  /** `elapsed` is play time since the last frame, in milliseconds. */
-  update(rules: DeepReadonly<Rules>, elapsed: number): void {
+  /** `spots` is where everyone stands now. `elapsed` is play time since the last frame, in milliseconds. */
+  update(
+    view: PlayerView,
+    rules: DeepReadonly<Rules>,
+    spots: readonly [ReadonlyMap<number, Point>, ReadonlyMap<number, Point>],
+    elapsed: number,
+  ): void {
     const g = this.#graphics.clear();
     this.#shows = this.#shows.filter((show) => (show.age += elapsed) < show.ms);
     for (const show of this.#shows) {
@@ -149,6 +178,7 @@ export class PayoffView {
       }
     }
     this.#storms.update(elapsed);
+    this.#forms.update(view, rules, spots, elapsed);
     this.#nameAge += elapsed;
     const t = Math.min(1, this.#nameAge / NAME_MS);
     const alpha = Math.min(1, t * 12, (1 - t) * 4);
@@ -156,7 +186,7 @@ export class PayoffView {
     this.#name
       .setVisible(t < 1)
       .setAlpha(alpha)
-      .setScale(1 + landing);
+      .setScale((1 + landing) * this.#nameSize);
     this.#whose.setVisible(t < 1).setAlpha(alpha);
     this.#flashAge += elapsed;
     const left = Math.max(0, 1 - this.#flashAge / FLASH_MS);
@@ -218,6 +248,10 @@ export class PayoffView {
       this.#announce(name, player, 'Your dance is answered', 'The enemy’s dance is answered');
       return;
     }
+    if (moment.kind !== 'hatch') {
+      this.#beginForm(moment, rules);
+      return;
+    }
     const { slot, size } = moment;
     const from = slot === null ? roadPosition(player, 0) : hutFoot(player, slot);
     this.#shows.push({ moment, from, age: 0, ms: ROAR_MS });
@@ -231,8 +265,59 @@ export class PayoffView {
     this.#announce(name, player, 'Your egg hatches', 'The enemy’s egg hatches');
   }
 
+  #beginForm(moment: FormMoment, rules: DeepReadonly<Rules>): void {
+    this.#forms.begin(moment, rules);
+    const { kind, player } = moment;
+    if (kind === 'relic') {
+      const name = RELIC_NAMES[moment.form];
+      this.#announce(
+        name,
+        player,
+        'Your champion takes up',
+        'The enemy’s champion takes up',
+        RELIC_SIZE,
+        FORM_NAME_Y,
+      );
+    } else if (kind === 'transform') {
+      // The ground trembles while it gathers its power.
+      this.#shake((rules.forms.transformTicks - EMERGES) * TICK_MS, 0.0035);
+    } else if (kind === 'formed') {
+      if (moment.id !== null) {
+        this.#shake(800, 0.014);
+        this.#freeze();
+        if (this.#flashes.allow(this.#scene.time.now, isCalm())) {
+          this.#flashAge = 0;
+          this.#flash.setFillStyle(FORM_FLASHES[moment.form]);
+        }
+      }
+      const does = moment.id === null ? 'will return as' : 'becomes';
+      const name = FORM_NAMES[moment.form];
+      this.#announce(
+        name,
+        player,
+        `Your champion ${does}`,
+        `The enemy’s champion ${does}`,
+        1,
+        FORM_NAME_Y,
+      );
+    } else {
+      const [ms, strength] = POWER_SHAKES[kind];
+      this.#shake(ms, strength);
+    }
+  }
+
   /** A large name, and above it whose it is: yours, or the enemy's. */
-  #announce(name: string, player: PlayerId, yours: string, theirs: string): void {
+  #announce(
+    name: string,
+    player: PlayerId,
+    yours: string,
+    theirs: string,
+    size = 1,
+    y = NAME_Y,
+  ): void {
+    this.#nameSize = size;
+    this.#name.setY(y);
+    this.#whose.setY(y - 24 - 38 * size);
     this.#name.setText(name.toUpperCase());
     this.#whose
       .setText(player === 0 ? yours : theirs)

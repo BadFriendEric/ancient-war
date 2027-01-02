@@ -1,5 +1,6 @@
 import {
   BUDS,
+  type ChampionForm,
   type DeepReadonly,
   type ElementType,
   type FruitId,
@@ -27,6 +28,7 @@ import {
 } from '../greatBudMoments';
 import { PLOTS } from '../map';
 import { mendsIn, type Patients, patientsIn } from '../mends';
+import { lodgePlan } from '../formPlan';
 import { offering } from '../offering';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from '../payoffs';
 import { giftCues } from './giftCues';
@@ -52,7 +54,19 @@ const SUMMON_SOUNDS: Record<SummonType, SoundName> = {
   sandWorm: 'sandWormComes',
   groveGiant: 'groveGiantComes',
 };
-const PAYOFF_SOUNDS: Record<Exclude<Payoff['kind'], 'summon'>, SoundName> = {
+const FORM_SOUNDS: Record<ChampionForm, SoundName> = {
+  tideShaman: 'tideShamanComes',
+  magmaGolem: 'magmaGolemComes',
+  mammothRider: 'mammothRiderComes',
+  thunderbird: 'thunderbirdComes',
+};
+const PAYOFF_SOUNDS: Record<Exclude<Payoff['kind'], 'summon' | 'formed'>, SoundName> = {
+  relic: 'relicTaken',
+  transform: 'championTransforms',
+  wave: 'greatWave',
+  breaks: 'golemBreaks',
+  charge: 'mammothCharges',
+  dive: 'thunderbirdDives',
   hatch: 'beastHatches',
   breath: 'beastBreath',
   land: 'landing',
@@ -102,6 +116,9 @@ interface Village {
   /** The elements whose basket is full. */
   baskets: readonly ElementType[];
   allFull: boolean;
+  /** At which step of a form something can be bought, or `null` if nothing can. */
+  calls: number | null;
+  awake: boolean;
 }
 
 interface Memory {
@@ -123,6 +140,7 @@ interface Memory {
 function rememberVillage(view: PlayerView, rules: DeepReadonly<Rules>): Village {
   const { own } = view;
   const saved = offering(view, rules);
+  const { awake, canBuy, step } = lodgePlan(view, rules);
   return {
     gatherers: new Map(
       own.gatherers.map((gatherer) => {
@@ -140,6 +158,8 @@ function rememberVillage(view: PlayerView, rules: DeepReadonly<Rules>): Village 
     ),
     baskets: saved?.baskets.filter(({ share }) => share >= 1).map(({ element }) => element) ?? [],
     allFull: saved?.full === true,
+    calls: canBuy ? step : null,
+    awake,
   };
 }
 
@@ -174,6 +194,8 @@ const across = (player: PlayerId, progress: number): number =>
 export class SoundPlan {
   #memory: Memory | null = null;
   readonly #cheers = new Cheers();
+  /** The last step at which your champion's lodge roared because you could buy something. */
+  #called = -1;
   #cheering: readonly [boolean, boolean] = [false, false];
   /** What happened in the battle on the last tick, for the drums. */
   moments: readonly Moment[] = [];
@@ -189,9 +211,18 @@ export class SoundPlan {
       ...matchCues(before, now, view),
       ...this.#battle(before, now, view, rules),
       ...villageCues(before.village, now.village),
+      ...this.#lodgeCues(before.village, now.village),
       ...budMoments(before.buds, view, rules).flatMap(openCues),
       ...greatMoments(before.great, view).map(greatCue),
     ];
+  }
+
+  /** It roars when it wakes up, and once at each step when you can first buy something. */
+  #lodgeCues(before: Village, now: Village): Cue[] {
+    const isNew = now.calls !== null && now.calls > this.#called;
+    if (now.calls !== null && isNew) this.#called = now.calls;
+    const wakes = now.awake && !before.awake;
+    return isNew || wakes ? [{ sound: 'lodgeRoars', theirs: false, at: 0.1 }] : [];
   }
 
   #battle(before: Memory, now: Memory, view: PlayerView, rules: DeepReadonly<Rules>): Cue[] {
@@ -210,8 +241,14 @@ export class SoundPlan {
       const at =
         'at' in payoff ? across(payoff.player, payoff.at) : payoff.player === 0 ? 0.25 : 0.75;
       const sound =
-        payoff.kind === 'summon' ? SUMMON_SOUNDS[payoff.summon] : PAYOFF_SOUNDS[payoff.kind];
-      large.push({ sound, theirs: by === 1, at });
+        payoff.kind === 'summon'
+          ? SUMMON_SOUNDS[payoff.summon]
+          : payoff.kind === 'formed'
+            ? FORM_SOUNDS[payoff.form]
+            : PAYOFF_SOUNDS[payoff.kind];
+      // Both players have to know about a new form, so it is as loud for both.
+      const isForBoth = payoff.kind === 'transform' || payoff.kind === 'formed';
+      large.push({ sound, theirs: by === 1 && !isForBoth, at });
     }
     const healed = mendsIn(before.patients, view, rules).map(({ player, healer }): Cue => {
       const progress = now.sides[player].units.find(({ id }) => id === healer)?.progress ?? 0;

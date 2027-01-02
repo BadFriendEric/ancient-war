@@ -30,6 +30,8 @@ import { FlashLimiter } from './effects/FlashLimiter';
 import { fightInfo } from './fightInfo';
 import { FightPointer } from './FightPointer';
 import { HintView } from './hints/HintView';
+import { FormMenu } from './FormMenu';
+import { firstPart } from './formPlan';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper, tapsOffering } from './gathererTaps';
 import { gathererInfo } from './gathererInfo';
@@ -113,6 +115,7 @@ export class MatchScene extends Scene {
   private buds!: BudView;
   private greatBuds!: GreatBudView;
   private tree!: TreeMenu;
+  private forms!: FormMenu;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
   private corner!: InfoCorner;
@@ -210,6 +213,17 @@ export class MatchScene extends Scene {
         this.selected = null;
       },
     );
+    this.forms = new FormMenu(
+      this,
+      (read) => {
+        if (this.selected?.kind === 'place') this.selected = { ...this.selected, read };
+      },
+      (command) => {
+        this.send(command);
+        // Now you can watch it happen.
+        this.selected = null;
+      },
+    );
     this.menu = new BuildMenu(this, (command) => {
       this.send(command);
       this.selected = null;
@@ -288,10 +302,12 @@ export class MatchScene extends Scene {
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.ready.update(view, rules);
     this.mends.update(this.road.spots, elapsed);
-    this.moments.update(rules, elapsed);
+    this.moments.update(view, rules, this.road.spots, elapsed);
     this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
     this.greatBuds.update(view, this.road.spots, elapsed);
-    this.popup.update(view, rules, this.selected, units);
+    const atLodge = place === 'champion' && this.selected?.kind === 'place' ? this.selected : null;
+    this.forms.update(view, rules, atLodge && { read: atLodge.read ?? null });
+    this.popup.update(view, rules, atLodge === null ? this.selected : null, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
     const power = index === null ? undefined : view.own.champion.powers[index];
@@ -555,7 +571,8 @@ export class MatchScene extends Scene {
     // While you choose an infusion or what replaces it, tapping the building goes one step back.
     const again =
       selected?.kind === 'place' && selected.place === place && selected.menu === undefined;
-    this.selected = place === null || again ? null : { kind: 'place', place };
+    const read = place === 'champion' ? { read: firstPart(view, this.runner.rules) } : {};
+    this.selected = place === null || again ? null : { kind: 'place', place, ...read };
   }
 
   /** Whom you can tap while you choose who dances. */

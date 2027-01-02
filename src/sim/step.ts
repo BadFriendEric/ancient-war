@@ -6,6 +6,7 @@ import { buildingStats, isFortified, isLodge } from './buildings';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { applyCommand } from './economy';
 import { collectIncome, gainExperience, advanceGatherers, healUnits } from './gatherers';
+import { runForms } from './forms';
 import { runFruit } from './fruit';
 import { healAtGroves, leaveRoad, runCircles } from './ritual';
 import { runHuts } from './huts';
@@ -74,6 +75,7 @@ export function step(
   landUnits(state, rules);
   resolveOrders(state, rules);
   runCircles(state, rules);
+  runForms(state, rules);
   breatheFire(state, rules);
   burnUnits(state, rules);
   for (const player of state.players) mendFriends(player, rules);

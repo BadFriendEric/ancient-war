@@ -46,6 +46,7 @@ const TALL: Record<CombatantType, number> = {
   frostSpirit: 150,
   sandWorm: 150,
   groveGiant: 190,
+  smallGolem: 130,
 };
 /** How much wider than an ordinary unit everything around them is. */
 const WIDE: Partial<Record<CombatantType, number>> = {

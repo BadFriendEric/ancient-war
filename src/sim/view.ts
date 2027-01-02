@@ -43,7 +43,7 @@ export type PlayerView = DeepReadonly<{
       })
     | null;
   result: MatchResult | null;
-  own: Economy & Pick<PlayerState, 'baseHealth' | 'baseEmbers' | 'units' | 'spots'>;
+  own: Economy & Pick<PlayerState, 'baseHealth' | 'baseEmbers' | 'units' | 'spots' | 'burning'>;
   enemy: {
     baseHealth: number;
     /** What burns on their castle. */
@@ -59,7 +59,9 @@ export type PlayerView = DeepReadonly<{
     /** Whom of your units their Thunder struck last. */
     lightning: Tree['lightning'];
     /** No secret, because every Ascension shows what both players chose. */
-    champion: Pick<Champion, 'growth' | 'powers'>;
+    champion: Pick<Champion, 'growth' | 'powers' | 'form'>;
+    /** Ground that their Magma Golem set on fire. */
+    burning: PlayerState['burning'];
     spots: Spot[];
     ritual: SeenRitual;
     /** Only those with `seen` in `HUTS`, or all with Eagle's Eye. Slots as their owner counts. */
@@ -164,6 +166,7 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       baseHealth: own.baseHealth,
       baseEmbers: own.baseEmbers,
       units: own.units,
+      burning: own.burning,
     },
     enemy: {
       baseHealth: enemy.baseHealth,
@@ -177,7 +180,9 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       champion: {
         growth: enemy.champion.growth,
         powers: enemy.champion.powers,
+        form: enemy.champion.form,
       },
+      burning: enemy.burning,
       spots: enemy.spots,
       ritual: seenRitual(enemy.ritual),
       huts: seenHuts(enemy, seesAll),

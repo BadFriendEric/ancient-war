@@ -8,6 +8,7 @@ import {
   ORDERS,
   roleOf,
   spotTargets,
+  reachable,
   targetsOf,
 } from '../../sim';
 import type {
@@ -91,7 +92,11 @@ export function snapshot({ own, enemy, clock }: PlayerView): Both<Snapshot> {
       embers: unit.embers && { ...unit.embers },
       slowed: unit.slowed && { ...unit.slowed },
     })),
-    strength: { growth: champion.growth, powers: [...champion.powers] },
+    strength: {
+      growth: champion.growth,
+      powers: [...champion.powers],
+      form: champion.form && { ...champion.form },
+    },
     baseHealth,
     clock,
     spots: spots.map((spot) => ({ ...spot })),
@@ -122,7 +127,7 @@ export function battleMoments(
       if (health < old.health) hits.push({ kind: 'hit', player, id, type });
       // The countdown only jumps up when the unit attacks.
       if (ticksUntilAttack <= old.ticksUntilAttack || roleOf(type) === 'healer') continue;
-      const targets = targetsOf(old, combatStats(old, strength, rules), enemies);
+      const targets = targetsOf(old, combatStats(old, strength, rules), reachable(type, enemies));
       attacks.push({ kind: 'attack', player, id, type, targets: targets.map((one) => one.id) });
     }
     for (const unit of known.values()) {
@@ -142,7 +147,7 @@ export function attackBy(
   rules: DeepReadonly<Rules>,
 ): Moment | null {
   const stats = combatStats(unit, now[player].strength, rules);
-  const targets = targetsOf(unit, stats, now[player === 0 ? 1 : 0].units);
+  const targets = targetsOf(unit, stats, reachable(unit.type, now[player === 0 ? 1 : 0].units));
   if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) return null;
   const { id, type } = unit;
   return { kind: 'attack', player, id, type, targets: targets.map((one) => one.id) };

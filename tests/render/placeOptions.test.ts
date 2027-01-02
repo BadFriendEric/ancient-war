@@ -277,28 +277,6 @@ describe('placeOptions', () => {
     });
   });
 
-  it('shows your element, how strong your champion is, and everything you chose', () => {
-    const { own, view } = start();
-    const options = () => placeOptions('champion', view(), DEFAULT_RULES);
-    expect(options().map(({ name }) => name)).toEqual(['No element yet', 'Champion']);
-    own.gathered = { ...eachElement(() => 0), air: 1000, fire: 500 };
-    own.champion.powers = [
-      { kind: 'order', element: 'air' },
-      { kind: 'wildCard', card: 'reforge' },
-    ];
-    own.champion.growth = 1;
-    expect(options().map(({ name }) => name)).toEqual([
-      'Your element: Air',
-      'Champion',
-      'Sky\u2019s Wrath',
-      'Reforge',
-    ]);
-    expect(options()[0]?.experience).toContainEqual({ element: 'fire', share: 0.5 });
-    expect(options()[0]?.amounts).toContainEqual({ element: 'air', text: '10' });
-    expect(options()[1]?.lines).toEqual(['2400 health', '80 damage']);
-    expect(options().every(({ command }) => command === null)).toBe(true);
-  });
-
   it('offers to turn a lodge into another type, while some are left', () => {
     const { own, view } = start();
     const paid = eachElement(() => 60);
