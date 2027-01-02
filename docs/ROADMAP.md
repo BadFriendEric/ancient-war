@@ -56,7 +56,7 @@ Infusions are on the live page, and the owner is happy with them. The order from
 
 Watching new players, and fixing where they get stuck, goes on beside all of it.
 
-**Art waits for now.** Playtesters and the owner preferred the bright look of Beast Cloaks 2 to Beast Cloaks 3, so anything new is drawn in version 2. A later phase, [Beast Cloaks 4](art/BEAST-CLOAKS-4.md), keeps that look and improves how everyone moves. **(proposed)** Its first step is small and could come earlier: the new layout as a bright island, with larger buildings.
+**Art waits for now.** Playtesters and the owner preferred the bright look of Beast Cloaks 2 to Beast Cloaks 3, so [anything new is drawn in version 2](art/ART.md#which-style-to-use) until Beast Cloaks 4 is released. Version 3 is archived. A later phase, [Beast Cloaks 4](art/BEAST-CLOAKS-4.md), keeps that look and improves how everyone moves. **(proposed)** Its first step is small and could come earlier: the new layout as a bright island, with larger buildings.
 
 ### After infusions
 

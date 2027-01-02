@@ -493,7 +493,7 @@ Multiple lanes, factions and extra time formats.
   - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. Its second version is the default for now. See [ART.md](art/ART.md).
+- Cartoon tribal art style, called Beast Cloaks. Its second version is the style of the game until Beast Cloaks 4 is released. See [ART.md](art/ART.md#which-style-to-use).
 
 ## Technical constraints **(proposed)**
 
