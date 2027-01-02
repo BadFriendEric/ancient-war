@@ -58,7 +58,7 @@ art/sets/<name of the set>/
 | `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                                                                      | 1 to 3 | `idle`                                                                                    |
 | `stormcaller-lodge`, `ash-hound-lodge`, `spirit-healer-lodge`, `hawk-rider-lodge`, `ram-bearer-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot` | 1      | `idle`                                                                                    |
 | `fire-site`, `water-site`, `earth-site`, `air-site`                                                                                                       | 1      | `idle`                                                                                    |
-| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer`                                                     | 1      | `idle`, `walk`, `work`                                                                    |
+| `gatherer`, or one for each site: `fire-gatherer`, `water-gatherer`, `earth-gatherer`, `air-gatherer`                                                     | 1      | `idle`, `walk`, `work`, `wave`                                                            |
 | `spirit-tree`: the trunk, the roots and the middle of the crown                                                                                           | 1      | `idle`: one picture                                                                       |
 | `spirit-face`                                                                                                                                             | 1      | `idle`, `awake`, `roar`                                                                   |
 | `fire-bough`, `water-bough`, `earth-bough`, `air-bough`                                                                                                   | 1      | `idle` (asleep), `one`, `two`, `three`, `four`                                            |
@@ -152,6 +152,7 @@ These are the pictures of today's style, in game pixels. A new style can differ,
 | `walk`                                | As long as it takes to cover the `stride`                                                                                   |
 | `attack`                              | From 0.9 seconds for a champion and 1.1 for an Ember Dancer, to 2.2 for a Tide Spear. The blow always lands after 46% of it |
 | `work` of a gatherer                  | About 1.6 seconds                                                                                                           |
+| `wave` of a gatherer                  | 1.4 seconds. Without it, whoever wants to come to your village only hops                                                    |
 | `awake`, while someone evolves        | 2 seconds, again and again                                                                                                  |
 | `roar`, when they come out            | 0.9 seconds, once                                                                                                           |
 
@@ -179,7 +180,7 @@ Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function t
 
 **Units wear gifts** from level 2 on, and beasts that of their nest. `drawings/fine/wearing.ts` draws each gift for any body, and `gifts.ts` and the drawings of special units say where it goes. Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows those of basic units, and [mockups/infusions.html](../../mockups/infusions.html) every gift on everyone, with what gifts do in a fight. That second part is drawn around units, so it also works with units from a set.
 
-With all units at all levels on the road, its textures take about 460 MB. All units at levels 2 and 3 with one gift each are about 115 MB of that, so the same units with different gifts on both sides need that much again. Textures stay until the page is closed. Version 1 needs about half of that, and `moonlit-ink` about 530. Fewer pictures or a lower `SHARP` in `set.ts` would save memory on phones.
+**Memory:** empty edges are cut off, and sheets that nobody sees are let go when memory is short. A basic unit at level 1 takes about 4 to 5 MB in Beast Cloaks 2. Fewer pictures or a lower `SHARP` in `set.ts` would save more. The build paints this style ahead, so players load it as files. A new style is drawn while the game runs, until it is [added to the build](../ARCHITECTURE.md#pictures).
 
 ## The new buildings
 
@@ -201,7 +202,7 @@ The game shows a building with its pictures if the style has them. Beast Cloaks 
 - Every `idle`, and the stages of the egg, take 2 seconds and repeat.
 - The pictures for both players have banners, so they don't get the ring or square of a stand-in.
 - **Beasts and copies on the road are done.** `unitArt.ts` shows the beast of a style, or the enlarged champion without one. Copies look like water in every style, made by `watery` in `drawings/watery.ts`. Their pictures are prepared while a nest or a pool stands, so nothing needs to be added.
-- Only what is built is drawn, a little each frame, with a single picture until it is ready. Each building takes between 6 and 23 MB.
+- Only what is built is loaded, or drawn a little each frame. A single picture is shown until it is ready.
 - A card shows the first frame of `idle`, which has a small texture of its own.
 - **The symbols of the three tabs are done too,** in `BuildMenu.ts`.
 

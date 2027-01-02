@@ -1,9 +1,10 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType, type PlayerId } from '../sim';
-import { bakeLater, bakeStill, RANKS } from './bake';
+import { type MovingRecipe, RANKS } from './bake';
 import { standOnFeet } from './fileArt';
 import type { Point } from './map';
 import { type Grown, heightOf } from './treePlan';
+import { bakeLater, bakeStill, isBaked } from './sheets';
 import { villageSheet } from './villageSheet';
 
 /** The movement of a bough for each height. */
@@ -14,6 +15,15 @@ const WAKE_SECONDS = 1.2;
 /** The smallest boughs are in front of the ones behind them. */
 const ORDER = ['water', 'fire', 'earth', 'air'] as const satisfies readonly ElementType[];
 const faceOf = (player: PlayerId) => (player === 0 ? 'spirit-face' : 'spirit-face-enemy');
+
+/** The trunk and the faces. */
+const AT_START = ['spirit-tree', 'spirit-face', 'spirit-face-enemy'] as const;
+
+/** Every picture of the tree: those of a new one, and the boughs that it may grow. */
+export const treeSheets = (): { start: MovingRecipe[]; later: MovingRecipe[] } => ({
+  start: [...AT_START.map(villageSheet), ...ELEMENTS.map((element) => boughSheet(element, 0))],
+  later: ELEMENTS.flatMap((element) => HEIGHTS.slice(1).map((_, i) => boughSheet(element, i + 1))),
+});
 
 /** Every height of a bough has a texture of its own, and most of them are never needed. */
 function boughSheet(element: ElementType, height: number) {
@@ -28,21 +38,12 @@ function boughSheet(element: ElementType, height: number) {
 }
 
 export function createTreePictures(scene: Scene): void {
-  for (const folder of ['spirit-tree', 'spirit-face', 'spirit-face-enemy'] as const) {
-    const { key, frame, scale, movements } = villageSheet(folder);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-  }
-  for (const element of ELEMENTS) {
-    const { key, frame, scale, movements } = boughSheet(element, 0);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.land);
-  }
+  for (const sheet of treeSheets().start) bakeStill(scene, sheet, RANKS.land);
 }
 
 /** Starts to draw a bough with this many open buds, if that hasn't happened yet. */
 export function prepareBough(scene: Scene, element: ElementType, buds: number): void {
-  const height = heightOf(buds);
-  const { key, frame, scale, movements } = boughSheet(element, height);
-  bakeLater(scene, key, frame, scale, movements);
+  bakeLater(scene, boughSheet(element, heightOf(buds)));
 }
 
 /** From the foot of your tree: where the light begins to rise, and the top of the crown. */
@@ -127,7 +128,7 @@ export class TreePicture {
       if (height !== bough.height) {
         prepareBough(this.#scene, element, grown[element]);
         // Until its pictures are ready, it stays as it was.
-        if (this.#scene.textures.exists(boughSheet(element, height).key)) {
+        if (isBaked(boughSheet(element, height).key)) {
           bough.before = bough.height;
           bough.height = height;
           bough.since = seconds;
@@ -164,8 +165,8 @@ export class TreePicture {
         edge: this.#copy(image, 0.000_000_5).setTint(REST.edge).setTintMode(TintModes.FILL),
       });
       const top = image.y - image.originY * image.displayHeight;
-      const until = Math.min(image.frame.height, Math.max(0, (line - top) / image.scaleY));
-      const high = Math.min(image.frame.height - until, REST.high / image.scaleY);
+      const until = Math.min(image.frame.realHeight, Math.max(0, (line - top) / image.scaleY));
+      const high = Math.min(image.frame.realHeight - until, REST.high / image.scaleY);
       for (const [copy, from, height] of [
         [copies.dark, 0, until],
         [copies.edge, until, high],
@@ -174,7 +175,7 @@ export class TreePicture {
           .setTexture(image.texture.key, image.frame.name)
           .setOrigin(image.originX, image.originY)
           .setPosition(image.x, image.y)
-          .setCrop(0, from, image.frame.width, height)
+          .setCrop(0, from, image.frame.realWidth, height)
           .setAlpha(image.alpha * strength)
           .setVisible(image.visible && height > 0);
       }

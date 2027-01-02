@@ -14,18 +14,19 @@ import {
   workersAt,
 } from '../sim';
 import { colorsOf } from './budInfo';
-import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
+import { type Frame, frameKey, type Movement, type MovingRecipe, RANKS } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
-import { type Action, poseOf } from './drawings/poses';
+import { type Action, type GathererAction, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
-import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
+import { GathererMark, seedSheet, SelectionMark } from './gathererMarks';
 import { LearningRing } from './LearningRing';
 import { type Spots, updateSpots, wayBend } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
 import { ringParts } from './ringParts';
+import { bake, bakeStill } from './sheets';
 import { TREE_SCALE } from './treePicture';
 import { seedPlace } from './treePlan';
 import { swayOf } from './unitMotion';
@@ -37,10 +38,12 @@ export const GATHERER_SCALE = 0.36;
 const WORK = { action: 'attack', count: 36, seconds: 1.6 } as const;
 const WALK = { action: 'walk', count: 18 } as const;
 const WAIT = { action: 'idle', count: 18, seconds: 2 } as const;
+/** Whoever wants to come to your village. `Baskets` shows them. */
+const WAVE = { action: 'wave', count: 18 } as const;
 /** Nobody works at quite the same speed, or neighbours would dig in step. */
 const PACES = [1, 1.09, 0.94, 1.04, 0.9];
 /** Those who wait change their cloak this often, in seconds. */
-const CLOAK_SECONDS = 1.2;
+export const CLOAK_SECONDS = 1.2;
 /** How far one repeat of the walk goes when nobody hurries, in pixels. */
 const STRIDE = strideOf('gatherer') * GATHERER_SCALE;
 /** Where they stand at a site, from its middle to their feet. As far apart as possible. */
@@ -61,18 +64,14 @@ const WAITING: readonly Point[] = [
   { x: 478, y: 711 },
 ];
 /** Where they go in and come out. */
-const DOOR: Point = { x: TREE.x, y: TREE.y + 34 };
+export const DOOR: Point = { x: TREE.x, y: TREE.y + 34 };
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends MovingRecipe {
   /** What a picture is scaled by in the game. */
   size: number;
   /** How far one repeat of the walk goes when nobody hurries, in pixels. */
   stride: number;
-  pictureOf: (action: Action, phase: number) => string;
+  pictureOf: (action: GathererAction, phase: number) => string;
 }
 
 const sheets = new Map<ElementType, Sheet>();
@@ -104,14 +103,14 @@ function drawnSheet(element: ElementType): Sheet {
     size: 1,
     stride: STRIDE,
     pictureOf: (action, phase) => {
-      const { count } = [WORK, WALK, WAIT].find((one) => one.action === action) ?? WAIT;
+      const { count } = [WORK, WALK, WAIT, WAVE].find((one) => one.action === action) ?? WAIT;
       return frameKey(action, Math.floor(phase * count));
     },
   };
 }
 
 const movementsOf = (element: ElementType): Movement[] =>
-  [WORK, WALK, WAIT].map(({ action, count }) => ({
+  [WORK, WALK, WAIT, WAVE].map(({ action, count }) => ({
     name: action,
     count,
     paint: (g: CanvasRenderingContext2D, phase: number) => {
@@ -123,10 +122,9 @@ const movementsOf = (element: ElementType): Movement[] =>
 
 export function createGathererArt(scene: Scene): void {
   for (const element of ELEMENTS) {
-    const { key, frame, scale, movements } = sheetOf(element);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
+    bakeStill(scene, sheetOf(element), RANKS.figures);
   }
-  createMarkArt(scene, GATHERER_SCALE);
+  bake(scene, seedSheet(GATHERER_SCALE));
 }
 
 /** What a gatherer does now, and since when in seconds. */

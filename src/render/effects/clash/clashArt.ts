@@ -1,7 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { PlayerId } from '../../../sim';
-import { addPiece, bakePieces, type Piece } from '../../bake';
+import { addPiece, type Piece, piecesIn, type Recipe } from '../../bake';
 import { championPieces, ELEMENT_PIECES, PLACE_PIECES } from '../../drawings/clash';
+import { bakeLater, reserve } from '../../sheets';
 
 const PLACE = 'clash-place';
 export const LIGHTS = 'clash-lights';
@@ -14,14 +15,22 @@ function known(key: string, list: readonly Piece[]): readonly Piece[] {
   return list;
 }
 
-/** Draws everything the clash needs, before the first match. */
+export const clashSheets = (): Recipe[] => [
+  piecesIn(PLACE, known(PLACE, PLACE_PIECES)),
+  piecesIn(LIGHTS, known(LIGHTS, ELEMENT_PIECES)),
+  ...PLAYERS.map((player) =>
+    piecesIn(championKey(player), known(championKey(player), championPieces(player))),
+  ),
+];
+
+/** Everything for the clash takes much memory, so it stays empty until `prepareClash`. */
 export function createClashArt(scene: Scene): void {
-  bakePieces(scene, PLACE, known(PLACE, PLACE_PIECES));
-  bakePieces(scene, LIGHTS, known(LIGHTS, ELEMENT_PIECES), 512);
-  for (const player of PLAYERS) {
-    const key = championKey(player);
-    bakePieces(scene, key, known(key, championPieces(player)), 1024);
-  }
+  for (const sheet of clashSheets()) reserve(scene, sheet);
+}
+
+/** Gets everything for the clash. Call it some seconds before. */
+export function prepareClash(scene: Scene): void {
+  for (const sheet of clashSheets()) bakeLater(scene, sheet);
 }
 
 /** False if the drawings could not be made. The choices then have to do without the scene. */

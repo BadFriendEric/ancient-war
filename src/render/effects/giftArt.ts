@@ -1,7 +1,8 @@
 import type { GameObjects, Scene } from 'phaser';
-import { bakePieces, frameAround, frameKey, type Piece } from '../bake';
+import { frameAround, frameKey, type Piece, piecesIn } from '../bake';
 import { GIFT_EFFECTS } from '../drawings/fine/giftEffects';
 import type { Point } from '../map';
+import { bake } from '../sheets';
 
 const TEXTURE = 'gift-effects';
 /** Texture pixels per game pixel. */
@@ -18,6 +19,7 @@ const PIECES: Piece[] = GIFT_EFFECTS.flatMap(
       },
     })),
 );
+export const giftEffectSheet = piecesIn(TEXTURE, PIECES);
 /** How many pictures each effect has, and where its feet are in them. */
 const PLACES = new Map(
   GIFT_EFFECTS.map(({ name, count, reach: [left, up, right, down] }) => {
@@ -34,7 +36,7 @@ export class GiftPictures {
 
   constructor(scene: Scene) {
     // Only once for the whole session.
-    bakePieces(scene, TEXTURE, PIECES);
+    bake(scene, giftEffectSheet);
     this.#scene = scene;
   }
 

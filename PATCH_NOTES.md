@@ -4,6 +4,22 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+- **The next gatherer waves at you.** When your four baskets are full, they come and wave beside them. Tap them, and then the place where they should work. That pays, and they start there at once. A tap anywhere else cancels, and nothing is paid. Nobody stands around waiting any more.
+- **Tap the baskets** before they are full to see how much you have of each element, and which you lack most. Calling is gone from the menu of the Spirit Tree.
+- **The Spirit Tree has a new picture.** It shows everything that can grow, with each great bud above the small one it needs. Lines fill with colour as buds open, so you can see that the small one stays open. "Or" stands between the two great ones of a bough, because you only get one.
+- **New names:** a small one is a bud, and a great one is now a blossom.
+- **Planting is clearer.** What you can plant now glows. Tap any bud or blossom to read what it does, what stays and what closes, and then tap Plant. The dark second screen is gone.
+- The tree no longer covers the road, so you can follow the fight while you plan.
+
+**Faster and lighter, above all on phones**
+
+- **The game starts sooner,** because your phone no longer has to draw every picture itself.
+- **It needs far less memory:** about a third as much in long battles. So phones should no longer close the page in the middle of a match.
+- **Effects also show on phones** that only allow smaller pictures.
+- **In return, it loads more:** about 13 MB at the start, and up to about 30 MB in a long match.
+
+## 0.8: Every building has a second element (1 January 2027)
+
 **New: infuse every building**
 
 - **Every building can now take a second element,** not only the four basic lodges: also the lodges of special units and all eight other buildings. Only the Stormcaller's lodge can't. It costs 100 of that element, once and for good.

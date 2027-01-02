@@ -2,7 +2,8 @@
 // Throwaway. A small battle on a straight road, with the game's own effects for ordinary attacks.
 import { Game, Scale, AUTO, Scene, TintModes } from 'phaser';
 import { DEFAULT_RULES } from '../../src/sim/index.ts';
-import { bake, frameKey } from '../../src/render/bake.ts';
+import { frameKey } from '../../src/render/bake.ts';
+import { bake } from '../../src/render/sheets.ts';
 import { ROAD_LENGTH } from '../../src/render/map.ts';
 import { PICTURES } from '../../src/render/drawings/sparks.ts';
 import { createEffectArt } from '../../src/render/effects/effectArt.ts';
@@ -78,8 +79,8 @@ class Battle extends Scene {
     if (!PICTURES.some(({ name }) => name === 'slab')) PICTURES.push(...TRICK_PICTURES);
     createEffectArt(this);
     for (const type of TYPES) for (const level of [1, 2, 3]) {
-      bake(this, `${type}${level}`, { width: Math.ceil(FRAME.width * 0.68 * SHARP), height: Math.ceil(FRAME.height * 0.68 * SHARP), x: FRAME.x * 0.68 * SHARP, y: FRAME.y * 0.68 * SHARP }, SCALE * SHARP,
-        Object.entries(MOVES).map(([name, [count, seconds]]) => ({ name, count, paint: (g, phase) => drawUnit(g, type, level, name, phase, phase * seconds) })));
+      bake(this, { key: `${type}${level}`, frame: { width: Math.ceil(FRAME.width * 0.68 * SHARP), height: Math.ceil(FRAME.height * 0.68 * SHARP), x: FRAME.x * 0.68 * SHARP, y: FRAME.y * 0.68 * SHARP }, scale: SCALE * SHARP,
+        movements: () => Object.entries(MOVES).map(([name, [count, seconds]]) => ({ name, count, paint: (g, phase) => drawUnit(g, type, level, name, phase, phase * seconds) })) });
     }
     this.add.rectangle(W / 2, H / 2, W, H, 0x8fb95c).setDepth(-3);
     for (let i = 0; i < 40; i++) this.add.ellipse((i * 211) % W, (i * 167) % H, 90, 22, 0x86b055).setDepth(-2.5);

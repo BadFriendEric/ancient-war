@@ -3,7 +3,7 @@ import type { ElementType } from '../../../sim';
 import { clamp, type Limb, reach } from '../draw';
 import { type Build, BUILDS, FOUR, TRIBES, type Tribe } from '../drawFigure';
 import { boltPoints, STORM_STRIKE } from '../evolving';
-import { type Action, type Figure, GATHERING, kneelingPose, type Pose, poseOf } from '../poses';
+import { type Action, type Figure, type GathererAction, GATHERING, kneelingPose, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, both, Brush, CLOTHS, type Color, curve, DARK, disc, furry, LEATHER, mix, OLD_BONE, type Point, poly, TAU, tube, WOOD } from './brush';
 import { cloud } from './parts';
 import { drawFineCaster } from './units';
@@ -40,7 +40,7 @@ function bodyOf(type: Figure, pose: Pose): Body {
 const shaded = (isFar: boolean, color: Color): Color => (isFar ? mix(color, '#241035', 0.38) : color);
 
 /** How far cloth hangs behind, from where the neck was a moment ago. */
-function dragOf(type: Figure, { local, b }: Body, action: Action, phase: number): Point {
+function dragOf(type: Figure, { local, b }: Body, action: GathererAction, phase: number): Point {
   const then = action === 'attack' ? Math.max(0, phase - 0.09) : (phase + 0.91) % 1;
   const old = bodyOf(type, poseOf(type, action, then, 0));
   const [now, was] = [local(0, -b.torso), old.local(0, -b.torso)];
@@ -250,7 +250,7 @@ export function beastHead(brush: Brush, { action, phase }: Pick<Pose, 'action' |
 // ---------- Gatherers ----------
 
 /** Small and friendly. They wear no bone, because they don't fight. `phase` runs from 0 up to 1. */
-export function drawFineGatherer(g: CanvasRenderingContext2D, element: ElementType, action: Action, phase: number): void {
+export function drawFineGatherer(g: CanvasRenderingContext2D, element: ElementType, action: GathererAction, phase: number): void {
   const time = action === 'walk' ? phase : phase * 2;
   const pose = poseOf('gatherer', action, phase, time);
   const body = bodyOf('gatherer', pose);
@@ -362,15 +362,25 @@ export function drawFineGatherer(g: CanvasRenderingContext2D, element: ElementTy
   g.save();
   g.scale(b.scale, b.scale);
   brush.at(hip, lean, basket);
-  arm(far, true);
+  const waves = action === 'wave';
+  if (!waves) arm(far, true);
   leg(legs[1], true);
   leg(legs[0], false);
   brush.at(hip, lean, tunic);
   brush.at(local(sw * 0.05, -h * 0.95), lean * 0.45 + pose.head, head, 1.45);
+  // In front of the large hood, and further out than an arm reaches, so that it is seen at this size.
+  if (waves) arm(wavingArm(far.from, phase), false);
   scoop();
   arm(near, false);
   if (action === 'attack') harvest();
   g.restore();
+}
+
+/** Up beside the head, twice from side to side. */
+function wavingArm(from: Point, phase: number): Limb {
+  const turn = -0.85 + Math.sin(phase * TAU * 2) * 0.42;
+  const at = (far: number, angle: number): Point => [from[0] + Math.cos(angle) * far, from[1] + Math.sin(angle) * far];
+  return { from, joint: at(44, turn * 0.5), end: at(84, turn) };
 }
 
 // ---------- The Stormcaller ----------

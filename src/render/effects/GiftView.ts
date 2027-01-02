@@ -212,12 +212,12 @@ export class GiftView {
     const { texture, frame, flipX, originX, originY, scaleX, scaleY } = picture;
     const skin = (this.#skins[this.#skinned] ??= this.#scene.add.image(0, 0, texture.key));
     this.#skinned += 1;
-    const feet = originY * frame.height;
+    const feet = originY * frame.realHeight;
     const top = Math.max(0, feet - (TALL[unit.type] * size * share) / Math.abs(scaleY));
     const across = (BODY * wide) / Math.abs(scaleX);
     // Phaser puts a cropped picture in the wrong place while it is flipped, so its scale turns it around.
     const middle = flipX ? 1 - originX : originX;
-    const left = Math.max(0, middle * frame.width - across);
+    const left = Math.max(0, middle * frame.realWidth - across);
     skin
       .setTexture(texture.key, frame.name)
       .setOrigin(middle, originY)
@@ -229,7 +229,7 @@ export class GiftView {
       .setTint2(STONE.adds)
       .setTintMode(TintModes.MULTIPLY_ADD)
       .setAlpha(STONE.alpha * picture.alpha)
-      .setCrop(left, top, 2 * across, frame.height - top)
+      .setCrop(left, top, 2 * across, frame.realHeight - top)
       .setVisible(true);
   }
 

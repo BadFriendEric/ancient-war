@@ -152,7 +152,7 @@ describe('the countdown', () => {
     }
     const before = economy(state);
     send(state, [
-      { type: 'buyGatherer' },
+      { type: 'buyGatherer', to: 'fire' },
       { type: 'build', building: 'melee', slot: 0 },
       { type: 'moveGatherer', gatherer: 0, to: 'fire' },
     ]);
@@ -211,23 +211,22 @@ describe('gatherers', () => {
     const state = rich();
     const [player] = state.players;
     player.gatherers = createGatherers({ ...ONE_EACH, water: 0 });
-    send(state, [{ type: 'buyGatherer' }, { type: 'buyGatherer' }]);
+    send(state, [
+      { type: 'buyGatherer', to: 'fire' },
+      { type: 'buyGatherer', to: 'fire' },
+    ]);
     const { gathererPrice: price, gathererPriceIncrease: increase } = DEFAULT_RULES;
     expect(player.resources).toEqual(eachElement(() => 1000 - 2 * price - increase));
     // Nobody else came, because the village is full.
     expect(player.gatherers).toHaveLength(5);
   });
 
-  it('wait for you once they are called, and their first walk takes no time', () => {
+  it('begin to work where you call them to, and that walk takes no time', () => {
     const state = rich();
     const [player] = state.players;
-    send(state, [{ type: 'buyGatherer' }]);
-    for (let i = 0; i < 40; i++) step(state, []);
-    const newcomer = () => player.gatherers.find(({ id }) => id === 4);
-    expect(newcomer()).toMatchObject({ at: null, walking: null, experience: eachElement(() => 0) });
-    expect(working(state)).toEqual(ONE_EACH);
-    send(state, [{ type: 'moveGatherer', gatherer: 4, to: 'air' }]);
-    expect(newcomer()).toMatchObject({ at: 'air', walking: null });
+    send(state, [{ type: 'buyGatherer', to: 'air' }]);
+    const newcomer = player.gatherers.find(({ id }) => id === 4);
+    expect(newcomer).toMatchObject({ at: 'air', walking: null });
     expect(working(state)).toEqual({ ...ONE_EACH, air: 2 });
   });
 
@@ -235,8 +234,7 @@ describe('gatherers', () => {
     const state = rich();
     const [player] = state.players;
     send(state, [
-      { type: 'buyGatherer' },
-      { type: 'moveGatherer', gatherer: 4, to: 'fire' },
+      { type: 'buyGatherer', to: 'fire' },
       { type: 'moveGatherer', gatherer: 0, to: 'air' },
     ]);
     expect(player.gatherers.map(({ id }) => id).sort()).toEqual([0, 1, 2, 3, 4]);
@@ -310,7 +308,7 @@ describe('impossible commands', () => {
   it.each<[string, Command, () => SimState]>([
     [
       'a gatherer without enough of one element',
-      { type: 'buyGatherer' },
+      { type: 'buyGatherer', to: 'fire' },
       () => rich({ fire: DEFAULT_RULES.gathererPrice - 1 }),
     ],
     [
@@ -327,7 +325,7 @@ describe('impossible commands', () => {
     ],
     [
       'more gatherers than a village has room for',
-      { type: 'buyGatherer' },
+      { type: 'buyGatherer', to: 'fire' },
       () => {
         const state = rich();
         state.players[0].gatherers = createGatherers({ ...ONE_EACH, fire: 2 });

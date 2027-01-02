@@ -450,7 +450,7 @@ export class BudView {
     }
     for (const { type, level, infusion, slot } of seen) {
       prepareLodge(this.#scene, type, level);
-      const picture = lodgeLook(this.#scene, type, level);
+      const picture = lodgeLook(type, level);
       const at = hutFoot(1, slot);
       const known = this.#lodges.get(slot);
       const mark = known?.mark ?? new ElementMark(this.#scene, 0.0006);
