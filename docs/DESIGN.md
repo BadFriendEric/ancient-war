@@ -36,10 +36,9 @@ Decisions should be quick to understand and make. Fast clicking should never dec
 Timed events that both players share give a match its shape. They are a tool we can use more.
 
 1. **Opening:** the first 20 seconds, before champions. Economy and the first lodge.
-2. **First [Ascension](#ascensions):** at 20 seconds, both champions march out.
+2. **First [Ascension](#ascensions):** at 20 seconds, both champions march out. From then on, each can take a [form](#forms).
 3. **Second Ascension:** at 3 minutes, both champions grow stronger.
-4. **Forms:** from 4 minutes, each champion can take a [form](#forms).
-5. **Third Ascension:** at 6 minutes, they grow once more.
+4. **Third Ascension:** at 6 minutes, they grow once more.
 
 ## Combat and pacing
 
@@ -64,7 +63,7 @@ An army has a **front**, a **middle** and a **back**. The front takes the hits, 
 
 - While marching, the middle stays 14% of the road behind the front, and the back 28%. They follow the foremost front unit that is at most 30% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
 - In a fight, their reach keeps them apart: 3% of the road for the front, 17 to 24% for the middle, and 30 to 35% for the back. Nobody walks back.
-- Champions and beasts belong to the front. Only a [Tide Shaman](#forms) fights from the back.
+- Champions and beasts belong to the front. Only a [Tide Shaman](#forms) fights from the back, and a champion with Lightning Spears or a [Thunderbird](#forms) from the middle.
 - **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 40% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
 - **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
 - While a Hawk Rider flies, rings on the road close in on the place where it will land.
@@ -122,11 +121,11 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | Time | Opens |
 | --- | --- |
 | Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
+| 0:20, with the first Ascension | The relics of your champion's [forms](#forms) |
 | 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling. Also the [ritual circle](#the-ritual-circle) |
-| 4:00 | The relics of your champion's [forms](#forms) |
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
-- After the cards of the Ascension, two lines say what is new. No Ascension stops the match at 4:00, so these lines stay longer then, below the road. In the menu, new cards are golden until you have looked at them.
+- After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
 - The Stormcaller isn't part of this. A [storm seed](#blossoms-fruit-and-the-storm-seed) unlocks it at any time.
 
 ### Swapping
@@ -364,23 +363,28 @@ Gatherers dance in a ring of ancient stones, and something huge answers. The cir
 
 ### Forms
 
-From 4:00, you can turn your champion into a different fighter at its lodge. This needs no plot. **(proposed)** All of it is built and waits for the owner's playtest, and all numbers are first guesses. [CHAMPION-FORMS.md](experiments/CHAMPION-FORMS.md) has the reasons.
+From the moment champions first march out, you can turn yours into a different fighter at its lodge. This needs no plot, and no waiting: only the price sets the pace. So it shapes the early and middle game, when few units are on the road and a champion matters most. **(proposed)** All numbers are first guesses. [CHAMPION-FORMS.md](experiments/CHAMPION-FORMS.md) has the reasons.
 
-- **First a relic** for 150 of one element. Your champion carries it at once, also on the road.
-- **Then the transformation** for 250 of the same element, as soon as you like. It takes 2 seconds, in which nothing can hurt the champion, and then it stands there with full health and without embers or cold.
+- **First a relic** for 100 of one element, as much as a lodge. Your champion carries it at once, also on the road.
+- **Then the transformation** for 175 of the same element, as soon as you like. It takes 2 seconds, in which nothing can hurt the champion, and then it stands there with full health and without embers or cold.
 - **If your champion is away,** it returns with the relic or transformed.
 - **One form for the whole match.** It stays when the champion falls, together with everything from Ascensions. Commands don't change.
 - **Every form is open to everyone.** Champions have no element, also in a form, so the wheel doesn't count for them.
 
 | Form | Paid with | Relic | Once transformed |
 | --- | --- | --- | --- |
-| **Tide Shaman** | Water | **Tide Staff:** each hit heals the most wounded friend within 20% of the road by as much, also when it hits the castle | 15% more health. Fights from the back line, from 30% of the road away. Every 20 seconds, a **great wave** |
-| **Magma Golem** | Fire | **Burning Fists:** each hit leaves an ember, as the gift of Fire does | 45% more health, but slow. The **ground burns** where it stands. When it falls, it **breaks into three small golems** |
+| **Tide Shaman** | Water | **Tide Staff:** each hit heals the most wounded friend within 20% of the road by as much, also when it hits the castle | 15% more health and 10% more damage. Fights from the back line, from 30% of the road away. Every 20 seconds, a **great wave** |
+| **Magma Golem** | Fire | **Burning Fists:** each hit leaves an ember, as the gift of Fire does | 10% more health and 40% less damage, and slow. The **ground burns** where it stands. When it falls, it **breaks into three small golems** |
+| **Mammoth Rider** | Earth | **Great Lance:** each hit strikes up to three enemies | 30% more health, and a bit slower. Every 8 seconds, it **charges** |
+| **Thunderbird** | Air | **Lightning Spears:** it fights from the middle line, from 17% of the road away | 25% less health and 10% more damage. It **flies:** units of the front line can't reach it. Every 6 seconds, it **dives** |
 
-- **The great wave** carries your units forward and washes enemies back by 6% of the road, up to 45% ahead of the shaman. Nobody is carried past an enemy. It only comes when there is an enemy in its way, and the first comes about a second after the transformation. If both players' waves come together, both count.
+- **The great wave** carries your units forward and washes enemies back by 5% of the road, up to 45% ahead of the shaman. Nobody is carried past an enemy. It only comes when there is an enemy in its way, and the first comes about a second after the transformation. If both players' waves come together, both count.
 - **Giants stand firm:** champions, beasts, summons and small golems aren't moved by a wave, and the staff doesn't heal them.
 - **Burning ground** reaches 7% of the road to both sides, and burns on for 6 seconds after the golem has left. Every enemy in it catches an ember each second.
-- **Small golems** have a quarter of the golem's health and damage, and leave embers too. The time until your champion returns starts when the last one has fallen. Each counts as a fallen enemy.
+- **A charge** runs up to 7% of the road forward. Everyone light in its way takes one and a half hits and is thrown ahead of it. Your three closest friends ride along. A giant or the castle stops it. It waits until someone light is near.
+- **The dive** strikes the closest enemy of the back line within 45% of the road, or else of the middle line, or else anyone, and everyone close to them. The bird is back above its army at once.
+- **Who can reach a Thunderbird:** everyone who fights from the middle or the back, Hawk Riders, champions, beasts, summons and defences. Ember Dancers, Stone Bearers and Ash Hounds walk on below it.
+- **Small golems** have a fifth of the golem's health and damage, and leave embers too. The time until your champion returns starts when the last one has fallen. Each counts as a fallen enemy.
 
 ### Ascensions
 
@@ -476,8 +480,9 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between the first plot and the gathering grounds, and shows its health.
-- **Banners beside it show what a [form](#forms) costs.** There is one for each element that has a form. They hang dark before 4:00, then fill with their colour as you save up. A full one waves and glows, and a plus stands above the house, as above a gatherer who waves. The first time at each step, the champion roars. After the relic, only the banner of your form is left, and after the transformation there is none: the house now shows flames or waves.
-- **Tapping the house or the banners opens the forms,** also before 4:00, with the relic below and the form above it. Tap one to read it, and then the button beside the text to buy it. Beside them stands how strong your champion is, its element, and how much you have gathered.
+- **Above the house stands what comes next,** from the first second: "Relic 67/100", with the element you are closest in, and later "Form". When you can buy it, a plus takes its place, as above a gatherer who waves. The first time at each step, the champion roars. New players also get a hint.
+- **Four banners beside it,** one for each element, fill with their colour as you save. A full one waves and glows. After the relic, only the banner of your form is left, and after the transformation there is none: the house now has flames, waves, tusks or lightning.
+- **Tapping the house or the banners opens the four forms,** with the relic below and the form above it. Tap one to read it, and then the button beside the text to buy it. Below them stand your champion's element and how much you have gathered.
 - **A transformation is a big moment for both players:** light gathers around the champion, it roars, and its name stands below the road.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - **Your ritual circle lies across the river,** to the right of the Fire and Air sites. Stones that are awake shine. Light rises in the one that wakes next, with its seconds at its foot, and it flashes when it is ready. When you call a creature, light flies out of the stones it uses up. The cards of its creatures open beside it, below the road, with the price and a row of the stones it uses. Those that you still lack are dark. The enemy's is small, on a ledge of the cliff below their castle.
@@ -491,7 +496,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 ### Before and after a match **(proposed)**
 
 - **The start screen** shows the valley with a battle in it, the name of the game, and one large button: Play. Below it, you choose the gentle or the usual opponent, and switch sound, drums, hints and softer effects on or off. The game remembers every choice. New players begin with the gentle opponent, sound and hints.
-- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. It uses neither the ritual circle nor champion forms. The usual opponent beats it in about 92% of matches.
+- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. It uses neither the ritual circle nor champion forms. The usual opponent beats it in nearly all matches.
 - **Hints** appear in one match and then turn themselves off. Each is a line of at most 12 words, with a light around the place it means. There is never more than one. It goes as soon as you do what it says, and the match doesn't stop for it. One tap on "Skip" ends them all.
 - **After a match,** you can play again or go back to the start. The pause screen leads back too.
 
