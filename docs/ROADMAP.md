@@ -134,7 +134,7 @@ Balance waits until the rules have settled. These are here so that nobody has to
 
 - **Too much to manage.** Up to six gatherers, each with its own experience, could become busywork.
 - **Too much to read.** Tricks, Devotions, infusions and Commands meet on one road. New things have to be recognised at once.
-- **Snowballing.** Gatherers who work faster also pay for more gatherers. About 40% of automated matches are won by whoever was hit first.
+- **Snowballing.** Gatherers who work faster also pay for more gatherers. About 36% of automated matches are won by whoever was hit first. It was 41% before units from afar reached further.
 - **One best plan.** More choices also mean more chances that one is clearly best.
 - **A flooded road.** Units that push back or protect others may also freeze the front line.
 - **Two moving targets.** If rules and art style change at the same time, work gets thrown away. Settle one before polishing the other.
@@ -246,7 +246,7 @@ Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experimen
 
 #### Swings in a match
 
-The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. The new ranges only helped a little. Ideas for **comebacks and tension**:
+The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. Ideas for **comebacks and tension**:
 
 - **Shared events**
   - _The river wakes:_ an announced spirit at the bridge attacks both sides, and the final blow earns a prize.

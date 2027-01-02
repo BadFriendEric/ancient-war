@@ -36,6 +36,12 @@ Three reaches were too alike, and five of nine kinds of units fight up close. Me
 | A typical match, in minutes                          | 7.3    | 7.3 |
 
 - These were measured before Wind Slingers lost some of their damage. They had to, because a single Ember Dancer no longer beat one.
+- **The balance report** compares 1,600 matches before with 800 after:
+  - Each element still beats the one it should.
+  - Fewer matches are turned around: whoever was hit first wins 36% instead of 41%, and 58% of winners have an untouched castle instead of 49%.
+  - Equally expensive armies of only Wind Slingers now beat Tide Spears in 92% of matches, and used to lose all of them. Neither beats the other in the wheel.
+  - An opponent who only builds Water lodges beats one who mixes in 72% of matches instead of 44%.
+  - None of this is balanced yet.
 - **The very front is hardly emptier,** because that depends on how many units fight up close. Giving Ember Dancers twice the reach was tried. It didn't help, and made them much more common. More units for the middle and back line would do more. **(proposed)**
 
 ## The layout
