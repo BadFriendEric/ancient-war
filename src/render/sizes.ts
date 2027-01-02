@@ -11,7 +11,7 @@ const SPECIAL = 0.86;
 
 const USUAL: readonly Shape[] = [
   ...(['melee', 'ranged', 'armored', 'antiArmor'] as const),
-  ...(['champion', 'tideStaff', 'burningFists', 'beast'] as const),
+  ...(['champion', 'tideStaff', 'burningFists', 'greatLance', 'lightningSpears', 'beast'] as const),
 ];
 
 /** Creatures from the ritual circle, and what a champion becomes. The tree of a Grove Giant has to stay below the top of the screen. */
@@ -21,6 +21,8 @@ const LARGE: Partial<Record<Shape, number>> = {
   groveGiant: 0.74,
   tideShaman: 0.9,
   magmaGolem: 1,
+  mammothRider: 0.74,
+  thunderbird: 0.95,
   smallGolem: 0.5,
 };
 

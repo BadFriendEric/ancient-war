@@ -36,6 +36,10 @@ export type Payoff =
   | { kind: 'formed'; player: PlayerId; form: ChampionForm; id: number | null; at: number }
   /** A great wave runs along the road, from this distance from its castle. */
   | { kind: 'wave'; player: PlayerId; at: number }
+  /** A mammoth runs from one place to another. Both are seen from its castle. */
+  | { kind: 'charge'; player: PlayerId; at: number; to: number }
+  /** A Thunderbird strikes at this distance from its castle. */
+  | { kind: 'dive'; player: PlayerId; id: number; at: number }
   /** A Magma Golem falls, and small ones stand up from its stones. */
   | { kind: 'breaks'; player: PlayerId; at: number }
   /** Its lightning hits a unit of this player, at this distance from their castle. */
@@ -51,7 +55,7 @@ export interface PayoffMemory {
   stages: ReadonlyMap<string, number>;
   /** Where everyone was, by player and ID. */
   units: ReadonlyMap<string, { at: number; isGiant: boolean }>;
-  /** How far each champion is on its way to a form, and how long a shaman waits for its wave. */
+  /** How far each champion is on its way to a form, and how long it waits for its power. */
   champions: readonly [Champion, Champion];
   /** Whom the latest storm of each hut has struck, by player, slot and type. */
   struck: ReadonlyMap<string, ReadonlySet<number>>;
@@ -59,7 +63,7 @@ export interface PayoffMemory {
 
 interface Champion {
   step: number;
-  untilWave: number;
+  untilPower: number;
 }
 
 interface Seen {
@@ -107,7 +111,17 @@ function championOf(side: PlayerView['own'] | PlayerView['enemy']): Champion {
   const unit = championIn(side);
   const isGathering = (unit?.transforming ?? 0) > EMERGES;
   const step = form === null ? 0 : !form.transformed ? 1 : isGathering ? 2 : 3;
-  return { step, untilWave: unit?.ticksUntilPower ?? 0 };
+  return { step, untilPower: unit?.ticksUntilPower ?? 0 };
+}
+
+function powerOf(
+  form: ChampionForm,
+  player: PlayerId,
+  { id, progress, powerAt }: PlayerView['own']['units'][number],
+): Payoff[] {
+  if (form === 'tideShaman') return [{ kind: 'wave', player, at: progress }];
+  if (form === 'mammothRider') return [{ kind: 'charge', player, at: powerAt, to: progress }];
+  return form === 'thunderbird' ? [{ kind: 'dive', player, id, at: powerAt }] : [];
 }
 
 /** What a champion does besides fighting. */
@@ -125,8 +139,8 @@ function formPayoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
     );
     return [
       ...(kind && form ? [{ kind, player, form: form.type, id: unit?.id ?? null, at }] : []),
-      ...(was.step === 3 && now.untilWave > was.untilWave
-        ? [{ kind: 'wave' as const, player, at }]
+      ...(was.step === 3 && now.untilPower > was.untilPower && unit && form
+        ? powerOf(form.type, player, unit)
         : []),
       ...(golem ? [{ kind: 'breaks' as const, player, at: golem.progress }] : []),
     ];

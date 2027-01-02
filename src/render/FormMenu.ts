@@ -32,7 +32,7 @@ const PADDING = 14;
 const LETTERS = { beside: 48, alone: 62 };
 const BUTTON = { width: 176, height: 90 };
 /** Of a figure in its tile, from the foot of the tile. */
-const FIGURE = { up: 42, usual: 0.62, form: 0.48 };
+const FIGURE = { up: 38, usual: 0.56, form: 0.4 };
 const PULSE_MS = 900;
 const BAR = 10;
 
@@ -182,26 +182,16 @@ export class FormMenu {
     return parts;
   }
 
-  #facts({ element, strength, gathered }: ChampionFacts): GameObjects.GameObject[] {
+  #facts({ element, gathered }: ChampionFacts): GameObjects.GameObject[] {
     const scene = this.#scene;
-    const { left, right } = CHAMPION_FACTS;
-    const { top } = FORM_PANEL;
-    const line = (y: number, words: string, size: number, color?: string) =>
-      scene.add.text(left, top + y, words, textStyle(size, color)).setOrigin(0, 0.5);
-    const column = (right - left) / 2;
+    const { left, y, amounts, apart } = CHAMPION_FACTS;
     return [
-      line(30, 'Your champion', 26, COLORS.highlightText),
-      line(64, strength, 24),
-      line(116, element, 26, COLORS.highlightText),
-      line(148, 'Gathered so far', 24, MUTED),
-      ...gathered.flatMap(({ element: one, amount, share }, i) => {
-        const x = left + (i % 2) * column;
-        const y = top + 184 + Math.floor(i / 2) * 46;
+      scene.add.text(left, y, element, textStyle(24, COLORS.highlightText)).setOrigin(0, 0.5),
+      ...gathered.flatMap(({ element: one, amount }, i) => {
+        const x = amounts + i * apart;
         return [
-          addIcon(scene, one).setPosition(x + 14, y),
-          scene.add.text(x + 34, y, String(amount), textStyle(24)).setOrigin(0, 0.5),
-          scene.add.rectangle(x, y + 21, column - 24, 8, COLORS.shade).setOrigin(0, 0.5),
-          scene.add.rectangle(x, y + 21, (column - 24) * share, 8, COLORS[one]).setOrigin(0, 0.5),
+          addIcon(scene, one).setPosition(x, y),
+          scene.add.text(x + 20, y, String(amount), textStyle(24)).setOrigin(0, 0.5),
         ];
       }),
     ];

@@ -17,7 +17,7 @@ import type { Payoff } from './payoffs';
 /** What a form does on the road. */
 export type FormMoment = Extract<
   Payoff,
-  { kind: 'relic' | 'transform' | 'formed' | 'wave' | 'breaks' }
+  { kind: 'relic' | 'transform' | 'formed' | 'wave' | 'breaks' | 'charge' | 'dive' }
 >;
 
 type Spots = readonly [ReadonlyMap<number, Point>, ReadonlyMap<number, Point>];
@@ -29,8 +29,10 @@ const FEET = 14;
 const LIGHTS: Record<ChampionForm, readonly [number, number, number]> = {
   tideShaman: [0xf1fcff, 0x62d4ff, 0x2f86dc],
   magmaGolem: [0xfff3c4, 0xffa62a, 0xe4482a],
+  mammothRider: [0xf4ffd0, 0xb4e84e, 0x5f8636],
+  thunderbird: [0xffffff, 0xc9b8ff, 0x7a5cf0],
 };
-const MS = { relic: 1_000, formed: 1_400, wave: 1_250, breaks: 900 };
+const MS = { relic: 1_000, formed: 1_400, wave: 1_250, breaks: 900, charge: 1_000, dive: 620 };
 /** The wave is where it ends after this share of its time, and then it falls back into the ground. */
 const RUNS = 0.72;
 /** Burning ground goes out during its last second. */
@@ -85,6 +87,10 @@ export class FormView {
       const feet = spot ?? { x: road.x, y: road.y + FEET };
       if (moment.kind === 'wave') {
         this.#wave(player, at, rules.forms.tideShaman.waveReach, t);
+      } else if (moment.kind === 'charge') {
+        this.#charge(player, at, moment.to, t);
+      } else if (moment.kind === 'dive') {
+        this.#dive({ x: road.x, y: road.y + FEET }, spot, t);
       } else if (moment.kind === 'breaks') {
         rings(this.#front, feet, LIGHTS.magmaGolem, t, 420);
         pieces(this.#front, feet, 'magmaGolem', t, 30, 1.1);
@@ -146,6 +152,65 @@ export class FormView {
       this.#behind.fillRect(x - half, y - tall, half * 2, tall);
       this.#behind.fillEllipse(x, y, half * 2, half * 0.7);
     }
+  }
+
+  /** Dust and stones where a mammoth ran, and a blow where it stopped. */
+  #charge(player: PlayerId, from: number, to: number, t: number): void {
+    const g = this.#front;
+    const forward = player === 0 ? 1 : -1;
+    const run = Math.min(1, t / 0.5);
+    for (let i = 0; i < 9; i++) {
+      const k = i / 8;
+      // It starts where the mammoth has already been.
+      const life = (t - k * 0.45) / 0.55;
+      if (life <= 0 || life >= 1) continue;
+      const { x, y } = roadPosition(player, from + (to - from) * k, ((i * 37) % 70) - 35);
+      const size = (20 + ((i * 11) % 16)) * (0.5 + life);
+      g.fillStyle(i % 2 === 0 ? 0xe2c391 : 0xc9a06a, 0.7 * (1 - life));
+      g.fillCircle(x - forward * 26 * life, y + FEET - 34 * life, size);
+      g.lineStyle(7, 0x6b4a30, 0.7 * (1 - life));
+      g.lineBetween(x - 15, y + FEET + 5, x + 15, y + FEET);
+    }
+    if (run < 1) return;
+    const { x, y } = roadPosition(player, to);
+    const hit = (t - 0.5) / 0.5;
+    const feet = { x: x + forward * 46, y: y + FEET };
+    rings(g, feet, LIGHTS.mammothRider, hit, 340);
+    pieces(g, feet, 'mammothRider', hit, 18, 0.9);
+  }
+
+  /** Lightning from the bird to whom it strikes, and then out over the ground. */
+  #dive(feet: Point, bird: Point | undefined, t: number): void {
+    const g = this.#front;
+    const [white, light, deep] = LIGHTS.thunderbird;
+    const from = bird ? { x: bird.x, y: bird.y - 110 } : { x: feet.x - 60, y: feet.y - 260 };
+    const fades = 1 - t;
+    const turn = isCalm() ? 0 : Math.floor(t * 9);
+    for (const k of isCalm() ? [0] : [0, 1, 2]) {
+      const bends = Array.from({ length: 7 }, (_, i) => {
+        const share = i / 6;
+        const off = i === 0 || i === 6 ? 0 : (((turn * 31 + k * 47 + i * 59) % 60) - 30) * 0.9;
+        return {
+          x: from.x + (feet.x - from.x) * share + off * 0.5,
+          y: from.y + (feet.y - from.y) * share + off,
+        };
+      });
+      for (const [wide, color, alpha] of [
+        [26, deep, 0.35],
+        [12, light, 0.9],
+        [5, white, 1],
+      ] as const) {
+        g.lineStyle(k === 0 ? wide : wide * 0.5, color, alpha * fades);
+        bends.slice(1).forEach((b, i) => {
+          const a = bends[i];
+          if (a) g.lineBetween(a.x, a.y, b.x, b.y);
+        });
+      }
+    }
+    g.fillStyle(light, 0.5 * fades).fillEllipse(feet.x, feet.y, 150, 60);
+    g.fillStyle(white, 0.8 * fades).fillEllipse(feet.x, feet.y, 76, 30);
+    rings(g, feet, LIGHTS.thunderbird, t, 280);
+    pieces(g, feet, 'thunderbird', t, 14, 0.75);
   }
 
   /** A wall of water across the whole road, which carries whoever stands in its way. */
@@ -310,8 +375,13 @@ function pieces(
         size,
         size * 1.5,
       );
+    } else if (form === 'thunderbird') {
+      // Feathers and sparks.
+      g.fillStyle([light, white, 0x46549a][i % 3] ?? light, alpha);
+      g.fillTriangle(px - size * 0.4, py, px + size * 0.4, py, px + size * 0.3, py + size * 2.2);
     } else {
-      g.fillStyle(i % 2 === 0 ? 0x43353f : light, alpha);
+      const stone = form === 'mammothRider' ? 0x8a6546 : 0x43353f;
+      g.fillStyle(i % 2 === 0 ? stone : light, alpha);
       g.fillTriangle(px - size, py + size, px + size, py + size * 0.5, px, py - size);
       if (i % 2 === 0) g.fillStyle(light, alpha).fillCircle(px, py + size * 0.2, size * 0.35);
     }

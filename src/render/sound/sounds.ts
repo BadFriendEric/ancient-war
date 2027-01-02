@@ -484,6 +484,64 @@ const RECIPES = {
       clip.crackle(0.2, 1.8, 70, 0.7).drive(1.15).echo(0.35);
     },
   },
+  mammothRiderComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Mammoth Rider',
+    make: (clip) => {
+      thud(clip, 0, 1.3);
+      rubble(clip, 0.05, 0.8, 18, 0.3);
+      // It trumpets.
+      clip.horn(0.2, 0.5, 196, 0.8).horn(0.55, 1.5, 294, 0.9).horn(0.6, 1.4, 233, 0.5);
+      roar(clip, 0.3, 1.5, 62, 0.8);
+      thud(clip, 1.5, 0.7);
+      thud(clip, 1.85, 0.8);
+      clip.echo(0.4);
+    },
+  },
+  thunderbirdComes: {
+    group: 'moments',
+    size: 'large',
+    length: 3,
+    about: 'A champion has become a Thunderbird',
+    make: (clip) => {
+      thud(clip, 0, 0.9);
+      clip.noise(0, 0.5, { from: 6_500, to: 700, q: 0.4, volume: 1, attack: 0.005, fade: 0.45 });
+      clip.noise(0.1, 2.2, { from: 420, to: 90, q: 0.4, volume: 0.9, attack: 0.05, fade: 2 });
+      roar(clip, 0.25, 1.1, 210, 0.8);
+      [0.5, 0.95, 1.4].forEach((at) =>
+        clip.noise(at, 0.35, { from: 300, to: 800, q: 0.6, volume: 0.5, attack: 0.12, fade: 0.2 }),
+      );
+      clip.echo(0.5);
+    },
+  },
+  mammothCharges: {
+    group: 'moments',
+    size: 'large',
+    length: 1.5,
+    about: 'A Mammoth Rider charges through the enemy’s front line',
+    make: (clip) => {
+      clip.horn(0, 0.5, 247, 0.5);
+      [0, 0.12, 0.23, 0.33, 0.42].forEach((at, i) => clip.drum(at, 64, 0.5 + 0.1 * i, 0.14));
+      thud(clip, 0.5, 1.1);
+      rubble(clip, 0.5, 0.6, 16, 0.35);
+      clip.echo(0.2);
+    },
+  },
+  thunderbirdDives: {
+    group: 'moments',
+    size: 'large',
+    length: 1.4,
+    about: 'A Thunderbird strikes from above',
+    make: (clip) => {
+      clip.noise(0, 0.25, { from: 7_000, to: 900, q: 0.4, volume: 0.9, attack: 0.004, fade: 0.22 });
+      clip.noise(0.04, 1, { from: 380, to: 90, q: 0.4, volume: 0.7, attack: 0.02, fade: 0.9 });
+      thud(clip, 0.03, 0.7);
+      roar(clip, 0.1, 0.5, 240, 0.35);
+      clip.echo(0.25);
+    },
+  },
   greatWave: {
     group: 'moments',
     size: 'large',

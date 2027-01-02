@@ -21,12 +21,12 @@ import {
 const FORM_SEED = 0x510e527f;
 /** It waits for up to so long after relics open, so that not every match is the same. */
 const LATEST = 60;
-/** It first builds so many buildings. */
-const BUILT_FIRST = 5;
+/** How many buildings it wants before the relic, and before the transformation. */
+const BUILT_FIRST = { relic: 2, form: 4 };
 /** Below this share of its health, the champion is worth saving with a transformation. */
 const WEAK = 0.45;
-/** Without that, it doesn't wait longer than this, in ticks of match time after relics opened. */
-const PATIENCE = 100 * TICK_RATE;
+/** Without that, it transforms at this time at the latest, in ticks after relics opened. */
+const PATIENCE = 200 * TICK_RATE;
 
 export interface FormPlan {
   form: ChampionForm;
@@ -52,13 +52,11 @@ export function nextForm(
   const { champion } = own;
   const since = clock - formsOpenAt(rules);
   if (since < after || champion.form?.transformed === true) return null;
-  if (own.buildings.filter((building) => building !== null).length < BUILT_FIRST) return null;
+  const first = champion.form === null ? BUILT_FIRST.relic : BUILT_FIRST.form;
+  if (own.buildings.filter((building) => building !== null).length < first) return null;
   const command: Command = { type: 'takeForm', form: champion.form?.type ?? form };
   const cost = formCost(command.form, champion, rules);
-  if (!canApply(view, command, rules)) {
-    // Everything else comes first while there is room to build.
-    return own.buildings.includes(null) ? null : { command, cost };
-  }
+  if (!canApply(view, command, rules)) return { command, cost };
   if (champion.form === null) return { command, cost: null };
   // Full health is worth most when it is about to fall.
   const onRoad = own.units.find(({ type }) => type === 'champion');

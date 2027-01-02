@@ -1,6 +1,6 @@
 import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
-import type { Line } from './data/lines';
+import { type Line, LINES } from './data/lines';
 import type { Rules } from './data/rules';
 import {
   type CombatantType,
@@ -102,13 +102,25 @@ export function combatStats(
   const attack = raise(stats.attack, added.growthAttackPercent);
   if (unit.type === 'champion' || unit.type === 'smallGolem') {
     const shape = unit.type === 'champion' ? shapeOf(strength) : 'magmaGolem';
-    if (shape === null) return { ...stats, health, attack };
+    if (shape === null) {
+      const { lanceTargets } = rules.forms.mammothRider;
+      const { spearRange } = rules.forms.thunderbird;
+      const relic = strength.form?.type;
+      return {
+        ...stats,
+        health,
+        attack,
+        range: relic === 'thunderbird' ? spearRange : stats.range,
+        targets: relic === 'mammothRider' ? lanceTargets : stats.targets,
+      };
+    }
     const { healthPercent, attackPercent, range, speed } = rules.forms[shape];
     const part = unit.type === 'champion' ? 100 : rules.forms.magmaGolem.piecePercent;
     return {
       ...stats,
       range,
       speed,
+      targets: shape === 'mammothRider' ? rules.forms.mammothRider.lanceTargets : stats.targets,
       health: Math.max(1, Math.floor((health * healthPercent * part) / 10_000)),
       attack: Math.max(1, Math.floor((attack * attackPercent * part) / 10_000)),
     };
@@ -236,8 +248,24 @@ export function targetsOf<U extends DeepReadonly<Unit>>(
     .slice(0, targets);
 }
 
+/**
+ * Whom someone can strike at all. A Thunderbird flies too high for the units of a front line. Giants,
+ * and everyone who fights from afar or flies, can reach it.
+ */
+export const reachable = <U extends DeepReadonly<Pick<Unit, 'high'>>>(
+  type: CombatantType,
+  enemies: readonly U[],
+): readonly U[] => (isLow(type) ? enemies.filter(({ high }) => !high) : enemies);
+
+const isLow = (type: CombatantType): boolean => !isGiant(type) && LINES[type] === 'front';
+
 const placesOf = ({ units, champion }: PlayerState): Place[] =>
-  units.map(({ id, type, progress }) => ({ id, progress, line: lineOf(type, champion) }));
+  units.map(({ id, type, progress, high }) => ({
+    id,
+    progress,
+    high,
+    line: lineOf(type, champion),
+  }));
 
 function attack(
   attacker: PlayerState,
@@ -263,7 +291,7 @@ function attack(
     if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
 
     const stats = unitStats(unit, attacker, rules);
-    const targets = targetsOf(unit, stats, defender.units);
+    const targets = targetsOf(unit, stats, reachable(unit.type, defender.units));
     if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) continue;
     const wild = 100 + frenzyOf(unit, attacker, rules);
     const hit = (percent: number) => rollDamage(attacker.rng, stats.attack, [percent, wild], rules);
@@ -554,7 +582,10 @@ function marchUnits(
     const isBusy =
       LANE_LENGTH - progress <= range ||
       (roleOf(unit.type) !== 'breaker' &&
-        enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range));
+        enemies.some(
+          ({ progress: at, high }) =>
+            Math.abs(LANE_LENGTH - progress - at) <= range && !(high && isLow(unit.type)),
+        ));
     if (isBusy) {
       stand(unit, rules);
       continue;

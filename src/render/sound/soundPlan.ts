@@ -57,12 +57,16 @@ const SUMMON_SOUNDS: Record<SummonType, SoundName> = {
 const FORM_SOUNDS: Record<ChampionForm, SoundName> = {
   tideShaman: 'tideShamanComes',
   magmaGolem: 'magmaGolemComes',
+  mammothRider: 'mammothRiderComes',
+  thunderbird: 'thunderbirdComes',
 };
 const PAYOFF_SOUNDS: Record<Exclude<Payoff['kind'], 'summon' | 'formed'>, SoundName> = {
   relic: 'relicTaken',
   transform: 'championTransforms',
   wave: 'greatWave',
   breaks: 'golemBreaks',
+  charge: 'mammothCharges',
+  dive: 'thunderbirdDives',
   hatch: 'beastHatches',
   breath: 'beastBreath',
   land: 'landing',

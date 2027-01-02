@@ -13,6 +13,7 @@ import {
   tappedForm,
 } from '../../src/render/formPlan';
 import { mendsIn, patientsIn } from '../../src/render/mends';
+import { diveOf } from '../../src/render/overTheFront';
 import { payoffs, rememberPayoffs } from '../../src/render/payoffs';
 import { SoundPlan } from '../../src/render/sound/soundPlan';
 import { recordMotion, slideOf } from '../../src/render/unitMotion';
@@ -51,15 +52,17 @@ const rich = (state: SimState) => {
 };
 
 describe('the lodge of your champion', () => {
-  it('hangs dark until its time, then fills each banner', () => {
+  it('shows what you save for from the start, and opens with the first march', () => {
     const state = open();
     state.players[0].resources.water = forms.relicPrice / 2;
     state.clock = forms.opensAt - 1;
     expect(plan(state)).toMatchObject({ awake: false, canBuy: false });
-    expect(plan(state).banners.map(({ share }) => share)).toEqual([0, 0]);
+    expect(plan(state).banners.map(({ share }) => share)).toEqual([0, 0.5, 0, 0]);
+    const goal = { words: 'Relic', element: 'water', have: forms.relicPrice / 2 };
+    expect(plan(state).goal).toEqual({ ...goal, need: forms.relicPrice });
     state.clock = forms.opensAt;
     expect(plan(state)).toMatchObject({ awake: true, canBuy: false });
-    expect(plan(state).banners.map(({ share }) => share)).toEqual([0.5, 0]);
+    expect(plan(state).banners.map(({ share }) => share)).toEqual([0, 0.5, 0, 0]);
     state.players[0].resources.water = forms.relicPrice;
     expect(plan(state).canBuy).toBe(true);
   });
@@ -70,6 +73,7 @@ describe('the lodge of your champion', () => {
     resources.fire = forms.formPrice - 1;
     champion.form = { type: 'magmaGolem', transformed: false };
     expect(plan(state)).toMatchObject({ step: 1, canBuy: false, shape: null });
+    expect(plan(state).goal).toMatchObject({ words: 'Form', need: forms.formPrice });
     expect(plan(state).banners.map(({ form }) => form)).toEqual(['magmaGolem']);
     champion.form.transformed = true;
     resources.fire = 1_000;
@@ -77,13 +81,16 @@ describe('the lodge of your champion', () => {
       step: 2,
       canBuy: false,
       banners: [],
+      goal: null,
       shape: 'magmaGolem',
     });
   });
 
   it('is announced once, unless you have already found it', () => {
     const state = open();
-    expect(chapterNews(view(state), DEFAULT_RULES)[0]).toBe('New: your champion can take a form');
+    expect(chapterNews(view(state), DEFAULT_RULES)[0]).toBe(
+      'New: save up for your champion’s relic',
+    );
     state.clock += 200;
     expect(chapterNews(view(state), DEFAULT_RULES)).toEqual([]);
     state.clock = forms.opensAt;
@@ -127,20 +134,22 @@ describe('the menu of forms', () => {
       expect(tile.y - FORM_TILE.height / 2).toBeGreaterThan(FORM_PANEL.top);
       expect(tile.y + FORM_TILE.height / 2).toBeLessThan(FORM_PANEL.bottom);
     }
-    expect(tappedForm({ x: FORM_PANEL.right - 5, y: FORM_PANEL.top + 5 }, tiles)).toBeNull();
+    expect(tappedForm({ x: FORM_PANEL.right - 5, y: FORM_PANEL.bottom - 5 }, tiles)).toBeNull();
   });
 
   it('shows what you can buy, save for, or never have', () => {
+    const FREE = ['later', 'saving'];
+    const GONE = ['gone', 'gone'];
     const state = open();
     state.players[0].resources.water = forms.relicPrice;
-    expect(states(state)).toEqual(['later', 'ready', 'later', 'saving']);
+    expect(states(state)).toEqual([...FREE, 'later', 'ready', ...FREE, ...FREE]);
     expect(firstPart(view(state), DEFAULT_RULES)).toEqual({ form: 'tideShaman', part: 'relic' });
     buy(state, 0, 'tideShaman');
-    expect(states(state)).toEqual(['saving', 'owned', 'gone', 'gone']);
+    expect(states(state)).toEqual([...GONE, 'saving', 'owned', ...GONE, ...GONE]);
     expect(firstPart(view(state), DEFAULT_RULES)).toEqual({ form: 'tideShaman', part: 'form' });
     rich(state);
     buy(state, 0, 'tideShaman');
-    expect(states(state)).toEqual(['owned', 'owned', 'gone', 'gone']);
+    expect(states(state)).toEqual([...GONE, 'owned', 'owned', ...GONE, ...GONE]);
   });
 
   it('sells only the next step, and says what is missing', () => {
@@ -148,14 +157,21 @@ describe('the menu of forms', () => {
     const text = (part: 'relic' | 'form') =>
       formText({ form: 'magmaGolem', part }, view(state), DEFAULT_RULES);
     state.clock = forms.opensAt - 40;
-    expect(text('relic')).toMatchObject({ note: '150 Fire, opens in 0:02', buy: null });
+    expect(text('relic')).toMatchObject({
+      note: `${forms.relicPrice} Fire, opens in 0:02`,
+      buy: null,
+    });
     state.clock = forms.opensAt;
-    expect(text('relic').buy).toMatchObject({ possible: false, have: 0, need: 150 });
+    expect(text('relic').buy).toMatchObject({ possible: false, have: 0, need: forms.relicPrice });
     expect(text('form')).toMatchObject({ note: 'Needs the Burning Fists', buy: null });
     rich(state);
     expect(text('relic').buy).toMatchObject({ possible: true });
     buy(state, 0, 'magmaGolem');
-    expect(text('form').buy).toMatchObject({ possible: true, need: 250, words: 'Transform' });
+    expect(text('form').buy).toMatchObject({
+      possible: true,
+      need: forms.formPrice,
+      words: 'Transform',
+    });
   });
 
   it('explains every step in three lines beside the button', () => {
@@ -257,6 +273,33 @@ describe('a champion with a form', () => {
     const carried = recordMotion({ ...shaman, progress: 16_000 }, before);
     expect(slideOf(carried, 0).ahead).toBe(-6_000);
     expect(slideOf(carried, 0.5).ahead).toBeGreaterThan(-6_000);
+  });
+
+  it('shows where a mammoth runs, and whom a Thunderbird strikes', () => {
+    const play = (type: ChampionForm) => {
+      const champion = makeUnit('champion', {
+        id: 1,
+        progress: MIDDLE,
+        high: type === 'thunderbird',
+      });
+      const state = open([champion], [makeUnit('ranged', { id: 2, progress: MIDDLE - 5_000 })]);
+      state.players[0].champion.form = { type, transformed: true };
+      const memory = rememberPayoffs(view(state));
+      step(state, []);
+      const [unit] = state.players[0].units;
+      if (!unit) throw new Error('It is still there');
+      const dive = (alpha: number) => diveOf(unit, state.players[0].champion, DEFAULT_RULES, alpha);
+      return { all: payoffs(memory, view(state)), dive };
+    };
+    const to = MIDDLE + forms.mammothRider.chargeReach;
+    const mammoth = play('mammothRider');
+    expect(mammoth.all).toContainEqual({ kind: 'charge', player: 0, at: MIDDLE, to });
+    expect(mammoth.dive(0.5)).toBe(0);
+    const bird = play('thunderbird');
+    expect(bird.all).toContainEqual({ kind: 'dive', player: 0, id: 1, at: MIDDLE + 5_000 });
+    expect(bird.dive(0)).toBe(0);
+    expect(bird.dive(1)).toBeGreaterThan(0.3);
+    expect(bird.dive(20)).toBe(0);
   });
 
   it('shows whom its staff heals', () => {

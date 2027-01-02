@@ -59,11 +59,23 @@ const SUMMON_SHAKES: Record<SummonType, readonly [ms: number, strength: number]>
   sandWorm: [800, 0.016],
   groveGiant: [900, 0.012],
 };
-const FORM_FLASHES: Record<ChampionForm, number> = { tideShaman: 0xd6f4ff, magmaGolem: 0xffc98a };
+const FORM_FLASHES: Record<ChampionForm, number> = {
+  tideShaman: 0xd6f4ff,
+  magmaGolem: 0xffc98a,
+  mammothRider: 0xe6f5b8,
+  thunderbird: 0xe2dcff,
+};
 /** The name of a relic is smaller, because the large moment is still to come. */
 const RELIC_SIZE = 0.62;
 /** Names of forms are below the line of the front, so that they never hide who has just changed. */
 const FORM_NAME_Y = 378;
+/** How long, and how strong. */
+const POWER_SHAKES = {
+  wave: [600, 0.005],
+  breaks: [450, 0.01],
+  charge: [550, 0.009],
+  dive: [260, 0.007],
+} as const;
 /** From white heat at the jaws to smoke at the far end. */
 const FIRE = [0xfff0b0, 0xffc04a, 0xff7a2f, 0xd8431f] as const;
 
@@ -288,7 +300,10 @@ export class PayoffView {
         1,
         FORM_NAME_Y,
       );
-    } else this.#shake(kind === 'wave' ? 600 : 450, kind === 'wave' ? 0.005 : 0.01);
+    } else {
+      const [ms, strength] = POWER_SHAKES[kind];
+      this.#shake(ms, strength);
+    }
   }
 
   /** A large name, and above it whose it is: yours, or the enemy's. */

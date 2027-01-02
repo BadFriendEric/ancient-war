@@ -12,9 +12,18 @@ export {
   takesDancers,
 } from './ritual';
 export { CHAMPION_FORMS, type ChampionForm, FORM_ELEMENTS } from './data/forms';
-export { canTakeForm, formCost, formsOpenAt, inWave, isNextForm, lineOf, shapeOf } from './forms';
+export {
+  canTakeForm,
+  formCost,
+  formsOpenAt,
+  inWave,
+  isNextForm,
+  lineOf,
+  powerTicks,
+  shapeOf,
+} from './forms';
 export { inBreath } from './beasts';
-export { championStats, combatStats, marchSpeed, targetsOf, unitStats } from './combat';
+export { championStats, combatStats, marchSpeed, reachable, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {

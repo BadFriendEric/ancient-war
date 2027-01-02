@@ -65,7 +65,9 @@ export function chapterNews(
   const hasForms =
     own.champion.form === null && forms > 0 && clock >= forms && clock < forms + NEWS_TICKS;
   return [
-    ...(hasForms ? ['New: your champion can take a form', 'Tap its lodge, at the lower left'] : []),
+    ...(hasForms
+      ? ['New: save up for your champion’s relic', 'Tap its lodge, at the lower left']
+      : []),
     ...(isOpen ? ['Your ritual circle is awake, across the river'] : []),
     ...line(
       'New lodges',

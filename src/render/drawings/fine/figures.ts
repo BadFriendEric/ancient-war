@@ -5,7 +5,7 @@ import { type Build, BUILDS, FOUR, TRIBES, type Tribe } from '../drawFigure';
 import { boltPoints, STORM_STRIKE } from '../evolving';
 import { type Action, type Figure, type GathererAction, GATHERING, kneelingPose, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, both, Brush, CLOTHS, type Color, curve, DARK, disc, furry, LEATHER, mix, OLD_BONE, type Point, poly, TAU, tube, WOOD } from './brush';
-import { drawTideStaff } from './forms';
+import { drawGreatLance, drawLightningSpear, drawTideStaff } from './forms';
 import { cloud } from './parts';
 import { drawFineCaster } from './units';
 
@@ -94,6 +94,11 @@ export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'f
   };
   const staff = () => {
     if (relic === 'magmaGolem') return;
+    if (relic === 'mammothRider' || relic === 'thunderbird') {
+      const power = action === 'attack' ? Math.sin(phase * Math.PI) : 0;
+      brush.at(near.end, pose.nearTurn, () => { (relic === 'thunderbird' ? drawLightningSpear : drawGreatLance)(brush, time, power); }, 1.08);
+      return;
+    }
     if (relic === 'tideShaman') {
       brush.at(near.end, pose.nearTurn + Math.PI / 2, () => { drawTideStaff(brush, time, action === 'attack' ? Math.sin(phase * Math.PI) : 0); }, 0.8);
       return;

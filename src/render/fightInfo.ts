@@ -111,6 +111,9 @@ function place(
   if (!isGiant(type) && rules.units[type].swoop !== null) return 'Flies over the front line';
   if (type === 'sandWorm') return 'Stays where it came out of the ground';
   const line = lineOf(type, champion);
+  if (type === 'champion' && shapeOf(champion) === 'thunderbird') {
+    return `Flies: front lines can’t reach it. Strikes over ${far}`;
+  }
   if (line === 'middle') return `Middle line: strikes over ${far}`;
   if (line === 'back') return `Back line: strikes over ${far}`;
   return 'Front line: fights up close';
@@ -121,6 +124,10 @@ function power(type: CombatantType, { form }: Strength, { forms }: DeepReadonly<
   if (type === 'smallGolem') return ', and leaves an ember';
   if (type !== 'champion' || !form) return '';
   if (form.type === 'magmaGolem') return ', and leaves an ember';
+  if (form.type === 'mammothRider') {
+    return `, at up to ${forms.mammothRider.lanceTargets} enemies`;
+  }
+  if (form.type === 'thunderbird') return ', with lightning';
   return forms.tideShaman.staffPercent > 0
     ? ', and heals a friend'
     : `, with the ${RELIC_NAMES[form.type]}`;

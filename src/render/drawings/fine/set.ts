@@ -15,7 +15,7 @@ import { drawSpecialLodge } from './creatures/lodges';
 import { SPECIAL_ART } from './creatures/set';
 import { EXTENTS } from './extents';
 import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figures';
-import { drawMagmaGolem, drawTideShaman, FORM_STRIDES } from './forms';
+import { drawMagmaGolem, drawMammothRider, drawThunderbird, drawTideShaman, FORM_STRIDES } from './forms';
 import { paintFineLand } from './land';
 import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
@@ -133,6 +133,12 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   'champion-tide-staff-enemy': champion(1, 'tideShaman'),
   'champion-burning-fists': champion(0, 'magmaGolem'),
   'champion-burning-fists-enemy': champion(1, 'magmaGolem'),
+  'champion-great-lance': champion(0, 'mammothRider'),
+  'champion-great-lance-enemy': champion(1, 'mammothRider'),
+  'champion-lightning-spears': champion(0, 'thunderbird'),
+  'champion-lightning-spears-enemy': champion(1, 'thunderbird'),
+  'mammoth-rider': summon(drawMammothRider, FORM_STRIDES.mammothRider),
+  thunderbird: summon(drawThunderbird, FORM_STRIDES.thunderbird),
   'tide-shaman': summon(drawTideShaman, FORM_STRIDES.tideShaman),
   'magma-golem': summon(drawMagmaGolem, FORM_STRIDES.magmaGolem),
   'ember-dancer-lodge': lodge('melee'),

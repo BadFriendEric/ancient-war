@@ -2,7 +2,7 @@
 // are easy to read. Champions get new drawings with Beast Cloaks 4, see docs/experiments/CHAMPION-FORMS.md.
 import { clamp, lerp } from '../draw';
 import { STRIKE } from '../poses';
-import { blob, both, BONE, Brush, CLOTHS, cycle, DARK, disc, luck, type Point, poly, TAU, tube, WOOD, wave } from './brush';
+import { blob, both, BONE, Brush, CLOTHS, cycle, DARK, disc, furry, type Glow, luck, type Point, poly, TAU, tube, WOOD, wave } from './brush';
 import { type Act, pop, swing } from './summons';
 
 type G = CanvasRenderingContext2D;
@@ -207,5 +207,219 @@ export function drawMagmaGolem(g: G, act: Act, t: number): void {
   }
 }
 
+const EARTH = CLOTHS.earth;
+const FUR = { light: '#c08a58', main: '#98623c', mid: '#754830', dark: '#523226' };
+
+/** A rider on a mammoth. Its back is a hill of fur, and its tusks are the first thing you see. */
+export function drawMammothRider(g: G, act: Act, t: number): void {
+  const brush = new Brush(g);
+  const time = act === 'idle' ? t * 2 : t;
+  const hit = act === 'attack' ? swing(t) : 0;
+  const fore = Math.max(0, hit);
+  const step = act === 'walk' ? t * TAU : null;
+  const grown = act === 'arrive' ? Math.max(0.02, pop(t)) : 1;
+  const falls = act === 'fall' ? t : 0;
+  const breath = act === 'idle' ? wave(time) * 3 : 0;
+  const bob = step === null ? 0 : Math.abs(Math.sin(step)) * 10;
+  brush.halo(0, -170, 240, 0.26 * Math.min(1, grown) * (1 - falls), EARTH.halo);
+
+  brush.faint(1 - clamp((falls - 0.6) / 0.4), () => {
+    // It sinks to its side.
+    brush.at([hit * 20, falls * falls * 30], falls * falls * 0.5, () => {
+      const leg = (x: number, k: number, isBack: boolean) => {
+        const a = step === null ? 0 : step + k;
+        const foot: Point = [x + (step === null ? 0 : Math.cos(a) * 34), step === null ? 0 : -Math.max(0, -Math.sin(a)) * 26];
+        brush.fill(tube([[x, -150 - bob], [(x + foot[0]) / 2, -74 - bob * 0.5], [foot[0], foot[1] - 18]], [66, 58, 56]), isBack ? FUR.dark : FUR.mid, { size: 0.9 });
+        brush.fill(poly([[foot[0] - 32, foot[1] - 20], [foot[0] + 30, foot[1] - 20], [foot[0] + 36, foot[1] + 2], [foot[0] - 34, foot[1] + 2]]), FUR.dark, { size: 0.6 });
+        for (const dx of [-8, 8, 24]) brush.light(disc(foot[0] + dx, foot[1] - 3, 7, 6), isBack ? '#b99a78' : BONE);
+      };
+      leg(-88, Math.PI * 0.5, true);
+      leg(72, Math.PI * 1.5, true);
+
+      brush.at([0, -bob + breath], -0.09 * hit, () => {
+        // A short tail.
+        brush.stroke([[-158, -214], [-186, -176 + wave(time) * 6], [-180, -138]], FUR.dark, 13);
+        brush.fill(furry([[-162, -182], [-150, -250], [-92, -296], [-10, -300], [64, -276], [112, -222], [110, -144], [60, -104], [-60, -96], [-142, -118]], 20, [-0.1, 0.55], 3), FUR.main, { to: FUR.mid, axis: [0, -300, 0, -90], size: 1.3 });
+      });
+      leg(-116, Math.PI * 1.5, false);
+      leg(44, Math.PI * 0.5, false);
+
+      brush.at([0, -bob + breath], -0.09 * hit, () => {
+        // A blanket in the colours of Earth, with a zigzag.
+        brush.fill(poly([[-96, -302], [22, -304], [44, -168], [20, -150], [-4, -168], [-30, -148], [-56, -166], [-82, -150], [-112, -170]]), EARTH.main, {
+          to: EARTH.dark, axis: [0, -300, 0, -150],
+          inside: () => { for (const y of [-196, -222]) brush.stroke([[-120, y], [-90, y - 18], [-60, y], [-30, y - 18], [0, y], [30, y - 18], [60, y]], EARTH.light, 8, 0.95); },
+        });
+        rider(brush, time, hit);
+        // Its head hangs low, and comes up in a blow.
+        brush.at([116, -222], -0.34 * fore + 0.2 * Math.max(0, -hit) + wave(time, 1) * 0.02, () => {
+          const trunk = (wave(time, 2) * 10) + fore * 40;
+          brush.fill(tube([[34, 8], [66, 64], [58 + trunk * 0.5, 126 - fore * 30], [84 + trunk, 156 - fore * 70]], [50, 38, 27, 19]), FUR.mid, { size: 0.8 });
+          for (const k of [0.35, 0.5, 0.65]) brush.stroke([[34 + 40 * k, 30 + 96 * k], [72 + 8 * k, 24 + 92 * k]], FUR.dark, 4, 0.6);
+          brush.horn([[12, 44], [62, 104], [128, 96], [150, 42]], [24, 23, 17, 3], { rings: 2, color: '#e9d6b4' });
+          brush.fill(furry([[-42, 8], [-38, -50], [0, -88], [44, -72], [66, -20], [52, 34], [8, 46], [-30, 38]], 15, [0, 0.4], 3), FUR.light, { to: FUR.main, axis: [0, -90, 0, 40], size: 1 });
+          brush.fill(blob([[-58, -42], [-26, -48], [-10, -12], [-22, 36], [-50, 30], [-68, -6]]), FUR.main, { to: FUR.mid, axis: [0, -40, 0, 30], size: 0.7 });
+          brush.horn([[0, 50], [48, 122], [124, 122], [158, 66]], [28, 27, 20, 3], { rings: 3 });
+          brush.eyes([[34, -18, 10]], 15, 1.1, EARTH.glow, EARTH.halo);
+          brush.stroke([[-10, -66], [18, -52], [44, -62]], EARTH.main, 11);
+          brush.light(disc(18, -54, 9), EARTH.glow[1]);
+        });
+      });
+    }, [lerp(1.25, 1, Math.min(1, grown)), grown]);
+  });
+
+  const blow = act === 'attack' ? clamp((t - STRIKE) / 0.34) : 0;
+  if ((blow > 0 && blow < 1) || act === 'arrive' || act === 'fall') {
+    const k = act === 'attack' ? blow : t;
+    for (let i = 0; i < 12; i++) {
+      const side = (i / 11) * 2 - 1;
+      const r = (10 + luck(i) * 12) * (1 - k);
+      const from = act === 'attack' ? 190 : 0;
+      if (r > 0.5) brush.light(disc(from + side * (50 + 140 * k) * (act === 'attack' ? 0.6 : 1), -6 - Math.sin(k * Math.PI) * (40 + 110 * luck(i + 3)), r), i % 3 ? '#cda874' : EARTH.main);
+    }
+  }
+}
+
+/** The champion on the back of its mammoth: antlers, a skull and a long lance. */
+function rider(brush: Brush, time: number, hit: number): void {
+  const fore = Math.max(0, hit);
+  const sway = wave(time, 1) * 4;
+  brush.at([-36, -292], 0.12 * hit, () => {
+    brush.fill(poly([[-30, -78], [-62 - sway, 6], [-34, -4], [-14, 22], [8, 0], [34, 12], [30, -74]]), EARTH.mid, { to: EARTH.dark, axis: [0, -80, 0, 20], size: 0.8 });
+    brush.fill(furry([[-38, -62], [-30, -86], [4, -94], [34, -82], [38, -58], [0, -46]], 11, [0, 0.5], 3), FUR.light, { size: 0.6 });
+    both((side) => {
+      const at = (x: number, y: number): Point => [side * x + 6, y];
+      brush.fill(tube([at(12, -142), at(38, -166), at(42, -196)], [11, 9, 3]), BONE, { size: 0.4 });
+      brush.fill(tube([at(34, -162), at(58, -170)], [8, 3]), BONE, { size: 0.3 });
+    });
+    brush.fill(blob([[-20, -98], [-22, -130], [4, -150], [32, -138], [54, -110], [48, -94], [20, -88]]), BONE, { to: '#d9b483', axis: [0, -150, 0, -88], size: 0.7 });
+    brush.eyes([[18, -120, 12]], 12, 1, EARTH.glow, EARTH.halo);
+    brush.at([lerp(28, 62, fore) - Math.max(0, -hit) * 34, -48], -0.1 + 0.16 * fore - 0.1 * Math.max(0, -hit), () => { drawGreatLance(brush, time, fore); });
+    brush.fill(tube([[-4, -66], [16, -40], [lerp(28, 62, fore) - Math.max(0, -hit) * 34, -48]], [22, 20, 17]), EARTH.main, { size: 0.5 });
+  });
+}
+
+/** Along the x axis, held at 0. */
+export function drawGreatLance(brush: Brush, time: number, power = 0): void {
+  brush.fill(tube([[-96, 0], [0, 0], [112, 0]], [10, 13, 11]), WOOD, { size: 0.5 });
+  for (const x of [-70, -56, 40, 54]) brush.fill(tube([[x, -8], [x + 2, 8]], [7, 7]), EARTH.light, { size: 0.3 });
+  const flutter = wave(time) * 8;
+  brush.fill(poly([[62, 4], [96, 4], [84 - flutter, 52], [72, 38], [56 - flutter, 50]]), EARTH.main, { to: EARTH.dark, axis: [0, 0, 0, 50], size: 0.5 });
+  brush.halo(150, 0, 62 + 24 * power, 0.45 + 0.3 * power, EARTH.halo);
+  // A tusk as its point.
+  brush.fill(poly([[96, -22], [126, -15], [206, 0], [126, 15], [96, 22], [108, 0]]), BONE, { to: '#d9b483', axis: [0, -20, 0, 22], size: 0.6 });
+  brush.crack([[112, -4], [138, 4], [164, -2]], 6, EARTH.glow);
+}
+
+const SPARK: Glow = ['#ffffff', '#e2dcff', '#9a7bff'];
+const SPARK_HALO = '#a98cff';
+/** Feathers like a dark sky, with light at their tips. */
+const STORM = { light: '#c9f2ea', main: '#6f86c4', mid: '#46549a', dark: '#2f3672' };
+
+/** A flash from one point to another, in so many bends. */
+function flash(brush: Brush, [ax, ay]: Point, [bx, by]: Point, width: number, seed: number): void {
+  const points = Array.from({ length: 6 }, (_, i): Point => {
+    const k = i / 5;
+    const off = i === 0 || i === 5 ? 0 : (luck(seed + i) - 0.5) * width * 5;
+    return [ax + (bx - ax) * k + off * 0.5, ay + (by - ay) * k + off];
+  });
+  brush.stroke(points, SPARK[2], width * 2, 0.35);
+  brush.stroke(points, SPARK[2], width);
+  brush.stroke(points, SPARK[0], width * 0.45);
+}
+
+/** A huge bird of storm, always in the air. 0,0 is the ground below it. */
+export function drawThunderbird(g: G, act: Act, t: number): void {
+  const brush = new Brush(g);
+  const time = act === 'idle' ? t * 2 : t;
+  const hit = act === 'attack' ? swing(t) : 0;
+  const fore = Math.max(0, hit);
+  const grown = act === 'arrive' ? Math.max(0.02, pop(t)) : 1;
+  const falls = act === 'fall' ? t : 0;
+  // Up and down once a second. A blow holds them high, and throws them down.
+  const beat = act === 'attack' ? lerp(Math.sin(time * TAU), hit < 0 ? 1 : -1, Math.abs(hit)) : Math.sin(time * TAU);
+  const high = -236 - beat * -9 + falls * falls * 200;
+  const seed = Math.floor(time * 6);
+  brush.halo(0, high, 230, 0.34 * Math.min(1, grown) * (1 - falls), SPARK_HALO);
+
+  brush.faint(1 - clamp((falls - 0.65) / 0.35), () => {
+    brush.at([hit * 16, high], 0.16 * hit + falls * 0.9 + (act === 'walk' ? 0.12 : 0), () => {
+      const wing = (side: -1 | 1) => {
+        const isFar = side < 0;
+        const lift = beat * 92;
+        const root: Point = [isFar ? 20 : -14, -18];
+        const bend: Point = [root[0] + (isFar ? 74 : -84), root[1] - 44 - lift * 0.7];
+        const tip: Point = [root[0] + (isFar ? 150 : -186), root[1] - 20 - lift * 1.5];
+        // Feathers hang from the arm of the wing, the longest at its end.
+        for (let i = 7; i >= 0; i--) {
+          const k = i / 7;
+          const from = k < 0.5 ? between2(root, bend, k * 2) : between2(bend, tip, k * 2 - 1);
+          const long = 66 + 58 * k;
+          const lean = (isFar ? 0.5 : -0.62) * k - (isFar ? 0.1 : -0.1);
+          const end: Point = [from[0] + Math.sin(lean) * long - 8, from[1] + Math.cos(lean) * long * (0.9 - beat * 0.18)];
+          brush.fill(tube([from, between2(from, end, 0.55), end], [27, 31, 6]), isFar ? STORM.dark : i % 2 ? STORM.mid : STORM.main, { to: isFar ? STORM.mid : STORM.light, axis: [...from, ...end], size: 0.55 });
+          brush.light(disc(...end, 6), SPARK[1]);
+        }
+        brush.fill(tube([root, bend, tip], [46, 36, 12]), isFar ? STORM.dark : STORM.mid, { size: 0.8 });
+        brush.stroke([root, bend, tip], SPARK[1], 6, 0.8);
+      };
+      wing(-1);
+      // A fan as its tail.
+      for (const [turn, color] of [[-0.3, STORM.dark], [0.24, STORM.dark], [-0.03, STORM.mid]] as const) brush.at([-52, 14], turn, () => { brush.fill(poly([[0, -15], [-70, -24], [-138, 0], [-70, 24], [0, 15]]), color, { to: STORM.light, axis: [0, 0, -138, 0], size: 0.7 }); });
+      // Talons, which reach forward in a blow.
+      for (const dx of [-6, 22]) {
+        const foot: Point = [dx + 10 + fore * 50, 76 + fore * 10];
+        brush.stroke([[dx, 36], foot], BONE, 11);
+        for (const a of [-12, 2, 16]) brush.fang(foot[0] + a, foot[1] - 2, 6, 22, -0.5);
+      }
+      brush.fill(blob([[-72, 4], [-44, -38], [12, -50], [60, -40], [72, 0], [44, 42], [-14, 48], [-58, 30]]), STORM.main, {
+        to: STORM.dark, axis: [0, -50, 0, 48],
+        inside: () => { for (const [x, y] of [[-26, 8], [2, 16], [30, 10], [-10, 32], [20, 34]] as const) brush.stroke([[x - 11, y - 6], [x, y + 4], [x + 11, y - 6]], STORM.light, 5, 0.7); },
+      });
+      brush.crack([[6, -26], [22, -8], [12, 8], [32, 26]], 9, SPARK);
+      wing(1);
+      // The skull of a great hawk, with a crest.
+      brush.at([74, -44], 0.1 + 0.16 * fore, () => {
+        for (const [x, y, turn] of [[-22, -34, -0.9], [-8, -42, -0.5], [-32, -18, -1.25]] as const) brush.at([x, y], turn, () => { brush.fill(poly([[-9, 6], [0, -62], [9, 6]]), STORM.light, { to: STORM.main, axis: [0, -60, 0, 6], size: 0.5 }); });
+        brush.fill(blob([[-38, 8], [-36, -30], [-4, -48], [32, -38], [46, -12], [32, 14], [-8, 24]]), BONE, { to: '#d9b483', axis: [0, -48, 0, 24], size: 0.8 });
+        brush.fill(poly([[26, -34], [74, -22], [92, 8], [86, 34], [70, 12], [34, 12]]), '#f2b84a', { to: '#c9812f', axis: [0, -34, 0, 30], size: 0.7 });
+        brush.light(blob([[-4, -22], [14, -32], [30, -20], [20, -4], [2, -4]]), DARK);
+        brush.eyes([[13, -17, 12]], 15, 1.15, SPARK, SPARK_HALO);
+      });
+      if (act !== 'fall') {
+        flash(brush, [-100, -40 - beat * 60], [-40, -14], 6, seed);
+        flash(brush, [96, -50 - beat * 50], [46, -22], 5, seed + 20);
+      }
+    }, [lerp(1.25, 1, Math.min(1, grown)), grown]);
+  });
+
+  if (act === 'attack' && t > STRIKE - 0.06 && t < STRIKE + 0.26) {
+    const k = (t - STRIKE + 0.06) / 0.32;
+    brush.faint(1 - k * 0.8, () => {
+      flash(brush, [70, -200], [232, -70], 15 * (1 - k * 0.5), Math.floor(t * 20));
+      brush.halo(232, -70, 80, 0.7, SPARK_HALO);
+    });
+  }
+  if (act === 'arrive' || act === 'fall') {
+    for (let i = 0; i < 12; i++) {
+      const side = (i / 11) * 2 - 1;
+      const r = (7 + luck(i) * 9) * (1 - t);
+      if (r > 0.5) brush.light(disc(side * (50 + 160 * t), high + (luck(i + 4) - 0.5) * 190, r, r * 1.7), i % 2 ? SPARK[1] : STORM.mid);
+    }
+  }
+}
+
+const between2 = ([ax, ay]: Point, [bx, by]: Point, k: number): Point => [lerp(ax, bx, k), lerp(ay, by, k)];
+
+/** A spear of lightning along the x axis, held at 0. */
+export function drawLightningSpear(brush: Brush, time: number, power = 0): void {
+  const seed = Math.floor(time * 6);
+  brush.halo(40, 0, 110 + 30 * power, 0.5 + 0.25 * power, SPARK_HALO);
+  flash(brush, [-96, 0], [124, 0], 13 + 4 * power, seed);
+  brush.fill(tube([[-16, 0], [16, 0]], [17, 17]), STORM.dark, { size: 0.5 });
+  brush.light(poly([[112, -19], [188, 0], [112, 19], [128, 0]]), SPARK[2]);
+  brush.light(poly([[118, -11], [174, 0], [118, 11], [130, 0]]), SPARK[0]);
+}
+
 /** How far one round of each walk goes, in the units of the drawing. */
-export const FORM_STRIDES = { tideShaman: 190, magmaGolem: 168 } as const;
+export const FORM_STRIDES = { tideShaman: 190, magmaGolem: 168, mammothRider: 150, thunderbird: 260 } as const;

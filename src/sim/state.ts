@@ -94,6 +94,11 @@ export interface Unit {
    * flies twice.
    */
   swoop: { target: number; to: number; ticksLeft: number } | null;
+  /**
+   * Whether it flies above everyone for good, as a Thunderbird does. Units of the front line can't reach
+   * it, and it can't hold them up.
+   */
+  high: boolean;
   /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
   beast: { size: number; ticksUntilBreath: number } | null;
   /**
@@ -122,6 +127,8 @@ export interface Unit {
   transforming: number;
   /** Until the power of its form is ready again, such as the wave of a Tide Shaman. */
   ticksUntilPower: number;
+  /** Where that last happened, as its own progress: whom a dive struck, or where a charge began. */
+  powerAt: number;
 }
 
 /** Burning on a unit or a castle. The damage comes once a second. */
@@ -369,6 +376,8 @@ export function createEffects(
   | 'leavesIn'
   | 'transforming'
   | 'ticksUntilPower'
+  | 'powerAt'
+  | 'high'
 > {
   return {
     second: null,
@@ -383,6 +392,8 @@ export function createEffects(
     leavesIn: null,
     transforming: 0,
     ticksUntilPower: 0,
+    powerAt: 0,
+    high: false,
   };
 }
 

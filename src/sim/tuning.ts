@@ -3,6 +3,7 @@ import { buildingStats, isFortified, isLodge } from './buildings';
 import { unitStats } from './combat';
 import type { ScheduledCommand } from './commands';
 import { giantAwakeTicks } from './data/huts';
+import { powerTicks } from './forms';
 import type { Rules } from './data/rules';
 import { type Tunable, TUNABLES } from './data/tunables';
 import { isGiant } from './data/units';
@@ -106,7 +107,7 @@ function adjustToRules(state: SimState, before: ReadonlyRules, after: ReadonlyRu
       }
       unit.frozen = Math.min(unit.frozen, after.ritual.frostTicks);
       unit.transforming = Math.min(unit.transforming, after.forms.transformTicks);
-      unit.ticksUntilPower = Math.min(unit.ticksUntilPower, after.forms.tideShaman.waveTicks);
+      unit.ticksUntilPower = Math.min(unit.ticksUntilPower, powerTicks(player.champion, after));
       if (unit.beast !== null) {
         const { breathInterval } = after.huts.beastNest;
         unit.beast.ticksUntilBreath = Math.min(unit.beast.ticksUntilBreath, breathInterval);

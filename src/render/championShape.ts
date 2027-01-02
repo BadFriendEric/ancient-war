@@ -4,6 +4,8 @@ import type { ChampionForm, ChampionStrength, CombatantType, DeepReadonly } from
 export const RELICS = {
   tideShaman: 'tideStaff',
   magmaGolem: 'burningFists',
+  mammothRider: 'greatLance',
+  thunderbird: 'lightningSpears',
 } as const satisfies Record<ChampionForm, string>;
 export type Relic = (typeof RELICS)[ChampionForm];
 

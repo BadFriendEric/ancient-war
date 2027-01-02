@@ -35,6 +35,10 @@ const MIXES: Readonly<
   tideShaman: mix('water', 80, 'air', 20),
   magmaGolem: mix('fire', 70, 'earth', 30),
   smallGolem: mix('fire', 50, 'earth', 50),
+  greatLance: mix('earth', 90, 'fire', 10),
+  mammothRider: mix('earth', 90, 'fire', 10),
+  lightningSpears: mix('air', 80, 'water', 20),
+  thunderbird: mix('air', 80, 'water', 20),
 };
 
 function mix(main: ElementType, more: number, second: ElementType, less: number): Mix {

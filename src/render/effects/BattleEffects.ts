@@ -64,6 +64,8 @@ const PUSHES: Record<BlowSize, { distance: number; flashes: number }> = {
 const FLIGHT_MS = { ahead: FLIGHT_TICKS * TICK_MS, late: 50 };
 /** What a Tide Shaman throws from the back line. */
 const WATER_MS = 130;
+/** Champions who strike from afar. */
+const FAR: readonly Shape[] = ['tideShaman', 'lightningSpears', 'thunderbird'];
 /** From a unit's feet, and from the middle of a castle, up to where its number appears. */
 const NUMBER_UP = { unit: 74, castle: 40 };
 const WHITE_MS = 50;
@@ -310,8 +312,9 @@ export class BattleEffects {
         const [to, ...others] = struck;
         if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
         if (!this.#hasThrown(player, id)) {
-          const strikes = shape === 'tideShaman' ? 'ranged' : type;
-          const flight = shape === 'tideShaman' ? WATER_MS : FLIGHT_MS.late;
+          const isFar = FAR.includes(shape);
+          const strikes = isFar ? 'ranged' : type;
+          const flight = isFar ? WATER_MS : FLIGHT_MS.late;
           this.#effects.strike({ type: strikes, mix, from: spot, to, others, flight });
         }
         if (atCastle) this.#effects.siege(to);

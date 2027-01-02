@@ -62,6 +62,8 @@ const possible = (state: SimState, form: ChampionForm, rules = DEFAULT_RULES) =>
 /** As if it had transformed long ago. */
 function transformed(state: SimState, type: ChampionForm, player: PlayerId = 0): SimState {
   state.players[player].champion.form = { type, transformed: true };
+  const unit = championOf(state, player);
+  if (unit) unit.high = type === 'thunderbird';
   return state;
 }
 
@@ -205,11 +207,11 @@ describe('the Tide Shaman', () => {
     const state = ready(own, [makeUnit('armored', { progress: MIDDLE - 20_000 })]);
     state.players[0].champion.form = { type: 'tideShaman', transformed: false };
     send(state, 0, take('tideShaman'));
-    expect(championOf(state)?.ticksUntilPower).toBe(forms.tideShaman.firstWaveTicks);
+    expect(championOf(state)?.ticksUntilPower).toBe(forms.firstPowerTicks);
     wait(state, forms.transformTicks);
     expect(championOf(state)?.ticksUntilPower).toBeGreaterThan(0);
-    wait(state, forms.tideShaman.firstWaveTicks);
-    expect(championOf(state)?.ticksUntilPower).toBeGreaterThan(forms.tideShaman.firstWaveTicks);
+    wait(state, forms.firstPowerTicks);
+    expect(championOf(state)?.ticksUntilPower).toBeGreaterThan(forms.firstPowerTicks);
   });
 
   it('keeps its wave until an enemy is near', () => {
@@ -282,43 +284,165 @@ describe('the Magma Golem', () => {
   });
 });
 
-it.each([
-  ['tideShaman', 'magmaGolem'],
-  ['magmaGolem', 'tideShaman'],
-  ['tideShaman', 'tideShaman'],
-  ['magmaGolem', 'magmaGolem'],
-] as const)('%s against %s is fair to both sides', (a, b) => {
-  const army = () => [
-    makeUnit('champion', { id: 1, progress: 40_000 }),
-    makeUnit('armored', { id: 2, progress: 42_000 }),
-    makeUnit('melee', { id: 3, progress: 44_000 }),
-    makeUnit('ranged', { id: 4, progress: 20_000 }),
-  ];
-  const play = (one: ChampionForm, other: ChampionForm) => {
-    const rules = withStats(DEFAULT_RULES, { damageVariancePercent: 0 });
-    const state = ready(army(), army());
-    for (let i = 0; i < 1_200; i++) {
-      const { tick } = state;
-      const isTime = i === 20 || i === 100;
-      step(
-        state,
-        isTime
-          ? [
-              { tick, player: 0, command: take(one) },
-              { tick, player: 1, command: take(other) },
-            ]
-          : [],
-        rules,
-      );
+describe('the Mammoth Rider', () => {
+  const { mammothRider } = forms;
+
+  it('strikes three enemies with each hit, already with the Great Lance', () => {
+    const foes = [1, 2, 3, 4].map((id) => makeUnit('armored', { id, progress: MIDDLE - 3_000 }));
+    const full = foes[0]?.health ?? 0;
+    const state = ready([makeUnit('champion', { progress: MIDDLE })], foes);
+    state.players[0].champion.form = { type: 'mammothRider', transformed: false };
+    step(state, []);
+    const hurt = state.players[1].units.filter(({ health }) => health < full);
+    expect(hurt).toHaveLength(mammothRider.lanceTargets);
+  });
+
+  it('throws light enemies in front of it, and takes the closest friends along', () => {
+    const own = [
+      makeUnit('champion', { progress: MIDDLE }),
+      ...[1, 2, 3, 4].map((id) => makeUnit('melee', { id, progress: MIDDLE - id * 1_000 })),
+    ];
+    const foe = makeUnit('armored', { id: 1, progress: MIDDLE - 5_000 });
+    const { health } = foe;
+    const state = transformed(ready(own, [foe]), 'mammothRider');
+    step(state, []);
+    const { chargeReach, chargeTicks, riders } = mammothRider;
+    expect(championOf(state)).toMatchObject({
+      progress: MIDDLE + chargeReach,
+      powerAt: MIDDLE,
+      ticksUntilPower: chargeTicks,
+    });
+    const rode = state.players[0].units.filter(
+      ({ id, type, progress }) => type === 'melee' && progress >= MIDDLE - id * 1_000 + chargeReach,
+    );
+    expect(rode.map(({ id }) => id)).toEqual([1, 2, 3]);
+    expect(rode).toHaveLength(riders);
+    const [thrown] = state.players[1].units;
+    expect(thrown?.health).toBeLessThan(health);
+    expect(LANE_LENGTH - (thrown?.progress ?? 0)).toBeGreaterThan(MIDDLE + chargeReach);
+  });
+
+  it('stops at a giant, also if that one charges too', () => {
+    for (const both of [false, true]) {
+      const army = () => [
+        makeUnit('champion', { progress: MIDDLE - 3_000 }),
+        makeUnit('melee', { id: 1, progress: MIDDLE - 3_000 }),
+      ];
+      const state = transformed(ready(army(), army()), 'mammothRider');
+      if (both) transformed(state, 'mammothRider', 1);
+      step(state, []);
+      const [a, b] = [championOf(state), championOf(state, 1)];
+      expect(a?.powerAt).toBe(MIDDLE - 3_000);
+      expect((a?.progress ?? 0) + (b?.progress ?? 0)).toBeLessThan(LANE_LENGTH);
+      if (both) expect(a?.progress).toBe(b?.progress);
     }
-    return state;
-  };
-  const strip = (state: SimState) =>
-    state.players.map(({ units, baseHealth, burning, champion }) => ({
-      units,
-      baseHealth,
-      burning,
-      champion,
-    }));
-  expect(strip(play(b, a))).toEqual(strip(mirrored(play(a, b))));
+  });
+
+  it('waits until someone light is near', () => {
+    const giant = makeUnit('beast', { id: 1, progress: MIDDLE - 9_000 });
+    const state = transformed(
+      ready([makeUnit('champion', { progress: MIDDLE })], [giant]),
+      'mammothRider',
+    );
+    step(state, []);
+    expect(championOf(state)?.ticksUntilPower).toBe(0);
+  });
 });
+
+describe('the Thunderbird', () => {
+  const { thunderbird } = forms;
+
+  it('throws spears from the middle line, already with the relic', () => {
+    const strength = { ...NEW, form: { type: 'thunderbird', transformed: false } } as const;
+    expect(lineOf('champion', strength)).toBe('middle');
+    expect(championStats(strength, DEFAULT_RULES).range).toBe(thunderbird.spearRange);
+    const foe = makeUnit('armored', { progress: MIDDLE - thunderbird.spearRange + 1_000 });
+    const { health } = foe;
+    const state = ready([makeUnit('champion', { progress: MIDDLE })], [foe]);
+    state.players[0].champion.form = strength.form;
+    step(state, []);
+    expect(state.players[1].units[0]?.health).toBeLessThan(health);
+  });
+
+  it('dives at the back line, past everyone in front', () => {
+    const foes = [
+      makeUnit('armored', { id: 1, progress: MIDDLE - 20_000 }),
+      makeUnit('antiArmor', { id: 2, progress: MIDDLE - 26_000 }),
+      makeUnit('ranged', { id: 3, progress: MIDDLE - 40_000 }),
+    ];
+    const full = foes.map(({ health }) => health);
+    const state = transformed(
+      ready([makeUnit('champion', { progress: MIDDLE })], foes),
+      'thunderbird',
+    );
+    step(state, []);
+    const now = state.players[1].units.map(({ health }) => health);
+    expect(now.slice(0, 2)).toEqual(full.slice(0, 2));
+    expect(now[2]).toBeLessThan(full[2] ?? 0);
+    expect(championOf(state)).toMatchObject({
+      powerAt: MIDDLE + 40_000,
+      ticksUntilPower: thunderbird.diveTicks,
+    });
+  });
+
+  it('can only be reached by giants and those who strike from afar', () => {
+    for (const [type, reaches] of [
+      ['melee', false],
+      ['armored', false],
+      ['ashHound', false],
+      ['antiArmor', true],
+      ['ranged', true],
+      ['champion', true],
+    ] as const) {
+      const foe = makeUnit(type, { id: 1, progress: MIDDLE - 2_000, health: 9_000 });
+      const state = transformed(
+        ready([makeUnit('champion', { progress: MIDDLE })], [foe]),
+        'thunderbird',
+      );
+      const health = championOf(state)?.health ?? 0;
+      wait(state, 30);
+      expect((championOf(state)?.health ?? 0) < health).toBe(reaches);
+      // Whoever can't reach it marches on.
+      expect((state.players[1].units[0]?.progress ?? 0) > MIDDLE - 2_000).toBe(!reaches);
+    }
+  });
+});
+
+it.each(CHAMPION_FORMS.flatMap((a) => CHAMPION_FORMS.map((b) => [a, b] as const)))(
+  '%s against %s is fair to both sides',
+  (a, b) => {
+    const army = () => [
+      makeUnit('champion', { id: 1, progress: 40_000 }),
+      makeUnit('armored', { id: 2, progress: 42_000 }),
+      makeUnit('melee', { id: 3, progress: 44_000 }),
+      makeUnit('ranged', { id: 4, progress: 20_000 }),
+    ];
+    const play = (one: ChampionForm, other: ChampionForm) => {
+      const rules = withStats(DEFAULT_RULES, { damageVariancePercent: 0 });
+      const state = ready(army(), army());
+      for (let i = 0; i < 1_200; i++) {
+        const { tick } = state;
+        const isTime = i === 20 || i === 100;
+        step(
+          state,
+          isTime
+            ? [
+                { tick, player: 0, command: take(one) },
+                { tick, player: 1, command: take(other) },
+              ]
+            : [],
+          rules,
+        );
+      }
+      return state;
+    };
+    const strip = (state: SimState) =>
+      state.players.map(({ units, baseHealth, burning, champion }) => ({
+        units,
+        baseHealth,
+        burning,
+        champion,
+      }));
+    expect(strip(play(b, a))).toEqual(strip(mirrored(play(a, b))));
+  },
+);

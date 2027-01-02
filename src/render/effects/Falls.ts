@@ -41,6 +41,10 @@ const WAYS: Record<Shape, Way> = {
   tideShaman: melt,
   magmaGolem: breakApart,
   smallGolem: breakApart,
+  greatLance: flyHome,
+  lightningSpears: flyHome,
+  mammothRider: turnToStone,
+  thunderbird: crashDown,
 };
 
 export class Falls {

@@ -10,6 +10,7 @@ import {
   type SummonType,
   unitStats,
   type DeepReadonly,
+  CHAMPION_FORMS,
   isGiant,
   LANE_LENGTH,
   PLOT_PLACES,
@@ -30,7 +31,7 @@ import { ElementMark } from './ElementMark';
 import type { FightGroup, Figure } from './fightGroups';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
-import { flightHeight, looksBack } from './overTheFront';
+import { diveOf, flightHeight, looksBack } from './overTheFront';
 import { flightOf, specialMove } from './specialMoves';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { followHealth, type HealthTrail, startTrail } from './healthTrail';
@@ -72,8 +73,16 @@ const SUMMON_BARS: Record<SummonType, number> = {
   groveGiant: 284,
 };
 const FORM_BAR = 178;
+/** How far down a Thunderbird comes when it strikes. */
+const DIVES = 70;
 /** In the last moments before it changes, a champion is nothing but light. */
-const LIT = { from: 0.72, tideShaman: 0xd4f5ff, magmaGolem: 0xffd596 };
+const LIT = {
+  from: 0.72,
+  tideShaman: 0xd4f5ff,
+  magmaGolem: 0xffd596,
+  mammothRider: 0xe2f5b0,
+  thunderbird: 0xe2dcff,
+};
 /** Until then it rises, grows and trembles more and more, in pixels. */
 const GATHERS = { up: 20, grows: 0.16, trembles: 6 };
 /** What is frozen: its colour, and the ice at its feet. */
@@ -356,6 +365,8 @@ export class RoadView {
       const { name: frame } = picture.frame;
       const high = flightHeight(unit, this.#rules, alpha);
       const giant = isGiant(type);
+      const dive = diveOf(unit, strength, this.#rules, alpha);
+      const target = dive > 0 ? roadPosition(player, unit.powerAt).x : 0;
       const standsAt = {
         ...spot,
         shown: true,
@@ -371,9 +382,15 @@ export class RoadView {
       drawn.push(standsAt);
       const arrival = this.#arrive(side, unit.id, spot);
       const feet = {
-        x: spot.x + reaction.x + arrival.x + tremble(power, this.#scene.time.now),
+        x:
+          spot.x +
+          reaction.x +
+          arrival.x +
+          tremble(power, this.#scene.time.now) +
+          (target - spot.x) * dive,
         y:
           spot.y +
+          DIVES * dive +
           reaction.y +
           arrival.y -
           high -
@@ -564,13 +581,16 @@ export class RoadView {
     const usual =
       type === 'beast' || type === 'groveGiant'
         ? WIDE * WIDE
-        : ['ramBearer', 'sandWorm', 'magmaGolem', 'smallGolem'].includes(type)
+        : ['ramBearer', 'sandWorm', 'magmaGolem', 'smallGolem', 'mammothRider'].includes(type)
           ? HUGE
           : [
                 'champion',
                 'tideStaff',
                 'burningFists',
+                'greatLance',
+                'lightningSpears',
                 'tideShaman',
+                'thunderbird',
                 'frostSpirit',
                 'armored',
               ].includes(type)
@@ -667,7 +687,7 @@ export class RoadView {
 
 function barAbove(shape: Shape): number {
   if (shape in SUMMON_BARS) return SUMMON_BARS[shape as SummonType];
-  const isForm = shape === 'tideShaman' || shape === 'magmaGolem' || shape === 'smallGolem';
+  const isForm = shape === 'smallGolem' || CHAMPION_FORMS.some((form) => form === shape);
   return isForm ? FORM_BAR : GIANT_BAR.above;
 }
 

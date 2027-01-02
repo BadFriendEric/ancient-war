@@ -23,12 +23,16 @@ import type { Point } from './map';
 import { ELEMENT_NAMES } from './names';
 
 export const FORM_NAMES: Record<ChampionForm, string> = {
-  tideShaman: 'Tide Shaman',
   magmaGolem: 'Magma Golem',
+  tideShaman: 'Tide Shaman',
+  mammothRider: 'Mammoth Rider',
+  thunderbird: 'Thunderbird',
 };
 export const RELIC_NAMES: Record<ChampionForm, string> = {
-  tideShaman: 'Tide Staff',
   magmaGolem: 'Burning Fists',
+  tideShaman: 'Tide Staff',
+  mammothRider: 'Great Lance',
+  thunderbird: 'Lightning Spears',
 };
 
 /** One of the two steps of a form. */
@@ -40,7 +44,7 @@ export interface FormPart {
 export interface Banner {
   form: ChampionForm;
   element: ElementType;
-  /** How much of its next step you have saved, from 0 to 1. Nothing while the lodge sleeps. */
+  /** How much of its next step you have saved, from 0 to 1. */
   share: number;
 }
 
@@ -54,6 +58,8 @@ export interface LodgePlan {
   step: number;
   /** Whether you can buy something now. */
   canBuy: boolean;
+  /** What stands above the lodge: what comes next, and how close you are. `null` once it is done. */
+  goal: { words: string; element: ElementType; have: number; need: number } | null;
   /** What your champion has become, which changes the lodge. */
   shape: ChampionForm | null;
 }
@@ -73,13 +79,24 @@ export function lodgePlan(view: PlayerView, rules: DeepReadonly<Rules>): LodgePl
   const banners = CHAMPION_FORMS.filter((form) => isNextForm(champion, form)).map((form) => ({
     form,
     element: FORM_ELEMENTS[form],
-    share: awake ? shareOf(view, form, rules) : 0,
+    share: shareOf(view, form, rules),
   }));
+  // The one you are closest to, which changes only as you save.
+  const [closest] = [...banners].sort((a, b) => b.share - a.share);
+  const words = champion.form === null ? 'Relic' : 'Form';
   return {
     awake,
     banners,
     step: champion.form === null ? 0 : champion.form.transformed ? 2 : 1,
     canBuy: awake && banners.some(({ share }) => share === 1),
+    goal: closest
+      ? {
+          words,
+          element: closest.element,
+          have: Math.floor(view.own.resources[closest.element]),
+          need: formCost(closest.form, champion, rules)[closest.element],
+        }
+      : null,
     shape: shapeOf(champion),
   };
 }
@@ -88,11 +105,11 @@ export function lodgePlan(view: PlayerView, rules: DeepReadonly<Rules>): LodgePl
 export const FORM_PANEL = { left: 222, right: 984, top: 338, bottom: 610 } as const;
 /** Below it, left of your powers: what explains a step, with the button that buys it. */
 export const FORM_TEXT = { left: 8, right: 738, top: 614, bottom: 716 } as const;
-/** Beside the tiles: how strong the champion is, and what your gatherers brought in. */
-export const CHAMPION_FACTS = { left: 642, right: 976 } as const;
-export const FORM_TILE = { width: 190, height: 118 };
+/** Below the tiles: the element of the champion, and what your gatherers brought in. */
+export const CHAMPION_FACTS = { left: 236, y: 591, amounts: 590, apart: 98 } as const;
+export const FORM_TILE = { width: 182, height: 108 };
 /** The relic is below, and what grows out of it above. */
-const TILES = { first: 102, apart: 198, form: 72, relic: 200 };
+const TILES = { first: 97, apart: 189, form: 62, relic: 180 };
 
 export type TileState =
   /** You have it. */
@@ -196,8 +213,8 @@ export function formText(
       title: 'Your champion’s forms',
       note: opensIn > 0 ? `Open in ${formatClock(opensIn)}` : 'Tap one to read about it',
       lines: [
-        'First a relic, then a new form.',
-        'You can only choose one form, and it stays for the whole match.',
+        'First a relic, then a new form. Choose one: it stays for the whole match.',
+        `Your champion now: ${championFacts(view, rules).strength}.`,
       ],
       buy: null,
     };
@@ -243,6 +260,14 @@ const share = (distance: number): string => `${Math.round((100 * distance) / LAN
 
 function relicLines(form: ChampionForm, { forms }: DeepReadonly<Rules>): string[] {
   if (form === 'magmaGolem') return ['Each hit also leaves an ember that keeps burning.'];
+  if (form === 'mammothRider') {
+    return [`Each hit strikes up to ${forms.mammothRider.lanceTargets} enemies at once.`];
+  }
+  if (form === 'thunderbird') {
+    return [
+      `Fights from behind your front line, and strikes over ${share(forms.thunderbird.spearRange)} of the road.`,
+    ];
+  }
   const { staffPercent } = forms.tideShaman;
   const much = staffPercent === 100 ? 'as much' : `${staffPercent}%`;
   return [
@@ -259,9 +284,21 @@ function formLines(form: ChampionForm, { forms }: DeepReadonly<Rules>): string[]
       `Every ${Math.round(waveTicks / TICK_RATE)}\u00a0s, a wave carries your army forward and enemies back by ${share(wavePush)}.`,
     ];
   }
-  const { healthPercent, pieces } = forms.magmaGolem;
+  if (form === 'mammothRider') {
+    const { healthPercent, chargeTicks, riders } = forms.mammothRider;
+    return [
+      `${more(healthPercent)}. Every ${Math.round(chargeTicks / TICK_RATE)}\u00a0s, it charges, throws enemies back, and takes ${riders} friends along.`,
+    ];
+  }
+  if (form === 'thunderbird') {
+    const { healthPercent, diveTicks } = forms.thunderbird;
+    return [
+      `Front lines can’t reach it. Dives at their back line every ${Math.round(diveTicks / TICK_RATE)}\u00a0s. ${more(healthPercent)}.`,
+    ];
+  }
+  const { attackPercent, pieces } = forms.magmaGolem;
   return [
-    `Slow. ${more(healthPercent)}. The ground burns where it stands.`,
+    `Slow${attackPercent < 100 ? ', with weaker blows' : ''}. The ground burns where it stands.`,
     `When it falls, it breaks into ${pieces} small golems that fight on.`,
   ];
 }

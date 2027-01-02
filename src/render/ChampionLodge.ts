@@ -3,19 +3,21 @@ import type { ChampionForm, DeepReadonly, ElementType, PlayerView, Rules } from 
 import { FINE } from './drawings/fine/set';
 import { isCalm } from './effects/calm';
 import { drawnStyle } from './fileArt';
-import { type Banner, lodgePlan } from './formPlan';
+import { type Banner, type LodgePlan, lodgePlan } from './formPlan';
 import { addGroundLight } from './groundLight';
 import { addIcon, addLandArt, setIcon } from './landArt';
 import type { Point } from './map';
 import { COLORS, outlinedTextStyle } from './style';
 
 /** From the foot of the lodge to the poles, which stand right of the altar. */
-const POLES = { x: 88, y: 4, apart: 42, tall: 96 };
-const CLOTH = { width: 34, height: 62, strips: 10 };
+const POLES = { x: 84, y: 4, apart: 33, tall: 96 };
+const CLOTH = { width: 28, height: 62, strips: 10 };
 /** The sign above the lodge. The same as above a gatherer who waves: there is something new. */
 const SIGN = { up: 104, radius: 20, depth: 0.011 };
 /** Around the banners and the lodge. */
-const LIGHT = { x: 110, width: 150, height: 40 };
+const LIGHT = { x: 130, width: 190, height: 40 };
+/** What comes next, above the house: a word, and below it what you have saved. */
+const GOAL = { words: 132, ready: 146, amount: 104 };
 /** Like everyone who stands on the land. */
 const depthAt = (y: number): number => y / 100_000;
 /** The eyes of its skull, from the foot of the lodge, in Beast Cloaks 2. */
@@ -33,7 +35,12 @@ const PALE: Record<ElementType, number> = {
   earth: 0xd6f09a,
   air: 0xffffff,
 };
-const TINTS: Record<ChampionForm, number> = { tideShaman: 0xb9dcff, magmaGolem: 0xffc2a0 };
+const TINTS: Record<ChampionForm, number> = {
+  tideShaman: 0xb9dcff,
+  magmaGolem: 0xffc2a0,
+  mammothRider: 0xd4f0a8,
+  thunderbird: 0xcfc8ff,
+};
 
 /**
  * The house of your champion. Beside it hangs a banner for each form, which fills while you save.
@@ -48,6 +55,9 @@ export class ChampionLodge {
   readonly #front: GameObjects.Graphics;
   readonly #sign: GameObjects.Container;
   readonly #icons: GameObjects.Image[] = [];
+  readonly #words: GameObjects.Text;
+  readonly #amount: GameObjects.Text;
+  readonly #goalIcon: GameObjects.Image;
   #awake: boolean | null = null;
   /** The last step at which it roared because you could buy it. */
   #called = -1;
@@ -62,6 +72,14 @@ export class ChampionLodge {
     this.#art = addLandArt(scene, 'championLodge').setPosition(foot.x, foot.y);
     this.#cloths = scene.add.graphics().setDepth(depthAt(foot.y));
     this.#front = scene.add.graphics().setDepth(depthAt(foot.y) + 0.000_01);
+    const text = (up: number) =>
+      scene.add
+        .text(foot.x, foot.y - up, '', outlinedTextStyle(24))
+        .setOrigin(0.5)
+        .setDepth(SIGN.depth);
+    this.#words = text(GOAL.words);
+    this.#amount = text(GOAL.amount);
+    this.#goalIcon = addIcon(scene, 'fire').setDepth(SIGN.depth);
     const plate = scene.add
       .circle(0, 0, SIGN.radius, COLORS.ready)
       .setStrokeStyle(4, COLORS.highlight);
@@ -70,7 +88,7 @@ export class ChampionLodge {
   }
 
   /** Where a tap opens the lodge too, besides the house itself. */
-  static readonly banners = { x: 108, y: -44, width: 88, height: 116 } as const;
+  static readonly banners = { x: 130, y: -54, width: 142, height: 136 } as const;
 
   update(view: PlayerView, rules: DeepReadonly<Rules>): void {
     const plan = lodgePlan(view, rules);
@@ -87,6 +105,7 @@ export class ChampionLodge {
     this.#sign.setVisible(plan.canBuy).setY(this.#foot.y - SIGN.up - beat * 6);
     this.#light.setVisible(plan.canBuy).setAlpha(0.35 + 0.35 * beat);
 
+    this.#showGoal(plan);
     this.#cloths.clear();
     this.#front.clear();
     plan.banners.forEach((banner, i) => {
@@ -97,6 +116,22 @@ export class ChampionLodge {
     if (!plan.awake) this.#drawLids();
     if (plan.shape !== null) this.#drawShape(plan.shape, seconds);
     this.#drawRoar(now);
+  }
+
+  /** Always there until the champion has its form, so that nobody has to tap to learn of it. */
+  #showGoal({ goal, canBuy }: LodgePlan): void {
+    this.#words.setVisible(goal !== null);
+    this.#amount.setVisible(goal !== null && !canBuy);
+    this.#goalIcon.setVisible(goal !== null && !canBuy);
+    if (goal === null) return;
+    this.#words
+      .setText(canBuy ? `${goal.words}!` : goal.words)
+      .setY(this.#foot.y - (canBuy ? GOAL.ready : GOAL.words))
+      .setColor(canBuy ? COLORS.highlightText : '#ffffff');
+    const { x, y } = this.#foot;
+    this.#amount.setText(`${goal.have}/${goal.need}`).setX(x + 15);
+    setIcon(this.#goalIcon, goal.element);
+    this.#goalIcon.setPosition(x - this.#amount.width / 2, y - GOAL.amount);
   }
 
   #drawBanner(
@@ -210,6 +245,38 @@ export class ChampionLodge {
             y - up - tall * share,
           );
           g.fillEllipse(x + dx, y - up, wide * 2, wide * 1.3);
+        }
+      }
+      return;
+    }
+    if (shape === 'mammothRider') {
+      // Two tusks that hold the door.
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 9; i++) {
+          const k = i / 8;
+          const px = x + side * (30 + 26 * Math.sin(k * Math.PI * 0.8));
+          g.fillStyle(i % 3 === 2 ? 0xd9b483 : 0xfdf3dc, 1).fillCircle(
+            px,
+            y - 62 * k,
+            9 * (1 - k) + 2,
+          );
+        }
+      }
+      return;
+    }
+    if (shape === 'thunderbird') {
+      // Lightning that plays around its antlers.
+      const turn = Math.floor(seconds * 5);
+      for (let i = 0; i < 3; i++) {
+        const from = { x: x - 34 + 34 * i, y: y - 66 - ((i * 13) % 18) };
+        for (let k = 0; k < 4; k++) {
+          const at = (n: number) => ({
+            x: from.x + n * 9,
+            y: from.y + (((turn + i * 3 + n * 5) * 7) % 22) - 11,
+          });
+          const [a, b] = [at(k), at(k + 1)];
+          g.lineStyle(7, 0x9a7bff, 0.6).lineBetween(a.x, a.y, b.x, b.y);
+          g.lineStyle(3, 0xffffff, 1).lineBetween(a.x, a.y, b.x, b.y);
         }
       }
       return;
