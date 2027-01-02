@@ -51,11 +51,12 @@ Infusions are on the live page, and the owner is happy with them. The order from
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
 2. **[Seeing the fight](#seeing-the-fight)** (done). The owner keeps all of it, from the new land to readable fights, details on demand and longer ranges.
 3. **[The ritual circle](experiments/RITUAL.md)** (built and kept, with its first three creatures), so that there is always something worth buying late. **[Champion forms](experiments/CHAMPION-FORMS.md)** (agreed) and new units come after it.
-4. **[Comebacks, the auction and the Elder](experiments/COMEBACKS.md),** once champion forms have been played. The owner agreed to the first two, and the numbers are first guesses. The Elder is **(proposed)**.
-5. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
-6. **A round of balance,** once these have settled. **(proposed)**
+4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
+5. **A round of balance,** once these have settled. **(proposed)**
 
 Watching new players, and fixing where they get stuck, goes on beside all of it.
+
+**Right after champion forms, and before number 4: [comebacks, the auction and the Elder](experiments/COMEBACKS.md).** The owner agreed to the first two, and the numbers are first guesses. The Elder is **(proposed)**.
 
 **Art waits for now.** Playtesters and the owner preferred the bright look of Beast Cloaks 2 to Beast Cloaks 3, so [anything new is drawn in version 2](art/ART.md#which-style-to-use) until Beast Cloaks 4 is released. Version 3 is archived. A later phase, [Beast Cloaks 4](art/BEAST-CLOAKS-4.md), keeps that look and improves how everyone moves. **(proposed)** Its first step is small and could come earlier: the new layout as a bright island, with larger buildings.
 
