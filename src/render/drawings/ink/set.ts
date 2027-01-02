@@ -7,9 +7,12 @@ import type { DrawnArt, DrawnStyle } from '../../fileArt';
 import { FINE } from '../fine/set';
 import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
+import { basket } from './baskets';
 import { stronghold } from './castle';
+import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
 import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
+import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
@@ -36,11 +39,23 @@ const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[
   movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
 });
 
+/** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
+const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
+  scale: 0.36, sharpness: 1.7, stride: GATHERER_STRIDE * 0.36,
+  movements: ([['idle', 24, 2], ['walk', 20, 0.7], ['work', 36, 1.6]] as const).map(([name, count, seconds]): Movement => recorded(gathererOf(element), name, count, seconds)),
+});
+
 /** The sizes of version 2, so that everything keeps its place. */
 const SIZE = { lodge: 0.35, castle: 0.4, tree: 0.4, site: 0.52, championLodge: 0.33 };
 /** Something that never stops. Each round takes two seconds. */
 const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
 const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
+
+/** What only makes the village look lived in. The game decides how long its movements take. */
+const creature = (...movements: readonly (readonly [name: string, count: number, paint: (g: G, phase: number) => void])[]) => (): Omit<DrawnArt, 'extent'> => ({ scale: CREATURE_SCALE, sharpness: 2, stride: 1, movements: movements.map(([name, count, paint]) => ({ name, count, paint })) });
+/** From empty to full. Once it is full, what is in it moves. */
+const FILLING = 20;
+const baskets = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({ scale: 0.6, sharpness: 2, stride: 1, movements: [{ name: 'idle', count: FILLING, paint: (g, phase) => { basket(g, element, (phase * FILLING) / (FILLING - 1), 0); } }, { name: 'full', count: 24, paint: (g, phase) => { basket(g, element, 1, phase); } }] });
 
 const boughs = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
   scale: SIZE.tree, sharpness: 1.25, stride: 1,
@@ -67,6 +82,20 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>
   'champion-lodge/1': place(SIZE.championLodge, championLodge),
   'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
   'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
+  'fire-gatherer/1': gatherer('fire'),
+  'water-gatherer/1': gatherer('water'),
+  'earth-gatherer/1': gatherer('earth'),
+  'air-gatherer/1': gatherer('air'),
+  'fire-basket/1': baskets('fire'),
+  'water-basket/1': baskets('water'),
+  'earth-basket/1': baskets('earth'),
+  'air-basket/1': baskets('air'),
+  'leaf-ear/1': creature(['idle', 24, (g, phase) => { leafEar(g, null, phase > 0.95); }], ['hop', 12, (g, phase) => { leafEar(g, phase, false); }]),
+  'moss-goat/1': creature(['idle', 48, mossGoat]),
+  'butterfly/1': creature(['idle', 10, moth]),
+  'bird/1': creature(['idle', 14, heron]),
+  'river-fish/1': creature(['idle', 32, fish]),
+  'village-flags/1': creature(['idle', 20, flags]),
   'fire-site/1': place(SIZE.site, (g, phase) => { site(g, 'fire', phase); }),
   'water-site/1': place(SIZE.site, (g, phase) => { site(g, 'water', phase); }),
   'earth-site/1': place(SIZE.site, (g, phase) => { site(g, 'earth', phase); }),
