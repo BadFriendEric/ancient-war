@@ -2,6 +2,7 @@ import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'pha
 import {
   type ChampionStrength,
   type CombatantType,
+  type ElementType,
   combatStats,
   frontOf,
   hasBud,
@@ -25,14 +26,17 @@ import type { FlashLimiter } from './effects/FlashLimiter';
 import { wornElement } from './effects/giftMarks';
 import { GiftView } from './effects/GiftView';
 import { ElementMark } from './ElementMark';
+import type { FightGroup, Figure } from './fightGroups';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
 import { flightHeight, looksBack } from './overTheFront';
 import { flightOf, specialMove } from './specialMoves';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { followHealth, type HealthTrail, startTrail } from './healthTrail';
-import { depth, formation, type Stack, stackUnits } from './stacks';
-import { assign, type Centre, glide, type Places, shareOf, stepTo } from './steps';
+import { keepClear, MOST_DRAWN, type RowPlace, signsAbove, standInRows } from './rows';
+import { SideLight } from './SideLight';
+import { unitSize } from './sizes';
+import { driftTo, type Floating, glide, type Places, shareOf } from './steps';
 import { COLORS, PLAYER_COLORS } from './style';
 import {
   addUnitArt,
@@ -44,23 +48,16 @@ import {
 } from './unitArt';
 import { type Motion, movementOf, recordMotion, slideOf, swayOf } from './unitMotion';
 
-/** Distance between the rows of a group, and between the units in a row, in pixels. */
-const ROW_SPACING = 36;
-const SPACING = 26;
-const ROW = toLane(ROW_SPACING);
+/** The front of a picture, not its middle, is where the unit really is. */
+const FRONT = toLane(18);
 /** From the middle of the road down to the feet of a unit walking there, in pixels. */
 const FEET = 14;
-/** Labels, from the middle of the road: above your units, and below the enemy's. */
-const ABOVE = -94;
-const BELOW = 62;
 /** Health bars, in pixels: at the feet of a unit, and above a giant. */
 const BAR = { width: 30, height: 6, below: 13 };
 const GIANT_BAR = { width: 64, height: 9, above: 130 };
 const BAR_DEPTH = 0.2;
-/** Units grow with their level, so the number above them moves up by this much each time. */
-const TALLER = 18;
-/** Up to this many units are easy to count without a number. */
-const EASY_TO_COUNT = 6;
+/** The sign of a group goes on from one that was this close in the last frame, in pixels. */
+const SIGN_REACH = 72;
 /** Half the width and height of the ring at a unit's feet. */
 const RING = { width: 24, height: 9 };
 /** The champion and the armored unit need a wider ring. */
@@ -72,13 +69,19 @@ const RING_DEPTH = 0.0003;
 /** A beast is drawn this much larger than its picture, by its size. */
 const BEAST_SIZES = [1.2, 1.45, 1.7];
 /** And a giant of the Walking Mountain this much larger than the others of its lodge. */
-const MOUNTAIN_SIZE = 1.5;
+const MOUNTAIN_SIZE = 1.3;
 /** Where someone lands on the road. */
 const DUST = 0xfff0cc;
 /** How much larger Thick Hides makes a unit. */
 const THICK = { wide: 1.3, tall: 1.12 };
 /** How far a unit leans back while it is driven back, in degrees. */
 const LEAN = 26;
+
+/** How much of their light everyone else loses while you look at one group, and how soon. */
+const DIMMED = 0.6;
+const DIM_MS = 160;
+/** The ring around everyone in that group, compared with the usual one. */
+const CHOSEN = { size: 1.35, line: 4 };
 
 /** Where the road meets each castle. */
 const GATES = [gate(0), gate(1)] as const;
@@ -104,10 +107,13 @@ interface Side {
   turned: Set<number>;
   /** The enemies, as of the last tick. */
   foes: Units;
-  /** Where each unit is drawn in its group, so that it can step to a new place. */
+  /** The row of each unit, and where it is drawn while it steps to a new place. */
+  rows: Map<number, RowPlace>;
   places: Places;
-  /** The middle of each group in the last frame. */
-  centres: Centre[];
+  /** Everyone who is drawn, in groups of one kind. */
+  groups: FightGroup[];
+  /** The signs above the groups in the last frame, before they made room for each other. */
+  signs: Floating[];
   /** Where the feet of each unit were drawn in the last frame, for the effects. */
   spots: Map<number, Spot>;
 }
@@ -120,6 +126,10 @@ export class RoadView {
   readonly #beasts: Beasts;
   readonly #gifts: GiftView;
   readonly #sacred: SacredGround;
+  readonly #light: SideLight;
+  /** The group you look at, and how much that shows, from 0 to 1. */
+  #chosen: FightGroup | null = null;
+  #dim = 0;
   /** Whose unit it is. Above what shines on the ground. */
   readonly #rings: GameObjects.Graphics;
   readonly #bars: GameObjects.Graphics;
@@ -135,6 +145,7 @@ export class RoadView {
     this.#sides = [this.#createSide(0), this.#createSide(1)];
     this.#beasts = new Beasts(scene);
     this.#sacred = new SacredGround(scene);
+    this.#light = new SideLight(scene);
     this.#rings = scene.add.graphics({ lineJoin: 'round' }).setDepth(RING_DEPTH);
     this.#bars = scene.add.graphics().setDepth(BAR_DEPTH);
     this.effects = new BattleEffects(scene, flashes);
@@ -184,9 +195,12 @@ export class RoadView {
     this.#rings.clear();
     this.#bars.clear();
     this.#sacred.start();
+    this.#light.begin();
     this.#gifts.begin(elapsed);
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
-    const points = this.#withUnits(view).flatMap(([side, { units }]) => {
+    /** Where signs already are, of both sides. */
+    const taken: Point[] = [];
+    for (const [side, { units }] of this.#withUnits(view)) {
       const moving = units.map((one) => {
         const unit = { ...one, infusion: wornElement(one) };
         const { id } = unit;
@@ -197,16 +211,7 @@ export class RoadView {
         const between = previous + (current - previous) * alpha + ahead;
         return { ...unit, progress: between };
       });
-      // Where their feet are drawn: half a row behind their front.
-      for (const unit of moving) progress[side.player].set(unit.id, unit.progress - ROW / 2);
-      // Those in the air don't push the others aside.
-      const stacks = [
-        ...stackUnits(
-          moving.filter((unit) => !isSwooping(unit)),
-          ROW,
-        ),
-        ...stackUnits(moving.filter(isSwooping), ROW),
-      ];
+      for (const unit of moving) progress[side.player].set(unit.id, unit.progress - FRONT);
       for (const [id, arrival] of side.arrivals) {
         arrival.age += elapsed;
         if (isOver(arrival)) side.arrivals.delete(id);
@@ -216,15 +221,29 @@ export class RoadView {
 
       const front = frontOf(moving);
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
-      this.#drawStacks(side, stacks, champion, alpha, shareOf(elapsed));
+      this.#drawUnits(side, moving, champion, alpha, elapsed, taken);
       this.#drawHealth(side, units, champion, elapsed);
-      return stacks.map(({ progress }) => roadPosition(side.player, progress));
-    });
+    }
     this.#sacred.finish();
+    this.#light.end();
     this.#gifts.showCastles(view);
     this.#gifts.end();
     this.effects.showLasting(view, progress, rules);
-    return points;
+    return this.#sides.flatMap(({ spots }) => [...spots.values()].map(({ x, y }) => ({ x, y })));
+  }
+
+  /** The groups in the fight, as they were drawn last. */
+  get groups(): FightGroup[] {
+    return this.#sides.flatMap(({ groups }) => groups);
+  }
+
+  /** Lights up one group and dims everyone else, or nobody. `delta` is real time. */
+  choose(group: FightGroup | null, delta: number): void {
+    // While it fades out, the last one stays lit.
+    if (group !== null) this.#chosen = group;
+    const change = delta / DIM_MS;
+    this.#dim = Math.min(1, Math.max(0, this.#dim + (group === null ? -change : change)));
+    if (this.#dim === 0) this.#chosen = null;
   }
 
   /** Where the feet of each unit were drawn last, yours first. */
@@ -250,8 +269,10 @@ export class RoadView {
       flying: new Set(),
       turned: new Set(),
       foes: [],
+      rows: new Map(),
       places: new Map(),
-      centres: [],
+      groups: [],
+      signs: [],
       spots: new Map(),
     };
   }
@@ -261,118 +282,144 @@ export class RoadView {
     strokeLine(this.#ground, roadSection(player, from, to), ROAD_WIDTH, color, alpha);
   }
 
-  /** `share` is how much of the way to a new place in their group units go in this frame. */
-  #drawStacks(
+  /**
+   * `elapsed` is play time since the last frame, in milliseconds. `taken` is where signs already
+   * are, and those of this side are added.
+   */
+  #drawUnits(
     side: Side,
-    stacks: readonly Stack<MovingUnit>[],
+    units: readonly MovingUnit[],
     strength: Strength,
     alpha: number,
-    share: number,
+    elapsed: number,
+    taken: Point[],
   ): void {
     const { player, pictures, marks } = side;
     const places: Places = new Map();
-    const centres: Centre[] = [];
-    let used = 0;
-    let marked = 0;
     side.spots.clear();
-    for (const stack of stacks) {
-      const { type, level, infusion, count, progress, units } = stack;
-      const drawn: Spot[] = [];
-      const element = isGiant(type) ? null : this.#rules.units[type].element;
-      const devotions = element === null ? 0 : devotionsTo(element, strength);
-      const heavy = type === 'armored' || type === 'ramBearer';
+    // Those in the air don't push the others aside, and come down in the row where they started.
+    side.rows = new Map([
+      ...standInRows(
+        units.filter((unit) => !isSwooping(unit)),
+        side.rows,
+      ),
+      ...units
+        .filter(isSwooping)
+        .map(({ id, progress }) => [id, { progress, row: side.rows.get(id)?.row ?? 0 }] as const),
+    ]);
+    const inFront = [...units].sort((a, b) => b.progress - a.progress || a.id - b.id);
+    const drawn: Spot[] = [];
+    const ready = new Set<string>();
+    const signed: (Figure & { kind: string })[] = [];
+    const chosen = new Set(
+      this.#chosen?.player === player ? this.#chosen.figures.map(({ id }) => id) : [],
+    );
+    const meanings = new Map<string, { element: ElementType; infusion: ElementType | null }>();
+    inFront.slice(0, MOST_DRAWN).forEach((unit, i) => {
+      const { type, level, infusion, copy, risen } = unit;
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
-      prepareUnitArt(this.#scene, type, level, {
-        player,
-        infusion,
-        copy: units.some(({ copy, risen }) => copy || risen),
-      });
-      let wearsGift = false;
-      const standing = assign(units, formation(count, type), side.places);
-      for (const { unit, back, across } of standing) {
-        const picture = (pictures[used] ??= addUnitArt(
-          this.#scene,
-          type,
-          level,
-          player,
-          UNIT_SCALE,
-        ));
-        used += 1;
-        // The front of the picture, not its middle, is where the unit really is.
-        const middle = progress - (back + depth({ type, count: 1 }) / 2) * ROW;
-        const place = stepTo(side.places, unit.id, { back: unit.progress - middle, across }, share);
-        places.set(unit.id, place);
-        const { x, y } = roadPosition(player, unit.progress - place.back, place.across * SPACING);
-        // Whoever stands lower on the screen is closer, so they are drawn in front.
-        const reaction = this.effects.reaction(player, unit.id);
-        const motion = side.motions.get(unit.id);
-        const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
-        const { tint } = reaction;
-        const spot = { x, y: y + FEET };
-        const cheer = this.effects.cheers.poseOf(player, unit.id, isCalm());
-        const motionNow = this.#animate(picture, side, unit, alpha, cheer);
-        const { tilt: sway, tint: usual, worn, walked } = motionNow;
-        const { name: frame } = picture.frame;
-        const size = picture.scaleX;
-        const high = flightHeight(unit, this.#rules, alpha);
-        const giant = isGiant(type);
-        const standsAt = {
-          ...spot,
-          shown: true,
-          wide: heavy || unit.mountain,
-          giant,
-          frame,
-          size,
-          high,
-        };
-        if (giant) this.effects.step(player, unit.id, type, walked, standsAt);
-        side.spots.set(unit.id, standsAt);
-        drawn.push(standsAt);
-        wearsGift = worn;
-        const arrival = this.#arrive(side, unit.id, spot);
-        const feet = {
-          x: x + reaction.x + arrival.x,
-          y: y + FEET + reaction.y + arrival.y - high - (cheer?.hop ?? 0),
-        };
-        picture
-          .setAlpha(arrival.alpha)
-          .setPosition(feet.x, feet.y)
-          .setDepth(y / 10_000)
-          .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
-          .setTint(tint ?? usual)
-          .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
-          .setVisible(true);
-        const shown = { player, unit, picture, size: sizeOf(unit), feet, worn };
-        this.#gifts.show(shown, strength, this.#rules);
-        if (element !== null) this.#sacred.show(spot, element, devotions, unit.id, heavy);
-        this.#drawRing(player, spot, type, sizeOf(unit));
-        this.#drawTarget(player, unit, alpha);
-        if (arrival.touches) this.effects.land(spot);
+      const needed = [type, level, infusion, copy || risen].join();
+      if (!ready.has(needed)) {
+        ready.add(needed);
+        prepareUnitArt(this.#scene, type, level, { player, infusion, copy: copy || risen });
       }
-      // The rest of a large group shares the spots of those who are drawn.
-      units.slice(drawn.length).forEach(({ id }, i) => {
-        const spot = drawn[i % drawn.length];
-        if (spot !== undefined) side.spots.set(id, { ...spot, shown: false });
-      });
-      const at = progress - (depth(stack) * ROW) / 2;
-      const centre: Centre = { type, level, infusion, at };
-      centre.at = glide(side.centres, centre, 2 * ROW, share);
-      centres.push(centre);
-      const { x, y: onRoad } = roadPosition(player, centre.at);
-      if (element === null) continue;
-      const mark = (marks[marked] ??= new ElementMark(this.#scene, 0.2));
-      marked += 1;
-      // Above the road for you and below it for the enemy, so that they never overlap.
-      const y = onRoad + (player === 0 ? ABOVE - (level - 1) * TALLER : BELOW + 22);
-      const number = count > EASY_TO_COUNT ? String(count) : '';
+      const element = isGiant(type) ? null : this.#rules.units[type].element;
+      const heavy = type === 'armored' || type === 'ramBearer';
+      const picture = (pictures[i] ??= addUnitArt(this.#scene, type, level, player, UNIT_SCALE));
+      const { progress, row } = side.rows.get(unit.id) ?? { progress: unit.progress, row: 0 };
+      const to = { back: unit.progress - progress + FRONT, across: row };
+      const place = driftTo(side.places, unit.id, to, elapsed);
+      places.set(unit.id, place);
+      const { x, y } = roadPosition(player, unit.progress - place.back, place.across);
+      const spot = { x, y: y + FEET };
+      const reaction = this.effects.reaction(player, unit.id);
+      const motion = side.motions.get(unit.id);
+      const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
+      const { tint } = reaction;
+      const cheer = this.effects.cheers.poseOf(player, unit.id, isCalm());
+      const motionNow = this.#animate(picture, side, unit, alpha, cheer);
+      const { tilt: sway, tint: usual, worn, walked } = motionNow;
+      const { name: frame } = picture.frame;
+      const high = flightHeight(unit, this.#rules, alpha);
+      const giant = isGiant(type);
+      const standsAt = {
+        ...spot,
+        shown: true,
+        wide: heavy || unit.mountain,
+        giant,
+        frame,
+        size: picture.scaleX,
+        high,
+      };
+      if (giant) this.effects.step(player, unit.id, type, walked, standsAt);
+      side.spots.set(unit.id, standsAt);
+      drawn.push(standsAt);
+      const arrival = this.#arrive(side, unit.id, spot);
+      const feet = {
+        x: spot.x + reaction.x + arrival.x,
+        y: spot.y + reaction.y + arrival.y - high - (cheer?.hop ?? 0),
+      };
+      const isChosen = chosen.has(unit.id);
+      const light = isChosen || this.#chosen === null ? 1 : 1 - DIMMED * this.#dim;
+      picture
+        .setAlpha(arrival.alpha)
+        .setPosition(feet.x, feet.y)
+        // Whoever stands lower on the screen is closer, so they are drawn in front.
+        .setDepth(y / 10_000)
+        .setAngle(reaction.tilt + arrival.tilt + (isCalm() ? 0 : lean + sway))
+        .setTint(darker(tint ?? usual, light))
+        .setTintMode(tint === null ? TintModes.MULTIPLY : TintModes.FILL)
+        .setVisible(true);
+      const size = sizeOf(unit);
+      const shown = { player, unit, picture, size, feet, worn };
+      this.#gifts.show(shown, strength, this.#rules);
+      const large = heavy || giant || unit.mountain ? size * WIDE : size;
+      this.#light.show(player, spot, high, large, arrival.alpha * light, isChosen ? this.#dim : 0);
+      this.#drawRing(player, spot, type, size);
+      if (isChosen) this.#drawChosen(spot, large);
+      this.#drawTarget(player, unit, alpha);
+      if (arrival.touches) this.effects.land(spot);
+      const figure = { id: unit.id, x, y: spot.y - high, size: large };
+      if (element === null) {
+        signed.push({ kind: type, ...figure });
+        return;
+      }
+      this.#sacred.show(spot, element, devotionsTo(element, strength), unit.id, heavy);
       // Whoever wears the gift needs no sign for it.
-      mark.show({ x, y }, element, wearsGift ? null : infusion, number);
-    }
+      const gift = worn ? null : infusion;
+      const kind = `${type}-${gift ?? 'none'}`;
+      meanings.set(kind, { element, infusion: gift });
+      signed.push({ kind, ...figure });
+    });
+    // The rest of a very large army shares the spots of those who are drawn.
+    inFront.slice(MOST_DRAWN).forEach(({ id }, i) => {
+      const spot = drawn[i % drawn.length];
+      if (spot !== undefined) side.spots.set(id, { ...spot, shown: false });
+    });
+    const share = shareOf(elapsed);
+    const groups = signsAbove<string, (typeof signed)[number]>(signed);
+    // Champions and beasts are groups of one without a sign.
+    side.groups = groups
+      .filter(({ kind }) => !meanings.has(kind))
+      .map(({ units: figures }) => ({ player, figures, sign: null }));
+    const signs = groups
+      .filter(({ kind }) => meanings.has(kind))
+      .map((sign) => glide(side.signs, sign, SIGN_REACH, share));
+    signs.forEach((sign, i) => {
+      const meaning = meanings.get(sign.kind);
+      if (meaning === undefined) return;
+      const at = keepClear(sign, taken, player === 0 ? -1 : 1);
+      taken.push(at);
+      const mark = (marks[i] ??= new ElementMark(this.#scene, 0.2));
+      side.groups.push({ player, figures: sign.units, sign: at });
+      const number = sign.units.length > 1 ? String(sign.units.length) : '';
+      mark.show(at, meaning.element, meaning.infusion, number, PLAYER_COLORS[player]);
+    });
     // Whoever is gone, or no longer drawn, has no place any more.
     side.places = places;
-    side.centres = centres;
-    for (const picture of pictures.slice(used)) picture.setVisible(false);
-    for (const mark of marks.slice(marked)) mark.hide();
+    side.signs = signs;
+    for (const picture of pictures.slice(drawn.length)) picture.setVisible(false);
+    for (const mark of marks.slice(signs.length)) mark.hide();
   }
 
   /** Gets pictures ready for those who don't come from a lodge, before they appear. */
@@ -502,6 +549,14 @@ export class RoadView {
     ground.fillPoints(points, true).strokePoints(points, true, true);
   }
 
+  /** A golden ring around the feet of everyone in the group you look at. */
+  #drawChosen({ x, y }: Point, size: number): void {
+    const [width, height] = [RING.width * CHOSEN.size * size, RING.height * CHOSEN.size * size];
+    this.#rings
+      .lineStyle(CHOSEN.line, COLORS.highlight, this.#dim)
+      .strokeEllipse(x, y, width * 2, height * 2);
+  }
+
   /** Where a Hawk Rider is about to land: rings that close in on the spot while it comes down. */
   #drawTarget(player: PlayerId, unit: MovingUnit, alpha: number): void {
     const flight = flightOf(unit, this.#rules, alpha);
@@ -552,10 +607,21 @@ function warm(tint: number, heat: number): number {
   return (tint & 0xff0000) | (green << 8) | blue;
 }
 
-/** How much larger than others of its kind a unit is drawn. */
-function sizeOf({ beast, mountain }: Pick<MovingUnit, 'beast' | 'mountain'>): number {
-  if (mountain) return MOUNTAIN_SIZE;
-  return beast === null ? 1 : (BEAST_SIZES[beast.size - 1] ?? 1);
+/** The same colour with less light. 1 keeps all of it. */
+function darker(tint: number, light: number): number {
+  if (light >= 1) return tint;
+  const part = (shift: number) => Math.round(((tint >> shift) & 0xff) * light) << shift;
+  return part(16) | part(8) | part(0);
+}
+
+/** How large a unit is drawn, compared with its picture. */
+function sizeOf({
+  type,
+  beast,
+  mountain,
+}: Pick<MovingUnit, 'type' | 'beast' | 'mountain'>): number {
+  const size = unitSize(type) * (mountain ? MOUNTAIN_SIZE : 1);
+  return beast === null ? size : size * (BEAST_SIZES[beast.size - 1] ?? 1);
 }
 
 function gate(player: PlayerId): Point {

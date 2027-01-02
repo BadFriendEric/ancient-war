@@ -73,11 +73,11 @@ Each pair of elements calls one creature. **It has the gifts of both its element
 
 - **Yours has a prominent place in the village,** near the gatherers. It needs room for six stones and three dancers, and is easy to tap on a phone.
 - **The enemy's is small, beside their castle,** like their tree. You must be able to see when it glows.
-- The exact place waits for the new layout: see [SEEING-THE-FIGHT.md](SEEING-THE-FIGHT.md), and the mockups of a battle on a plateau above the village.
+- **The [new layout](SEEING-THE-FIGHT.md#the-layout) has room for both.** Yours is across the river, at the lower right. The enemy's is on a ledge of the cliff below their castle.
 
 ## Order of work
 
-**Wait until the layout is settled.** The rules don't depend on it, but the place and the pictures do.
+**Wait until the new layout has been played.** The rules don't depend on it, but the place and the pictures do.
 
 1. **Rules,** with the first three: **Frost Spirit, Sand Worm and Grove Giant.** One prepares an attack, one breaks up a crowd, and one lasts. None of them fills the road with more small units. The opponent uses the circle too.
 2. **The circle and the dance,** with stand-ins for the creatures. Then a playtest.

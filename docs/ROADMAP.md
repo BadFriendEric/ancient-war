@@ -49,8 +49,8 @@ Each step is one release with its own patch notes. The order can change, and so 
 Infusions are on the live page, and the owner is happy with them. The order from here:
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
-2. **[Seeing the fight](#seeing-the-fight)** (agreed, but not designed). It needs a brainstorm of its own.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is settled, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
+2. **[Seeing the fight](#seeing-the-fight)** (done). The owner keeps all of it, from the new land to readable fights, details on demand and longer ranges.
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), next, so that there is always something worth buying late. New upgrades for champions and new units come after it; the owner has plans for both.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 
@@ -66,12 +66,12 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**The direction is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) has the measurements, four mockups and the choice of the owner: a deeper road where everyone has a row of their own. **Hold another brainstorm before building it,** because there may be more ways to make fights readable, and new art may change how this feels.
+**All of it is built, and the owner keeps it.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
 
 What the owner said:
 
 - **Size and overlap** are probably a large part of the problem.
-- **The screen may need a rework of sizes and places.** Some things can shrink a lot. Many games are readable at smaller scales, but ours must stay playable on a phone.
+- **The screen may need a rework of sizes and places.** Some things can shrink a lot. Many games are readable at smaller scales, but ours must stay playable on a phone. The next few sprints are for the desktop browser.
 - **Sizes should follow what players should look at.** The sites look great, but could take up less space. Gatherers could be slightly larger, because moving them is one of the most important actions, and they sometimes feel insignificant.
 - **Pictures keep their level of detail.** The owner doesn't expect sizes to change dramatically.
 
@@ -134,7 +134,7 @@ Balance waits until the rules have settled. These are here so that nobody has to
 
 - **Too much to manage.** Up to six gatherers, each with its own experience, could become busywork.
 - **Too much to read.** Tricks, Devotions, infusions and Commands meet on one road. New things have to be recognised at once.
-- **Snowballing.** Gatherers who work faster also pay for more gatherers. About 40% of automated matches are won by whoever was hit first.
+- **Snowballing.** Gatherers who work faster also pay for more gatherers. About 36% of automated matches are won by whoever was hit first. It was 41% before units from afar reached further.
 - **One best plan.** More choices also mean more chances that one is clearly best.
 - **A flooded road.** Units that push back or protect others may also freeze the front line.
 - **Two moving targets.** If rules and art style change at the same time, work gets thrown away. Settle one before polishing the other.
@@ -244,7 +244,9 @@ Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experimen
 - **Units that join the road beside their lodge.** Plots further forward would then need a real risk.
 - **Bonuses for groups** of the same unit, first for Ember Dancers.
 
-Ideas for **comebacks and tension**, set aside for later:
+#### Swings in a match
+
+The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. Ideas for **comebacks and tension**:
 
 - **Shared events**
   - _The river wakes:_ an announced spirit at the bridge attacks both sides, and the final blow earns a prize.

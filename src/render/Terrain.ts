@@ -9,6 +9,7 @@ import {
   ENEMY_TREE,
   MEADOW,
   PLACES,
+  PLATEAU,
   PLOTS,
   type Point,
   RIVER,
@@ -62,6 +63,7 @@ export function landShape(): Land {
     paths: PLOTS.map((plot) => [plot, nearest(ROAD, plot)] as const),
     trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES, ENEMY_TREE]),
     meadow: MEADOW,
+    plateau: PLATEAU,
   };
 }
 
@@ -78,11 +80,14 @@ function forest(buildings: readonly Point[]): Point[] {
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
   const paths = [...ROAD, ...RIVER].filter((_, i) => i % 5 === 0);
+  /** Nothing grows on the road or at the foot of the cliff, where the plots are. */
+  const isOpen = (y: number) => y > PLATEAU.back + 4 && y < PLATEAU.foot + 20;
   const trees: Point[] = [];
   for (let i = 0; i < 420 && trees.length < 90; i++) {
     const [x, y] = [random() * 1280, 100 + random() * 610];
     const clear =
       (x > FOREST.left || y < FOREST.above) &&
+      !isOpen(y) &&
       paths.every((point) => Math.hypot(point.x - x, point.y - y + 14) > 70) &&
       buildings.every((point) => Math.abs(point.x - x) > 78 || Math.abs(point.y - y) > 92) &&
       trees.every((tree) => Math.hypot(tree.x - x, tree.y - y) > 26);

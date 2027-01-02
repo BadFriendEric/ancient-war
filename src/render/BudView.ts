@@ -6,7 +6,6 @@ import {
   type Growth,
   hasBud,
   hutReach,
-  isCalmBlooded,
   isCarried,
   isFollower,
   isLodge,
@@ -16,7 +15,6 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
-  unitStats,
 } from '../sim';
 import { BUD_NAMES, colorsOf } from './budInfo';
 import {
@@ -28,18 +26,7 @@ import {
   rememberBuds,
   type Side,
 } from './budMoments';
-import {
-  drawArm,
-  drawEagle,
-  drawEmberFlight,
-  drawEmbers,
-  drawFlames,
-  drawStone,
-  drawStones,
-  drawWhirl,
-  drawWind,
-  luck,
-} from './budShapes';
+import { drawArm, drawEagle, drawEmberFlight, drawStone, luck } from './budShapes';
 import { addEagle, showEagle } from './eagleArt';
 import type { Spots } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
@@ -50,6 +37,7 @@ import { hutFoot } from './HutView';
 import { addLandArt, type LandPicture, lodgeLook, prepareLodge } from './landArt';
 import {
   CASTLES,
+  CLIFF_TEXT,
   ENEMY_TREE,
   type Point,
   ROAD_WIDTH,
@@ -66,8 +54,8 @@ import { PLANTING, seedPlace } from './treePlan';
 
 /** Arms on the land, streams in the village, then behind the units, in front, and in the sky. */
 const DEPTH = { land: 0.0002, village: 0.003, behind: 0.015, front: 0.06, sky: 0.236 };
-/** Above the heads of your units and their number, and below everyone for the enemy. */
-const LABEL = { 0: -138, 1: 112 } as const;
+/** Where the heat of a Frenzy is written: below each castle, where it hides nobody. */
+const LABELS = [CASTLES[0].x + 24, CASTLES[1].x - 24] as const;
 const MS = { spoils: 900, heal: 850, gust: 700, hit: 320, arms: 1_300, wave: 900, reveal: 1_100 };
 /** Several who fall together pay one after the other, so that each can be seen. */
 const APART_MS = 90;
@@ -79,7 +67,7 @@ const TOTEM_DEPTH = 0.00045;
 const CROWD = 0.3;
 const NAME = {
   x: TREE.x,
-  y: 318,
+  y: CLIFF_TEXT,
   ms: 2_200,
   edge: { fire: '#8a2408', water: '#0f4a78', earth: '#37541a', air: '#22605a' },
 };
@@ -282,10 +270,11 @@ export class BudView {
     });
   }
 
-  /** What shows on everyone your lodges, or the enemy's, sent out. */
+  /**
+   * What shows on everyone your lodges, or the enemy's, sent out. Only what just happened: whatever
+   * lasts would cover them. `RoadView` warms their colour during a Frenzy.
+   */
   #drawUnits(player: PlayerId, side: Side, rules: DeepReadonly<Rules>, spots: Spots): void {
-    const time = isCalm() ? 0 : this.#seconds;
-    const facing = player === 0 ? 1 : -1;
     let hottest = { heat: 0, x: 0, y: 0 };
     for (const unit of side.units) {
       const spot = spots[player].get(unit.id);
@@ -293,22 +282,9 @@ export class BudView {
       const heat = heatOf(unit, side, rules);
       if (heat > hottest.heat) hottest = { heat, x: spot.x, y: spot.y };
       if (!spot.shown || unit.landsIn !== null) continue;
-      const wide = spot.wide ? 1.4 : 1;
-      // Not everyone moves in step.
-      const own = time + unit.id * 0.37;
-      if (heat > 0) {
-        drawFlames(this.#behind, spot, heat, own, wide);
-        if (!isCalm()) drawEmbers(this.#front, spot, heat, own);
-      }
-      if (hasBud(side, 'thickHides')) {
-        const hit = this.#hits.get(`${player}-${unit.id}`);
-        const shaken = hit === undefined ? 0 : 1 - hit / MS.hit;
-        drawStones(this.#behind, this.#front, spot, own, isCalm() ? 0 : shaken, wide);
-        if (shaken > 0 && !isCalm()) this.#drawChips(spot, 1 - shaken);
-      }
-      if (isCarried(unit, side)) drawWind(this.#front, spot, facing, own, !isCalm());
-      else if (isCalmBlooded(unit, side) && unit.health < unitStats(unit, side, rules).health) {
-        drawWhirl(this.#behind, spot, own, wide);
+      const hit = this.#hits.get(`${player}-${unit.id}`);
+      if (hit !== undefined && !isCalm() && hasBud(side, 'thickHides')) {
+        this.#drawChips(spot, hit / MS.hit);
       }
     }
     const label = this.#labels[player].setVisible(hottest.heat >= CROWD);
@@ -316,8 +292,7 @@ export class BudView {
     const percent = Math.round(hottest.heat * rules.tree.frenzyMostPercent);
     label
       .setText(`${hottest.heat >= 1 ? 'FRENZY!' : 'Frenzy'} +${percent}%`)
-      .setPosition(hottest.x, hottest.y + LABEL[player])
-      .setScale(1 + 0.5 * hottest.heat);
+      .setPosition(LABELS[player], CLIFF_TEXT);
   }
 
   /** Splinters fly off the hide of someone who was hit. */
@@ -537,7 +512,7 @@ export class BudView {
     const share = calm ? 1 : Math.min(1, this.#eagle / EAGLE.flies);
     const circle = (seconds: number): Point => {
       const angle = Math.PI + (seconds / EAGLE.round) * 2 * Math.PI;
-      return { x: 950 + Math.cos(angle) * 170, y: 330 + Math.sin(angle) * 55 };
+      return { x: 900 + Math.cos(angle) * 170, y: 220 + Math.sin(angle) * 40 };
     };
     const where = (age: number): Point => {
       const t = Math.min(1, age / EAGLE.flies);

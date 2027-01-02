@@ -24,7 +24,7 @@ import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
 import type { Tribe } from './home';
-import { paintInkLand } from './land';
+import { paintInkLand } from './plateau';
 import { mossRam } from './mossRam';
 import { BEAST_STRIDE, nestBeast } from './nestBeast';
 import { altar, championLodge, plot } from './places';

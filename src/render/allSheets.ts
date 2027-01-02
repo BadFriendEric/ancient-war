@@ -15,6 +15,7 @@ import { powerSymbolSheet } from './powerSymbol';
 import { relicSheets } from './relicArt';
 import { sacredSheet } from './sacredGround';
 import { cardRecipe } from './sheets';
+import { sideLightSheet } from './SideLight';
 import { treeLightSheet } from './spiritTree';
 import { terrainSheet } from './Terrain';
 import { treeMenuSheets } from './TreeMenu';
@@ -59,6 +60,7 @@ export function everySheet(): EverySheet {
       powerSymbolSheet(),
       seedSheet(GATHERER_SCALE),
       budLightSheet,
+      sideLightSheet,
       ...treeMenuSheets(),
     ]),
     still: unique(still),

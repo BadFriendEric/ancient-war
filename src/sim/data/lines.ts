@@ -30,4 +30,4 @@ export interface LineRules {
   back: number;
 }
 
-export const LINE_RULES: LineRules = { follow: 20_000, middle: 8_000, back: 16_000 };
+export const LINE_RULES: LineRules = { follow: 30_000, middle: 14_000, back: 28_000 };

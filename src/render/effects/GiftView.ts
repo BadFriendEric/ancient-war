@@ -55,6 +55,8 @@ const WIDE: Partial<Record<CombatantType, number>> = {
 };
 /** Fire and wind get wider than this, but not taller. */
 const TALLEST = 1.2;
+/** Flames and wind stay below the chest, so that the body shows. */
+const LOW = 0.6;
 /** Rounds each second: fire, wind, and sparks that circle someone. */
 const SPEED = { fire: 1, wind: 2, circle: 0.5 };
 const CIRCLE = { wide: 34, high: 10, up: 62 };
@@ -133,12 +135,11 @@ export class GiftView {
     const marks = marksOf(unit, worn, strength, rules);
     const past = this.#remember(`${player}-${unit.id}`, marks, feet);
     const wide = (WIDE[unit.type] ?? 1) * size;
-    const tall = Math.min(wide, TALLEST * size);
+    const tall = Math.min(wide, TALLEST * size) * LOW;
     // Neighbours flicker at different moments.
     const time = this.#time + unit.id * 0.37;
     const at = { ...feet, depth: picture.depth };
     if (marks.slowed) this.#add('mud', at, LAYERS.ground, wide, wide, 0);
-    if (marks.gust) this.#wind('gustBack', at, LAYERS.back, wide, tall, time);
     this.#circle(marks.more, at, wide, size, time);
     if (marks.stone > 0) this.#stone(shown, marks.stone, at, wide * popped(past.grows));
     if (marks.gust) this.#wind('gustFront', at, LAYERS.front, wide, tall, time);

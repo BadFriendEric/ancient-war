@@ -65,13 +65,14 @@ describe('blows', () => {
         damage: 30,
         size: 'double',
         tone: 'fire',
+        element: 'fire',
         fatal: false,
         away: 1,
       },
     ]);
-    expect(after('armored')).toMatchObject([{ size: 'normal', tone: 'plain' }]);
-    expect(after('champion')).toMatchObject([{ size: 'double', tone: 'gold' }]);
-    expect(after('beast')).toMatchObject([{ size: 'huge', tone: 'gold' }]);
+    expect(after('armored')).toMatchObject([{ size: 'normal', tone: 'plain', element: 'earth' }]);
+    expect(after('champion')).toMatchObject([{ size: 'double', tone: 'gold', element: null }]);
+    expect(after('beast')).toMatchObject([{ size: 'huge', tone: 'gold', element: null }]);
   });
 
   it('only counts a mixed blow as double if at least half of it was', () => {
@@ -119,6 +120,15 @@ describe('blows', () => {
     expect(from(MIDDLE + 2_000)).toMatchObject([{ damage: 100, away: -1 }]);
   });
 
+  it('knows that embers are fire, in the tick in which they burn', () => {
+    const burning = (ticksLeft: number, health: number) =>
+      battle([], [{ type: 'melee', health, embers: { count: 2, heat: 100, ticksLeft } }], {
+        clock: 100 - ticksLeft,
+      });
+    expect(blows(burning(41, 100), burning(40, 95))).toMatchObject([{ element: 'fire' }]);
+    expect(blows(burning(40, 100), burning(39, 95))).toMatchObject([{ element: null }]);
+  });
+
   it('ignores healing', () => {
     const before = battle([], [{ type: 'melee', health: 50 }]);
     expect(blows(before, battle([], [{ type: 'melee', health: 60 }]))).toEqual([]);
@@ -140,8 +150,8 @@ describe('blows', () => {
       return state;
     };
     expect(blows(scene(100, 10), scene(40, 11))).toMatchObject([
-      { id: 0, size: 'huge', tone: 'gold', away: 1 },
-      { id: 1, size: 'huge', tone: 'gold', away: -1 },
+      { id: 0, size: 'huge', tone: 'gold', element: 'earth', away: 1 },
+      { id: 1, size: 'huge', tone: 'gold', element: 'earth', away: -1 },
     ]);
   });
 
@@ -161,7 +171,9 @@ describe('blows', () => {
       ];
       return state;
     };
-    expect(blows(scene(100, [], 1), scene(50, [0], 2))).toMatchObject([{ size: 'huge' }]);
+    expect(blows(scene(100, [], 1), scene(50, [0], 2))).toMatchObject([
+      { size: 'huge', element: 'air' },
+    ]);
     expect(blows(scene(100, [0], 1), scene(50, [0], 2))).toMatchObject([{ size: 'normal' }]);
   });
 });
