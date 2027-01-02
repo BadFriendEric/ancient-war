@@ -121,7 +121,7 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | Time | Opens |
 | --- | --- |
 | Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
-| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling |
+| 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling. Also the [ritual circle](#the-ritual-circle) |
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
 - After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
@@ -308,6 +308,46 @@ Numbers in this section are first guesses. **(proposed)**
 - Each building has room for one. They gather and learn nothing there.
 - You can call them back or send them to another building at any time. If the building is sold, they walk back to their last site.
 
+### The ritual circle
+
+Built for a playtest. Numbers in this section are first guesses. **(proposed)**
+
+Gatherers dance in a ring of ancient stones, and something huge answers. The circle opens at 3:00 and needs no plot.
+
+1. **Tap the circle and choose a creature.** The road shows where it would arrive.
+2. **Tap a gatherer.** That pays, and they walk to the circle for the usual 2 seconds and dance. A tap anywhere else cancels, and nothing is paid.
+3. **A second and a third** make the dance faster, also while it is under way. What is already danced counts.
+4. **When the dance ends,** the dancers go back to what they did before. The circle and the place on the road glow for 10 seconds in the two colours of the creature.
+5. **It arrives.**
+
+| Dancers | The dance takes |
+| --- | --- |
+| 1 | 20 seconds |
+| 2 | 13 seconds |
+| 3 | 10 seconds |
+
+- Dancers gather and learn nothing, and a building they helped loses its bonus meanwhile. If someone else helps there afterwards, they go back to their last site.
+- Everyone can dance who isn't just planting a seed. Dancers can't be called back, but you can choose where they work afterwards.
+- There is one dance at a time. The next one can begin after the creature has arrived.
+
+**Six stones** limit how often you summon. From the start, one wakes every 30 seconds, so all six are awake at 3:00. A summon puts some to sleep when its first dancer is sent, and from then on one wakes every 15 seconds. Dancers don't wake stones faster. Stones, dance and glow stop during an Ascension.
+
+| Creature | Price | Stones | What it does | Where it arrives |
+| --- | --- | --- | --- | --- |
+| **Frost Spirit** | 80 Water, 80 Air | 2 | Freezes the enemy's front line for 5 seconds: the foremost unit, and everyone up to 14% of the road behind it. It attacks for as long, then melts away | Just behind your front line |
+| **Sand Worm** | 120 Earth, 120 Air | 3 | Bursts out for 220 damage to everyone within 8% of the road, and throws them back by 10%. It fights for 10 seconds, then digs itself down | Where most enemies are together |
+| **Grove Giant** | 200 Earth, 200 Water | 6 | Has 7000 health, marches with your army, and heals every friend within 14% of the road by 3% of their full health each second | Just behind your front line |
+
+- **The place follows the armies** until the creature arrives. With an empty road, whoever helps your front line comes out at your castle.
+- **The Frost Spirit and the Sand Worm wait for an enemy,** for at most 15 seconds more.
+- **Creatures count as giants,** like champions and beasts: freezing and healing do only a fifth to them, and the Sand Worm hurts giants but doesn't throw them.
+- Their strength is fixed. Buds, Devotions, the Sky Sling and the growth of your champion don't change it.
+- Several Grove Giants in one place heal no more than one.
+- A creature that leaves by itself doesn't count as fallen, so nobody gains anything from it.
+- **The enemy sees that you dance, but not for what.** Once the circle glows, both the circle and the road show which creature comes, and where. Nothing shortens these 10 seconds.
+
+[RITUAL.md](experiments/RITUAL.md) explains why.
+
 ### The Stormcaller
 
 - A [storm seed](#blossoms-fruit-and-the-storm-seed) unlocks it.
@@ -415,6 +455,8 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
+- **Your ritual circle lies across the river,** to the right of the Fire and Air sites. Stones that are awake shine. The cards of its creatures open beside it, below the road, with the price and the number of stones. The enemy's is small, on a ledge of the cliff below their castle.
+- You can also tap a gatherer first, and then the circle, to send them into a dance that is under way.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - The line on the edge of the cliff shows how far each side has pushed, even during an Ascension.
@@ -451,7 +493,7 @@ The game sounds like its world: skin drums, bone, wood, stone, water and breath.
 
 ## Information
 
-You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
+You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, whether their ritual circle is dancing and how many of its stones are awake, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
 
 You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake how large the egg of their Beast Nest is and how far the cloud of their Thunderhead has grown, but not their other village buildings.
 
@@ -462,6 +504,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - Call gatherers, or move them between sites
 - Plant a seed, and choose which bud it opens
 - Send a gatherer to help in a building
+- Summon a creature, and choose who dances for it
 - Build, swap or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension

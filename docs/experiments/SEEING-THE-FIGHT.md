@@ -9,7 +9,7 @@ Late fights are hard to read. **All five steps are built, and the owner keeps th
 3. **Readable fights** (built): calmer effects, lit ground, damage numbers that add up, and rows by size.
 4. **Details on demand** (built): point at a group to learn more.
 5. **Ranges** (built): a clear front and back line.
-6. **[The ritual circle](RITUAL.md),** which comes next.
+6. **[The ritual circle](RITUAL.md),** which is built and waits for a playtest.
 
 Swings in a match are a [topic of their own](../ROADMAP.md#swings-in-a-match) for later.
 

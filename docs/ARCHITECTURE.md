@@ -57,6 +57,8 @@ A building is named after the unit it sends out, so its type is a `UnitType`. `b
 
 **Prices:** `lodgePrice` is one number for all lodges, so that no element can become a cheaper start. Only the Stormcaller has a `specialCost`. `freeIncomePercent` is what comes in of every element without a gatherer.
 
+**The ritual circle** is in `ritual.ts`, with its numbers in `data/ritual.ts`. `summon` names the creature and the first dancer, and `dance` adds another. `ritual.rite` is the one dance or glow that is under way, and `dancing` in a gatherer remembers which building they helped. A command only starts the dance. `runCircles` lets the creatures of both players arrive together, because they affect the enemy. A creature is an ordinary unit, and `isGiant` tells who counts as a giant. `leavesIn` counts down for those who only stay for a while. `arrivalPlace` says where one would arrive now, for the rules and for the screen alike. The enemy's view has the creature only once the circle glows.
+
 Each gatherer is an individual in `economy.gatherers`, with an `id` that never changes. `at` is where it works or is going. It is `null` until `moveGatherer` sends someone to a site for the first time, which takes no time. `buyGatherer` calls a new one to a site, where they work from the next tick on. It names the site, because the screen can't know the ID of someone who doesn't live here yet. So only those from the start of a match ever wait (`waiting`). `gathererCost` gives the price in all four elements. `walking` is `null` while it works, and otherwise says where it came from and how long it still needs. That counts in match time, so walks also stop during an Ascension. The list is kept in the order in which gatherers left or arrived. Use `workersAt` and `walkersTo` to ask who is at a site or on the way there.
 
 Experience and income are counted in hundredths, so that percentages work with whole numbers. `fractions` holds what came in beyond whole elements. `experience` has a part for each element, and all parts together are at most one full ring.
@@ -204,6 +206,8 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `powerMoments.ts`                              | When one of your powers does something                                                                                  |
 | `powerSymbol.ts`                               | The symbol of each power, drawn in `drawings/powerSymbols.ts`                                                           |
 | `InfoCorner.ts`, `gathererInfo.ts`             | The panel at the lower right, and what it says about a gatherer                                                         |
+| `CircleView.ts`, `circlePlan.ts`               | Both ritual circles, the steps of the dance, and where on the road a creature will arrive                               |
+| `summonInfo.ts`                                | Names, colours and texts of the creatures                                                                               |
 | `LearningRing.ts`                              | What a gatherer has learned, with a part for each element                                                               |
 | `Baskets.ts`, `offering.ts`                    | What you have saved for the next gatherer, who comes and waves once it is enough                                        |
 | `gathererMarks.ts`, `spiritTree.ts`            | Seeds and the selected gatherer, and both Spirit Trees                                                                  |
