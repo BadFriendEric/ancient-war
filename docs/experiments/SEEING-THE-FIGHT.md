@@ -50,7 +50,7 @@ Three reaches were too alike, and five of nine kinds of units fight up close. Me
 
 The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockups). A second round put that road on a plateau under the moon, with your village below the cliff. It had two versions, and **the owner chose A** on 1 January 2027. Its pictures, numbers and a moving version are on the local branch `feature/plateau`, in `mockups/plateau`.
 
-**Play it in Beast Cloaks 3** to see the cliff: add `?art=beast-cloaks-3` to the address, or choose it in testing mode. Older styles show the same places on flat land.
+**Only Beast Cloaks 3, which is [archived](../art/ART.md#which-style-to-use), shows the cliff for now.** To see it, add `?art=beast-cloaks-3` to the address, or choose it in testing mode. Older styles show the same places on flat land.
 
 **After first playing it,** the owner liked it overall and wanted the fight higher up, with more room for the village. So everything above the cliff moved up by 48 pixels. The bar for the battle became a line on the edge of the cliff, and the elements moved below it, to the right.
 

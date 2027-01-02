@@ -4,9 +4,23 @@
 
 **Champions are different: person and beast have become one.** The skull is its face, light burns inside, and its jaws open for a roar when it attacks. The owner chose this look for the clash of an Ascension, and then for the champion everywhere. In the clash they also **awaken**: a mane of spirit fire, a second crown of antlers made of light, and light in the cracks of their bodies. Nobody looks stronger than the other.
 
-The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
+## Which style to use
 
-**The next style is [Beast Cloaks 3](BEAST-CLOAKS-3.md),** darker and painted with ink. It is being made, and this page will change with it.
+**Draw everything new in Beast Cloaks 2, until Beast Cloaks 4 is released.** The owner decided this on 1 January 2027, after playtesters clearly preferred it to version 3.
+
+| Style                                   | Status                      | What it means for your work                                                                                              |
+| --------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Beast Cloaks 2**                      | The style of the game       | Use it for every new unit, building, effect, card and sign                                                               |
+| **[Beast Cloaks 3](BEAST-CLOAKS-3.md)** | Archived                    | Add and improve nothing. Whatever it lacks, it borrows from version 2                                                    |
+| **[Beast Cloaks 4](BEAST-CLOAKS-4.md)** | Planned, with mockups first | Don't use it for features, and don't wait for it. It builds on version 2, so new art in version 2 is a good start for it |
+
+- **Archived doesn't mean deleted.** The code of version 3 stays, and testing mode can still show it. If you change shared code, make sure that it still builds and opens, but don't spend time on its looks.
+- **Judge features, and show them to playtesters, in Beast Cloaks 2.**
+- **Once Beast Cloaks 4 is released,** update this section, and the line about art style in `CLAUDE.md`.
+
+## The style today
+
+The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
 
 **What version 2 adds:** a soft turn from light to shadow on every shape, stitches, fur, feathers and worn bone, light in the air around whatever glows, and more pictures in each movement. Outlines, colours, sizes and every rule below stay the same.
 

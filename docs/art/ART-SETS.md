@@ -13,9 +13,9 @@ Or put the name into the address: <http://localhost:5173/ancient-war/?art=blende
 
 **`moonlit-ink`** fills every folder below. [REVIEW.md](REVIEW.md) shows it, and [art/README.md](../../art/README.md) explains the scripts that made it.
 
-**Beast Cloaks 2** is the style of the game. It is drawn by code, and has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
+**Beast Cloaks 2** is the style of the game, and [the one to use for anything new](ART.md#which-style-to-use). It is drawn by code, and has everything below including the new buildings. [Its own section](#a-second-style-drawn-by-code) explains it.
 
-**Beast Cloaks 3** is unfinished, and at `?art=beast-cloaks-3`. [Its own page](BEAST-CLOAKS-3.md) says what is done. It borrows the rest from Beast Cloaks 2.
+**Beast Cloaks 3** is archived, and still at `?art=beast-cloaks-3`. [Its own page](BEAST-CLOAKS-3.md) says what it has. It borrows the rest from Beast Cloaks 2, and gets no new drawings.
 
 **Beast Cloaks 1,** the first version, is at `?art=beast-cloaks-1`. It also draws whatever a set doesn't have, so **a set with a single unit already works.** Below the choice, testing mode lists what comes from files, and any mistakes it found.
 
