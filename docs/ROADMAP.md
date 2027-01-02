@@ -50,7 +50,7 @@ Infusions are on the live page, and the owner is happy with them. The order from
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
 2. **[Seeing the fight](#seeing-the-fight)** (done). The owner keeps all of it, from the new land to readable fights, details on demand and longer ranges.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), next, so that there is always something worth buying late. New upgrades for champions and new units come after it; the owner has plans for both.
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), next, so that there is always something worth buying late. **[Champion forms](experiments/CHAMPION-FORMS.md)** (agreed) and new units come after it.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 
@@ -111,7 +111,7 @@ Two levels make a unit almost four times as strong, counting health and damage t
 **Ideas for it (proposed):**
 
 - **[Every building can be infused](experiments/INFUSIONS.md)** (agreed). What a building does decides who gets it: those it sends out, those it helps, or its own strike. New gifts care about how a unit fights, so that the best one depends on your strategy.
-- **A level 3 for special lodges** comes later, with one great trick for each of the four units.
+- **[A level 3 for special lodges](experiments/SPECIAL-TRICKS.md)** comes later, with one great trick for each of the four units. The owner loves the four ideas.
 - **Synergies come from simple, shared words,** such as burning, healing or falling. An upgrade says in one line what it works with, so that players can find combinations by reading, not by looking them up.
 - **No plan should be best against everything.** The balance report can check this, as it does for playstyles now.
 
