@@ -171,4 +171,17 @@ export function stake(g: G, x: number, y: number, high: number, seed: number): v
   const lean = (luck(seed) - 0.5) * 8;
   part(g, form([[x - 7, y, true], [x - 6.4 + lean * 0.5, y - high * 0.7, true], [x + lean, y - high, true], [x + 6.4 + lean * 0.5, y - high * 0.72, true], [x + 7, y, true]]), M.WOOD, { drop: 2, size: 0.4, grain: 1, paint: () => { brushed(g, [[x + lean, y - high], [x + lean * 0.8, y - high * 0.84], [x + lean * 0.6, y - high * 0.7]], ink(M.ROPE.hi, 0.8), 9, 0.3); } });
 }
+/** Light in the cracks of something hard. */
+export const cracks = (g: G, lines: readonly (readonly Point[])[], lamp: Lamp, wide = 3): void => { for (const line of lines) { stroke(g, line, css(lamp.deep), wide * 2.4, false); g.save(); g.shadowColor = lamp.glow; g.shadowBlur = 7; stroke(g, line, lamp.glow, wide * 1.3, false); g.restore(); stroke(g, line, lamp.core, wide * 0.5, false); } };
+
+export function crystal(g: G, place: Point, high: number, lamp: Lamp, lean: number): void {
+  at(g, place, lean, () => {
+    const w = high * 0.24;
+    const whole = form([[-w * 0.7, 2, true], [-w, -high * 0.66, true], [0, -high, true], [w, -high * 0.6, true], [w * 0.7, 2, true]]);
+    g.save(); g.shadowColor = lamp.glow; g.shadowBlur = 8; g.fillStyle = lamp.deep; g.fill(whole.path); g.restore();
+    g.fillStyle = lamp.glow; g.fill(form([[-w * 0.7, 2, true], [-w, -high * 0.66, true], [0, -high, true], [w * 0.1, -high * 0.55, true], [0, 2, true]]).path);
+    g.fillStyle = lamp.hot; g.fill(form([[-w * 0.5, 0, true], [-w * 0.8, -high * 0.64, true], [-w * 0.1, -high * 0.9, true], [-w * 0.2, -high * 0.5, true]]).path);
+    brushed(g, [[0, -high], [w * 0.1, -high * 0.55], [0, 0]], lamp.core, 1.4, 0.4);
+  });
+}
 export { between, last, shine };

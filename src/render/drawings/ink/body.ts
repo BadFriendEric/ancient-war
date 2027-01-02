@@ -6,6 +6,8 @@ import { type Build, type ChainPlan, chestAt, ease, type Grip, headAt, hipAt, ty
 import type { Moment, Worn } from './record';
 
 const DOWN = Math.PI / 2;
+/** The skin of whoever is painted next. Gatherers set a brighter one, and put this back. */
+export const flesh: { m: Material } = { m: M.SKIN };
 
 // ---------- Limbs ----------
 
@@ -17,7 +19,7 @@ function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h, thick = 1 }: Build,
   part(g, form([
     put([-f * 0.28, -h * 0.75]), put([-f * 0.42, h * 0.45]), put([-f * 0.3, h]), put([f * 0.16, h * 0.9]), put([ball[0], h]),
     tip([f * 1.07, h]), tip([f * 1.18, h * 0.62]), tip([f * 0.66, h * 0.02]), put([f * 0.28, -h * 0.75]),
-  ]), turnedAway(M.SKIN, far), { drop: 2, size: 0.6 * thick });
+  ]), turnedAway(flesh.m, far), { drop: 2, size: 0.6 * thick });
 }
 
 type Rows = readonly (readonly [number, number, number])[];
@@ -28,13 +30,13 @@ export function leg(g: G, l: Leg, b: Build, far: boolean, name: string, wrap: Wr
   const { from, joint, end } = l;
   const { thick = 1 } = b;
   foot(g, l, b, far);
-  part(g, muscle(joint, end, thicker([[-0.06, 7, 7.6], [0.2, 10.6, 6.6], [0.46, 8.8, 5.8], [0.8, 5.2, 5], [1.04, 5.4, 5.6]], thick)), turnedAway(M.SKIN, far), { drop: 0, size: 0.8 });
+  part(g, muscle(joint, end, thicker([[-0.06, 7, 7.6], [0.2, 10.6, 6.6], [0.46, 8.8, 5.8], [0.8, 5.2, 5], [1.04, 5.4, 5.6]], thick)), turnedAway(flesh.m, far), { drop: 0, size: 0.8 });
   for (let i = 0; i < wrap.turns; i++) {
     at(g, between(joint, end, wrap.from + (i * (0.98 - wrap.from)) / wrap.turns), angle(joint, end), () => { sprite(g, `${name}-wrap-${i}-${far}`, [-8, -14, 8, 14], (s) => {
       part(s, ribbon([[-1.4, -9.4 + i * 0.5], [1, 0], [-1, 9 - i * 0.5]], [5.4, 5.8, 5.4]), turnedAway(wrap.materials[i % wrap.materials.length] ?? M.ROPE, far), { drop: 1.5, size: 0.24, grain: 0.3 });
     }); }, 1, thick);
   }
-  part(g, muscle(from, joint, thicker([[-0.08, 10.6, 12], [0.25, 12.6, 12], [0.6, 10, 10.4], [0.95, 7.6, 8.4], [1.08, 5.6, 6.6]], thick)), turnedAway(M.SKIN, far), { drop: 3, size: 0.9, turn: 1.4 });
+  part(g, muscle(from, joint, thicker([[-0.08, 10.6, 12], [0.25, 12.6, 12], [0.6, 10, 10.4], [0.95, 7.6, 8.4], [1.08, 5.6, 6.6]], thick)), turnedAway(flesh.m, far), { drop: 3, size: 0.9, turn: 1.4 });
   rings(g, from, joint, [0.5, 0.64], 10 * thick, far);
 }
 
@@ -44,7 +46,7 @@ function rings(g: G, a: Point, b: Point, places: readonly number[], wide: number
 }
 
 export function arm(g: G, { from, joint, end }: Limb, far: boolean, name: string, guard: (s: G) => void, thick = 1): void {
-  const skin = turnedAway(M.SKIN, far);
+  const skin = turnedAway(flesh.m, far);
   const drop = far ? 0 : 4;
   part(g, muscle(joint, end, thicker([[-0.05, 6, 6.2], [0.25, 8.2, 7], [0.6, 6.2, 5.8], [1, 4.6, 4.6]], thick)), skin, { drop, size: 0.7 });
   at(g, joint, angle(joint, end), () => { sprite(g, `${name}-guard-${far}`, [0, -20, 50, 20], guard); }, 1, thick);
@@ -54,14 +56,14 @@ export function arm(g: G, { from, joint, end }: Limb, far: boolean, name: string
 
 /** Fingers around a shaft that runs along x. */
 export function fist(g: G, { at: place, turn }: Grip, far: boolean, thick = 1): void {
-  at(g, place, turn, () => { sprite(g, `fist-${css(light.color)}-${far}`, [-14, -14, 14, 14], (s) => {
-    const [r, skin] = [8.4, turnedAway(M.SKIN, far)];
+  at(g, place, turn, () => { sprite(g, `fist-${css(light.color)}-${css(flesh.m.base)}-${far}`, [-14, -14, 14, 14], (s) => {
+    const [r, skin] = [8.4, turnedAway(flesh.m, far)];
     part(s, form([[-r, -r * 0.5], [-r * 0.5, -r], [r * 0.5, -r], [r, -r * 0.5], [r * 0.95, r * 0.4], [-r * 0.95, r * 0.4]]), skin, { drop: 0, size: 0.5 });
     [-0.78, -0.26, 0.26, 0.78].forEach((k, i) => {
       const [x, w, low] = [k * r, r * 0.29, 3.4 + r * (i === 0 || i === 3 ? 0.41 : 0.55)];
       part(s, form([[x - w, -r * 0.62], [x + w, -r * 0.66], [x + w * 1.05, low * 0.4], [x + w * 0.8, low], [x - w * 0.8, low], [x - w * 1.05, low * 0.4]]), skin, { drop: 1.4, size: 0.28 });
     });
-    part(s, ribbon([[-r, -5], [0, -7], [r, -5]], [4, 4.4, 4]), turnedAway(M.ROPE, far), { drop: 1, size: 0.24 });
+    if (flesh.m === M.SKIN) part(s, ribbon([[-r, -5], [0, -7], [r, -5]], [4, 4.4, 4]), turnedAway(M.ROPE, far), { drop: 1, size: 0.24 });
   }); }, thick);
 }
 
@@ -69,10 +71,10 @@ export function fist(g: G, { at: place, turn }: Grip, far: boolean, thick = 1): 
 
 export function torso(g: G, j: Joints, name: string, dress: (s: G) => void): void {
   at(g, j.hip, j.hipLean + j.lean * 0.25, () => { sprite(g, `${name}-torso`, [-46, -84, 46, 34], (s) => {
-    part(s, form([[-20, -54], [0, -62], [20, -54], [20, -34], [13.6, -15], [16, 6], [0, 11], [-16, 6], [-13.6, -15], [-20, -34]]), M.SKIN, {
+    part(s, form([[-20, -54], [0, -62], [20, -54], [20, -34], [13.6, -15], [16, 6], [0, 11], [-16, 6], [-13.6, -15], [-20, -34]]), flesh.m, {
       drop: 0, size: 1.2, turn: 1.5, paint: () => {
-        brushed(s, [[-15, -37], [-2, -32], [3, -33], [17, -38]], ink(M.SKIN.deep, 0.75), 3); brushed(s, [[3, -52], [2.4, -32], [2, -6]], ink(M.SKIN.deep, 0.6), 2.4);
-        for (const y of [-25, -17]) brushed(s, [[-8, y], [2, y + 2], [12, y - 1]], ink(M.SKIN.deep, 0.5), 2);
+        brushed(s, [[-15, -37], [-2, -32], [3, -33], [17, -38]], ink(flesh.m.deep, 0.75), 3); brushed(s, [[3, -52], [2.4, -32], [2, -6]], ink(flesh.m.deep, 0.6), 2.4);
+        for (const y of [-25, -17]) brushed(s, [[-8, y], [2, y + 2], [12, y - 1]], ink(flesh.m.deep, 0.5), 2);
       },
     });
     dress(s);

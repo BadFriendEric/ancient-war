@@ -1,11 +1,8 @@
 // The lodges: hides over the ribs of giants, each with the headwear of those who live there. The doorstep is at 0,0.
-import type { Look } from '../levels';
-import type { LevelledUnit } from '../levelUnits';
 import { dancerHead } from './emberDancer';
-import { ink, light, M, part } from './kit';
-import { bed, bone, bound, brazier, doorway, GOLD, hem, hides, LAMPS, MOONLIT, type Lamp, type Now, nowAt, post, worn, turf } from './home';
-import { at, brushed, type Corner, css, curve, form, type G, halo, inside, luck, nth, oval, type Point, sprite, stroke, TAU } from './paint';
-import { onStage } from './stage';
+import { ink, M, part } from './kit';
+import { bone, bound, brazier, crystal, doorway, GOLD, hem, hides, LAMPS, type Now, post, turf, worn } from './home';
+import { brushed, type Corner, form, type G, halo, inside, luck, oval, type Point, sprite, stroke, TAU } from './paint';
 import { bearerHead, rock } from './stoneBearer';
 import { spearHead } from './tideSpear';
 import { blade, feather, slingerHead } from './windSlinger';
@@ -14,12 +11,13 @@ const SIDES = [-1, 1] as const;
 const BOX = [-170, -230, 170, 40] as const;
 const even = (points: readonly Corner[]): Corner[] => [...points, ...[...points].reverse().filter(([x]) => x !== 0).map(([x, y, sharp]): Corner => (sharp === true ? [-x, y, true] : [-x, y]))];
 const mirrored = (k: number, points: readonly Point[]): Point[] => points.map(([x, y]) => [x * k, y]);
-type Lodge = (g: G, now: Now, flicker: number) => void;
+/** `dress` adds what a higher level has: after the hides, before the door and the headwear. */
+export type Lodge = (g: G, now: Now, flicker: number, dress?: () => void) => void;
 
 // ---------- Ember Dancer ----------
 
 /** Roofs like flames, with tusks that point at the sky. */
-const ember: Lodge = (g, now, flicker) => {
+export const ember: Lodge = (g, now, flicker, dress) => {
   sprite(g, 'lodge-ember-1', BOX, (s) => {
     for (const k of SIDES) bone(s, mirrored(k, [[48, -130], [62, -176], [40, -214], [14, -226]]), [14, 12, 8, 1], true);
     hides(s, {
@@ -37,6 +35,7 @@ const ember: Lodge = (g, now, flicker) => {
     // A cloth over the door, cut like flames.
     part(s, form([[-66, -52, true], [-54, -92], [0, -108], [54, -92], [66, -52, true], [50, -66], [38, -48, true], [24, -66], [10, -50, true], [-6, -66], [-20, -50, true], [-34, -66], [-48, -48, true], [-56, -64]]), M.LINING, { drop: 4, size: 0.7 });
   });
+  dress?.();
   doorway(g, 0, 16, 44, 78, LAMPS.fire, flicker);
   worn(g, [-34, -60], 1.24, now, dancerHead);
   for (const [k, seed] of [[-1, 2], [1, 7]] as const) { post(g, [[k * 104, 20], [k * 103, -20], [k * 102, -52]], [8, 7, 7]); brazier(g, [k * 102, -58], 0.62, now, seed); }
@@ -55,7 +54,7 @@ function lantern(g: G, [x, y]: Point, r: number, now: Now, seed: number): void {
   for (const k of SIDES) bone(g, [[x + k * r * 0.4, y + r * 1.5], [x + k * r * 1.25, y + r * 0.6], [x + k * r * 1.15, y - r * 0.6]], [5, 5, 1]);
 }
 /** Like a boat that was turned over on the beach, with both its tips in the air. */
-const tide: Lodge = (g, now, flicker) => {
+export const tide: Lodge = (g, now, flicker, dress) => {
   sprite(g, 'lodge-tide-1', BOX, (s) => {
     for (const k of SIDES) bone(s, mirrored(k, [[52, -128], [72, -166], [64, -204]]), [13, 11, 1], true);
     hides(s, {
@@ -74,6 +73,7 @@ const tide: Lodge = (g, now, flicker) => {
     part(s, form([[-64, -50, true], [-56, -90], [0, -104], [56, -90], [64, -50, true], [44, -62], [22, -52], [0, -62], [-22, -52], [-44, -62]]), M.DEEP, { drop: 4, size: 0.7, paint: () => { brushed(s, [[-62, -66], [0, -82], [62, -66]], '#dff8ff', 3, 0.3); } });
     for (const k of SIDES) post(s, mirrored(k, [[98, 20], [97, -14], [98, -34]]), [7, 6, 6]);
   });
+  dress?.();
   doorway(g, 0, 16, 44, 78, LAMPS.water, flicker);
   worn(g, [-34, -56], 1.12, now, spearHead);
   for (const k of SIDES) lantern(g, [k * 98, -52], 14, now, k);
@@ -82,7 +82,7 @@ const tide: Lodge = (g, now, flicker) => {
 // ---------- Wind Slinger ----------
 
 /** Tall and light, with two sails that want to fly away. */
-const wind: Lodge = (g, now, flicker) => {
+export const wind: Lodge = (g, now, flicker, dress) => {
   for (const k of SIDES) {
     const s = now.wave(0.5, k) * 4;
     part(g, form([[k * 60, -148, true], [k * 104, -158 + s], [k * 158, -186 + s, true], [k * 146, -128 + s], [k * 150, -84 + s, true], [k * 118, -74 + s], [k * 104, -36, true], [k * 84, -70]]), M.PLUME, { drop: 0, size: 0.9, paint: () => {
@@ -105,6 +105,7 @@ const wind: Lodge = (g, now, flicker) => {
     part(s, form([[-62, -74], [0, -98], [62, -74], [58, -88], [0, -112], [-58, -88]]), M.TIP, { drop: 3, size: 0.4 });
     for (const k of SIDES) post(s, mirrored(k, [[122, 20], [122, -30], [124, -66]]), [7, 6, 5]);
   });
+  dress?.();
   doorway(g, 0, 16, 42, 74, GOLD, flicker);
   worn(g, [-34, -64], 1.14, now, slingerHead);
   for (const k of SIDES) blade(g, [k * 124, -70], (k * now.phase * TAU) / 3 + 0.4, 0.82);
@@ -113,7 +114,7 @@ const wind: Lodge = (g, now, flicker) => {
 // ---------- Stone Bearer ----------
 
 /** Low and heavy: as much hill as lodge. */
-const stones: Lodge = (g, now, flicker) => {
+export const stones: Lodge = (g, now, flicker, dress) => {
   sprite(g, 'lodge-stone-1', BOX, (s) => {
     for (const k of SIDES) rock(s, mirrored(k, [[84, 10], [78, -110], [98, -152], [128, -134], [148, -40], [150, 14]]), M.STONE, 1, () => { stroke(s, mirrored(k, [[106, -140], [112, -100], [102, -70]]), ink('#1e2034'), 2.4, false); });
     hides(s, {
@@ -132,36 +133,8 @@ const stones: Lodge = (g, now, flicker) => {
     rock(s, [[-70, -50], [-62, -86], [0, -100], [62, -86], [70, -50], [40, -66], [0, -72], [-40, -66]], M.STONE, 0.7);
     for (const k of SIDES) { rock(s, mirrored(k, [[40, 18], [44, -40], [60, -56], [70, -36], [68, 20]]), M.STONE, 0.6); rock(s, mirrored(k, [[84, 22], [88, 0], [108, -6], [124, 6], [122, 24]]), M.STONE, 0.5); turf(s, mirrored(k, [[90, 0], [102, -5]]), 6, 4); }
   });
+  dress?.();
   doorway(g, 0, 16, 42, 72, { ...LAMPS.earth, hot: '#e8ff8a' }, flicker);
   worn(g, [-15, -70], 1.05, now, bearerHead);
   for (const k of SIDES) { const y = -14; halo(g, k * 106, y, 26, LAMPS.earth.glow, 0.5 + 0.1 * now.wave(0.5, k)); for (const [dx, h] of [[-7, 20], [5, 28], [13, 15]] as const) crystal(g, [k * 106 + dx, 4], h, LAMPS.earth, dx * 0.03); }
 };
-export function crystal(g: G, place: Point, high: number, lamp: Lamp, lean: number): void {
-  at(g, place, lean, () => {
-    const w = high * 0.24;
-    const whole = form([[-w * 0.7, 2, true], [-w, -high * 0.66, true], [0, -high, true], [w, -high * 0.6, true], [w * 0.7, 2, true]]);
-    g.save(); g.shadowColor = lamp.glow; g.shadowBlur = 8; g.fillStyle = lamp.deep; g.fill(whole.path); g.restore();
-    g.fillStyle = lamp.glow; g.fill(form([[-w * 0.7, 2, true], [-w, -high * 0.66, true], [0, -high, true], [w * 0.1, -high * 0.55, true], [0, 2, true]]).path);
-    g.fillStyle = lamp.hot; g.fill(form([[-w * 0.5, 0, true], [-w * 0.8, -high * 0.64, true], [-w * 0.1, -high * 0.9, true], [-w * 0.2, -high * 0.5, true]]).path);
-    brushed(g, [[0, -high], [w * 0.1, -high * 0.55], [0, 0]], lamp.core, 1.4, 0.4);
-  });
-}
-
-const LODGES: Record<LevelledUnit, { paint: Lodge; lamp: Lamp; shine: string }> = {
-  melee: { paint: ember, lamp: LAMPS.fire, shine: '#ffb878' },
-  antiArmor: { paint: tide, lamp: LAMPS.water, shine: '#a8e6ff' },
-  ranged: { paint: wind, lamp: GOLD, shine: '#d0fff0' },
-  armored: { paint: stones, lamp: LAMPS.earth, shine: '#eaffb0' },
-};
-
-export function lodge(g: G, type: LevelledUnit, _level: Look, phase: number): void {
-  const { paint, lamp, shine } = LODGES[type];
-  const now = nowAt(phase);
-  const flicker = 1 + now.wave(1.5) * 0.05 + now.wave(4, 2) * 0.03;
-  light.color = shine;
-  bed(g, 150, lamp, 0.7 * flicker);
-  onStage(g, (body) => { paint(body, now, flicker); }, [175, 300, 175, 40], { ambient: MOONLIT, lights: [
-    [0, 4, 150, lamp.hot, 0.8 * flicker], [0, -40, 120, lamp.glow, 0.5], [0, -112, 92, '#fff0d8', 0.5], ...SIDES.map((k) => [k * 102, -60, 62, lamp.hot, 0.8] as const),
-  ] });
-}
-export { css, curve, nth };

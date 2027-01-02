@@ -6,6 +6,10 @@ type Area = readonly [number, number, number, number];
 const AREA: Area = [200, 330, 250, 40];
 const [LINE, RIM] = ['#04040b', 'rgba(143,212,255,0.85)'];
 
+
+/** A band of light that climbs through the body, `k` of the way from the feet to above the head. Put it back to null afterwards. */
+export const climbing: { band: { color: string; k: number } | null } = { band: null };
+
 const layers = new Map<string, G | null>();
 function layer(name: string, width: number, height: number): G | null {
   let made = layers.get(name);
@@ -53,6 +57,12 @@ export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Nig
   body.lineJoin = body.lineCap = 'round';
   body.translate(left, up); body.scale(sharp, sharp);
   paint(body);
+  if (climbing.band !== null) {
+    const { color, k } = climbing.band; const [y, half] = [20 - k * 400, 40];
+    const light = body.createLinearGradient(0, y - half, 0, y + half);
+    for (const [at, a] of [[0, 0], [0.3, 0.62], [0.5, 0.35], [1, 0]] as const) light.addColorStop(at, css(color, a));
+    body.globalCompositeOperation = 'source-atop'; body.fillStyle = light; body.fillRect(-area[0], y - half, area[0] + area[2], half * 2);
+  }
   body.restore();
   if (night !== undefined) fall(body, copy, tinted, night, [left, up], sharp);
   // Lines follow solid things only, not the glow around them. Multiplied by itself, only what is solid is left.

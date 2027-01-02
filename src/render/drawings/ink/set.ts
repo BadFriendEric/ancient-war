@@ -1,18 +1,23 @@
 // Everything of Beast Cloaks 3, "Moonlit ink", by the folders that art sets use. Whatever it doesn't have yet comes from
 // Beast Cloaks 2, so that it can be tried in a real match from the first drawing on.
-import { ELEMENTS, type ElementType } from '../../../sim';
+import { ELEMENTS, type ElementType, type Gift } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
 import { FINE } from '../fine/set';
 import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
+import { basket } from './baskets';
 import { stronghold } from './castle';
-import { DANCER_STRIDE, emberDancer } from './emberDancer';
+import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
+import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
+import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
-import { lodge } from './lodges';
+import { GATHERER_STRIDE, gathererOf } from './gatherer';
+import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
+import type { Tribe } from './home';
 import { paintInkLand } from './land';
 import { altar, championLodge, plot } from './places';
 import { site } from './sites';
@@ -21,6 +26,7 @@ import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
 import { bough, treeFace, trunk } from './tree';
 import { paintInkVillage } from './village';
+import { wearing } from './wearing';
 import { SLINGER_STRIDE, windSlinger } from './windSlinger';
 
 /** Game pixels per unit of a drawing. They are drawn taller than those of version 2, and shown about as large. */
@@ -30,10 +36,28 @@ const SHARP = 1.5;
 /** Pictures and seconds of each movement. The seconds are those that cloth and fire need in the game. */
 const MOVES = { idle: [24, 2], walk: [20, 0.84], attack: [30, 1.1], cheer: [8, 0.6] } as const;
 
-/** `seconds` is how long its attack takes in the game. Those with tall horns are drawn a little smaller. */
-const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[1], scale = SCALE) => (): Omit<DrawnArt, 'extent'> => ({
+/** `seconds` is how long its attack takes in the game, and `giftSize` how large gifts are on a body. Those with tall horns are drawn a little smaller. */
+const fighter = (plain: Character, stride: number, seconds: number = MOVES.attack[1], scale = SCALE, giftSize = 1) => (gift: Gift | null): Omit<DrawnArt, 'extent'> => {
+  const who = gift === null ? plain : wearing(plain, gift, giftSize);
+  return {
   scale, sharpness: SHARP, stride: stride * scale,
   movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
+  };
+};
+
+/** A little less sharp, because it is the largest. It falls only once. */
+const champions = (tribe: Tribe) => (): Omit<DrawnArt, 'extent'> => {
+  const who = champion(tribe);
+  return {
+    scale: 0.4, sharpness: 1.25, stride: CHAMPION_STRIDE * 0.4,
+    movements: [recorded(who, 'idle', 24, 2), recorded(who, 'walk', 20, 1), recorded(who, 'attack', 24, ATTACK_SECONDS), recorded(who, 'fall', 12, 0.5, true)],
+  };
+};
+
+/** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
+const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
+  scale: 0.36, sharpness: 1.7, stride: GATHERER_STRIDE * 0.36,
+  movements: ([['idle', 24, 2], ['walk', 20, 0.7], ['work', 36, 1.6]] as const).map(([name, count, seconds]): Movement => recorded(gathererOf(element), name, count, seconds)),
 });
 
 /** The sizes of version 2, so that everything keeps its place. */
@@ -42,23 +66,61 @@ const SIZE = { lodge: 0.35, castle: 0.4, tree: 0.4, site: 0.52, championLodge: 0
 const place = (scale: number, paint: (g: G, phase: number) => void, count = 24) => (): Omit<DrawnArt, 'extent'> => ({ scale, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count, paint }] });
 const lodges = (who: LevelledUnit, level: Look) => place(SIZE.lodge, (g, phase) => { lodge(g, who, level, phase); });
 
+/** What only makes the village look lived in. The game decides how long its movements take. */
+const creature = (...movements: readonly (readonly [name: string, count: number, paint: (g: G, phase: number) => void])[]) => (): Omit<DrawnArt, 'extent'> => ({ scale: CREATURE_SCALE, sharpness: 2, stride: 1, movements: movements.map(([name, count, paint]) => ({ name, count, paint })) });
+/** From empty to full. Once it is full, what is in it moves. */
+const FILLING = 20;
+const baskets = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({ scale: 0.6, sharpness: 2, stride: 1, movements: [{ name: 'idle', count: FILLING, paint: (g, phase) => { basket(g, element, (phase * FILLING) / (FILLING - 1), 0); } }, { name: 'full', count: 24, paint: (g, phase) => { basket(g, element, 1, phase); } }] });
+
 const boughs = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
   scale: SIZE.tree, sharpness: 1.25, stride: 1,
   movements: ['idle', 'one', 'two', 'three', 'four'].map((name, height) => ({ name, count: height === 0 ? 10 : 16, paint: (g, phase) => { bough(g, element, height, phase); } })),
 });
 
-const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>>> = {
-  'ember-dancer/1': fighter(emberDancer, DANCER_STRIDE),
-  'stone-bearer/1': fighter(stoneBearer, BEARER_STRIDE, 1.5, 0.36),
-  'tide-spear/1': fighter(tideSpear, SPEAR_STRIDE, 2.2, 0.35),
-  'wind-slinger/1': fighter(windSlinger, SLINGER_STRIDE),
+const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<DrawnArt, 'extent'>>> = {
+  'ember-dancer/1': fighter(dancer(1), DANCER_STRIDE),
+  'ember-dancer/2': fighter(dancer(2), DANCER_STRIDE, undefined, 0.41),
+  'ember-dancer/3': fighter(dancer(3), DANCER_STRIDE, undefined, 0.43),
+  'stone-bearer/1': fighter(stoneBearer(1), BEARER_STRIDE, 1.5, 0.36, 1.35),
+  'stone-bearer/2': fighter(stoneBearer(2), BEARER_STRIDE, 1.5, 0.385, 1.35),
+  'stone-bearer/3': fighter(stoneBearer(3), BEARER_STRIDE, 1.5, 0.405, 1.35),
+  'tide-spear/1': fighter(tideSpear(1), SPEAR_STRIDE, 2.2, 0.35),
+  'tide-spear/2': fighter(tideSpear(2), SPEAR_STRIDE, 2.2, 0.37),
+  'tide-spear/3': fighter(tideSpear(3), SPEAR_STRIDE, 2.2, 0.385),
+  'wind-slinger/1': fighter(windSlinger(1), SLINGER_STRIDE),
+  'wind-slinger/2': fighter(windSlinger(2), SLINGER_STRIDE, undefined, 0.4),
+  'wind-slinger/3': fighter(windSlinger(3), SLINGER_STRIDE, undefined, 0.415),
+  'champion/1': champions(0),
+  'champion-enemy/1': champions(1),
   'ember-dancer-lodge/1': lodges('melee', 1),
+  'ember-dancer-lodge/2': lodges('melee', 2),
+  'ember-dancer-lodge/3': lodges('melee', 3),
   'stone-bearer-lodge/1': lodges('armored', 1),
+  'stone-bearer-lodge/2': lodges('armored', 2),
+  'stone-bearer-lodge/3': lodges('armored', 3),
   'tide-spear-lodge/1': lodges('antiArmor', 1),
+  'tide-spear-lodge/2': lodges('antiArmor', 2),
+  'tide-spear-lodge/3': lodges('antiArmor', 3),
   'wind-slinger-lodge/1': lodges('ranged', 1),
+  'wind-slinger-lodge/2': lodges('ranged', 2),
+  'wind-slinger-lodge/3': lodges('ranged', 3),
   'champion-lodge/1': place(SIZE.championLodge, championLodge),
   'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
   'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
+  'fire-gatherer/1': gatherer('fire'),
+  'water-gatherer/1': gatherer('water'),
+  'earth-gatherer/1': gatherer('earth'),
+  'air-gatherer/1': gatherer('air'),
+  'fire-basket/1': baskets('fire'),
+  'water-basket/1': baskets('water'),
+  'earth-basket/1': baskets('earth'),
+  'air-basket/1': baskets('air'),
+  'leaf-ear/1': creature(['idle', 24, (g, phase) => { leafEar(g, null, phase > 0.95); }], ['hop', 12, (g, phase) => { leafEar(g, phase, false); }]),
+  'moss-goat/1': creature(['idle', 48, mossGoat]),
+  'butterfly/1': creature(['idle', 10, moth]),
+  'bird/1': creature(['idle', 14, heron]),
+  'river-fish/1': creature(['idle', 32, fish]),
+  'village-flags/1': creature(['idle', 20, flags]),
   'fire-site/1': place(SIZE.site, (g, phase) => { site(g, 'fire', phase); }),
   'water-site/1': place(SIZE.site, (g, phase) => { site(g, 'water', phase); }),
   'earth-site/1': place(SIZE.site, (g, phase) => { site(g, 'earth', phase); }),
@@ -77,15 +139,20 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>
 /** What this style has drawn itself so far. */
 export const INK_OWN = Object.keys(MAKERS);
 
-export function inkArt(folder: Folder, look: Look): DrawnArt | null {
-  const made = MAKERS[`${folder}/${look}`]?.();
+/** Only units wear gifts. */
+export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer)\//.test(id);
+
+export function inkArt(folder: Folder, look: Look, gift: Gift | null = null): DrawnArt | null {
+  const id = `${folder}/${look}`;
+  if (gift !== null && !wearsGifts(id)) return null;
+  const made = MAKERS[id as keyof typeof MAKERS]?.(gift);
   if (made === undefined) return null;
-  const [left, up, right, down] = EXTENTS[`${folder}/${look}`] ?? [300, 340, 320, 60];
+  const [left, up, right, down] = EXTENTS[gift === null ? id : `${id}/${gift}`] ?? EXTENTS[id] ?? [300, 340, 320, 60];
   return { ...made, extent: { left, up, right, down } };
 }
 
 export const INK: DrawnStyle = {
-  artOf: (folder, look, gift = null) => (gift === null ? inkArt(folder, look) : null) ?? FINE.artOf(folder, look, gift),
+  artOf: (folder, look, gift = null) => inkArt(folder, look, gift) ?? FINE.artOf(folder, look, gift),
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
   effects: INK_PICTURES,
