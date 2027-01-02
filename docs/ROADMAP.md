@@ -111,7 +111,7 @@ Two levels make a unit almost four times as strong, counting health and damage t
 **Ideas for it (proposed):**
 
 - **[Every building can be infused](experiments/INFUSIONS.md)** (agreed). What a building does decides who gets it: those it sends out, those it helps, or its own strike. New gifts care about how a unit fights, so that the best one depends on your strategy.
-- **A level 3 for special lodges** comes later, with one great trick for each of the four units.
+- **[A level 3 for special lodges](experiments/SPECIAL-TRICKS.md)** comes later, with one great trick for each of the four units. The owner loves the four ideas.
 - **Synergies come from simple, shared words,** such as burning, healing or falling. An upgrade says in one line what it works with, so that players can find combinations by reading, not by looking them up.
 - **No plan should be best against everything.** The balance report can check this, as it does for playstyles now.
 
