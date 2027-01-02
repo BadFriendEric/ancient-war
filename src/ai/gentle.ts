@@ -22,10 +22,13 @@ const PURCHASES: ReadonlySet<Command['type']> = new Set([
  * and no penalty: it only decides more slowly, buys later and calls fewer gatherers.
  */
 export function createGentleOpponent(seed: number, preferences: Preferences = {}): Opponent {
-  // Nobody helps in its buildings, and its lodges come before its gatherers.
+  // Nobody helps in its buildings, and its lodges come before its gatherers. It calls no creatures, and
+  // its champion stays as it is: both are a lot to answer for someone who is still learning.
   const usual = createOpponent('adapter', seed, {
     growsFirst: false,
     fortifies: false,
+    form: null,
+    summon: null,
     ...preferences,
   });
   let lastPurchase = -BUYS_EVERY;

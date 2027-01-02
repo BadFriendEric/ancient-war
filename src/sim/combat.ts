@@ -1,8 +1,15 @@
 import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
+import { type Line, LINES } from './data/lines';
 import type { Rules } from './data/rules';
-import { LINES } from './data/lines';
-import { type CombatantType, type CombatStats, isGiant, roleOf, type UnitType } from './data/units';
+import {
+  type CombatantType,
+  type CombatStats,
+  isGiant,
+  isSummon,
+  roleOf,
+  type UnitType,
+} from './data/units';
 import { BUDS } from './data/tree';
 import { isLodge } from './buildings';
 import {
@@ -31,6 +38,7 @@ import {
   type Unit,
 } from './state';
 import { isSwooping, type Place, swoop } from './swoop';
+import { healByStaff, lineOf, shapeOf } from './forms';
 import { holdUp, wallLimit } from './fruit';
 import { frenzyOf, hasBud, isCarried, isFollower, type Owner } from './tree';
 
@@ -55,6 +63,8 @@ const EVERYONE = 1_000;
  * range in `TUNABLES`, so that nobody walks past an enemy.
  */
 const TOP_SPEED = 960;
+/** How far the pieces of a Magma Golem are behind each other. */
+const PIECES_APART = 1_200;
 
 interface Hits {
   /** What each enemy unit that was hit takes from all attacks together. */
@@ -64,6 +74,8 @@ interface Hits {
   pushes: Map<Unit, number>;
   baseDamage: number;
   baseEmbers: NewEmbers | undefined;
+  /** What each target of a champion with a Tide Staff took. */
+  staff: number[];
 }
 
 /**
@@ -76,6 +88,11 @@ export function combatStats(
   rules: ReadonlyRules,
 ): CombatStats {
   if (!isGiant(unit.type)) return unitCombatStats(unit.type, unit, strength, rules);
+  if (isSummon(unit.type)) {
+    const { health, attack, attackInterval, range, speed, targets } =
+      rules.ritual.summons[unit.type];
+    return { health, attack, attackInterval, range, speed, targets };
+  }
   // A beast takes the strength the champion had when it hatched, and multiplies that.
   const growth = unit.type === 'beast' ? unit.level - 1 : strength.growth;
   const { stats, ...added } = rules.champion;
@@ -83,7 +100,31 @@ export function combatStats(
     Math.floor((value * (100 + growthPercent * growth)) / 100);
   const health = raise(stats.health, added.growthHealthPercent);
   const attack = raise(stats.attack, added.growthAttackPercent);
-  if (unit.type === 'champion') return { ...stats, health, attack };
+  if (unit.type === 'champion' || unit.type === 'smallGolem') {
+    const shape = unit.type === 'champion' ? shapeOf(strength) : 'magmaGolem';
+    if (shape === null) {
+      const { lanceTargets } = rules.forms.mammothRider;
+      const { spearRange } = rules.forms.thunderbird;
+      const relic = strength.form?.type;
+      return {
+        ...stats,
+        health,
+        attack,
+        range: relic === 'thunderbird' ? spearRange : stats.range,
+        targets: relic === 'mammothRider' ? lanceTargets : stats.targets,
+      };
+    }
+    const { healthPercent, attackPercent, range, speed } = rules.forms[shape];
+    const part = unit.type === 'champion' ? 100 : rules.forms.magmaGolem.piecePercent;
+    return {
+      ...stats,
+      range,
+      speed,
+      targets: shape === 'mammothRider' ? rules.forms.mammothRider.lanceTargets : stats.targets,
+      health: Math.max(1, Math.floor((health * healthPercent * part) / 10_000)),
+      attack: Math.max(1, Math.floor((attack * attackPercent * part) / 10_000)),
+    };
+  }
   const { healthPercents, attackPercents, biteReach } = rules.huts.beastNest;
   const size = (unit.beast?.size ?? 1) - 1;
   return {
@@ -156,6 +197,9 @@ export function fight(
   const hitsOnA = attack(b, a, clock, rules);
   applyHits(b, hitsOnB, rules);
   applyHits(a, hitsOnA, rules);
+  // After all damage, so that nobody who fell stands up again.
+  healByStaff(a, hitsOnB.staff, rules);
+  healByStaff(b, hitsOnA.staff, rules);
   removeDead([a, b], rules);
 }
 
@@ -204,8 +248,24 @@ export function targetsOf<U extends DeepReadonly<Unit>>(
     .slice(0, targets);
 }
 
-const placesOf = ({ units }: PlayerState): Place[] =>
-  units.map(({ id, type, progress }) => ({ id, type, progress }));
+/**
+ * Whom someone can strike at all. A Thunderbird flies too high for the units of a front line. Giants,
+ * and everyone who fights from afar or flies, can reach it.
+ */
+export const reachable = <U extends DeepReadonly<Pick<Unit, 'high'>>>(
+  type: CombatantType,
+  enemies: readonly U[],
+): readonly U[] => (isLow(type) ? enemies.filter(({ high }) => !high) : enemies);
+
+const isLow = (type: CombatantType): boolean => !isGiant(type) && LINES[type] === 'front';
+
+const placesOf = ({ units, champion }: PlayerState): Place[] =>
+  units.map(({ id, type, progress, high }) => ({
+    id,
+    progress,
+    high,
+    line: lineOf(type, champion),
+  }));
 
 function attack(
   attacker: PlayerState,
@@ -219,23 +279,25 @@ function attack(
     pushes: new Map(),
     baseDamage: 0,
     baseEmbers: undefined,
+    staff: [],
   };
   const struck: number[] = [];
 
   for (const unit of attacker.units) {
     // `mendFriends` has their turn.
-    if (roleOf(unit.type) === 'healer') continue;
+    if (roleOf(unit.type) === 'healer' || unit.frozen > 0 || unit.transforming > 0) continue;
     if (unit.gust > 0) unit.gust -= 1;
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
 
     const stats = unitStats(unit, attacker, rules);
-    const targets = targetsOf(unit, stats, defender.units);
+    const targets = targetsOf(unit, stats, reachable(unit.type, defender.units));
     if (targets.length === 0 && LANE_LENGTH - unit.progress > stats.range) continue;
     const wild = 100 + frenzyOf(unit, attacker, rules);
     const hit = (percent: number) => rollDamage(attacker.rng, stats.attack, [percent, wild], rules);
 
     const ember = emberOf(unit, attacker.champion, rules);
+    const heals = unit.type === 'champion' && attacker.champion.form?.type === 'tideShaman';
 
     if (targets.length > 0) {
       const pushes =
@@ -244,6 +306,7 @@ function attack(
       for (const target of targets) {
         const damage = hit(counterPercent(unit.type, target.type, defender.champion, rules));
         addDamage(hits, target, damage);
+        if (heals) hits.staff.push(damage);
         for (const one of thunderOf(unit, attacker, defender, rules)) {
           addDamage(hits, one, damage);
           struck.push(one.id);
@@ -255,7 +318,9 @@ function attack(
         }
       }
     } else {
-      hits.baseDamage += hit(100);
+      const damage = hit(100);
+      hits.baseDamage += damage;
+      if (heals) hits.staff.push(damage);
       if (ember) hits.baseEmbers = joinEmbers(hits.baseEmbers, ember);
     }
     unit.ticksUntilAttack = nextAttack(unit, stats.attackInterval, attacker.champion, rules);
@@ -350,6 +415,8 @@ export function reduceByToughness(
   { units, champion }: PlayerState,
   rules: ReadonlyRules,
 ): number {
+  // Nothing touches a champion while it takes its form.
+  if (unit.transforming > 0) return 0;
   const less = (amount: number, percent: number) => Math.ceil((amount * (100 - percent)) / 100);
   const own = less(damage, rootedPercent(unit, champion, rules));
   return isWalled(unit, units, rules) ? less(own, rules.tricks.livingWallPercent) : own;
@@ -423,11 +490,9 @@ function explode(player: PlayerState, blasts: readonly Blast[], rules: ReadonlyR
 function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
   if (player.units.every((unit) => unit.health > 0)) return [];
   const { champion } = player;
-  const fallen = findChampion(player.units);
-  if (fallen !== undefined && fallen.health <= 0) {
-    // One less, because the next tick already counts.
-    champion.ticksUntilReturn = rules.champion.returnTicks - 1;
-  }
+  const isChampion = ({ type }: Unit) => type === 'champion' || type === 'smallGolem';
+  const wasThere = player.units.some(isChampion);
+  const pieces = player.units.flatMap((unit) => breakApart(unit, player, rules));
   const blasts = player.units
     .filter((unit) => unit.health <= 0 && hasTrick(unit, champion, 'lastBlaze', rules))
     .map((unit) => {
@@ -440,7 +505,35 @@ function removeFallen(player: PlayerState, rules: ReadonlyRules): Blast[] {
     const risen = riseAgain(unit, player, rules);
     return risen === null ? [] : [risen];
   });
+  player.units.push(...pieces);
+  if (wasThere && !player.units.some(isChampion)) {
+    // One less, because the next tick already counts.
+    champion.ticksUntilReturn = rules.champion.returnTicks - 1;
+  }
   return blasts;
+}
+
+/** A Magma Golem that falls breaks into smaller ones, which fight on where it stood. */
+function breakApart(unit: Unit, player: PlayerState, rules: ReadonlyRules): Unit[] {
+  if (unit.health > 0 || unit.type !== 'champion') return [];
+  if (shapeOf(player.champion) !== 'magmaGolem') return [];
+  const type = 'smallGolem';
+  const { health } = unitStats({ type, level: 1, infusion: null }, player, rules);
+  return Array.from({ length: rules.forms.magmaGolem.pieces }, (_, i) => {
+    const id = player.nextUnitId;
+    player.nextUnitId += 1;
+    return {
+      ...unit,
+      ...createEffects(rules),
+      id,
+      type,
+      health,
+      progress: Math.max(0, unit.progress - i * PIECES_APART),
+      // They don't all strike at once.
+      ticksUntilAttack: 10 + i * 5,
+      attacks: 0,
+    };
+  });
 }
 
 /** Return of the Tide: one of so many who fall stands up again, as someone new. */
@@ -473,11 +566,12 @@ function marchUnits(
   enemies: readonly Place[],
   rules: ReadonlyRules,
 ): void {
-  const isFront = ({ type }: Unit) => LINES[type] === 'front';
+  const isFront = ({ type }: Unit) => lineOf(type, player.champion) === 'front';
   // The front goes first, so that the others keep an exact distance.
   const frontLine = player.units.filter(isFront);
   const others = player.units.filter((unit) => !isFront(unit));
   for (const unit of [...frontLine, ...others]) {
+    if (unit.frozen > 0 || unit.transforming > 0) continue;
     const { range } = unitStats(unit, player, rules);
     if (swoop(unit, range, enemies, rules)) {
       unit.stood = 0;
@@ -488,7 +582,10 @@ function marchUnits(
     const isBusy =
       LANE_LENGTH - progress <= range ||
       (roleOf(unit.type) !== 'breaker' &&
-        enemies.some((enemy) => Math.abs(LANE_LENGTH - progress - enemy.progress) <= range));
+        enemies.some(
+          ({ progress: at, high }) =>
+            Math.abs(LANE_LENGTH - progress - at) <= range && !(high && isLow(unit.type)),
+        ));
     if (isBusy) {
       stand(unit, rules);
       continue;
@@ -496,7 +593,10 @@ function marchUnits(
     rest(unit, rules);
     const next = Math.min(progress + marchSpeed(unit, player, rules), wallLimit(foe, progress));
     // Nobody walks back to their line.
-    unit.progress = Math.max(progress, Math.min(next, placeInLine(unit, frontLine, rules)));
+    unit.progress = Math.max(
+      progress,
+      Math.min(next, placeInLine(unit, lineOf(unit.type, player.champion), frontLine, rules)),
+    );
     if (unit.progress > progress) unit.stood = 0;
   }
   for (const unit of player.units) wearOff(unit);
@@ -504,11 +604,11 @@ function marchUnits(
 
 /** How far a unit may walk without leaving its line behind. */
 function placeInLine(
-  { type, progress }: DeepReadonly<Unit>,
+  { progress }: DeepReadonly<Unit>,
+  line: Line,
   frontLine: readonly DeepReadonly<Unit>[],
   { lines }: ReadonlyRules,
 ): number {
-  const line = LINES[type];
   if (line === 'front' || line === 'none') return Infinity;
   // Not those far ahead, or someone who charges would drag the others with them.
   const near = frontLine

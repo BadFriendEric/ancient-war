@@ -1,15 +1,16 @@
 import { type GameObjects, Math as PhaserMath, type Scene, TintModes } from 'phaser';
 import {
   type ChampionStrength,
-  type CombatantType,
   type ElementType,
   combatStats,
   frontOf,
   hasBud,
   isFollower,
   isSwooping,
+  type SummonType,
   unitStats,
   type DeepReadonly,
+  CHAMPION_FORMS,
   isGiant,
   LANE_LENGTH,
   PLOT_PLACES,
@@ -17,6 +18,7 @@ import {
   type PlayerView,
   type Rules,
 } from '../sim';
+import { emerging, gathering, type Shape, shapeFor } from './championShape';
 import { type Arrival, arrivalOf, arrivalPose, isOver } from './arrivals';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
@@ -29,7 +31,7 @@ import { ElementMark } from './ElementMark';
 import type { FightGroup, Figure } from './fightGroups';
 import { type Point, ROAD_WIDTH, roadPosition, roadSection, toLane } from './map';
 import { heatOf, ownersOf, type Side as Owner } from './budMoments';
-import { flightHeight, looksBack } from './overTheFront';
+import { diveOf, flightHeight, looksBack } from './overTheFront';
 import { flightOf, specialMove } from './specialMoves';
 import { devotionsTo, SacredGround } from './sacredGround';
 import { followHealth, type HealthTrail, startTrail } from './healthTrail';
@@ -64,6 +66,27 @@ const RING = { width: 24, height: 9 };
 const WIDE = 1.5;
 /** A Moss Ram is the largest of all but the beasts. */
 const HUGE = 2;
+/** How high the health bar of a creature from a dance is, at its usual size. */
+const SUMMON_BARS: Record<SummonType, number> = {
+  frostSpirit: 186,
+  sandWorm: 172,
+  groveGiant: 284,
+};
+const FORM_BAR = 178;
+/** How far down a Thunderbird comes when it strikes. */
+const DIVES = 70;
+/** In the last moments before it changes, a champion is nothing but light. */
+const LIT = {
+  from: 0.72,
+  tideShaman: 0xd4f5ff,
+  magmaGolem: 0xffd596,
+  mammothRider: 0xe2f5b0,
+  thunderbird: 0xe2dcff,
+};
+/** Until then it rises, grows and trembles more and more, in pixels. */
+const GATHERS = { up: 20, grows: 0.16, trembles: 6 };
+/** What is frozen: its colour, and the ice at its feet. */
+const FROST = { tint: 0x86ccf6, ice: 0xdff6ff, shade: 0x6db9ea };
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
 /** A beast is drawn this much larger than its picture, by its size. */
@@ -87,7 +110,7 @@ const CHOSEN = { size: 1.35, line: 4 };
 const GATES = [gate(0), gate(1)] as const;
 
 type Units = PlayerView['own']['units'];
-type MovingUnit = Units[number];
+type MovingUnit = Units[number] & { shape: Shape };
 type Strength = DeepReadonly<ChampionStrength>;
 
 interface Side {
@@ -200,9 +223,10 @@ export class RoadView {
     const progress = [new Map<number, number>(), new Map<number, number>()] as const;
     /** Where signs already are, of both sides. */
     const taken: Point[] = [];
-    for (const [side, { units }] of this.#withUnits(view)) {
+    for (const [side, { units, champion }] of this.#withUnits(view)) {
       const moving = units.map((one) => {
-        const unit = { ...one, infusion: wornElement(one) };
+        const shape = shapeFor(one, champion);
+        const unit = { ...one, shape, infusion: wornElement(one) };
         const { id } = unit;
         const motion = side.motions.get(id);
         if (motion === undefined) return unit;
@@ -216,9 +240,6 @@ export class RoadView {
         arrival.age += elapsed;
         if (isOver(arrival)) side.arrivals.delete(id);
       }
-      const isOwn = side.player === 0;
-      const { champion } = isOwn ? view.own : view.enemy;
-
       const front = frontOf(moving);
       if (front > 0) this.#paintRoad(side.player, 0, front, PLAYER_COLORS[side.player], 0.22);
       this.#drawUnits(side, moving, champion, alpha, elapsed, taken);
@@ -251,7 +272,7 @@ export class RoadView {
     return [this.#sides[0].spots, this.#sides[1].spots] as const;
   }
 
-  #withUnits({ own, enemy }: PlayerView) {
+  #withUnits({ own, enemy }: Pick<PlayerView, 'own' | 'enemy'>) {
     return [
       [this.#sides[0], own],
       [this.#sides[1], enemy],
@@ -316,16 +337,16 @@ export class RoadView {
     );
     const meanings = new Map<string, { element: ElementType; infusion: ElementType | null }>();
     inFront.slice(0, MOST_DRAWN).forEach((unit, i) => {
-      const { type, level, infusion, copy, risen } = unit;
+      const { type, shape, level, infusion, copy, risen } = unit;
       // In case it wasn't ready yet, such as for an enemy who has just arrived.
-      const needed = [type, level, infusion, copy || risen].join();
+      const needed = [shape, level, infusion, copy || risen].join();
       if (!ready.has(needed)) {
         ready.add(needed);
-        prepareUnitArt(this.#scene, type, level, { player, infusion, copy: copy || risen });
+        prepareUnitArt(this.#scene, shape, level, { player, infusion, copy: copy || risen });
       }
       const element = isGiant(type) ? null : this.#rules.units[type].element;
       const heavy = type === 'armored' || type === 'ramBearer';
-      const picture = (pictures[i] ??= addUnitArt(this.#scene, type, level, player, UNIT_SCALE));
+      const picture = (pictures[i] ??= addUnitArt(this.#scene, shape, level, player, UNIT_SCALE));
       const { progress, row } = side.rows.get(unit.id) ?? { progress: unit.progress, row: 0 };
       const to = { back: unit.progress - progress + FRONT, across: row };
       const place = driftTo(side.places, unit.id, to, elapsed);
@@ -335,18 +356,23 @@ export class RoadView {
       const reaction = this.effects.reaction(player, unit.id);
       const motion = side.motions.get(unit.id);
       const lean = (motion ? slideOf(motion, alpha).lean : 0) * (player === 0 ? -LEAN : LEAN);
-      const { tint } = reaction;
+      const power = gathering(unit.transforming, this.#rules.forms.transformTicks, alpha);
+      const lit = power !== null && power > LIT.from && strength.form;
+      const tint = lit ? LIT[lit.type] : reaction.tint;
       const cheer = this.effects.cheers.poseOf(player, unit.id, isCalm());
       const motionNow = this.#animate(picture, side, unit, alpha, cheer);
       const { tilt: sway, tint: usual, worn, walked } = motionNow;
       const { name: frame } = picture.frame;
       const high = flightHeight(unit, this.#rules, alpha);
       const giant = isGiant(type);
+      const dive = diveOf(unit, strength, this.#rules, alpha);
+      const target = dive > 0 ? roadPosition(player, unit.powerAt).x : 0;
       const standsAt = {
         ...spot,
         shown: true,
         wide: heavy || unit.mountain,
         giant,
+        shape,
         frame,
         size: picture.scaleX,
         high,
@@ -356,8 +382,20 @@ export class RoadView {
       drawn.push(standsAt);
       const arrival = this.#arrive(side, unit.id, spot);
       const feet = {
-        x: spot.x + reaction.x + arrival.x,
-        y: spot.y + reaction.y + arrival.y - high - (cheer?.hop ?? 0),
+        x:
+          spot.x +
+          reaction.x +
+          arrival.x +
+          tremble(power, this.#scene.time.now) +
+          (target - spot.x) * dive,
+        y:
+          spot.y +
+          DIVES * dive +
+          reaction.y +
+          arrival.y -
+          high -
+          (cheer?.hop ?? 0) -
+          GATHERS.up * (power ?? 0) ** 2,
       };
       const isChosen = chosen.has(unit.id);
       const light = isChosen || this.#chosen === null ? 1 : 1 - DIMMED * this.#dim;
@@ -375,8 +413,9 @@ export class RoadView {
       this.#gifts.show(shown, strength, this.#rules);
       const large = heavy || giant || unit.mountain ? size * WIDE : size;
       this.#light.show(player, spot, high, large, arrival.alpha * light, isChosen ? this.#dim : 0);
-      this.#drawRing(player, spot, type, size);
+      this.#drawRing(player, spot, shape, size);
       if (isChosen) this.#drawChosen(spot, large);
+      if (unit.frozen > 0) this.#drawIce(feet, large, unit);
       this.#drawTarget(player, unit, alpha);
       if (arrival.touches) this.effects.land(spot);
       const figure = { id: unit.id, x, y: spot.y - high, size: large };
@@ -433,6 +472,11 @@ export class RoadView {
       { player: 0, huts: yours, foes: enemy.units },
       { player: 1, huts: enemy.huts, foes: own.units },
     ] as const;
+    // Before anyone transforms, and for the golems it breaks into.
+    for (const [side, { champion }] of this.#withUnits({ own, enemy })) {
+      if (champion.form)
+        prepareUnitArt(this.#scene, champion.form.type, 1, { player: side.player });
+    }
     for (const { player, huts, foes } of both) {
       for (const { type, slot, infusion: gift } of huts) {
         if (type === 'beastNest') {
@@ -478,9 +522,9 @@ export class RoadView {
     alpha: number,
     cheer: CheerPose | null,
   ): { tilt: number; tint: number; worn: boolean; walked: number | null } {
-    const { id, type, level } = unit;
+    const { id, type, shape, level, transforming } = unit;
     const motion = side.motions.get(id);
-    const stride = toLane(walkLength(type, level, UNIT_SCALE) * sizeOf(unit));
+    const stride = toLane(walkLength(shape, level, UNIT_SCALE) * sizeOf(unit));
     const usually = motion && movementOf(motion, alpha, stride, type);
     const special = specialMove(unit, {
       rules: this.#rules,
@@ -489,14 +533,23 @@ export class RoadView {
       foes: side.foes,
       walk: usually?.action === 'walk' ? usually.phase : null,
     });
+    const power = gathering(transforming, this.#rules.forms.transformTicks, alpha);
+    const risen = emerging(transforming, alpha);
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] =
-      cheer !== null
-        ? (['cheer', cheer.phase] as const)
-        : special !== null
-          ? ([special.movement, special.phase] as const)
-          : ([usually?.action ?? 'idle', usually?.phase ?? breath] as const);
+      unit.frozen > 0
+        ? (['idle', 0] as const)
+        : risen !== null
+          ? (['arrive', risen] as const)
+          : power !== null
+            ? // Drawn back with its jaws open.
+              (['attack', 0.18 + 0.16 * Math.min(1, power * 3)] as const)
+            : cheer !== null
+              ? (['cheer', cheer.phase] as const)
+              : special !== null
+                ? ([special.movement, special.phase] as const)
+                : ([usually?.action ?? 'idle', usually?.phase ?? breath] as const);
     const {
       size: usual,
       tint,
@@ -504,13 +557,14 @@ export class RoadView {
     } = showUnit(
       picture,
       // Whoever the Return of the Tide brought back is made of water too.
-      { ...unit, copy: unit.copy || unit.risen },
+      { ...unit, type: shape, copy: unit.copy || unit.risen },
       action,
       phase,
     );
-    const size = usual * sizeOf(unit);
+    const size = usual * sizeOf(unit) * (1 + GATHERS.grows * (power ?? 0));
     const isUsual = action === 'idle' || action === 'walk';
-    const { stretch, tilt } = swayOf(isUsual ? action : 'attack', phase);
+    const { stretch, tilt } =
+      unit.frozen > 0 ? { stretch: 1, tilt: 0 } : swayOf(isUsual ? action : 'attack', phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
     // The flip already says whose picture it is, so a unit turns around by its scale.
@@ -518,17 +572,28 @@ export class RoadView {
     picture.setScale(facing * size * wide, size * tall * (isCalm() ? 1 : stretch));
     const heat = heatOf(unit, this.#owners[side.player], this.#rules);
     const walked = action === 'walk' ? phase : null;
-    return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn, walked };
+    const shown = unit.frozen > 0 ? FROST.tint : heat > 0 ? warm(tint, heat) : tint;
+    return { tilt, tint: shown, worn, walked };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
-  #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType, size: number): void {
+  #drawRing(player: PlayerId, { x, y }: Point, type: Shape, size: number): void {
     const usual =
-      type === 'beast'
+      type === 'beast' || type === 'groveGiant'
         ? WIDE * WIDE
-        : type === 'ramBearer'
+        : ['ramBearer', 'sandWorm', 'magmaGolem', 'smallGolem', 'mammothRider'].includes(type)
           ? HUGE
-          : isGiant(type) || type === 'armored'
+          : [
+                'champion',
+                'tideStaff',
+                'burningFists',
+                'greatLance',
+                'lightningSpears',
+                'tideShaman',
+                'thunderbird',
+                'frostSpirit',
+                'armored',
+              ].includes(type)
             ? WIDE
             : 1;
     const wide = usual * size;
@@ -547,6 +612,25 @@ export class RoadView {
       );
     });
     ground.fillPoints(points, true).strokePoints(points, true, true);
+  }
+
+  /** Ice that holds the feet of someone frozen. It sinks during their last moments in it. */
+  #drawIce({ x, y }: Point, size: number, { id, frozen }: MovingUnit): void {
+    const tall = Math.min(1, frozen / 10);
+    const g = this.#bars;
+    for (const [i, dx] of [-24, -11, 2, 14, 26].entries()) {
+      const up = (18 + ((id * 7 + i * 13) % 17)) * size * tall;
+      const [left, wide] = [x + dx * size, 9 * size];
+      g.fillStyle(FROST.shade, 0.95).fillTriangle(
+        left - wide,
+        y + 7,
+        left + wide,
+        y + 7,
+        left,
+        y - up,
+      );
+      g.fillStyle(FROST.ice, 0.95).fillTriangle(left - wide, y + 7, left, y + 7, left, y - up);
+    }
   }
 
   /** A golden ring around the feet of everyone in the group you look at. */
@@ -589,9 +673,10 @@ export class RoadView {
       const spot = spots.get(unit.id);
       if (trail.shown >= 1 || spot?.shown !== true) continue;
       const giant = isGiant(unit.type);
+      const shape = shapeFor(unit, strength);
       const { width, height } = giant ? GIANT_BAR : BAR;
-      const size = sizeOf(unit);
-      const y = spot.y + (giant ? -GIANT_BAR.above * size : BAR.below) - height / 2;
+      const size = sizeOf({ ...unit, shape });
+      const y = spot.y + (giant ? -barAbove(shape) * size : BAR.below) - height / 2;
       const x = spot.x - width / 2;
       g.fillStyle(COLORS.shade).fillRect(x - 2, y - 2, width + 4, height + 4);
       g.fillStyle(COLORS.lost).fillRect(x, y, width * trail.pale, height);
@@ -599,6 +684,16 @@ export class RoadView {
     }
   }
 }
+
+function barAbove(shape: Shape): number {
+  if (shape in SUMMON_BARS) return SUMMON_BARS[shape as SummonType];
+  const isForm = shape === 'smallGolem' || CHAMPION_FORMS.some((form) => form === shape);
+  return isForm ? FORM_BAR : GIANT_BAR.above;
+}
+
+/** To the side, more and more while a champion gathers its power. */
+const tremble = (power: number | null, now: number): number =>
+  power === null || isCalm() ? 0 : Math.sin(now / 11) * GATHERS.trembles * power;
 
 /** The same colour with less green and blue, as if the unit glowed. */
 function warm(tint: number, heat: number): number {
@@ -616,11 +711,11 @@ function darker(tint: number, light: number): number {
 
 /** How large a unit is drawn, compared with its picture. */
 function sizeOf({
-  type,
+  shape,
   beast,
   mountain,
-}: Pick<MovingUnit, 'type' | 'beast' | 'mountain'>): number {
-  const size = unitSize(type) * (mountain ? MOUNTAIN_SIZE : 1);
+}: Pick<MovingUnit, 'shape' | 'beast' | 'mountain'>): number {
+  const size = unitSize(shape) * (mountain ? MOUNTAIN_SIZE : 1);
   return beast === null ? size : size * (BEAST_SIZES[beast.size - 1] ?? 1);
 }
 

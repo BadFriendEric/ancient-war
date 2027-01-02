@@ -32,7 +32,9 @@ import { addSpot, hasTargets } from './orders';
 import { hasWildCard } from './powers';
 import { LANE_LENGTH } from './constants';
 import type { Building, DeepReadonly, Economy, Gatherer, PlayerState, SimState } from './state';
+import { canTakeForm, formCost, takeForm } from './forms';
 import { canUse } from './fruit';
+import { beginRite, canDance, circleOpensAt, summonCost, takesDancers } from './ritual';
 import { canPlant, echoed, offeredBy, seedOf } from './tree';
 import { type PlayerView, viewFor } from './view';
 
@@ -114,7 +116,12 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       );
     case 'moveGatherer': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
-      return gatherer !== undefined && (gatherer.at !== command.to || gatherer.fortifying !== null);
+      return (
+        gatherer !== undefined &&
+        (gatherer.at !== command.to ||
+          gatherer.fortifying !== null ||
+          (gatherer.dancing?.helped ?? null) !== null)
+      );
     }
     case 'fortify': {
       const gatherer = gatherers.find(({ id }) => id === command.gatherer);
@@ -122,6 +129,7 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
       return (
         gatherer !== undefined &&
         gatherer.planting === null &&
+        gatherer.dancing === null &&
         building !== null &&
         canBeFortified(building, rules) &&
         fortifierOf(own, command.slot) === undefined
@@ -135,6 +143,27 @@ export function canApply(view: PlayerView, command: Command, rules: ReadonlyRule
     }
     case 'useFruit':
       return canUse(command.bud, own, view.enemy.units, rules);
+    case 'summon': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      const { stones } = rules.ritual.summons[command.summon];
+      return (
+        gatherer !== undefined &&
+        canDance(gatherer) &&
+        own.ritual.rite === null &&
+        view.clock >= circleOpensAt(rules) &&
+        (own.ritual.stones >= stones || isSandbox(rules)) &&
+        canAfford(resources, summonCost(command.summon, rules))
+      );
+    }
+    case 'dance': {
+      const gatherer = gatherers.find(({ id }) => id === command.gatherer);
+      return gatherer !== undefined && canDance(gatherer) && takesDancers(own);
+    }
+    case 'takeForm':
+      return (
+        canTakeForm(own, command.form, view.clock, rules) &&
+        canAfford(resources, formCost(command.form, own.champion, rules))
+      );
     case 'giveOrder': {
       const order = orders.find(({ element }) => element === command.element);
       return (
@@ -176,6 +205,17 @@ function sendWalking(
   leaveBuilding(player, gatherer, rules);
   gatherer.walking = from === null ? null : { from, ticksLeft: rules.gathererWalkTicks };
   gatherer.at = to;
+  moveToEnd(player.gatherers, gatherer);
+}
+
+/** To the ritual circle. Whoever helped in a building goes back there after the dance. */
+function sendDancing(player: PlayerState, id: number, rules: ReadonlyRules): void {
+  const gatherer = player.gatherers.find((one) => one.id === id);
+  if (!gatherer) return;
+  const helped = gatherer.fortifying?.slot ?? null;
+  leaveBuilding(player, gatherer, rules);
+  gatherer.walking = null;
+  gatherer.dancing = { walkTicksLeft: rules.gathererWalkTicks, helped };
   moveToEnd(player.gatherers, gatherer);
 }
 
@@ -295,6 +335,11 @@ export function applyCommand(
         gatherer.at = command.to;
         return;
       }
+      if (gatherer.dancing !== null) {
+        gatherer.at = command.to;
+        gatherer.dancing.helped = null;
+        return;
+      }
       if (state.countdown > 0) gatherer.at = command.to;
       else sendWalking(player, gatherer, command.to, rules);
       break;
@@ -327,6 +372,18 @@ export function applyCommand(
       if (fruit) fruit.picked = true;
       break;
     }
+    case 'summon':
+      subtract(resources, summonCost(command.summon, rules));
+      beginRite(player, command.summon, rules);
+      sendDancing(player, command.gatherer, rules);
+      break;
+    case 'dance':
+      sendDancing(player, command.gatherer, rules);
+      break;
+    case 'takeForm':
+      subtract(resources, formCost(command.form, player.champion, rules));
+      takeForm(player, command.form, rules);
+      break;
     case 'choosePower':
       if (state.choice) state.choice.picks[playerId] = command.kind;
       break;

@@ -11,6 +11,7 @@ import {
   isGiant,
 } from '../../sim';
 import { CASTLES, type Point } from '../map';
+import type { Shape } from '../championShape';
 import { addUnitArt, showFall, showUnit, UNIT_SCALE } from '../unitArt';
 import { FLIGHT_TICKS } from '../unitMotion';
 import { RISE, UNBROKEN } from './abilityShows';
@@ -36,6 +37,8 @@ export interface Spot extends Point {
   wide: boolean;
   /** Champions and beasts. */
   giant: boolean;
+  /** Which pictures it has. A champion with a form has others. */
+  shape: Shape;
   /** Its picture now, and how large it is drawn. Negative while it is turned around. */
   frame: string;
   size: number;
@@ -59,6 +62,10 @@ const PUSHES: Record<BlowSize, { distance: number; flashes: number }> = {
 };
 /** Blades leave before the damage. Only the first at a new target can't, so it is faster. */
 const FLIGHT_MS = { ahead: FLIGHT_TICKS * TICK_MS, late: 50 };
+/** What a Tide Shaman throws from the back line. */
+const WATER_MS = 130;
+/** Champions who strike from afar. */
+const FAR: readonly Shape[] = ['tideShaman', 'lightningSpears', 'thunderbird'];
 /** From a unit's feet, and from the middle of a castle, up to where its number appears. */
 const NUMBER_UP = { unit: 74, castle: 40 };
 const WHITE_MS = 50;
@@ -297,20 +304,24 @@ export class BattleEffects {
       const enemy = player === 0 ? 1 : 0;
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
-      const mix = mixOf(type);
+      const { shape } = spot;
+      const mix = mixOf(shape);
       if (moment.kind === 'attack') {
         const atCastle = moment.targets.length === 0;
         const struck = atCastle ? [castles[enemy]] : landing(enemy, moment.targets);
         const [to, ...others] = struck;
         if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
         if (!this.#hasThrown(player, id)) {
-          this.#effects.strike({ type, mix, from: spot, to, others, flight: FLIGHT_MS.late });
+          const isFar = FAR.includes(shape);
+          const strikes = isFar ? 'ranged' : type;
+          const flight = isFar ? WATER_MS : FLIGHT_MS.late;
+          this.#effects.strike({ type: strikes, mix, from: spot, to, others, flight });
         }
         if (atCastle) this.#effects.siege(to);
         else if (type === 'beast' || type === 'champion') this.#flinch(type, to, spots);
       } else if (moment.kind === 'death') {
         this.#steps.delete(`${player}-${id}`);
-        this.#falls.add(type, moment.copy, this.#bodyOf(moment, spot, castles[player]));
+        this.#falls.add(shape, moment.copy, this.#bodyOf(moment, spot, castles[player]));
       }
     }
   }
@@ -450,8 +461,8 @@ export class BattleEffects {
 
   /** Someone who fell, just as they were drawn last. */
   #bodyOf(
-    { player, type, level, infusion, copy }: Extract<Moment, { kind: 'death' }>,
-    { x, y: ground, frame, size, high }: Spot,
+    { player, level, infusion, copy }: Extract<Moment, { kind: 'death' }>,
+    { x, y: ground, frame, size, high, shape: type }: Spot,
     home: Point,
   ): Body {
     const y = ground - high;

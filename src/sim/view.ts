@@ -11,12 +11,14 @@ import type {
   Embers,
   Lodge,
   MatchResult,
+  Ritual,
   PlayerState,
   SimState,
   Spot,
   Tree,
   Unit,
 } from './state';
+import type { SummonType } from './data/units';
 import { BUD_IDS, type BudId, BUDS } from './data/tree';
 import { budsOn, hasBud, isFollower } from './tree';
 
@@ -41,7 +43,7 @@ export type PlayerView = DeepReadonly<{
       })
     | null;
   result: MatchResult | null;
-  own: Economy & Pick<PlayerState, 'baseHealth' | 'baseEmbers' | 'units' | 'spots'>;
+  own: Economy & Pick<PlayerState, 'baseHealth' | 'baseEmbers' | 'units' | 'spots' | 'burning'>;
   enemy: {
     baseHealth: number;
     /** What burns on their castle. */
@@ -57,14 +59,30 @@ export type PlayerView = DeepReadonly<{
     /** Whom of your units their Thunder struck last. */
     lightning: Tree['lightning'];
     /** No secret, because every Ascension shows what both players chose. */
-    champion: Pick<Champion, 'growth' | 'powers'>;
+    champion: Pick<Champion, 'growth' | 'powers' | 'form'>;
+    /** Ground that their Magma Golem set on fire. */
+    burning: PlayerState['burning'];
     spots: Spot[];
+    ritual: SeenRitual;
     /** Only those with `seen` in `HUTS`, or all with Eagle's Eye. Slots as their owner counts. */
     huts: SeenHut[];
     /** Empty without Eagle's Eye. */
     lodges: SeenLodge[];
   };
 }>;
+
+/** What everyone sees of a circle. Which creature comes only shows once the circle glows. */
+export interface SeenRitual {
+  stones: number;
+  dancing: boolean;
+  coming: { summon: SummonType; comesIn: number } | null;
+}
+
+function seenRitual({ stones, rite }: DeepReadonly<Ritual>): SeenRitual {
+  const comesIn = rite?.comesIn ?? null;
+  const coming = rite === null || comesIn === null ? null : { summon: rite.summon, comesIn };
+  return { stones, dancing: rite !== null && coming === null, coming };
+}
 
 /** What everyone sees of a hut. Nothing about its price, timer or helper. */
 export interface SeenHut {
@@ -143,10 +161,12 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       orders: own.orders,
       placing: own.placing,
       spots: own.spots,
+      ritual: own.ritual,
       champion: own.champion,
       baseHealth: own.baseHealth,
       baseEmbers: own.baseEmbers,
       units: own.units,
+      burning: own.burning,
     },
     enemy: {
       baseHealth: enemy.baseHealth,
@@ -160,8 +180,11 @@ export function viewFor(state: DeepReadonly<SimState>, player: PlayerId): Player
       champion: {
         growth: enemy.champion.growth,
         powers: enemy.champion.powers,
+        form: enemy.champion.form,
       },
+      burning: enemy.burning,
       spots: enemy.spots,
+      ritual: seenRitual(enemy.ritual),
       huts: seenHuts(enemy, seesAll),
       lodges: seesAll ? seenLodges(enemy) : [],
     },

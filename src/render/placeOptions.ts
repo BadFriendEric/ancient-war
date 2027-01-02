@@ -6,7 +6,6 @@ import {
   canApply,
   canBeFortified,
   CLOUD,
-  championStats,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -21,14 +20,16 @@ import {
   isFortified,
   isLodge,
   levelCost,
-  leadingElements,
   losesTo,
   isHeld,
   LANE_LENGTH,
   PLOT_PLACES,
   type PlayerView,
-  powerId,
   type Rules,
+  SUMMON_TYPES,
+  summonCost,
+  type SummonType,
+  takesDancers,
   TICK_RATE,
   topLevel,
   ringOf,
@@ -43,10 +44,12 @@ import { infusionDetails, infusionLine, infusionName } from './infusionInfo';
 import { infusionNumbers } from './infusionNumbers';
 import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
 import { workLine } from './hutWork';
+import type { FormPart } from './formPlan';
 import { isSite, type PlaceId } from './map';
 import { BUILDING_NAMES, ELEMENT_NAMES, gathererName } from './names';
+import { circleTitle } from './circlePlan';
 import { offering } from './offering';
-import { POWER_NAMES, powerElement, powerLines, withEcho } from './powerInfo';
+import { SUMMON_LINES, SUMMON_NAMES, summonDetails } from './summonInfo';
 import { TRICK_NAMES, trickEffect } from './trickInfo';
 import { wrapText } from './wrapText';
 
@@ -62,6 +65,8 @@ export type Selection =
   | {
       kind: 'place';
       place: PlaceId;
+      /** Which step of a form you read about at the champion's lodge. */
+      read?: FormPart | null;
       /** What you are choosing for this building: its second element, or what replaces it. */
       menu?: PlaceMenu;
     }
@@ -72,6 +77,10 @@ export type Selection =
   | { kind: 'guest' }
   /** The picture of the tree: what you read about, and the gatherer whose seed you want to plant. */
   | { kind: 'tree'; bud: Growth | null; gatherer: number | null }
+  /** You have chosen whom to call. The first gatherer you tap pays and goes to dance. */
+  | { kind: 'summon'; summon: SummonType }
+  /** Everyone you tap now joins the dance. `since` is when you began to choose. */
+  | { kind: 'dance'; since: number }
   /** In the order you chose them. */
   | { kind: 'power'; index: number }
   | null;
@@ -103,8 +112,6 @@ export interface PlaceOption {
   closes: boolean;
   /** What this selects, instead of giving a command. */
   opens: Selection;
-  /** Bars that compare the elements, from 0 to 1. */
-  experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
   /** Everything about it in plain numbers, for whoever holds this card. */
@@ -113,6 +120,8 @@ export interface PlaceOption {
   element: ElementType | null;
   /** One low card above all others, as wide as they are together. */
   banner: boolean;
+  /** Who answers the dance, with a picture, and how many stones that takes. */
+  summon: { type: SummonType; stones: number; lit: number } | null;
 }
 
 /** What fits into one line of a usual card, and of one with an infusion to choose. */
@@ -129,10 +138,12 @@ export function wheel(): ElementType[] {
 
 export function popupTitle(
   id: PlaceId,
-  { own }: PlayerView,
+  view: PlayerView,
   rules: DeepReadonly<Rules>,
   menu: PlaceMenu | null = null,
 ): string | null {
+  if (id === 'circle') return circleTitle(view, rules);
+  const { own } = view;
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building || menu === 'swap') return null;
@@ -163,10 +174,22 @@ export function gathererTitle(
     return `${name} starts at ${ELEMENT_NAMES[gatherer.at]}, unless you tap another`;
   }
   if (gatherer.at === null) return `Tap where ${name} starts`;
+  if (gatherer.dancing !== null) return `Tap where ${name} goes after the dance`;
   if (gatherer.planting !== null) return `Tap where ${name} goes afterwards`;
   const seed = seedOf(gatherer, own, rules);
-  if (seed === null) return `Tap a site or a building for ${name}`;
+  if (seed === null) {
+    const more = takesDancers(own) ? ', or the circle' : '';
+    return `Tap a site or a building${more} for ${name}`;
+  }
   return `${name} has ${seedName(seed)}. ${seedStatus(own)}`;
+}
+
+/** Says what to do while you choose who dances. */
+export function dancersTitle(selection: Selection): string | null {
+  if (selection?.kind === 'summon') {
+    return `Tap a gatherer to call the ${SUMMON_NAMES[selection.summon]}!`;
+  }
+  return selection?.kind === 'dance' ? 'Tap another gatherer to dance faster' : null;
 }
 
 /** Everything the pop-up of a place shows. */
@@ -181,7 +204,10 @@ export function placeOptions(
     case 'tree':
       return [];
     case 'champion':
-      return championOptions(view, rules);
+      // `FormMenu` shows everything there.
+      return [];
+    case 'circle':
+      return circleOptions(view, rules);
     case 'fire':
     case 'water':
     case 'earth':
@@ -211,11 +237,11 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   possible: true,
   closes: false,
   opens: null,
-  experience: [],
   ready: false,
   details: null,
   element: null,
   banner: false,
+  summon: null,
 };
 
 function option(
@@ -227,38 +253,30 @@ function option(
   return { ...EMPTY, ...details, command, possible: canApply(view, command, rules) };
 }
 
-/** What your gatherers brought in, how strong your champion is, and everything you chose. */
-function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { champion, gathered, reforged } = own;
-  const { health, attack } = championStats(champion, rules);
-  const leaders = leadingElements(gathered);
-  const most = Math.max(1, ...ELEMENTS.map((element) => gathered[element]));
-  const [leader] = leaders;
-  const names = leaders.map((element) => ELEMENT_NAMES[element]).join(' or ');
-  return [
-    {
+/** Whom you can call now. While a dance goes on, nobody else can come. */
+function circleOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+  const { own } = view;
+  if (own.ritual.rite !== null) return [];
+  return SUMMON_TYPES.map((type): PlaceOption => {
+    const { stones } = rules.ritual.summons[type];
+    const cost = summonCost(type, rules);
+    return {
       ...EMPTY,
-      name:
-        leaders.length > 2 || leader === undefined ? 'No element yet' : `Your element: ${names}`,
-      lines: ['Gathered so far'],
-      amounts: ELEMENTS.map((element) => ({
-        element,
-        text: String(Math.floor(gathered[element] / 100)),
+      name: SUMMON_NAMES[type],
+      lines: [...SUMMON_LINES[type]],
+      amounts: amounts(cost).map((amount) => ({
+        ...amount,
+        missing: own.resources[amount.element] < cost[amount.element],
       })),
-      experience: ELEMENTS.map((element) => ({ element, share: gathered[element] / most })),
-      banner: true,
-    },
-    { ...EMPTY, name: 'Champion', lines: [`${health} health`, `${attack} damage`] },
-    ...champion.powers.map((power) => {
-      const element = powerElement(power);
-      return {
-        ...EMPTY,
-        name: POWER_NAMES[powerId(power)],
-        lines: powerLines(power, champion, reforged, withEcho(own, rules)),
-        amounts: element === null ? [] : [{ element, text: ELEMENT_NAMES[element] }],
-      };
-    }),
-  ];
+      // Who dances is decided next, so it only matters whether anyone could.
+      possible: own.gatherers.some(({ id }) =>
+        canApply(view, { type: 'summon', summon: type, gatherer: id }, rules),
+      ),
+      opens: { kind: 'summon', summon: type },
+      details: summonDetails(type, rules),
+      summon: { type, stones, lit: own.ritual.stones },
+    };
+  });
 }
 
 /**

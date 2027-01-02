@@ -9,10 +9,12 @@ import {
   type WildCardRules,
 } from './ascensions';
 import { CHAMPION, type ChampionRules } from './champion';
+import { FORM_RULES, type FormRules } from './forms';
 import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { TREE, type TreeRules } from './tree';
 import { LINE_RULES, type LineRules } from './lines';
+import { RITUAL, type RitualRules } from './ritual';
 import { LEVELS, type LevelRules } from './levels';
 import { TRICKS, type TrickRules } from './tricks';
 import { UNITS, type UnitStats, type UnitType } from './units';
@@ -22,6 +24,8 @@ export interface Rules {
   /** Buildings that don't send out units. */
   huts: HutRules;
   champion: ChampionRules;
+  /** What a champion can become. */
+  forms: FormRules;
   ascensions: AscensionRules;
   devotions: DevotionRules;
   orders: OrderRules;
@@ -31,6 +35,8 @@ export interface Rules {
   levels: LevelRules;
   lines: LineRules;
   tricks: TrickRules;
+  /** The circle where gatherers dance, and the creatures that answer. */
+  ritual: RitualRules;
   /** Price of a lodge, in its own element. One number, so that no element is a cheaper start. */
   lodgePrice: number;
   /** A new lodge sends out its first unit after this share of its usual time, in percent. */
@@ -74,6 +80,7 @@ export const DEFAULT_RULES: Rules = {
   units: UNITS,
   huts: HUTS,
   champion: CHAMPION,
+  forms: FORM_RULES,
   ascensions: ASCENSION_RULES,
   devotions: DEVOTIONS,
   orders: ORDER_RULES,
@@ -83,6 +90,7 @@ export const DEFAULT_RULES: Rules = {
   levels: LEVELS,
   lines: LINE_RULES,
   tricks: TRICKS,
+  ritual: RITUAL,
   lodgePrice: 100,
   firstUnitPercent: 33,
   counterPercent: 200,

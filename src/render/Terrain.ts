@@ -61,7 +61,7 @@ export function landShape(): Land {
     river: RIVER,
     bridge: { at: roadPosition(0, LANE_LENGTH / 2), angle: roadAngle(0.5) },
     paths: PLOTS.map((plot) => [plot, nearest(ROAD, plot)] as const),
-    trees: forest([...Object.values(PLACES), ...PLOTS, ...CASTLES, ENEMY_TREE]),
+    trees: forest([...Object.values(PLACES), ...AROUND_CIRCLE, ...PLOTS, ...CASTLES, ENEMY_TREE]),
     meadow: MEADOW,
     plateau: PLATEAU,
   };
@@ -76,6 +76,12 @@ function nearest(points: readonly Point[], { x, y }: Point): Point {
 const FOREST = { left: 800, above: 210 };
 
 /** Trees in the same places every time, away from the road, river, buildings and village. */
+/** The circle is wider than other places, and its dancers need to be seen. */
+const AROUND_CIRCLE: readonly Point[] = [-70, 70].map((x) => ({
+  x: PLACES.circle.x + x,
+  y: PLACES.circle.y,
+}));
+
 function forest(buildings: readonly Point[]): Point[] {
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;

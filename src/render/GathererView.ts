@@ -1,5 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  canDance,
   canPlant,
   type DeepReadonly,
   ELEMENTS,
@@ -16,7 +17,7 @@ import {
 import { colorsOf } from './budInfo';
 import { type Frame, frameKey, type Movement, type MovingRecipe, RANKS } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
-import { type Action, type GathererAction, poseOf } from './drawings/poses';
+import { type GathererAction, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
 import { GathererMark, seedSheet, SelectionMark } from './gathererMarks';
@@ -25,6 +26,7 @@ import { type Spots, updateSpots, wayBend } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
+import { CIRCLE, dancePlaces, danceStep } from './circlePlan';
 import { ringParts } from './ringParts';
 import { bake, bakeStill } from './sheets';
 import { SIZES } from './sizes';
@@ -39,8 +41,13 @@ export const GATHERER_SCALE = 0.36;
 const WORK = { action: 'attack', count: 36, seconds: 1.6 } as const;
 const WALK = { action: 'walk', count: 18 } as const;
 const WAIT = { action: 'idle', count: 18, seconds: 2 } as const;
-/** Whoever wants to come to your village. `Baskets` shows them. */
+/** Whoever wants to come to your village, which `Baskets` shows. Dancers raise their arms like that too. */
 const WAVE = { action: 'wave', count: 18 } as const;
+const DANCE_SECONDS = 0.6;
+/** Above the shade and the light of `DancerCall`, and below seeds. */
+const IN_THE_LIGHT = 0.0097;
+/** Whoever wants to be chosen hops this high, in pixels. */
+const hopAt = (phase: number): number => 4 * 11 * phase * (1 - phase);
 /** Nobody works at quite the same speed, or neighbours would dig in step. */
 const PACES = [1, 1.09, 0.94, 1.04, 0.9];
 /** Those who wait change their cloak this often, in seconds. */
@@ -130,7 +137,7 @@ export function createGathererArt(scene: Scene): void {
 
 /** What a gatherer does now, and since when in seconds. */
 interface Doing {
-  action: Action;
+  action: GathererAction;
   since: number;
 }
 
@@ -147,9 +154,13 @@ export class GathererView {
   /** What each gatherer was doing in the last frame. */
   readonly #doing = new Map<number, Doing>();
   readonly #selection: SelectionMark;
+  #dancing: ReadonlyMap<number, number> = new Map();
   /** Everyone on screen now, to find out who was tapped. */
   standing: Standing[] = [];
-  readonly #walks = new Map<number, { to: ElementType | 'tree' | number; start: Point }>();
+  readonly #walks = new Map<
+    number,
+    { to: ElementType | 'tree' | 'circle' | number; start: Point }
+  >();
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -162,6 +173,8 @@ export class GathererView {
     rules: DeepReadonly<Rules>,
     selected: number | null,
     alpha: number,
+    /** Whether everyone who could dance waves at you, and stands in front of the dark land. */
+    callsDancers: boolean,
   ): void {
     const { gatherers } = own;
     this.standing = [];
@@ -175,9 +188,13 @@ export class GathererView {
       /** For those who walk: how far they have come, and how they move their feet. */
       walk: { gone: number; gait: Gait } | null = null,
       waits = false,
+      /** How high they hop in a dance, and whether their arms are up. */
+      dance: { up: number; raises: boolean } | null = null,
     ) => {
       const { id } = gatherer;
-      const movement = walk !== null ? WALK : waits ? WAIT : WORK;
+      const steps = dance?.raises === false;
+      const called = callsDancers && canDance(gatherer);
+      const movement = walk !== null || steps ? WALK : dance || called ? WAVE : waits ? WAIT : WORK;
       const { action } = movement;
       let doing = this.#doing.get(id);
       if (doing?.action !== action) {
@@ -190,12 +207,20 @@ export class GathererView {
       const phase =
         walk !== null
           ? (walk.gone / walk.gait.stride) % 1
-          : ((age * pace) / (waits ? WAIT : WORK).seconds) % 1;
+          : dance !== null || movement === WAVE
+            ? (seconds / DANCE_SECONDS) % 1
+            : ((age * pace) / (waits ? WAIT : WORK).seconds) % 1;
       const { key, frame, size, pictureOf } = sheetOf(element);
       const picture = (this.#pictures[used] ??= this.#scene.add.image(0, 0, key));
       const calm = isCalm();
-      const { stretch, tilt } = calm ? { stretch: 1, tilt: 0 } : swayOf(action, phase);
-      const up = calm || walk === null ? 0 : leapAt(walk.gait, phase);
+      const { stretch, tilt } = calm
+        ? { stretch: 1, tilt: 0 }
+        : swayOf(action === 'wave' ? 'idle' : action, phase);
+      const up = calm
+        ? 0
+        : walk !== null
+          ? leapAt(walk.gait, phase)
+          : (dance?.up ?? (called ? hopAt(phase) : 0));
       picture
         .setTexture(key, pictureOf(action, phase))
         .setPosition(x, y - up)
@@ -205,7 +230,7 @@ export class GathererView {
         )
         .setAngle(tilt)
         .setFlipX(facingLeft)
-        .setDepth(y / 100_000)
+        .setDepth(called ? IN_THE_LIGHT + y / 10_000_000 : y / 100_000)
         .setVisible(true);
       standOnFeet(picture, frame);
       const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
@@ -218,11 +243,15 @@ export class GathererView {
         seconds: seconds + id * 0.37,
       });
       this.#last.set(id, { x, y });
-      const site = movement === WORK && gatherer.fortifying === null ? element : null;
+      const works = walk === null && dance === null && !waits;
+      const site = works && gatherer.fortifying === null ? element : null;
       (this.#rings[used] ??= new LearningRing(this.#scene)).update(
         { x, y },
         // Everywhere, to show that nobody loses what they learned by walking away.
-        site === null && ringOf(gatherer) === 0 ? null : ringParts(gatherer.experience, own, rules),
+        // At the circle, it would only hide the dance.
+        dance !== null || (site === null && ringOf(gatherer) === 0)
+          ? null
+          : ringParts(gatherer.experience, own, rules),
       );
       this.standing.push({ id, x, y, site });
       used += 1;
@@ -245,17 +274,33 @@ export class GathererView {
       const spot = this.#spotAt(element, gatherer.id);
       show(gatherer, element, spot, spot.x > SITES[element].x);
     }
+    this.#dancing = dancePlaces(
+      this.#dancing,
+      gatherers.flatMap(({ id, dancing }) => (dancing === null ? [] : [id])),
+    );
+    const danced = (id: number) => danceStep(this.#dancing.get(id) ?? 0, seconds, isCalm());
     for (const gatherer of gatherers) {
-      const { id, at, walking, planting, fortifying } = gatherer;
+      const { id, at, walking, planting, fortifying, dancing } = gatherer;
       const cloak = cloakOf(gatherer);
       if (fortifying?.arrived) {
         this.#walks.delete(id);
         show(gatherer, cloak, atBuilding(fortifying.slot), true);
         continue;
       }
-      const ticksLeft = walking?.ticksLeft ?? planting?.ticksLeft ?? fortifying?.walkTicksLeft;
+      if (dancing?.walkTicksLeft === 0) {
+        this.#walks.delete(id);
+        const step = danced(id);
+        const spot = { x: CIRCLE.x + step.x, y: CIRCLE.y + step.y };
+        show(gatherer, cloak, spot, step.facingLeft, null, false, step);
+        continue;
+      }
+      const ticksLeft =
+        dancing?.walkTicksLeft ??
+        walking?.ticksLeft ??
+        planting?.ticksLeft ??
+        fortifying?.walkTicksLeft;
       const seed = planting && colorsOf(planting.bud);
-      const to = fortifying?.slot ?? (seed === null ? at : 'tree');
+      const to = dancing !== null ? 'circle' : (fortifying?.slot ?? (seed === null ? at : 'tree'));
       if (ticksLeft === undefined || to === null) {
         this.#walks.delete(id);
         continue;
@@ -269,9 +314,11 @@ export class GathererView {
       const target =
         to === 'tree'
           ? atRoots(seed ?? 'fire')
-          : typeof to === 'number'
-            ? atBuilding(to)
-            : this.#spotAt(to, id);
+          : to === 'circle'
+            ? { x: CIRCLE.x + danced(id).x, y: CIRCLE.y + danced(id).y }
+            : typeof to === 'number'
+              ? atBuilding(to)
+              : this.#spotAt(to, id);
       // Drawn between the last two ticks, like the units on the road.
       const left = ticksLeft + 1 - alpha;
       const ticks = Math.max(1, rules.gathererWalkTicks);
@@ -322,6 +369,7 @@ function atBuilding(slot: number): Point {
 function cloakOf({ at, walking, planting, lastLearned }: DeepReadonly<Gatherer>): ElementType {
   if (planting !== null) return colorsOf(planting.bud);
   const from = walking?.from;
-  if (from !== undefined && from !== 'tree' && from !== 'building') return from;
+  if (from !== undefined && from !== 'tree' && from !== 'building' && from !== 'circle')
+    return from;
   return at ?? lastLearned ?? 'fire';
 }

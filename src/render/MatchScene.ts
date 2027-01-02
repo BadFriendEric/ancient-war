@@ -3,6 +3,7 @@ import { createGentleOpponent } from '../ai/gentle';
 import { createOpponent, type Opponent, type Preferences } from '../ai/opponents';
 import {
   canApply,
+  canDance,
   type Command,
   DEFAULT_RULES,
   type DeepReadonly,
@@ -12,7 +13,9 @@ import {
   isLodge,
   type PlayerView,
   type Rules,
+  seedOf,
   SimRunner,
+  takesDancers,
   viewFor,
   waiting,
 } from '../sim';
@@ -27,6 +30,8 @@ import { FlashLimiter } from './effects/FlashLimiter';
 import { fightInfo } from './fightInfo';
 import { FightPointer } from './FightPointer';
 import { HintView } from './hints/HintView';
+import { FormMenu } from './FormMenu';
+import { firstPart } from './formPlan';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper, tapsOffering } from './gathererTaps';
 import { gathererInfo } from './gathererInfo';
@@ -34,7 +39,9 @@ import { InfoCorner } from './InfoCorner';
 import { isSite, type PlaceId, type Point } from './map';
 import type { Selection } from './placeOptions';
 import { ChapterNews } from './ChapterNews';
+import { CircleView } from './CircleView';
 import { Countdown } from './Countdown';
+import { type Call, DancerCall } from './DancerCall';
 import { powerCorner } from './powerInfo';
 import { PowerRow } from './PowerRow';
 import { PayoffView } from './PayoffView';
@@ -64,6 +71,8 @@ import { prepareUnitArt } from './unitArt';
 
 const YOU = 0;
 const OPPONENT = 1;
+/** How long a dance may need to begin after the first dancer was chosen, in ticks. */
+const DANCE_BEGINS = 10;
 /** Stops a tap meant for the match from skipping how a castle falls. */
 const SKIP_DELAY_MS = 300;
 /** How much closer the picture comes when a castle falls. */
@@ -106,6 +115,7 @@ export class MatchScene extends Scene {
   private buds!: BudView;
   private greatBuds!: GreatBudView;
   private tree!: TreeMenu;
+  private forms!: FormMenu;
   private menu!: BuildMenu;
   private popup!: PlacePopup;
   private corner!: InfoCorner;
@@ -121,6 +131,8 @@ export class MatchScene extends Scene {
   /** Those who were selected once because they wait to be sent. After that, you tap them. */
   private introduced!: Set<number>;
   private counting = false;
+  private circle!: CircleView;
+  private dancers!: DancerCall;
   private countdown!: Countdown;
   private news!: ChapterNews;
   private hints!: HintView;
@@ -164,6 +176,8 @@ export class MatchScene extends Scene {
     });
     this.road = new RoadView(this, flashes);
     this.pointer = new FightPointer(this);
+    this.circle = new CircleView(this);
+    this.dancers = new DancerCall(this);
     this.castles = new Castles(this, this.land.castles, this.road.effects.parts);
     this.rising = new RisingText(this);
     this.powers = new PowerRow(
@@ -196,6 +210,17 @@ export class MatchScene extends Scene {
       (command) => {
         this.send(command);
         // Now you can watch it grow.
+        this.selected = null;
+      },
+    );
+    this.forms = new FormMenu(
+      this,
+      (read) => {
+        if (this.selected?.kind === 'place') this.selected = { ...this.selected, read };
+      },
+      (command) => {
+        this.send(command);
+        // Now you can watch it happen.
         this.selected = null;
       },
     );
@@ -246,6 +271,7 @@ export class MatchScene extends Scene {
     if (this.phase !== 'playing' || view.choice !== null) this.selected = null;
     else {
       this.endOffering(view);
+      this.endDance(view);
       this.selectNewcomer(view);
     }
     const { rules, alpha } = this.runner;
@@ -262,7 +288,13 @@ export class MatchScene extends Scene {
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
     const calls = this.selected?.kind === 'guest';
-    this.land.update(view, rules, place, calls ? 'guest' : gatherer, elapsed, between);
+    const aimed = this.selected?.kind === 'summon' ? this.selected.summon : null;
+    const sent = calls ? 'guest' : gatherer;
+    this.land.update(view, rules, place, sent, elapsed, between, aimed !== null);
+    this.dancers.update(this.dancerCall(view, rules));
+    const join = { type: 'dance', gatherer: gatherer ?? -1 } as const;
+    const canJoin = gatherer !== null && canApply(view, join, rules);
+    this.circle.update(view, rules, aimed, canJoin);
     this.castles.update(view, rules, elapsed, last.fallen);
     this.tree.update(view, rules, this.selected?.kind === 'tree' ? this.selected : null);
     const plot = typeof place === 'number' && this.isBuilding(place, view) ? place : null;
@@ -270,10 +302,12 @@ export class MatchScene extends Scene {
     this.huts.update(view, rules, this.preview(place, view, rules), elapsed);
     this.ready.update(view, rules);
     this.mends.update(this.road.spots, elapsed);
-    this.moments.update(rules, elapsed);
+    this.moments.update(view, rules, this.road.spots, elapsed);
     this.buds.update(view, rules, this.road.spots, this.land.standing, elapsed);
     this.greatBuds.update(view, this.road.spots, elapsed);
-    this.popup.update(view, rules, this.selected, units);
+    const atLodge = place === 'champion' && this.selected?.kind === 'place' ? this.selected : null;
+    this.forms.update(view, rules, atLodge && { read: atLodge.read ?? null });
+    this.popup.update(view, rules, atLodge === null ? this.selected : null, units);
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
     const power = index === null ? undefined : view.own.champion.powers[index];
@@ -287,7 +321,8 @@ export class MatchScene extends Scene {
       );
     this.corner.update(
       fight ??
-        (chosen
+        // It would cover the circle, which has to be visible for dancers and whoever can join them.
+        (chosen && !canJoin && chosen.dancing === null
           ? gathererInfo(chosen, view, rules)
           : power
             ? powerCorner(power, view.own, rules)
@@ -378,6 +413,14 @@ export class MatchScene extends Scene {
     if (state === null || state.full !== (kind === 'guest')) this.selected = null;
   }
 
+  /** Once nobody else can join, there is nothing left to choose. */
+  private endDance({ own, clock }: PlayerView): void {
+    if (this.selected?.kind !== 'dance') return;
+    // Your command needs a moment to arrive.
+    const isNew = clock - this.selected.since < DANCE_BEGINS;
+    if (!takesDancers(own) && (own.ritual.rite !== null || !isNew)) this.selected = null;
+  }
+
   /** Whether you are choosing what to build on a plot: an empty one, or to replace what is there. */
   private isBuilding(plot: number, { own }: PlayerView): boolean {
     const isSwapping = this.selected?.kind === 'place' && this.selected.menu === 'swap';
@@ -450,6 +493,10 @@ export class MatchScene extends Scene {
       return;
     }
     const site = place !== null && isSite(place) ? place : null;
+    if (selected?.kind === 'summon' || selected?.kind === 'dance') {
+      this.tapDancer(selected, place, at);
+      return;
+    }
     // During the countdown, nobody can be called yet.
     const view = this.view();
     const state = view.countdown > 0 ? null : offering(view, this.runner.rules);
@@ -490,6 +537,21 @@ export class MatchScene extends Scene {
       this.openTree(null);
       return;
     }
+    if (place === 'circle') {
+      const { clock, own } = view;
+      if (selected?.kind === 'gatherer') {
+        const join: Command = { type: 'dance', gatherer: selected.id };
+        if (canApply(view, join, this.runner.rules)) {
+          this.send(join);
+          this.selected = null;
+          return;
+        }
+      }
+      if (takesDancers(own)) {
+        this.selected = { kind: 'dance', since: clock };
+        return;
+      }
+    }
     // Buildings are never covered by those who walk past.
     if (place === null || site !== null) {
       const current = selected?.kind === 'gatherer' ? selected.id : null;
@@ -509,7 +571,50 @@ export class MatchScene extends Scene {
     // While you choose an infusion or what replaces it, tapping the building goes one step back.
     const again =
       selected?.kind === 'place' && selected.place === place && selected.menu === undefined;
-    this.selected = place === null || again ? null : { kind: 'place', place };
+    const read = place === 'champion' ? { read: firstPart(view, this.runner.rules) } : {};
+    this.selected = place === null || again ? null : { kind: 'place', place, ...read };
+  }
+
+  /** Whom you can tap while you choose who dances. */
+  private dancerCall({ own }: PlayerView, rules: DeepReadonly<Rules>): Call | null {
+    const { selected } = this;
+    if (selected?.kind !== 'summon' && selected?.kind !== 'dance') return null;
+    const free = this.land.standing.flatMap(({ id, x, y }) => {
+      const gatherer = own.gatherers.find((one) => one.id === id);
+      if (gatherer === undefined || !canDance(gatherer)) return [];
+      return [{ x, y, hasSeed: seedOf(gatherer, own, rules) !== null }];
+    });
+    return { summon: selected.kind === 'summon' ? selected.summon : null, free };
+  }
+
+  /** Sends whoever was tapped to the circle. A tap on anything else ends the choice, and costs nothing. */
+  private tapDancer(
+    selected: Extract<Selection, { kind: 'summon' | 'dance' }>,
+    place: PlaceId | null,
+    at: Point,
+  ): void {
+    const view = this.view();
+    const { rules } = this.runner;
+    const free = new Set(view.own.gatherers.filter(canDance).map(({ id }) => id));
+    const standing = this.land.standing.filter(({ id }) => free.has(id));
+    const site = place !== null && isSite(place) ? place : null;
+    const helper = typeof place === 'number' ? fortifierOf(view.own, place)?.id : undefined;
+    const gatherer = helper ?? tappedGatherer(at, site, standing, null, null);
+    if (gatherer === null) {
+      this.selected = null;
+      return;
+    }
+    const command: Command =
+      selected.kind === 'summon'
+        ? { type: 'summon', summon: selected.summon, gatherer }
+        : { type: 'dance', gatherer };
+    if (!canApply(view, command, rules)) {
+      this.events.emit(NOT_POSSIBLE);
+      return;
+    }
+    this.send(command);
+    // Others may join right away.
+    this.selected = { kind: 'dance', since: view.clock };
   }
 
   /** With a gatherer, only what its seed can open glows. */

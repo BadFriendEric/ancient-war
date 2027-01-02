@@ -5,11 +5,14 @@ import {
   type ElementType,
   type PlayerView,
   type Rules,
+  type SummonType,
 } from '../sim';
+import { standOnFeet } from './fileArt';
 import { addIcon } from './landArt';
 import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
 import {
   type Amount,
+  dancersTitle,
   gathererTitle,
   offeringOptions,
   type PlaceOption,
@@ -24,6 +27,7 @@ import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
 import { TapOrHold } from './TapOrHold';
 import { addPortrait, addUnitArt } from './unitArt';
+import { villageSheet } from './villageSheet';
 import { wrapText } from './wrapText';
 
 /** Fits 17 letters. */
@@ -38,8 +42,21 @@ const BUILDING_CARD = { width: 176, height: 178 };
 const INFUSION_WIDTH = 332;
 /** What it does in plain numbers, above the cards while you hold one. */
 const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
+/** Of a creature that answers a dance, with its picture. */
+const SUMMON_CARD = {
+  width: 262,
+  height: 252,
+  picture: { x: 54, y: 156 },
+  text: 180,
+  /** The stones it uses up, and how far they are apart. */
+  stones: { y: 246, apart: 29 },
+};
+/** Left of the circle, so that the whole fight stays visible while you choose whom to call. */
+const SUMMONS_AT = { right: 814, top: 408 };
 const PER_ROW = 5;
 const TITLE_HEIGHT = 32;
+/** Nothing happens until you do what it says, so it must not be missed. */
+const CALL = { text: 34, height: 52 };
 const GAP = 4;
 /** The least that fits its name and four amounts. */
 const BANNER_WIDTH = 700;
@@ -48,6 +65,13 @@ const AMOUNT_WIDTH = 84;
 /** For a symbol and two numbers, such as 48/125. */
 const OF_WIDTH = 124;
 const PADDING = 8;
+
+/** How tall their pictures are at their usual size, in pixels. */
+const SUMMON_TALL: Record<SummonType, number> = {
+  frostSpirit: 176,
+  sandWorm: 168,
+  groveGiant: 268,
+};
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
 export class PlacePopup {
@@ -115,7 +139,7 @@ export class PlacePopup {
         ? gathererTitle(gatherer, view, rules)
         : place !== null
           ? popupTitle(place, view, rules, menu)
-          : null;
+          : dancersTitle(selection);
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) {
       this.#explain(options);
@@ -141,22 +165,33 @@ export class PlacePopup {
     const usual = options.filter((option) => !option.banner);
     const choosing = options.some(({ building }) => building !== null);
     const infusing = menu === 'infuse' && options.every(({ details }) => details !== null);
-    const cardWidth = choosing ? BUILDING_CARD.width : infusing ? INFUSION_WIDTH : CARD_WIDTH;
-    const cardHeight = choosing ? BUILDING_CARD.height : CARD_HEIGHT;
+    const calling = place === 'circle';
+    const cardWidth = calling
+      ? SUMMON_CARD.width
+      : choosing
+        ? BUILDING_CARD.width
+        : infusing
+          ? INFUSION_WIDTH
+          : CARD_WIDTH;
+    const cardHeight = calling ? SUMMON_CARD.height : choosing ? BUILDING_CARD.height : CARD_HEIGHT;
     const columns = Math.min(PER_ROW, usual.length);
     const rows = Math.ceil(usual.length / PER_ROW);
+    const isCall = selection?.kind === 'summon';
+    const titleHeight = isCall ? CALL.height : TITLE_HEIGHT;
     const heading = choosing
       ? this.#wheel()
       : title === null
         ? null
-        : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
+        : this.#scene.add
+            .text(0, 0, title, textStyle(isCall ? CALL.text : 24, COLORS.highlightText))
+            .setOrigin(0.5);
     const bannerHeight = offers ? OFFER.height : BANNER_HEIGHT;
-    const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
+    const bannerTop = PADDING + (heading === null ? 0 : titleHeight);
     const top = bannerTop + (banner === undefined ? 0 : bannerHeight + GAP);
     const row = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const cards = Math.max(row, banner === undefined ? 0 : offers ? OFFER.width : BANNER_WIDTH);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
-    heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
+    heading?.setPosition(width / 2, bannerTop - titleHeight / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
@@ -165,7 +200,9 @@ export class PlacePopup {
       width !== this.#size.width ||
       height !== this.#size.height
     ) {
-      this.#corner = popupPosition(placePosition(place), { width, height }, units);
+      this.#corner = calling
+        ? { x: Math.max(GAP, SUMMONS_AT.right - width), y: SUMMONS_AT.top }
+        : popupPosition(placePosition(place), { width, height }, units);
       this.#size = { width, height };
     }
     this.#place = place;
@@ -237,7 +274,7 @@ export class PlacePopup {
 
   #createCard(option: PlaceOption, width: number, height: number): GameObjects.Container {
     const scene = this.#scene;
-    const { name, lines, building, amounts, command, possible, opens, experience } = option;
+    const { name, lines, building, amounts, command, possible, opens } = option;
     const middle = width / 2;
     const text = (y: number, content: string, color?: string) =>
       scene.add.text(middle, y, content, textStyle(24, color)).setOrigin(0.5);
@@ -275,11 +312,12 @@ export class PlacePopup {
         ...this.#amountsInRow(
           amounts,
           width - (amounts.length / 2) * apart - 16,
-          experience.length === 0 ? height / 2 : 32,
+          height / 2,
           apart,
         ),
-        ...this.#sharesInRow(experience, width - 16, 62),
       );
+    } else if (option.summon !== null) {
+      parts.push(...this.#summonOn(option, option.summon, width));
     } else if (building === null) {
       const title = text(24, name);
       parts.push(title);
@@ -318,20 +356,41 @@ export class PlacePopup {
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
   }
 
-  /** A bar below each amount of a banner, which ends at `right`. */
-  #sharesInRow(
-    shares: PlaceOption['experience'],
-    right: number,
-    y: number,
+  /** A creature on the left, and what it does on the right. Below, what it costs. */
+  #summonOn(
+    { name, lines, amounts }: PlaceOption,
+    { type, stones, lit }: NonNullable<PlaceOption['summon']>,
+    width: number,
   ): GameObjects.GameObject[] {
-    return shares.flatMap(({ element, share }, i) => {
-      const x = right - (shares.length - i) * AMOUNT_WIDTH + 8;
-      const width = AMOUNT_WIDTH - 14;
-      return [
-        this.#scene.add.rectangle(x, y, width, 12, COLORS.shade).setOrigin(0, 0.5),
-        this.#scene.add.rectangle(x, y, width * share, 12, COLORS[element]).setOrigin(0, 0.5),
-      ];
+    const scene = this.#scene;
+    const { picture, text } = SUMMON_CARD;
+    const line = (x: number, y: number, content: string, color?: string) =>
+      scene.add.text(x, y, content, textStyle(24, color)).setOrigin(0.5);
+    const art = addUnitArt(scene, type, 1, 0, 1).setPosition(picture.x, picture.y);
+    art.setScale((art.scaleX * 112) / SUMMON_TALL[type]);
+    return [
+      art,
+      line(width / 2, 22, name, COLORS.highlightText),
+      ...lines.map((words, i) => line(text, 60 + i * 28, words, '#b8bfcc')),
+      ...this.#amountsInRow(amounts, width / 2, 182),
+      ...this.#stonesOn(stones, lit, width),
+    ];
+  }
+
+  /** Every stone it uses up. Those that you don't have yet are dark. */
+  #stonesOn(stones: number, lit: number, width: number): GameObjects.GameObject[] {
+    const { key, frame, size, pictureOf } = villageSheet('ritual-stone');
+    const { y, apart } = SUMMON_CARD.stones;
+    const color = lit < stones ? '#ff9c8a' : '#b8bfcc';
+    const words = this.#scene.add.text(0, y - 20, 'Uses', textStyle(24, color)).setOrigin(0, 0.5);
+    const left = (width - words.width - 10 - stones * apart) / 2;
+    const row = Array.from({ length: stones }, (_, i) => {
+      const x = left + words.width + 10 + (i + 0.5) * apart;
+      const stone = this.#scene.add.image(x, y, key, pictureOf(i < lit ? 'awake' : 'idle', 0));
+      standOnFeet(stone, frame);
+      return stone.setScale(size * 0.62);
     });
+    return [words.setX(left), ...row];
   }
 
   /** Which element beats which, in one line. */

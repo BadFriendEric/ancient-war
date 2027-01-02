@@ -73,11 +73,16 @@ function seedLines(
 
 /** Where it is, if not at work. */
 function placeLines(
-  { at, planting, fortifying }: DeepReadonly<Gatherer>,
+  { at, planting, fortifying, dancing }: DeepReadonly<Gatherer>,
   { buildings }: PlayerView['own'],
   works: boolean,
 ): string[] {
   if (works) return [];
+  if (dancing !== null) {
+    return [
+      dancing.walkTicksLeft === 0 ? 'Dances at the ritual circle' : 'Walks to the ritual circle',
+    ];
+  }
   if (fortifying !== null) {
     const building = buildings[fortifying.slot] ?? null;
     const name =

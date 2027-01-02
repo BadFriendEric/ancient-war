@@ -2,7 +2,8 @@ import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
 import { ELEMENTS, type ElementType } from './data/elements';
 import { type Gift, GIFTS, type Trick } from './data/tricks';
-import { isGiant } from './data/units';
+import { SUMMON_ELEMENTS } from './data/ritual';
+import { isGiant, isSummon } from './data/units';
 import { isDevoted } from './powers';
 import type { ChampionStrength, DeepReadonly, Embers, Unit } from './state';
 
@@ -18,14 +19,18 @@ export type GiftHolder = DeepReadonly<
   Pick<Unit, 'type' | 'infusion'> & Partial<Pick<Unit, 'second' | 'lent'>>
 >;
 
-/** The elements whose gifts a unit has for good. Champions never have any, and beasts only a second one. */
+/**
+ * The elements whose gifts a unit has for good. Champions never have any, beasts only a second one,
+ * and summons those of both their elements.
+ */
 export function lastingGifts(
   { type, infusion, second = null }: GiftHolder,
   /** Of its owner. */
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): ElementType[] {
-  if (type === 'champion') return [];
+  if (type === 'champion' || type === 'smallGolem') return [];
+  if (isSummon(type)) return ELEMENTS.filter((element) => SUMMON_ELEMENTS[type].includes(element));
   const own = isGiant(type) ? null : rules.units[type].element;
   return ELEMENTS.filter(
     (element) =>
@@ -41,7 +46,7 @@ export function giftsOf(
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): Gift[] {
-  if (unit.type === 'champion') return [];
+  if (unit.type === 'champion' || unit.type === 'smallGolem') return [];
   const lasting = lastingGifts(unit, strength, rules);
   return ELEMENTS.filter((one) => lasting.includes(one) || (unit.lent?.[one] ?? 0) > 0).map(
     (one) => GIFTS[one],
@@ -89,6 +94,9 @@ export function emberOf(
   strength: DeepReadonly<ChampionStrength>,
   rules: ReadonlyRules,
 ): NewEmbers | null {
+  // A Magma Golem throws them without a gift, and so does everyone who only has its relic.
+  const isChampion = unit.type === 'champion' || unit.type === 'smallGolem';
+  if (isChampion) return strength.form?.type === 'magmaGolem' ? { count: 1, heat: 100 } : null;
   if (!hasTrick(unit, strength, 'embers', rules)) return null;
   const isGreat = !isGiant(unit.type) && unit.level >= GREAT_LEVEL;
   return { count: 1, heat: isGreat ? rules.tricks.emberHeatPercent : 100 };
@@ -174,11 +182,13 @@ export function slowDown(unit: Unit, percent: number, ticks: number): void {
   unit.slowed = { percent, ticksLeft: Math.max(before, ticks) };
 }
 
-/** Time passes for what was borrowed, and for whatever slows a unit. */
+/** Time passes for what was borrowed, and for whatever slows or freezes a unit. */
 export function wearOff(unit: Unit): void {
   for (const element of ELEMENTS) {
     if (unit.lent[element] > 0) unit.lent[element] -= 1;
   }
+  if (unit.frozen > 0) unit.frozen -= 1;
+  if (unit.transforming > 0) unit.transforming -= 1;
   const { slowed } = unit;
   if (slowed === null) return;
   unit.slowed = slowed.ticksLeft > 1 ? { ...slowed, ticksLeft: slowed.ticksLeft - 1 } : null;

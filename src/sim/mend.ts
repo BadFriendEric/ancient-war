@@ -35,7 +35,7 @@ export function mostWounded<U extends DeepReadonly<Unit>>(
  */
 export function mendFriends(player: PlayerState, rules: DeepReadonly<Rules>): void {
   for (const healer of player.units) {
-    if (roleOf(healer.type) !== 'healer') continue;
+    if (roleOf(healer.type) !== 'healer' || healer.frozen > 0) continue;
     if (healer.ticksUntilAttack > 0) healer.ticksUntilAttack -= 1;
     if (healer.ticksUntilAttack > 0) continue;
     const target = mostWounded(healer, player.units, player, rules);

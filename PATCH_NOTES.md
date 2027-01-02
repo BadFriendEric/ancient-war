@@ -4,6 +4,30 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**Your champion takes a form**
+
+- **From the moment champions march out, you can turn yours into a different fighter.** Tap its lodge at the lower left. Above it you always see what comes next, and how much you have saved.
+- **First a relic, then the transformation.** The relic costs 100 of one element, and your champion fights with it at once. The transformation costs 175 more. It takes 2 seconds in which nothing can hurt your champion, and then it has full health. So choose your moment!
+- **You can only choose one form, and it stays for the whole match.**
+- **Tide Shaman** (Water): its staff heals a wounded friend with each hit. Transformed, it fights from the back line, and every 20 seconds a great wave carries your army forward and washes enemies back.
+- **Magma Golem** (Fire): its fists leave embers. Transformed, it is slow and its blows are weaker, but the ground burns where it stands. When it falls, it breaks into three small golems that fight on.
+- **Mammoth Rider** (Earth): its lance strikes three enemies at once. Transformed, it charges every 8 seconds, throws enemies back, and takes three friends along.
+- **Thunderbird** (Air): its spears of lightning fly over your front line. Transformed, it flies, so enemy front lines can't reach it, and it dives at their back line every 6 seconds.
+- **Banners beside the lodge fill up as you save.** When you can buy something, one waves and glows, and a plus stands above the lodge.
+- **The enemy's champion can do all this too.** You see its relic first, so you know what may come.
+- **The gentle opponent is gentle again.** It uses neither champion forms nor the ritual circle.
+
+**The ritual circle**
+
+- **A ring of ancient stones now lies across the river. It wakes up at 3:00.** Your gatherers dance in it, and something huge answers.
+- **Tap the circle, choose a creature, then tap who dances.** Everyone who can stands in the light and waves at you. Your tap pays. They go back to their work by themselves afterwards.
+- **More dancers are faster:** one needs 20 seconds, two need 13 and three need 10. But nobody gathers while they dance.
+- **Six stones are your charges.** Each creature uses up some of the lit ones, as its card shows. Then they light up again one by one, every 15 seconds. You can watch the light rise in the next one.
+- **Frost Spirit** (80 Water and 80 Air, 2 stones): freezes the enemy's front line for 5 seconds, then melts away.
+- **Sand Worm** (120 Earth and 120 Air, 3 stones): bursts out of the ground where most enemies are together, and throws them back.
+- **Grove Giant** (200 Earth and 200 Water, 6 stones): very tough, and heals every friend near it.
+- **The enemy has a circle too,** below their castle. When it glows, you have 10 seconds: its colours and the light on the road show who comes, and where.
+
 **Fights are easier to see**
 
 - **The battle is now on a plateau, and your land lies below its cliff.** All eight plots stand in one row at its foot, each below the part of the road that it affects. Three are across the river.

@@ -10,11 +10,15 @@ import type { Arrival } from './arrivals';
 
 type Unit = PlayerView['own']['units'][number];
 
-/** What only some special units do: fly over the enemy, land, and push through an army. */
-export type SpecialMove = 'fly' | 'land' | 'push';
+/**
+ * What only some units do: fly over the enemy, land, push through an army, and come out of a dance.
+ */
+export type SpecialMove = 'fly' | 'land' | 'push' | 'arrive';
 
 /** How long a landing takes, in milliseconds of play. */
 const LAND_MS = 420;
+/** How long a creature needs to appear. */
+const SUMMON_MS = 650;
 /** A Moss Ram lowers its head this far before the first enemy, and lifts it behind the last one. */
 const PUSH = { ahead: 9_000, behind: 7_000 };
 
@@ -52,6 +56,9 @@ export function specialMove(
   if (flight !== null) return { movement: 'fly', phase: Math.min(0.999, flight) };
   if (arrival?.kind === 'land' && arrival.age < LAND_MS) {
     return { movement: 'land', phase: arrival.age / LAND_MS };
+  }
+  if (arrival?.kind === 'summon' && arrival.age < SUMMON_MS) {
+    return { movement: 'arrive', phase: arrival.age / SUMMON_MS };
   }
   if (unit.type !== 'ramBearer' || walk === null) return null;
   const isInTheWay = foes.some((foe) => {

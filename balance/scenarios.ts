@@ -21,6 +21,8 @@ import {
   type PlayerId,
   type Power,
   recipe,
+  type ChampionForm,
+  type SummonType,
   type Rules,
   type SimState,
   step,
@@ -48,6 +50,10 @@ export interface Match {
   heldUpBy: [number[], number[]];
   /** Match time at which each bud opened, for each player. */
   plantedAt: [number[], number[]];
+  /** What each player called with its ritual circle. */
+  summoned: [SummonType[], SummonType[]];
+  /** The form of each champion, and the match time of its relic and its transformation. */
+  formed: [Formed, Formed];
   /** How often each player used a fruit, by hand or not. */
   fruitUsed: [number, number];
   /** Match time when each player's first lodge reached level 2, and then level 3. */
@@ -58,6 +64,12 @@ export interface Match {
   picks: [Power, Power][];
   /** Everything both players gathered. */
   gathered: Elements;
+}
+
+export interface Formed {
+  form: ChampionForm | null;
+  relicAt: number | null;
+  transformedAt: number | null;
 }
 
 export type Players = readonly [Opponent, Opponent];
@@ -77,6 +89,11 @@ export function playMatch(
     calledAt: [[], []],
     heldUpBy: [[], []],
     plantedAt: [[], []],
+    summoned: [[], []],
+    formed: [
+      { form: null, relicAt: null, transformedAt: null },
+      { form: null, relicAt: null, transformedAt: null },
+    ],
     fruitUsed: [0, 0],
     levelsAt: [
       [null, null],
@@ -97,12 +114,22 @@ export function playMatch(
     match.commands.push(...commands);
     const onLane = state.players.map(({ champion }) => champion.ticksUntilReturn === null);
     const before = state.players.map(({ tree }) => ({ ...tree.atWork }));
+    const rites = state.players.map(({ ritual }) => ritual.rite);
     step(state, commands, rules);
     for (const player of [0, 1] as const) {
       const { atWork } = state.players[player].tree;
       const begun = FRUIT_IDS.filter((id) => atWork[id] > (before[player]?.[id] ?? 0));
       match.fruitUsed[player] += begun.length;
+      const { rite } = state.players[player].ritual;
+      if (rite !== null && rites[player] === null) match.summoned[player].push(rite.summon);
     }
+    state.players.forEach(({ champion: { form } }, player) => {
+      const formed = match.formed[player];
+      if (form === null || formed === undefined) return;
+      formed.form = form.type;
+      formed.relicAt ??= state.clock;
+      if (form.transformed) formed.transformedAt ??= state.clock;
+    });
     state.players.forEach(({ champion }, player) => {
       if (onLane[player] && champion.ticksUntilReturn !== null) match.championDeaths += 1;
     });

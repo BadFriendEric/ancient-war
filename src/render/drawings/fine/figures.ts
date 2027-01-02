@@ -1,10 +1,11 @@
 // The champion, the gatherers and the Stormcaller in version 2. They stand, move and carry the same as in version 1.
-import type { ElementType } from '../../../sim';
+import { type ChampionForm, type ElementType, FORM_ELEMENTS } from '../../../sim';
 import { clamp, type Limb, reach } from '../draw';
 import { type Build, BUILDS, FOUR, TRIBES, type Tribe } from '../drawFigure';
 import { boltPoints, STORM_STRIKE } from '../evolving';
 import { type Action, type Figure, type GathererAction, GATHERING, kneelingPose, type Pose, poseOf } from '../poses';
 import { between, blob, BONE, both, Brush, CLOTHS, type Color, curve, DARK, disc, furry, LEATHER, mix, OLD_BONE, type Point, poly, TAU, tube, WOOD } from './brush';
+import { drawGreatLance, drawLightningSpear, drawTideStaff } from './forms';
 import { cloud } from './parts';
 import { drawFineCaster } from './units';
 
@@ -55,7 +56,7 @@ const swayOf = (time: number, action: Action) => (k: number) => Math.sin(time * 
 const HIDE = { light: '#7d4f8c', main: '#5d3970', mid: '#472a5a', dark: '#331d47', deep: '#231333' };
 
 /** Champion and beast are one. It falls to its knees, with `phase` from 0 to 1. `tribe` 0 is yours, with blue light, and 1 the enemy's, with red. */
-export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'fall', phase: number, tribe: Tribe): void {
+export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'fall', phase: number, tribe: Tribe, relic: ChampionForm | null = null): void {
   const falls = doing === 'fall';
   const action = falls ? 'idle' : doing;
   const time = phase * (action === 'idle' ? 2 : 1);
@@ -92,6 +93,16 @@ export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'f
     for (const [k, color] of [[0.36, FIRE.main], [0.52, CLOTHS.air.main], [0.68, EARTH.main], [0.84, CLOTHS.water.main]] as const) brush.fill(tube([on(k), on(k + 0.05)], [w * 1.35, w * 1.25]), shaded(isFar, color), { size: 0.35 });
   };
   const staff = () => {
+    if (relic === 'magmaGolem') return;
+    if (relic === 'mammothRider' || relic === 'thunderbird') {
+      const power = action === 'attack' ? Math.sin(phase * Math.PI) : 0;
+      brush.at(near.end, pose.nearTurn, () => { (relic === 'thunderbird' ? drawLightningSpear : drawGreatLance)(brush, time, power); }, 1.08);
+      return;
+    }
+    if (relic === 'tideShaman') {
+      brush.at(near.end, pose.nearTurn + Math.PI / 2, () => { drawTideStaff(brush, time, action === 'attack' ? Math.sin(phase * Math.PI) : 0); }, 0.8);
+      return;
+    }
     brush.at(near.end, pose.nearTurn, () => {
       brush.fill(tube([[-66, 0], [0, 0], [68, 0]], [7, 9, 10]), WOOD, { size: 0.5 });
       for (const x of [-44, 26, 34, 42]) brush.fill(tube([[x, -6], [x + 2, 6]], [5, 5]), x < 0 ? deep : '#e0b064', { size: 0.35 });
@@ -111,12 +122,19 @@ export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'f
       });
     });
   };
+  /** Fire instead of a staff: both hands burn, and flare up in a blow. */
+  const burningFist = ([x, y]: Point, k: number) => {
+    const flare = action === 'attack' ? 1 + 0.45 * Math.sin(phase * Math.PI) : 1;
+    brush.fire(x, y + 22, 54 * flare, 92 * flare, time + k, -dx * 0.3, { light: 0.75, sparks: 2 });
+    brush.fill(blob([[x - 24, y + 6], [x - 18, y - 18], [x + 10, y - 22], [x + 25, y - 2], [x + 16, y + 20], [x - 12, y + 22]], 7), '#4a3a42', { size: 0.5 });
+    brush.crack([[x - 14, y - 6], [x, y + 2], [x + 14, y - 6]], 8, FIRE.glow);
+  };
   const trail = () => {
     const p = clamp((phase - 0.36) / 0.3);
     if (p <= 0 || p >= 1) return;
     const power = Math.sin(p * Math.PI) ** 0.7;
     // Where the staff really was, in four colours.
-    FOUR.forEach((name, i) => {
+    (relic === null ? FOUR : [FORM_ELEMENTS[relic], FORM_ELEMENTS[relic]]).forEach((name, i) => {
       const path = Array.from({ length: 10 }, (_, n): Point => {
         const then = Math.max(0, phase - (n / 9) * 0.16);
         const old = bodyOf('champion', poseOf('champion', 'attack', then, 0));
@@ -175,12 +193,14 @@ export function drawFineChampion(g: CanvasRenderingContext2D, doing: Action | 'f
   brush.at(hip, lean, cape);
   if (action === 'attack') trail();
   arm(far, true);
+  if (relic === 'magmaGolem') burningFist(far.end, 0.5);
   leg(legs[1], true);
   leg(legs[0], false);
   brush.at(hip, lean, torso);
   brush.at(local(sw * 0.05, -h * 0.95), lean * 0.45 + pose.head, () => { beastHead(brush, pose, sway, tribe, [dx, dy]); }, 1.22);
   staff();
   arm(near, false);
+  if (relic === 'magmaGolem') burningFist(near.end, 0);
   // A pauldron of bone over the near shoulder.
   brush.at(between(chest, near.from, 0.9), lean, () => {
     brush.fill(blob([[-20, 8], [-19, -10], [0, -20], [17, -9], [15, 7], [0, 2]], 7), BONE, { to: OLD_BONE, axis: [0, -20, 0, 8], size: 0.6 });

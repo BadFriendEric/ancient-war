@@ -229,6 +229,7 @@ export function canPlant(
   const seed = seedOf(gatherer, village, rules);
   return (
     gatherer.planting === null &&
+    gatherer.dancing === null &&
     planterOf(village) === undefined &&
     village.tree.ticksUntilReady === 0 &&
     seed !== null &&

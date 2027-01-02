@@ -1,15 +1,21 @@
 import type { GameObjects, Scene } from 'phaser';
 import {
+  CHAMPION_FORMS,
+  type ChampionForm,
   type CombatantType,
   ELEMENTS,
   type ElementType,
   GIFTS,
   isSpecial,
+  isSummon,
   type PlayerId,
   type SpecialType,
+  SUMMON_TYPES,
+  type SummonType,
   UNIT_TYPES,
   type UnitType,
 } from '../sim';
+import { RELICS, type Relic, type Shape } from './championShape';
 import type { Folder } from './artSets';
 import {
   type Extent,
@@ -30,8 +36,13 @@ import { bake, bakeLater, bakeStill, CARD_PICTURE, cardOf, isBaked } from './she
 import type { SpecialMove } from './specialMoves';
 import { drawnStyle, fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
 
-/** What only some special units do, and what is shown instead if nobody has drawn it. */
-const USUAL: Record<SpecialMove, Action> = { fly: 'walk', land: 'idle', push: 'walk' };
+/** What only some units do, and what is shown instead if nobody has drawn it. */
+const USUAL: Record<SpecialMove, Action> = {
+  fly: 'walk',
+  land: 'idle',
+  push: 'walk',
+  arrive: 'idle',
+};
 
 /** How large units are on the road. */
 export const UNIT_SCALE = 1.3;
@@ -54,7 +65,14 @@ const COPY_TINT = 0x62bcff;
 const BEAST = { size: 1.4, tint: 0xff8a4a };
 
 /** Those with pictures of their own. */
-type Drawn = Exclude<CombatantType, 'beast' | SpecialType>;
+type Drawn = Exclude<CombatantType, 'beast' | 'smallGolem' | SpecialType | SummonType>;
+type Changed = Relic | ChampionForm;
+
+const isChanged = (type: Shape): type is Changed =>
+  CHAMPION_FORMS.some((form) => form === type || RELICS[form] === type);
+/** Those who are only drawn in one style and at one level. */
+const hasOneStyle = (type: Shape): type is Changed | 'smallGolem' | SpecialType | SummonType =>
+  isChanged(type) || type === 'smallGolem' || isSpecial(type) || isSummon(type);
 
 /** Slow attacks need more pictures. Cloth and flames move for a whole number of seconds. */
 const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
@@ -70,7 +88,7 @@ const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
  * When each unit stands tall in its attack, with its weapon up, or while it roars. Shown instead of
  * a cheer where nobody has drawn one.
  */
-const DRAWN_BACK: Record<CombatantType, number> = {
+const DRAWN_BACK: Record<Shape, number> = {
   beast: 0.28,
   melee: 0.3,
   ranged: 0.1,
@@ -81,7 +99,19 @@ const DRAWN_BACK: Record<CombatantType, number> = {
   spiritHealer: 0.3,
   hawkRider: 0.3,
   ramBearer: 0.3,
+  frostSpirit: 0.3,
+  sandWorm: 0.3,
+  groveGiant: 0.3,
   champion: 0.42,
+  tideStaff: 0.42,
+  burningFists: 0.42,
+  greatLance: 0.42,
+  lightningSpears: 0.42,
+  mammothRider: 0.3,
+  thunderbird: 0.3,
+  tideShaman: 0.3,
+  magmaGolem: 0.3,
+  smallGolem: 0.3,
 };
 
 /** These look the same at every level. */
@@ -124,7 +154,7 @@ function isLevelled(type: Drawn): type is LevelledUnit {
 const isBasic = (type: UnitType) => type !== 'stormcaller' && !isSpecial(type);
 
 /** Where an art set has the pictures of each unit. */
-const FILES: Record<Exclude<CombatantType, 'beast'>, Folder> = {
+const FILES: Record<Exclude<Shape, 'beast'>, Folder> = {
   melee: 'ember-dancer',
   ranged: 'wind-slinger',
   armored: 'stone-bearer',
@@ -134,12 +164,28 @@ const FILES: Record<Exclude<CombatantType, 'beast'>, Folder> = {
   spiritHealer: 'spirit-healer',
   hawkRider: 'hawk-rider',
   ramBearer: 'ram-bearer',
+  frostSpirit: 'frost-spirit',
+  sandWorm: 'sand-worm',
+  groveGiant: 'grove-giant',
   champion: 'champion',
+  tideStaff: 'champion-tide-staff',
+  burningFists: 'champion-burning-fists',
+  greatLance: 'champion-great-lance',
+  lightningSpears: 'champion-lightning-spears',
+  mammothRider: 'mammoth-rider',
+  thunderbird: 'thunderbird',
+  tideShaman: 'tide-shaman',
+  magmaGolem: 'magma-golem',
+  smallGolem: 'magma-golem',
 };
 
 /** Those whose pictures are different for the enemy. */
-const ENEMY: Partial<Record<CombatantType, Folder>> = {
+const ENEMY: Partial<Record<Shape, Folder>> = {
   champion: 'champion-enemy',
+  tideStaff: 'champion-tide-staff-enemy',
+  burningFists: 'champion-burning-fists-enemy',
+  greatLance: 'champion-great-lance-enemy',
+  lightningSpears: 'champion-lightning-spears-enemy',
   ashHound: 'ash-hound-enemy',
   spiritHealer: 'spirit-healer-enemy',
   hawkRider: 'hawk-rider-enemy',
@@ -163,14 +209,14 @@ interface Sheet extends MovingRecipe {
 const sheets = new Map<string, Sheet>();
 
 /** Where to look for the pictures of a unit, the best first. */
-function foldersOf(type: CombatantType, player: PlayerId): [Folder, ...Folder[]] {
+function foldersOf(type: Shape, player: PlayerId): [Folder, ...Folder[]] {
   if (type === 'beast') return player === 1 ? ['beast-enemy', 'beast'] : ['beast'];
   const enemy = player === 1 ? ENEMY[type] : undefined;
   return enemy === undefined ? [FILES[type]] : [enemy, FILES[type]];
 }
 
 /** The pictures of someone who wears a gift, or null if this style has none. */
-function wearing(type: CombatantType, look: Look, player: PlayerId, infusion: ElementType) {
+function wearing(type: Shape, look: Look, player: PlayerId, infusion: ElementType) {
   const gift = GIFTS[infusion];
   const folders = foldersOf(type, player);
   for (const folder of folders) {
@@ -178,7 +224,7 @@ function wearing(type: CombatantType, look: Look, player: PlayerId, infusion: El
     if (sheet !== null) return sheet;
   }
   // Special units only have one style of their own, unless a set has files for them.
-  return isSpecial(type) && fileSheet(folders, look) === null
+  return !isChanged(type) && isSpecial(type) && fileSheet(folders, look) === null
     ? sheetIn(FINE, folders[0], gift)
     : null;
 }
@@ -189,13 +235,13 @@ function wearing(type: CombatantType, look: Look, player: PlayerId, infusion: El
  * element of its gift.
  */
 function sheetOf(
-  type: CombatantType,
+  type: Shape,
   look: Look,
   player: PlayerId,
   infusion: ElementType | null = null,
 ): Sheet {
   // They have one look, however strong they are.
-  const hasOneLook = type === 'beast' || isSpecial(type);
+  const hasOneLook = type === 'beast' || hasOneStyle(type);
   if (hasOneLook && look > 1) return sheetOf(type, 1, player, infusion);
   const id = `${type}-${look}-${player}-${infusion ?? ''}`;
   let sheet = sheets.get(id);
@@ -208,8 +254,8 @@ function sheetOf(
     sheet = fileSheet(folders) ?? borrowedBeast(player);
   } else {
     sheet = fileSheet(folders, look) ?? undefined;
-    // Special units only have one style of their own.
-    if (isSpecial(type)) sheet ??= sheetIn(FINE, folders[0]) ?? undefined;
+    // Special units, summons and changed champions only have one style of their own.
+    if (hasOneStyle(type)) sheet ??= sheetIn(FINE, folders[0]) ?? undefined;
     else sheet ??= drawnSheet(type, look, player);
     if (sheet === undefined) throw new Error(`There are no pictures of ${type}`);
   }
@@ -289,12 +335,14 @@ const atStart = (): (readonly [CombatantType, PlayerId])[] => [
 ];
 
 /** Every picture of a unit that a match can need. Those of `cards` are also shown on cards. */
+const CHANGED = CHAMPION_FORMS.flatMap((form) => [RELICS[form], form]);
+
 export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] } {
   const start = atStart().map(([type, player]) => sheetOf(type, 1, player));
-  const ofBoth = (types: readonly CombatantType[], look: Look, infusion: ElementType | null) =>
+  const ofBoth = (types: readonly Shape[], look: Look, infusion: ElementType | null) =>
     types.flatMap((type) => PLAYERS.map((player) => sheetOf(type, look, player, infusion)));
   const cards = ofBoth(
-    UNIT_TYPES.filter((type) => !isBasic(type)),
+    [...UNIT_TYPES.filter((type) => !isBasic(type)), ...SUMMON_TYPES, ...CHANGED],
     1,
     null,
   );
@@ -311,7 +359,8 @@ export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] }
   ]);
   const beasts = [null, ...ELEMENTS].flatMap((infusion) => ofBoth(['beast'], 1, infusion));
   // A Mirror Pool never copies giants.
-  return { start, cards, later: [...units, ...beasts, ...units.map(copyOf)] };
+  const giants = ofBoth([...SUMMON_TYPES, ...CHANGED], 1, null);
+  return { start, cards, later: [...units, ...beasts, ...giants, ...units.map(copyOf)] };
 }
 
 /** Draws the basic units at level 1, and the champions. They stay for the whole session. */
@@ -327,7 +376,7 @@ export function createUnitArt(scene: Scene): void {
  */
 export function prepareUnitArt(
   scene: Scene,
-  type: CombatantType,
+  type: Shape,
   level: number,
   {
     player = 0,
@@ -343,7 +392,7 @@ export function prepareUnitArt(
 /** Positioned by its feet, whatever its size. At scale 1 most units are about 70 game pixels tall. */
 export function addUnitArt(
   scene: Scene,
-  type: CombatantType,
+  type: Shape,
   level: number,
   player: PlayerId,
   scale: number,
@@ -363,7 +412,7 @@ export function addUnitArt(
 /** How large a portrait is, in game pixels, and how many texture pixels each of them has. */
 const PORTRAIT = { extent: { left: 42, up: 31, right: 42, down: 31 }, sharpness: 2 };
 
-function portraitOf(type: CombatantType, player: PlayerId): MovingRecipe | null {
+function portraitOf(type: Shape, player: PlayerId): MovingRecipe | null {
   const paint = drawnStyle()?.paintPortrait;
   if (paint === undefined) return null;
   const [folder] = foldersOf(type, player);
@@ -397,7 +446,7 @@ export const portraitSheets = (): MovingRecipe[] =>
  */
 export function addPortrait(
   scene: Scene,
-  type: CombatantType,
+  type: Shape,
   player: PlayerId = 0,
 ): GameObjects.Image | null {
   const sheet = portraitOf(type, player);
@@ -423,7 +472,7 @@ export function showUnit(
     level,
     infusion = null,
     copy = false,
-  }: { type: CombatantType; level: number; infusion?: ElementType | null; copy?: boolean },
+  }: { type: Shape; level: number; infusion?: ElementType | null; copy?: boolean },
   action: Action | 'cheer' | SpecialMove,
   phase: number,
 ): { size: number; tint: number; worn: boolean } {
@@ -438,6 +487,8 @@ export function showUnit(
   if (infusion !== null && !isBaked(sheet.key)) sheet = sheetOf(type, look, player);
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
   if (type === 'beast' && !isBaked(sheet.key)) sheet = borrowedBeast(player);
+  // And whoever has just got a relic still looks like before.
+  if (isChanged(type) && !isBaked(sheet.key)) sheet = sheetOf('champion', 1, player);
   if (!isBaked(sheet.key)) {
     const key = cardOf(picture.scene, sheet);
     sheet = { ...sheet, key, pictureOf: () => CARD_PICTURE };
@@ -465,7 +516,7 @@ export function showUnit(
  */
 export function showFall(
   picture: GameObjects.Image,
-  { type, infusion }: { type: CombatantType; infusion: ElementType | null },
+  { type, infusion }: { type: Shape; infusion: ElementType | null },
   phase: number,
 ): boolean {
   const player = picture.flipX ? 1 : 0;
@@ -478,6 +529,6 @@ export function showFall(
 }
 
 /** How many game pixels one repeat of the walk covers. */
-export function walkLength(type: CombatantType, level: number, scale: number): number {
+export function walkLength(type: Shape, level: number, scale: number): number {
   return (sheetOf(type, lookOf(level), 0).stride * scale) / UNIT_SCALE;
 }

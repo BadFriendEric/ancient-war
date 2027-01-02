@@ -16,8 +16,10 @@ it('shows only what everyone may know about the enemy', () => {
     atWork: { burningDrums: 0, highTide: 0, wallOfAncestors: 0 },
     wallAt: 0,
     lightning: null,
-    champion: { growth: 0, powers: [] },
+    champion: { growth: 0, powers: [], form: null },
+    burning: [],
     spots: [],
+    ritual: { stones: 0, dancing: false, coming: null },
     huts: [],
     lodges: [],
   });
@@ -37,7 +39,7 @@ it('shows the powers of the enemy champion, but not when it returns or what they
   player.placing = { element: 'fire', spotsLeft: 2, ticksLeft: 90, nextLanding: 0 };
   player.spots.push({ element: 'fire', at: 5, landsAt: 9 });
   const { enemy } = viewFor(state, 0);
-  expect(enemy.champion).toEqual({ growth: 1, powers });
+  expect(enemy.champion).toEqual({ growth: 1, powers, form: null });
   expect(enemy.spots).toEqual(player.spots);
   expect(enemy).not.toHaveProperty('orders');
   expect(enemy).not.toHaveProperty('placing');

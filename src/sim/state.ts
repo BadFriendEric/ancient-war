@@ -1,12 +1,14 @@
 import type { PlayerId } from './commands';
 import { drawForms } from './ascension';
 import type { Form, Offer, Power, PowerKind } from './data/ascensions';
+import type { ChampionForm } from './data/forms';
 import type { HutType } from './data/huts';
 import { DEFAULT_RULES, type Rules } from './data/rules';
 import { eachElement, type ElementType, type Elements } from './data/elements';
-import type { CombatantType, UnitType } from './data/units';
+import type { CombatantType, SummonType, UnitType } from './data/units';
 import { FRUIT_IDS, type FruitId, type Growth } from './data/tree';
 import { createGatherer } from './gatherers';
+import { createRitual } from './ritual';
 import { createRng, nextUint32, type RngState } from './rng';
 import type { Tuning } from './tuning';
 
@@ -82,6 +84,8 @@ export interface Unit {
   mountain: boolean;
   /** Whether Return of the Tide brought it back. That happens only once. */
   risen: boolean;
+  /** Ticks until it leaves by itself, as some summons do. `null` for everyone who stays. */
+  leavesIn: number | null;
   /** Ticks until someone thrown by a Sky Sling lands. `null` for everyone on the ground. */
   landsIn: number | null;
   /**
@@ -90,6 +94,11 @@ export interface Unit {
    * flies twice.
    */
   swoop: { target: number; to: number; ticksLeft: number } | null;
+  /**
+   * Whether it flies above everyone for good, as a Thunderbird does. Units of the front line can't reach
+   * it, and it can't hold them up.
+   */
+  high: boolean;
   /** Only for a beast: how large it is, from 1 to 3, and when it can breathe fire again. */
   beast: { size: number; ticksUntilBreath: number } | null;
   /**
@@ -112,6 +121,14 @@ export interface Unit {
   rested: number;
   /** It walks slower by this percentage, for so long. `null` if it doesn't. */
   slowed: { percent: number; ticksLeft: number } | null;
+  /** For how many ticks it can't move, attack or heal, because it is frozen. */
+  frozen: number;
+  /** For how many ticks it still turns into its form. It does nothing then, and nothing hurts it. */
+  transforming: number;
+  /** Until the power of its form is ready again, such as the wave of a Tide Shaman. */
+  ticksUntilPower: number;
+  /** Where that last happened, as its own progress: whom a dive struck, or where a charge began. */
+  powerAt: number;
 }
 
 /** Burning on a unit or a castle. The damage comes once a second. */
@@ -147,16 +164,26 @@ export interface Spot {
   landsAt: number;
 }
 
+/** What a champion has become, for the rest of the match. */
+export interface TakenForm {
+  type: ChampionForm;
+  /** Until then, it only carries the relic of that form. */
+  transformed: boolean;
+}
+
 /** What decides how strong a champion is. Everyone may know this. */
 export interface ChampionStrength {
   /** How many times it has grown. */
   growth: number;
   /** Everything chosen at an Ascension, in order. */
   powers: Power[];
+  /** Nothing is the same as `null`: the usual champion. */
+  form?: TakenForm | null;
 }
 
 export interface Champion extends ChampionStrength {
-  /** `null` while it is on the lane, where it is one of the player's units. */
+  form: TakenForm | null;
+  /** `null` while it is on the lane, where it is one of the player's units, or while pieces of it are. */
   ticksUntilReturn: number | null;
 }
 
@@ -169,7 +196,7 @@ export interface Gatherer {
    */
   at: ElementType | null;
   /** `null` unless it is on its way to `at`. It brings in nothing until it arrives. */
-  walking: { from: ElementType | 'tree' | 'building'; ticksLeft: number } | null;
+  walking: { from: ElementType | 'tree' | 'building' | 'circle'; ticksLeft: number } | null;
   /**
    * Its ring: what it learned from each element, in hundredths, so that it can grow at any speed. All
    * together never more than a full ring. `seedOf` says which seed that is.
@@ -181,6 +208,11 @@ export interface Gatherer {
   planting: { bud: Growth; ticksLeft: number } | null;
   /** The building it helps in or is walking to. `null` otherwise. */
   fortifying: { slot: number; walkTicksLeft: number; arrived: boolean } | null;
+  /**
+   * It dances at the ritual circle once it has arrived there. Afterwards it goes back to the building
+   * on the slot that it `helped`, or to `at`. `null` otherwise.
+   */
+  dancing: { walkTicksLeft: number; helped: number | null } | null;
 }
 
 export interface Tree {
@@ -212,6 +244,24 @@ export interface Fruit {
   picked: boolean;
 }
 
+/** The ritual circle of a player. */
+export interface Ritual {
+  /** How many of its stones are awake. */
+  stones: number;
+  /** Until the next one wakes, once the circle is open. Stands still while all are awake. */
+  nextStoneIn: number;
+  /** What is being called, from the first dancer until it arrives. */
+  rite: {
+    summon: SummonType;
+    /** How much was danced already. `danceShare` turns this into a share. */
+    danced: number;
+    /** The circle glows for so long until the creature arrives. `null` until the dance is over. */
+    comesIn: number | null;
+    /** How long it has waited for an enemy since then. */
+    waited: number;
+  } | null;
+}
+
 /** What a player owns besides units. */
 export interface Economy {
   resources: Elements;
@@ -233,6 +283,7 @@ export interface Economy {
   /** The order that waits for its spots now. */
   placing: Placing | null;
   champion: Champion;
+  ritual: Ritual;
 }
 
 export interface PlayerState extends Economy {
@@ -241,6 +292,8 @@ export interface PlayerState extends Economy {
   baseHealth: number;
   /** What burns on the castle. */
   baseEmbers: Embers | null;
+  /** Ground that a Magma Golem set on fire, as distance from its owner's castle. */
+  burning: { at: number; ticksLeft: number }[];
   /** In spawn order. */
   units: Unit[];
   nextUnitId: number;
@@ -310,7 +363,22 @@ export function createTree(): Tree {
 /** What nobody has yet who just entered the road. */
 export function createEffects(
   rules: DeepReadonly<Rules> = DEFAULT_RULES,
-): Pick<Unit, 'second' | 'lent' | 'embers' | 'stood' | 'gust' | 'rested' | 'slowed'> {
+): Pick<
+  Unit,
+  | 'second'
+  | 'lent'
+  | 'embers'
+  | 'stood'
+  | 'gust'
+  | 'rested'
+  | 'slowed'
+  | 'frozen'
+  | 'leavesIn'
+  | 'transforming'
+  | 'ticksUntilPower'
+  | 'powerAt'
+  | 'high'
+> {
   return {
     second: null,
     lent: eachElement(() => 0),
@@ -320,6 +388,12 @@ export function createEffects(
     // Whoever comes fresh has rested enough.
     rested: rules.tricks.gustRestTicks,
     slowed: null,
+    frozen: 0,
+    leavesIn: null,
+    transforming: 0,
+    ticksUntilPower: 0,
+    powerAt: 0,
+    high: false,
   };
 }
 
@@ -331,6 +405,7 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
   const createPlayer = (): PlayerState => ({
     baseHealth: rules.baseHealth,
     baseEmbers: null,
+    burning: [],
     resources: eachElement(() => rules.startingAmount),
     fractions: eachElement(() => 0),
     gatherers: Array.from({ length: rules.startingGatherers }, (_, id) => createGatherer(id, null)),
@@ -345,8 +420,10 @@ export function createSim(seed: number, rules: DeepReadonly<Rules> = DEFAULT_RUL
     champion: {
       growth: 0,
       powers: [],
+      form: null,
       ticksUntilReturn: rules.ascensions.times[0] ?? rules.champion.returnTicks,
     },
+    ritual: createRitual(rules),
     units: [],
     nextUnitId: 0,
     spots: [],

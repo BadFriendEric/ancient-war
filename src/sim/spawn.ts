@@ -1,6 +1,7 @@
 import { type UnitKind, unitStats } from './combat';
 import { isLodge } from './buildings';
 import type { Rules } from './data/rules';
+import { shapeOf } from './forms';
 import { frontOf, staysInFront } from './swoop';
 import { createEffects, type DeepReadonly, type PlayerState } from './state';
 import { hasBud, isFollower } from './tree';
@@ -54,6 +55,7 @@ export function spawnUnit(
     swoop: null,
     beast: beast && { size: beast.size, ticksUntilBreath: 0 },
     ...createEffects(rules),
+    high: type === 'champion' && shapeOf(player.champion) === 'thunderbird',
     second,
   });
   player.nextUnitId += 1;

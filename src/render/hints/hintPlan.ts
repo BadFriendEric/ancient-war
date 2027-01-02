@@ -1,6 +1,7 @@
 import {
   BASIC_TYPES,
   canApply,
+  CHAMPION_FORMS,
   type DeepReadonly,
   ELEMENTS,
   type ElementType,
@@ -132,6 +133,19 @@ const LESSONS = {
     deeds: built,
     isOnce: true,
     lasts: Infinity,
+  },
+  relic: {
+    when: (view, rules) => {
+      const isNext = CHAMPION_FORMS.some((form) =>
+        canApply(view, { type: 'takeForm', form }, rules),
+      );
+      if (!isNext || built(view) === 0) return null;
+      const words = ['You can make your champion stronger. Tap its lodge'];
+      return { words, light: { place: 'champion' } };
+    },
+    deeds: ({ own: { champion } }) => (champion.form === null ? 0 : 1),
+    isOnce: true,
+    lasts: 15_000,
   },
   counter: {
     when: (view, rules) => {

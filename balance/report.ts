@@ -18,6 +18,8 @@ import {
   isLodge,
   type PlayerId,
   POWER_KINDS,
+  CHAMPION_FORMS,
+  SUMMON_TYPES,
   powerId,
   TICK_RATE,
   BASIC_TYPES,
@@ -493,6 +495,101 @@ function treeBuds(played: readonly Played[]): string[] {
   ];
 }
 
+/** How often each summon is called, and how often whoever calls it wins. */
+function summoning(played: readonly Played[]): string[] {
+  const players = played.flatMap(({ match }) =>
+    ([0, 1] as const).map((player) => {
+      const winner = match.state.result?.winner ?? null;
+      return {
+        called: match.summoned[player],
+        other: match.summoned[player === 0 ? 1 : 0],
+        won: winner === null ? 0.5 : winner === player ? 1 : 0,
+      };
+    }),
+  );
+  const total = players.reduce((sum, { called }) => sum + called.length, 0);
+  const rows = SUMMON_TYPES.map((summon) => {
+    const times = players.reduce(
+      (sum, { called }) => sum + count(called, (one) => one === summon),
+      0,
+    );
+    const alone = players.filter(
+      ({ called, other }) => called.includes(summon) && !other.includes(summon),
+    );
+    const won = alone.reduce((sum, one) => sum + one.won, 0);
+    return (
+      summon.padEnd(17) +
+      percent(times, total).padStart(10) +
+      (times / players.length).toFixed(2).padStart(12) +
+      `${percent(won, alone.length)} (${alone.length})`.padStart(18)
+    );
+  });
+  return [
+    'SUMMONS: how often each is called, per player, and how often it wins if only one player called it',
+    `${' '.repeat(17)}${'share'.padStart(10)}${'per player'.padStart(12)}${'wins'.padStart(18)}`,
+    ...rows,
+  ];
+}
+
+/** The same opponent with and without its circle, or with only one of the creatures. */
+function summonPlans(matches: number): string[] {
+  const plans = ['none', 'all', ...SUMMON_TYPES] as const;
+  return [
+    `RITUAL CIRCLE: adapter against adapter, win rate of what the row calls (${2 * matches} matches per pair)`,
+    ...comparePreferences(
+      plans,
+      (plan) => ({ summon: plan === 'none' ? null : plan === 'all' ? undefined : plan }),
+      matches,
+    ),
+  ];
+}
+
+/** How often each form is bought, when, and how often its owner wins. */
+function championForms(played: readonly Played[]): string[] {
+  const players = played.flatMap(({ match }) =>
+    ([0, 1] as const).map((player) => {
+      const winner = match.state.result?.winner ?? null;
+      return {
+        ...match.formed[player],
+        other: match.formed[player === 0 ? 1 : 0].form,
+        won: winner === null ? 0.5 : winner === player ? 1 : 0,
+      };
+    }),
+  );
+  const median = (times: (number | null)[]) => {
+    const sorted = times.filter((time) => time !== null).sort((a, b) => a - b);
+    const middle = sorted[Math.floor(sorted.length / 2)];
+    return middle === undefined ? '-' : `${Math.round(middle / TICK_RATE)} s`;
+  };
+  return [
+    'CHAMPION FORMS: how many players get the relic and the form, when, and how often it wins against another one or none',
+    `${' '.repeat(13)}${['relic', 'at', 'form', 'at', 'wins'].map((one) => one.padStart(12)).join('')}`,
+    ...CHAMPION_FORMS.map((form) => {
+      const all = players.filter((one) => one.form === form);
+      const done = all.filter(({ transformedAt }) => transformedAt !== null);
+      const alone = all.filter(({ other }) => other !== form);
+      const won = alone.reduce((sum, one) => sum + one.won, 0);
+      const cells = [
+        percent(all.length, players.length),
+        median(all.map(({ relicAt }) => relicAt)),
+        percent(done.length, players.length),
+        median(done.map(({ transformedAt }) => transformedAt)),
+        percent(won, alone.length),
+      ];
+      return form.padEnd(13) + cells.map((cell) => cell.padStart(12)).join('');
+    }),
+  ];
+}
+
+/** The same opponent without a form, or with one of them. */
+function formPlans(matches: number): string[] {
+  const plans = ['none', ...CHAMPION_FORMS] as const;
+  return [
+    `FORMS AGAINST EACH OTHER: adapter against adapter, win rate of the row (${2 * matches} matches per pair)`,
+    ...comparePreferences(plans, (plan) => ({ form: plan === 'none' ? null : plan }), matches),
+  ];
+}
+
 interface Played {
   names: readonly [OpponentName, OpponentName];
   match: Match;
@@ -652,12 +749,16 @@ export const PARTS: Readonly<Record<string, (matches: number) => string[][]>> = 
       singleElements(perPair, played),
       cards(played),
       treeBuds(played),
+      summoning(played),
+      championForms(played),
       strategies(played, perPair),
       endings(played),
     ];
   },
   powers: (matches) => [cardPlans(Math.ceil(matches / 5))],
   playstyles: (matches) => [playstyles(Math.ceil(matches / 5))],
+  circle: (matches) => [summonPlans(Math.ceil(matches / 5))],
+  forms: (matches) => [formPlans(Math.ceil(matches / 2))],
   fortifying: (matches) => [fortifying(Math.ceil(matches / 5))],
   levels: (matches) => [levelPlans(Math.ceil(matches / 5))],
   leads: (matches) => [earlyLeads(matches)],

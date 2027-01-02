@@ -8,6 +8,7 @@ import {
   buildingStats,
   canBeFortified,
   canApply,
+  type ChampionForm,
   type Command,
   createRng,
   type DeepReadonly,
@@ -47,6 +48,7 @@ import {
   TICK_RATE,
   SPECIAL_TYPES,
   type SpecialType,
+  type SummonType,
   UNIT_TYPES,
   unitStats,
   type UnitType,
@@ -65,6 +67,8 @@ import {
   workersAt,
 } from '../sim';
 import { chooseInfusion, INFUSION_ROLLS } from './infusing';
+import { formPlan, nextForm } from './forming';
+import { nextSummon, wishOf } from './summoning';
 
 export const OPPONENT_NAMES = ['rusher', 'economist', 'steady', 'adapter'] as const;
 
@@ -125,6 +129,10 @@ export interface Preferences {
   units?: readonly UnitType[] | undefined;
   /** The special unit to add to its army, or `null` for none. Otherwise random. Not with `units`. */
   special?: SpecialType | null | undefined;
+  /** The only creature it calls with its ritual circle, or `null` for none. Otherwise all of them. */
+  summon?: SummonType | null | undefined;
+  /** The form of its champion, or `null` for none. By default, one that suits its playstyle. */
+  form?: ChampionForm | null | undefined;
   /** Whether to call a gatherer before the first lodge. */
   growsFirst?: boolean | undefined;
   /** The element of the first lodge, where the first gatherer starts. Otherwise random. */
@@ -318,6 +326,8 @@ export function createOpponent(
   const some = SPECIAL_TYPES[nextInt(createRng(seed ^ SPECIAL_SEED), 2 * SPECIAL_TYPES.length)];
   const favoured = preferences.special === undefined ? (some ?? null) : preferences.special;
   const special = preferences.units === undefined ? favoured : null;
+  const taken = formPlan(seed, style);
+  const forming = { ...taken, form: preferences.form ?? taken.form };
   /** The size of beast it waits for. */
   const patience = 1 + nextInt(createRng(seed ^ PATIENCE_SEED), 3);
   let lastPurchase = -SANDBOX_TICKS;
@@ -407,6 +417,22 @@ export function createOpponent(
       }
     }
 
+    if (preferences.form !== null) {
+      const step = nextForm(view, forming, rules);
+      if (step !== null) {
+        return step.cost === null ? step.command : saveFor(view, step.cost, rules);
+      }
+    }
+
+    if (preferences.summon !== null) {
+      const wish = preferences.summon ?? wishOf(seed, view.clock);
+      const busy = learning.map(({ gatherer }) => gatherer.id);
+      const summon = nextSummon(view, wish, busy, rules);
+      if (summon !== null) {
+        return summon.cost === null ? summon.command : saveFor(view, summon.cost, rules);
+      }
+    }
+
     const help = fortifies ? nextHelper(view, learning, rules) : null;
     if (help !== null) return help;
 
@@ -467,7 +493,15 @@ export function createOpponent(
   };
 }
 
-const PURCHASES: readonly Command['type'][] = ['build', 'levelUp', 'buyGatherer', 'swap', 'infuse'];
+const PURCHASES: readonly Command['type'][] = [
+  'build',
+  'levelUp',
+  'buyGatherer',
+  'swap',
+  'infuse',
+  'summon',
+  'takeForm',
+];
 
 /** A building that is ready, if now is a good moment. */
 function nextUnleash(
@@ -683,13 +717,16 @@ function nextHelper(
   const { own } = view;
   if (own.buildings.includes(null)) return null;
   const gatherer = own.gatherers.find(
-    ({ id, walking, planting, fortifying }) =>
+    ({ id, walking, planting, fortifying, dancing }) =>
       !learning.some(({ gatherer }) => gatherer.id === id) &&
       walking === null &&
       planting === null &&
-      fortifying === null,
+      fortifying === null &&
+      dancing === null,
   );
-  const working = own.gatherers.filter(({ fortifying }) => fortifying === null).length;
+  const working = own.gatherers.filter(
+    ({ fortifying, dancing }) => fortifying === null && dancing === null,
+  ).length;
   if (gatherer === undefined || working <= MOST_NEEDED_AT_WORK) return null;
   const free = own.buildings.flatMap((building, slot) =>
     building === null || !canBeFortified(building, rules) || fortifierOf(own, slot) !== undefined
@@ -782,7 +819,9 @@ function ifPossible(
 function assigned({ gatherers }: PlayerView['own']): Elements {
   return eachElement(
     (element) =>
-      gatherers.filter(({ at, fortifying }) => at === element && fortifying === null).length,
+      gatherers.filter(
+        ({ at, fortifying, dancing }) => at === element && fortifying === null && dancing === null,
+      ).length,
   );
 }
 

@@ -36,6 +36,11 @@ const CLOUD = {
   levels: ONE_LEVEL,
   movements: ['idle', 'growing', 'dark', 'ready', 'gone'],
 } as const;
+/** How it appears and how it leaves, once each. */
+const SUMMON = {
+  levels: ONE_LEVEL,
+  movements: ['idle', 'walk', 'attack', 'arrive', 'fall'],
+} as const;
 const GIANT = { levels: ONE_LEVEL, movements: ['idle', 'wake', 'awake'] } as const;
 
 /** Everything a set can replace. */
@@ -57,6 +62,20 @@ export const FOLDERS = {
   champion: { ...UNIT, levels: ONE_LEVEL },
   /** Without it, the enemy's champion looks like yours. */
   'champion-enemy': { ...UNIT, levels: ONE_LEVEL },
+  /** Champions with a relic. */
+  'champion-tide-staff': { ...UNIT, levels: ONE_LEVEL },
+  'champion-tide-staff-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'champion-burning-fists': { ...UNIT, levels: ONE_LEVEL },
+  'champion-burning-fists-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'champion-great-lance': { ...UNIT, levels: ONE_LEVEL },
+  'champion-great-lance-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'champion-lightning-spears': { ...UNIT, levels: ONE_LEVEL },
+  'champion-lightning-spears-enemy': { ...UNIT, levels: ONE_LEVEL },
+  /** What they become, the same for both players. The small golems are this one too. */
+  'tide-shaman': SUMMON,
+  'magma-golem': SUMMON,
+  'mammoth-rider': SUMMON,
+  thunderbird: SUMMON,
   'ember-dancer-lodge': LODGE,
   'wind-slinger-lodge': LODGE,
   'stone-bearer-lodge': LODGE,
@@ -145,6 +164,13 @@ export const FOLDERS = {
   thunderhead: CLOUD,
   'thunderhead-enemy': CLOUD,
   'sky-sling': { levels: ONE_LEVEL, movements: ['idle', 'throw'] },
+  /** The creatures that answer a dance, the same for both players. */
+  'frost-spirit': SUMMON,
+  'sand-worm': SUMMON,
+  'grove-giant': SUMMON,
+  /** Their circle, and one of the six stones around it. */
+  'ritual-ground': PLACE,
+  'ritual-stone': { levels: ONE_LEVEL, movements: ['idle', 'awake'] },
   /** How far a defence reaches: along the edge of the road, and across it at both ends. */
   'reach-mark': MARK,
   'reach-mark-enemy': MARK,

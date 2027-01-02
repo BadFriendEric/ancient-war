@@ -1,5 +1,5 @@
 import { ELEMENTS } from './elements';
-import { UNIT_TYPES } from './units';
+import { SUMMON_TYPES, UNIT_TYPES } from './units';
 
 /** One number in the rules that testing mode can change. */
 export interface Tunable {
@@ -72,6 +72,14 @@ const BEAST = { min: 10, max: 1_000, step: 10 };
 /** Their limits must not overlap, so that they always come in order. */
 const ASCENSION_TIME = { step: 20, unit: 'ticks', needsRestart: true } as const;
 
+/** How a transformed champion differs from the usual one. */
+const FORM = {
+  healthPercent: { label: 'Health (% of the usual champion)', min: 10, max: 400, step: 5 },
+  attackPercent: { label: 'Damage (% of the usual champion)', min: 10, max: 400, step: 5 },
+  range: { label: 'Range', ...RANGE },
+  speed: { label: 'Speed', ...SPEED },
+};
+
 const UNIT_NAMES = {
   melee: 'Ember Dancer',
   ranged: 'Wind Slinger',
@@ -82,6 +90,12 @@ const UNIT_NAMES = {
   spiritHealer: 'Spirit Healer',
   hawkRider: 'Hawk Riders',
   ramBearer: 'Moss Ram',
+};
+
+const SUMMON_NAMES = {
+  frostSpirit: 'Frost Spirit',
+  sandWorm: 'Sand Worm',
+  groveGiant: 'Grove Giant',
 };
 
 /**
@@ -355,6 +369,51 @@ export const TUNABLES: readonly Tunable[] = [
     growthHealthPercent: { label: 'Health per Ascension (%)', ...PERCENT },
     growthAttackPercent: { label: 'Damage per Ascension (%)', ...PERCENT },
   }),
+  ...group('Champion forms', 'forms.', {
+    opensAt: { label: 'Relics open at', min: 0, max: 12_000, step: 20, unit: 'ticks' },
+    relicPrice: { label: 'Price of a relic', ...COST },
+    formPrice: { label: 'Price of a transformation', ...COST },
+    transformTicks: { label: 'It takes', min: 20, max: 100, step: 1, unit: 'ticks' },
+    firstPowerTicks: {
+      label: 'Its power waits after that',
+      min: 0,
+      max: 1_200,
+      step: 4,
+      unit: 'ticks',
+    },
+  }),
+  ...group('Tide Shaman', 'forms.tideShaman.', {
+    ...FORM,
+    staffReach: { label: 'Staff: heals friends this near', ...DISTANCE },
+    staffPercent: { label: 'Staff: heals this share of a hit (%)', ...PERCENT },
+    waveTicks: { label: 'A wave every', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    waveReach: { label: 'Wave: reach ahead', ...DISTANCE, max: 100_000 },
+    wavePush: { label: 'Wave: carries everyone by', ...DISTANCE },
+  }),
+  ...group('Magma Golem', 'forms.magmaGolem.', {
+    ...FORM,
+    groundTicks: { label: 'Ground burns for', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    groundReach: { ...REACH, label: 'Burning ground: reach, both ways' },
+    pieces: { label: 'Breaks into', min: 0, max: 6, step: 1 },
+    piecePercent: { label: 'Small golems: health and damage (%)', min: 5, max: 100, step: 5 },
+  }),
+  ...group('Mammoth Rider', 'forms.mammothRider.', {
+    ...FORM,
+    lanceTargets: { label: 'Lance: strikes so many at once', min: 1, max: 10, step: 1 },
+    chargeTicks: { label: 'A charge every', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    chargeReach: { label: 'Charge: reach', ...DISTANCE },
+    chargePercent: { label: 'Charge: % of its damage', min: 0, max: 1_000, step: 10 },
+    riders: { label: 'Charge: friends who ride along', min: 0, max: 20, step: 1 },
+    riderReach: { label: 'Charge: takes friends this near', ...DISTANCE },
+  }),
+  ...group('Thunderbird', 'forms.thunderbird.', {
+    ...FORM,
+    spearRange: { label: 'Spears: range', ...RANGE },
+    diveTicks: { label: 'A dive every', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    diveReach: { label: 'Dive: reach ahead', ...DISTANCE, max: 100_000 },
+    diveWidth: { label: 'Dive: strikes this wide, both ways', ...DISTANCE },
+    divePercent: { label: 'Dive: % of its damage', min: 0, max: 1_000, step: 10 },
+  }),
   ...group('Devotions', 'devotions.', {
     twinEvery: { label: 'Twin Birth: two every so many times', min: 1, max: 10, step: 1 },
     unbowedHealthPercent: { label: 'Unbowed: more health (%)', ...PERCENT },
@@ -384,6 +443,47 @@ export const TUNABLES: readonly Tunable[] = [
     earlyWisdomPercent: { label: 'Early Wisdom: learn faster (%)', ...PERCENT },
     sixthSoulGatherers: { label: 'Sixth Soul: more gatherers', min: 0, max: 3, step: 1 },
     reforges: { label: 'Reforge: lodges to change', min: 0, max: 10, step: 1 },
+  }),
+  ...group('Ritual circle', 'ritual.', {
+    chapter: CHAPTER,
+    stoneTicks: { label: 'A stone wakes after', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    ...Object.fromEntries(
+      ['1 dancer', '2 dancers', '3 dancers'].map((many, i) => [
+        `danceTicks.${i}`,
+        { label: `Dance with ${many}`, min: 20, max: 1_200, step: 20, unit: 'ticks' } as const,
+      ]),
+    ),
+    glowTicks: { label: 'Glows before it arrives', min: 0, max: 600, step: 20, unit: 'ticks' },
+    waitTicks: { label: 'Waits for an enemy', min: 0, max: 1_200, step: 20, unit: 'ticks' },
+    behind: { label: 'Arrives behind the front line by', ...DISTANCE },
+    giantPercent: { ...GIANT, label: 'How much cold and healing does to giants (%)' },
+  }),
+  ...SUMMON_TYPES.flatMap((type) =>
+    group(SUMMON_NAMES[type], `ritual.summons.${type}.`, {
+      price: { label: 'Price of each element', ...COST },
+      stones: { label: 'Stones', min: 0, max: 6, step: 1 },
+      health: { label: 'Health', min: 100, max: 20_000, step: 100 },
+      attack: { label: 'Damage', min: 0, max: 1_000, step: 5 },
+      attackInterval: ATTACK_INTERVAL,
+      range: { label: 'Range', ...RANGE },
+      // Some never walk.
+      speed: { label: 'Speed', ...SPEED, min: 0 },
+      targets: TARGETS,
+    }),
+  ),
+  ...group(SUMMON_NAMES.frostSpirit, 'ritual.', {
+    frostReach: { label: 'Freezes this far behind their foremost unit', ...DISTANCE },
+    frostTicks: { label: 'Freezes for', min: 20, max: 400, step: 20, unit: 'ticks' },
+  }),
+  ...group(SUMMON_NAMES.sandWorm, 'ritual.', {
+    burstReach: { ...REACH, label: 'Bursts out: reach, both ways' },
+    burstDamage: { label: 'Bursts out: damage', min: 0, max: 1_000, step: 5 },
+    burstPush: { label: 'Bursts out: throws back by', ...DISTANCE },
+    wormTicks: { label: 'Stays for', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+  }),
+  ...group(SUMMON_NAMES.groveGiant, 'ritual.', {
+    groveReach: { ...REACH, label: 'Heals: reach, both ways' },
+    grovePercent: { label: 'Heals: % of full health a second', min: 0, max: 20, step: 1 },
   }),
   ...group('Ascensions', 'ascensions.', {
     clashTicks: { label: 'Time to clash', min: 0, max: 200, step: 5, unit: 'ticks' },

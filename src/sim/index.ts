@@ -1,5 +1,29 @@
+export { STONES, SUMMON_ELEMENTS } from './data/ritual';
+export {
+  arrivalPlace,
+  canDance,
+  circleOpensAt,
+  danceEndsIn,
+  dancersOf,
+  danceShare,
+  frontLineOf,
+  MOST_DANCERS,
+  summonCost,
+  takesDancers,
+} from './ritual';
+export { CHAMPION_FORMS, type ChampionForm, FORM_ELEMENTS } from './data/forms';
+export {
+  canTakeForm,
+  formCost,
+  formsOpenAt,
+  inWave,
+  isNextForm,
+  lineOf,
+  powerTicks,
+  shapeOf,
+} from './forms';
 export { inBreath } from './beasts';
-export { championStats, combatStats, marchSpeed, targetsOf, unitStats } from './combat';
+export { championStats, combatStats, marchSpeed, reachable, targetsOf, unitStats } from './combat';
 export type { Command, PlayerCommand, PlayerId, ScheduledCommand } from './commands';
 export { LANE_LENGTH, MAX_CATCH_UP_MS, TICK_MS, TICK_RATE } from './constants';
 export {
@@ -63,9 +87,12 @@ export {
   type CombatantType,
   isGiant,
   isSpecial,
+  isSummon,
   roleOf,
   SPECIAL_TYPES,
   type SpecialType,
+  SUMMON_TYPES,
+  type SummonType,
   UNIT_TYPES,
   type UnitType,
 } from './data/units';
@@ -112,8 +139,10 @@ export {
   type PlayerState,
   type Choice,
   type Placing,
+  type Ritual,
   type SimState,
   type Spot,
+  type TakenForm,
   type Tree,
   type Unit,
 } from './state';
@@ -144,4 +173,4 @@ export {
   seedFor,
   seedOf,
 } from './tree';
-export { type PlayerView, type SeenHut, type SeenLodge, viewFor } from './view';
+export { type PlayerView, type SeenHut, type SeenLodge, type SeenRitual, viewFor } from './view';

@@ -1,7 +1,8 @@
 import type { PowerKind } from './data/ascensions';
+import type { ChampionForm } from './data/forms';
 import type { ElementType } from './data/elements';
 import type { BuildingType } from './buildings';
-import type { UnitType } from './data/units';
+import type { SummonType, UnitType } from './data/units';
 import type { FruitId, Growth } from './data/tree';
 
 export type PlayerId = 0 | 1;
@@ -30,7 +31,7 @@ export type Command =
   | { type: 'buyGatherer'; to: ElementType }
   /**
    * Sends one gatherer walking to another element, even if it is already on its way. While it
-   * plants a seed, this decides where it goes afterwards. Whoever was never sent anywhere begins to work
+   * plants a seed or dances, this decides where it goes afterwards. Whoever was never sent anywhere begins to work
    * at once. During the countdown, this only chooses where to start.
    */
   | { type: 'moveGatherer'; gatherer: number; to: ElementType }
@@ -40,6 +41,12 @@ export type Command =
   | { type: 'useFruit'; bud: FruitId }
   /** Sends any gatherer to help in a building. `moveGatherer` calls it back. */
   | { type: 'fortify'; gatherer: number; slot: number }
+  /** Pays for a creature at the ritual circle, and sends the first gatherer there to dance for it. */
+  | { type: 'summon'; summon: SummonType; gatherer: number }
+  /** Sends one more gatherer to the dance that is under way. */
+  | { type: 'dance'; gatherer: number }
+  /** Pays for the relic of a form, or for the transformation if the champion has the relic. */
+  | { type: 'takeForm'; form: ChampionForm }
   /** Picks one of the offered powers during an Ascension. Can be changed until time runs out. */
   | { type: 'choosePower'; kind: PowerKind }
   /** Uses the order of an element: from now on, its spots can be placed. */

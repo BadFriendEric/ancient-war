@@ -1,5 +1,6 @@
 import {
   BUDS,
+  type ChampionForm,
   type DeepReadonly,
   type ElementType,
   type FruitId,
@@ -11,6 +12,7 @@ import {
   type PlayerView,
   type Rules,
   seedOf,
+  type SummonType,
   TICK_MS,
 } from '../../sim';
 import { type BudMemory, type BudMoment, budMoments, rememberBuds } from '../budMoments';
@@ -26,6 +28,7 @@ import {
 } from '../greatBudMoments';
 import { PLOTS } from '../map';
 import { mendsIn, type Patients, patientsIn } from '../mends';
+import { lodgePlan } from '../formPlan';
 import { offering } from '../offering';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from '../payoffs';
 import { giftCues } from './giftCues';
@@ -46,7 +49,24 @@ const ORDER_SOUNDS: Record<OrderName, SoundName> = {
   stampede: 'stampede',
   skysWrath: 'skysWrath',
 };
-const PAYOFF_SOUNDS: Record<Payoff['kind'], SoundName> = {
+const SUMMON_SOUNDS: Record<SummonType, SoundName> = {
+  frostSpirit: 'frostSpiritComes',
+  sandWorm: 'sandWormComes',
+  groveGiant: 'groveGiantComes',
+};
+const FORM_SOUNDS: Record<ChampionForm, SoundName> = {
+  tideShaman: 'tideShamanComes',
+  magmaGolem: 'magmaGolemComes',
+  mammothRider: 'mammothRiderComes',
+  thunderbird: 'thunderbirdComes',
+};
+const PAYOFF_SOUNDS: Record<Exclude<Payoff['kind'], 'summon' | 'formed'>, SoundName> = {
+  relic: 'relicTaken',
+  transform: 'championTransforms',
+  wave: 'greatWave',
+  breaks: 'golemBreaks',
+  charge: 'mammothCharges',
+  dive: 'thunderbirdDives',
   hatch: 'beastHatches',
   breath: 'beastBreath',
   land: 'landing',
@@ -96,6 +116,9 @@ interface Village {
   /** The elements whose basket is full. */
   baskets: readonly ElementType[];
   allFull: boolean;
+  /** At which step of a form something can be bought, or `null` if nothing can. */
+  calls: number | null;
+  awake: boolean;
 }
 
 interface Memory {
@@ -109,16 +132,22 @@ interface Memory {
   phase: string | null;
   choice: string | null;
   harm: readonly [number, number];
+  /** Whether you dance, and whose circle glows. */
+  dances: boolean;
+  glows: readonly [boolean, boolean];
 }
 
 function rememberVillage(view: PlayerView, rules: DeepReadonly<Rules>): Village {
   const { own } = view;
   const saved = offering(view, rules);
+  const { awake, canBuy, step } = lodgePlan(view, rules);
   return {
     gatherers: new Map(
       own.gatherers.map((gatherer) => {
-        const { id, at, fortifying, planting } = gatherer;
-        const place = fortifying === null ? String(at) : `plot ${fortifying.slot}`;
+        const { id, at, fortifying, planting, dancing } = gatherer;
+        // Who leaves the circle goes back by themselves, so nothing is heard.
+        const usual = fortifying === null ? String(at) : `plot ${fortifying.slot}`;
+        const place = dancing === null ? usual : 'circle';
         const seed = seedOf(gatherer, own, rules) !== null;
         return [id, { place, planting: planting !== null, seed }];
       }),
@@ -129,6 +158,8 @@ function rememberVillage(view: PlayerView, rules: DeepReadonly<Rules>): Village 
     ),
     baskets: saved?.baskets.filter(({ share }) => share >= 1).map(({ element }) => element) ?? [],
     allFull: saved?.full === true,
+    calls: canBuy ? step : null,
+    awake,
   };
 }
 
@@ -143,6 +174,8 @@ function remember(view: PlayerView, rules: DeepReadonly<Rules>): Memory {
     countdown: view.countdown,
     phase: view.choice?.phase ?? null,
     choice: view.choice?.own?.kind ?? null,
+    dances: view.own.ritual.rite !== null,
+    glows: [view.own.ritual.rite?.comesIn != null, view.enemy.ritual.coming !== null],
     harm: [
       harmOf(view.own.baseHealth / rules.baseHealth),
       harmOf(view.enemy.baseHealth / rules.baseHealth),
@@ -161,6 +194,8 @@ const across = (player: PlayerId, progress: number): number =>
 export class SoundPlan {
   #memory: Memory | null = null;
   readonly #cheers = new Cheers();
+  /** The last step at which your champion's lodge roared because you could buy something. */
+  #called = -1;
   #cheering: readonly [boolean, boolean] = [false, false];
   /** What happened in the battle on the last tick, for the drums. */
   moments: readonly Moment[] = [];
@@ -176,9 +211,18 @@ export class SoundPlan {
       ...matchCues(before, now, view),
       ...this.#battle(before, now, view, rules),
       ...villageCues(before.village, now.village),
+      ...this.#lodgeCues(before.village, now.village),
       ...budMoments(before.buds, view, rules).flatMap(openCues),
       ...greatMoments(before.great, view).map(greatCue),
     ];
+  }
+
+  /** It roars when it wakes up, and once at each step when you can first buy something. */
+  #lodgeCues(before: Village, now: Village): Cue[] {
+    const isNew = now.calls !== null && now.calls > this.#called;
+    if (now.calls !== null && isNew) this.#called = now.calls;
+    const wakes = now.awake && !before.awake;
+    return isNew || wakes ? [{ sound: 'lodgeRoars', theirs: false, at: 0.1 }] : [];
   }
 
   #battle(before: Memory, now: Memory, view: PlayerView, rules: DeepReadonly<Rules>): Cue[] {
@@ -196,7 +240,15 @@ export class SoundPlan {
       const by = payoff.kind === 'strike' ? 1 - payoff.player : payoff.player;
       const at =
         'at' in payoff ? across(payoff.player, payoff.at) : payoff.player === 0 ? 0.25 : 0.75;
-      large.push({ sound: PAYOFF_SOUNDS[payoff.kind], theirs: by === 1, at });
+      const sound =
+        payoff.kind === 'summon'
+          ? SUMMON_SOUNDS[payoff.summon]
+          : payoff.kind === 'formed'
+            ? FORM_SOUNDS[payoff.form]
+            : PAYOFF_SOUNDS[payoff.kind];
+      // Both players have to know about a new form, so it is as loud for both.
+      const isForBoth = payoff.kind === 'transform' || payoff.kind === 'formed';
+      large.push({ sound, theirs: by === 1 && !isForBoth, at });
     }
     const healed = mendsIn(before.patients, view, rules).map(({ player, healer }): Cue => {
       const progress = now.sides[player].units.find(({ id }) => id === healer)?.progress ?? 0;
@@ -276,6 +328,10 @@ function matchCues(before: Memory, now: Memory, view: PlayerView): Cue[] {
   if (now.choice !== null && now.choice !== before.choice && now.phase === 'choosing') {
     add('powerChosen');
   }
+  if (now.dances && !before.dances) add('danceBegins', false, 0.7);
+  // A warning, so the enemy's is as loud as yours.
+  if (now.glows[0] && !before.glows[0]) add('circleGlows', false, 0.7);
+  if (now.glows[1] && !before.glows[1]) add('circleGlows', false, 0.85);
   const fell = view.result?.reason === 'base';
   if (fell) add('castleFalls', false, view.result.winner === 0 ? 0.95 : 0.05);
   for (const player of [0, 1] as const) {
@@ -340,7 +396,7 @@ function villageCues(before: Village, now: Village): Cue[] {
       continue;
     }
     if (gatherer.planting && !was.planting) add('planted');
-    else if (gatherer.place !== was.place) add('gathererSent');
+    else if (gatherer.place !== was.place && was.place !== 'circle') add('gathererSent');
     if (gatherer.seed && !was.seed) add('seedReady');
   }
   now.buildings.forEach((building, slot) => {

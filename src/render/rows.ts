@@ -1,4 +1,4 @@
-import type { CombatantType } from '../sim';
+import { type CombatantType, isGiant } from '../sim';
 import { toLane } from './map';
 
 /**
@@ -25,6 +25,11 @@ const HOMES: Record<CombatantType, number> = {
   ranged: 27,
   melee: 54,
   ashHound: 54,
+  frostSpirit: -27,
+  sandWorm: 27,
+  // So tall that its tree would leave the screen further back.
+  groveGiant: 27,
+  smallGolem: 27,
 };
 /** Someone would rather queue this many pixels further back than stand one pixel further from home. */
 const HOMESICK = 0.9;
@@ -43,6 +48,10 @@ const WIDTHS: Partial<Record<CombatantType, number>> = {
   ashHound: 92,
   armored: 64,
   hawkRider: 80,
+  frostSpirit: 92,
+  sandWorm: 130,
+  groveGiant: 130,
+  smallGolem: 74,
 };
 const MOUNTAIN = 1.5;
 /** How much of that they need beside someone in the same row, the next one, and any other. */
@@ -90,7 +99,7 @@ export function standInRows(
       }
       return place;
     };
-    const isTall = type === 'champion' || type === 'beast' || mountain;
+    const isTall = isGiant(type) || mountain;
     const rows: readonly number[] = isTall ? NOT_AT_THE_BACK : ROWS;
     const home = mountain ? HOMES.beast : HOMES[type];
     const old = before.get(id)?.row;

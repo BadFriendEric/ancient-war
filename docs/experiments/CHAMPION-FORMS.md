@@ -1,6 +1,6 @@
 # Champion forms
 
-Your champion takes a form, and becomes a different fighter. **Agreed with the owner on 1 January 2027, and not built yet.** It comes after the [ritual circle](RITUAL.md). Details and numbers marked **(proposed)** are first guesses.
+Your champion takes a form, and becomes a different fighter. **All four forms are built, and wait for the owner's second playtest.** After the first one, they moved from 4:00 to the early and middle game: see [What changed after the first playtest](#what-changed-after-the-first-playtest). [DESIGN.md](../DESIGN.md#forms) has the rules as they are in the game. The plan below is from 1 January 2027, before that change, so its times and prices are out of date. Details and numbers marked **(proposed)** are first guesses.
 
 It replaces the part about champion forms in [NEW-UNITS.md](NEW-UNITS.md).
 
@@ -81,6 +81,46 @@ The lodge has a banner for each element. They become the sign.
 - **The relic** in your champion's hands, and the new look of its lodge. So they know which transformation may come.
 - **The transformation,** with the same sound and light for both players.
 - Never how much you have saved.
+
+## What changed after the first playtest
+
+The owner liked the concept, and asked for three things:
+
+- **Earth and Air were missing.** So the Mammoth Rider and the Thunderbird are built too.
+- **Nothing told you that an upgrade was coming,** unless you tapped the lodge and saw the time. Now there is no waiting time at all, and "Relic 67/100" stands above the lodge from the first second.
+- **Champions should grow in the early and middle game,** when few units are on the road and a champion matters most. Relics now open when champions first march out, at 0:20, and the prices went from 150 and 250 to 100 and 175. Scripted opponents take the relic after about 1:30 and transform after about 3:20.
+
+Decided while building, and not agreed yet. **(proposed)**
+
+- **A relic costs as much as a lodge.** You begin with 60 of each element, so at first a price of 60 made it free.
+- **Strengths are evened out a little.** Before that, the Magma Golem won 78% of its matches. It now hits 40% less hard, because its embers and burning ground do the rest.
+- **If nobody stands in the back,** the Thunderbird dives at the middle line, and then at anyone. Early armies often have only a front.
+- **A charge never runs past anyone.** It throws everyone light ahead of it, and giants stop it.
+- **The menu shows all four forms,** so your champion's health and damage moved into the text below.
+
+## What was added
+
+Decided while building, and not agreed yet. **(proposed)**
+
+- **The Tide Shaman gains 15% health,** instead of 30%, and the Magma Golem more. One is safe in the back, and the other is slow and stands in front.
+- **The first wave comes about a second after the transformation,** so that you see the shaman before its wave.
+- **Nobody is carried past an enemy.** So a wave never mixes up the two armies.
+- **The staff doesn't heal giants,** and also heals when it hits the castle.
+- **Burning ground burns on for 6 seconds** where the golem stood.
+- **Small golems leave embers too,** and each counts as a fallen enemy.
+- **A transformation clears embers and cold.** A relic gives no health.
+- **Powers aren't in the menu of the lodge,** because their buttons at the lower right already explain them.
+- **The enemy has no lodge on the screen.** So you see their relic and form on the champion itself, and hear and read it.
+- **The gentle opponent uses no forms.** It no longer uses the ritual circle either: that had made it stronger than it should be.
+- **Simple pictures in Beast Cloaks 2,** because Beast Cloaks 4 will draw all champions again. The effort went into the rules, the signs and the moment of the transformation.
+
+## What the automated matches say
+
+As far as scripted opponents can tell, in 384 matches between all playstyles:
+
+- **No form is clearly the best:** each wins 46% to 54% against another one.
+- **Matches are longer,** with a median of about 8:35 instead of 7:20, and 76% end with a fallen castle instead of 91%. Strong champions also defend, and forms cost what lodges would have cost. Other strengths didn't change this. **Watch in play whether matches drag.**
+- **If they do,** the first thing to try is less health for castles, or champions that hit them harder.
 
 ## Order of work
 

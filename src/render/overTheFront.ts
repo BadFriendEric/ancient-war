@@ -1,9 +1,12 @@
 import {
+  type ChampionStrength,
   type DeepReadonly,
   isSwooping,
   LANE_LENGTH,
   type PlayerView,
+  reachable,
   type Rules,
+  shapeOf,
   targetsOf,
 } from '../sim';
 import { clamp } from './drawings/draw';
@@ -22,8 +25,28 @@ export function looksBack(
   range: number,
 ): boolean {
   if (isSwooping(unit)) return false;
-  const [closest] = targetsOf(unit, { range, targets: 1 }, enemies);
+  const [closest] = targetsOf(unit, { range, targets: 1 }, reachable(unit.type, enemies));
   return closest !== undefined && LANE_LENGTH - closest.progress < unit.progress;
+}
+
+/** How long a dive takes, in ticks: a flash on the way down, and then back more slowly. */
+const DIVE = { ticks: 16, down: 0.18 };
+
+/** How close a Thunderbird is to whom it strikes, from 0 to 1. 0 for everyone else. */
+export function diveOf(
+  { type, transforming, ticksUntilPower }: Unit,
+  strength: DeepReadonly<ChampionStrength>,
+  { forms }: DeepReadonly<Rules>,
+  alpha: number,
+): number {
+  if (type !== 'champion' || transforming > 0 || shapeOf(strength) !== 'thunderbird') return 0;
+  const since = forms.thunderbird.diveTicks - ticksUntilPower;
+  const t = (since + alpha) / DIVE.ticks;
+  // Right after the transformation it only waits, and hasn't struck anyone.
+  if (ticksUntilPower === 0 || t >= 1) return 0;
+  if (t < DIVE.down) return t / DIVE.down;
+  const back = (t - DIVE.down) / (1 - DIVE.down);
+  return 1 - back * back * (3 - 2 * back);
 }
 
 /**

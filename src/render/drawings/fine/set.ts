@@ -1,5 +1,5 @@
 // Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
-import { ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType } from '../../../sim';
+import { type ChampionForm, ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -15,11 +15,13 @@ import { drawSpecialLodge } from './creatures/lodges';
 import { SPECIAL_ART } from './creatures/set';
 import { EXTENTS } from './extents';
 import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figures';
+import { drawMagmaGolem, drawMammothRider, drawThunderbird, drawTideShaman, FORM_STRIDES } from './forms';
 import { paintFineLand } from './land';
 import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
 import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
+import { drawCircleGround, drawCircleStone, drawFrostSpirit, drawGroveGiant, drawSandWorm, GIANT_STRIDE, summonMovements } from './summons';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
 import { drawFineCheer, drawFineUnit } from './units';
 import { CLOUD_STAGES, drawThunderhead } from './thunderhead';
@@ -52,9 +54,9 @@ const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => {
   const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
   return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, gift); })] };
 };
-const champion = (tribe: Tribe) => (): Made => withFall(
-  acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion')),
-  (g, phase) => { drawFineChampion(g, 'fall', phase, tribe); },
+const champion = (tribe: Tribe, relic: ChampionForm | null = null) => (): Made => withFall(
+  acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe, relic); }, SCALES.unit, strideOf('champion')),
+  (g, phase) => { drawFineChampion(g, 'fall', phase, tribe, relic); },
 );
 const beast = (tribe: Tribe) => (_: Look, gift: Gift | null): Made => ({
   ...withFall(
@@ -82,6 +84,8 @@ const special = (type: SpecialType, tribe: Tribe) => (_: Look, gift: Gift | null
 };
 const specialLodge = (type: SpecialType | 'stormcaller') => place(SCALES.lodge, (g, time) => { drawSpecialLodge(g, type, time); });
 const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
+/** They look the same for both players, like the basic units. */
+const summon = (draw: Parameters<typeof summonMovements>[0], stride: number) => (): Made => ({ scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.unit, movements: summonMovements(draw) });
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
 /** The enemy's tree uses the same pictures, only smaller. `spiritTree.ts` adds the light when yours wakes up. */
@@ -125,6 +129,18 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   ...Object.fromEntries(SPECIAL_TYPES.flatMap((type) => [[SPECIAL_FOLDERS[type], special(type, 0)], [`${SPECIAL_FOLDERS[type]}-enemy`, special(type, 1)], [`${SPECIAL_FOLDERS[type]}-lodge`, specialLodge(type)]])),
   champion: champion(0),
   'champion-enemy': champion(1),
+  'champion-tide-staff': champion(0, 'tideShaman'),
+  'champion-tide-staff-enemy': champion(1, 'tideShaman'),
+  'champion-burning-fists': champion(0, 'magmaGolem'),
+  'champion-burning-fists-enemy': champion(1, 'magmaGolem'),
+  'champion-great-lance': champion(0, 'mammothRider'),
+  'champion-great-lance-enemy': champion(1, 'mammothRider'),
+  'champion-lightning-spears': champion(0, 'thunderbird'),
+  'champion-lightning-spears-enemy': champion(1, 'thunderbird'),
+  'mammoth-rider': summon(drawMammothRider, FORM_STRIDES.mammothRider),
+  thunderbird: summon(drawThunderbird, FORM_STRIDES.thunderbird),
+  'tide-shaman': summon(drawTideShaman, FORM_STRIDES.tideShaman),
+  'magma-golem': summon(drawMagmaGolem, FORM_STRIDES.magmaGolem),
   'ember-dancer-lodge': lodge('melee'),
   'wind-slinger-lodge': lodge('ranged'),
   'stone-bearer-lodge': lodge('armored'),
@@ -178,6 +194,11 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   'sleeping-giant-enemy': sleepingGiant(1),
   thunderhead: thunderhead(0),
   'thunderhead-enemy': thunderhead(1),
+  'frost-spirit': summon(drawFrostSpirit, 150),
+  'sand-worm': summon(drawSandWorm, 150),
+  'grove-giant': summon(drawGroveGiant, GIANT_STRIDE),
+  'ritual-ground': () => ({ scale: SCALES.lodge, movements: [move('idle', 1, drawCircleGround)] }),
+  'ritual-stone': () => ({ scale: SCALES.lodge, movements: [move('idle', 1, (g) => { drawCircleStone(g, false, 0); }), move('awake', 12, (g, phase) => { drawCircleStone(g, true, phase); })] }),
   'sky-sling': () => building(loop('idle', (g, time) => { hut.drawSkySling(g, time, null); }), once('throw', hut.drawSkySling)),
 };
 
