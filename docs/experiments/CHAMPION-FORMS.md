@@ -1,6 +1,6 @@
 # Champion forms
 
-Your champion takes a form, and becomes a different fighter. **Agreed with the owner on 1 January 2027, and not built yet.** It comes after the [ritual circle](RITUAL.md). Details and numbers marked **(proposed)** are first guesses.
+Your champion takes a form, and becomes a different fighter. **Step 1 is built, and waits for the owner's playtest:** the lodge, its signs and its menu, with the Tide Shaman and the Magma Golem. [DESIGN.md](../DESIGN.md#forms) has the rules as they are in the game, and [What was added](#what-was-added) lists where they differ from this plan. The owner agreed to the plan on 1 January 2027. Details and numbers marked **(proposed)** are first guesses.
 
 It replaces the part about champion forms in [NEW-UNITS.md](NEW-UNITS.md).
 
@@ -81,6 +81,32 @@ The lodge has a banner for each element. They become the sign.
 - **The relic** in your champion's hands, and the new look of its lodge. So they know which transformation may come.
 - **The transformation,** with the same sound and light for both players.
 - Never how much you have saved.
+
+## What was added
+
+Decided while building, and not agreed yet. **(proposed)**
+
+- **The Tide Shaman gains 15% health and the Magma Golem 45%,** instead of 30% for both. One is safe in the back, and the other is slow and stands in front.
+- **The first wave comes about a second after the transformation,** so that you see the shaman before its wave.
+- **Nobody is carried past an enemy.** So a wave never mixes up the two armies.
+- **The staff doesn't heal giants,** and also heals when it hits the castle.
+- **Burning ground burns on for 6 seconds** where the golem stood.
+- **Small golems leave embers too,** and each counts as a fallen enemy.
+- **A transformation clears embers and cold.** A relic gives no health.
+- **Only forms that are built are shown.** The other two banners and cards come with step 2.
+- **Powers aren't in the menu of the lodge,** because their buttons at the lower right already explain them.
+- **The enemy has no lodge on the screen.** So you see their relic and form on the champion itself, and hear and read it.
+- **The gentle opponent uses no forms.** It no longer uses the ritual circle either: that had made it stronger than it should be.
+- **Simple pictures in Beast Cloaks 2,** because Beast Cloaks 4 will draw all champions again. The effort went into the rules, the signs and the moment of the transformation.
+
+## What the automated matches say
+
+As far as scripted opponents can tell:
+
+- **No form is clearly the best.** Against each other and against an opponent without one, each wins 48% to 52% of matches.
+- **They come late enough to be a choice.** About 45% of players buy a relic, after about 5 minutes, and about 35% transform, after about 6.
+- **Matches are about as long as before,** with a median of 7:14 instead of 7:11. A few more are decided by time.
+- **Whether you choose a good moment** is something only playing can tell.
 
 ## Order of work
 

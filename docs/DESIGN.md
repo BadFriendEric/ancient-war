@@ -38,7 +38,8 @@ Timed events that both players share give a match its shape. They are a tool we 
 1. **Opening:** the first 20 seconds, before champions. Economy and the first lodge.
 2. **First [Ascension](#ascensions):** at 20 seconds, both champions march out.
 3. **Second Ascension:** at 3 minutes, both champions grow stronger.
-4. **Third Ascension:** at 6 minutes, they grow once more.
+4. **Forms:** from 4 minutes, each champion can take a [form](#forms).
+5. **Third Ascension:** at 6 minutes, they grow once more.
 
 ## Combat and pacing
 
@@ -63,7 +64,7 @@ An army has a **front**, a **middle** and a **back**. The front takes the hits, 
 
 - While marching, the middle stays 14% of the road behind the front, and the back 28%. They follow the foremost front unit that is at most 30% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
 - In a fight, their reach keeps them apart: 3% of the road for the front, 17 to 24% for the middle, and 30 to 35% for the back. Nobody walks back.
-- Champions and beasts belong to the front.
+- Champions and beasts belong to the front. Only a [Tide Shaman](#forms) fights from the back.
 - **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 40% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
 - **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
 - While a Hawk Rider flies, rings on the road close in on the place where it will land.
@@ -122,9 +123,10 @@ A match opens up in chapters, so that nobody has to read everything in the first
 | --- | --- |
 | Start | The four basic lodges, Ash Hounds, Watchfire, Healing Pool, War Drums and Beast Nest |
 | 3:00, with the second Ascension | Spirit Healer, Hawk Riders, Moss Rams, Thunderhead, Sleeping Giant, Mirror Pool and Sky Sling. Also the [ritual circle](#the-ritual-circle) |
+| 4:00 | The relics of your champion's [forms](#forms) |
 
 - You always see what comes. Cards that aren't open yet are dark and show how long it takes, so you can save for them.
-- After the cards of the Ascension, two lines say what is new. In the menu, new cards are golden until you have looked at them.
+- After the cards of the Ascension, two lines say what is new. No Ascension stops the match at 4:00, so these lines stay longer then, below the road. In the menu, new cards are golden until you have looked at them.
 - The Stormcaller isn't part of this. A [storm seed](#blossoms-fruit-and-the-storm-seed) unlocks it at any time.
 
 ### Swapping
@@ -358,7 +360,27 @@ Gatherers dance in a ring of ancient stones, and something huge answers. The cir
 
 - Each player has one champion, a strong unit that marches and fights on its own. It has no element.
 - It arrives at the first Ascension. When it dies, it returns to its base after 20 seconds, as strong as before.
-- It has nothing to buy. It only gets stronger through Ascensions.
+- It gets stronger through Ascensions, and can take a form.
+
+### Forms
+
+From 4:00, you can turn your champion into a different fighter at its lodge. This needs no plot. **(proposed)** All of it is built and waits for the owner's playtest, and all numbers are first guesses. [CHAMPION-FORMS.md](experiments/CHAMPION-FORMS.md) has the reasons.
+
+- **First a relic** for 150 of one element. Your champion carries it at once, also on the road.
+- **Then the transformation** for 250 of the same element, as soon as you like. It takes 2 seconds, in which nothing can hurt the champion, and then it stands there with full health and without embers or cold.
+- **If your champion is away,** it returns with the relic or transformed.
+- **One form for the whole match.** It stays when the champion falls, together with everything from Ascensions. Commands don't change.
+- **Every form is open to everyone.** Champions have no element, also in a form, so the wheel doesn't count for them.
+
+| Form | Paid with | Relic | Once transformed |
+| --- | --- | --- | --- |
+| **Tide Shaman** | Water | **Tide Staff:** each hit heals the most wounded friend within 20% of the road by as much, also when it hits the castle | 15% more health. Fights from the back line, from 30% of the road away. Every 20 seconds, a **great wave** |
+| **Magma Golem** | Fire | **Burning Fists:** each hit leaves an ember, as the gift of Fire does | 45% more health, but slow. The **ground burns** where it stands. When it falls, it **breaks into three small golems** |
+
+- **The great wave** carries your units forward and washes enemies back by 6% of the road, up to 45% ahead of the shaman. Nobody is carried past an enemy. It only comes when there is an enemy in its way, and the first comes about a second after the transformation. If both players' waves come together, both count.
+- **Giants stand firm:** champions, beasts, summons and small golems aren't moved by a wave, and the staff doesn't heal them.
+- **Burning ground** reaches 7% of the road to both sides, and burns on for 6 seconds after the golem has left. Every enemy in it catches an ember each second.
+- **Small golems** have a quarter of the golem's health and damage, and leave embers too. The time until your champion returns starts when the last one has fallen. Each counts as a fallen enemy.
 
 ### Ascensions
 
@@ -453,7 +475,10 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
+- The champion's house stands between the first plot and the gathering grounds, and shows its health.
+- **Banners beside it show what a [form](#forms) costs.** There is one for each element that has a form. They hang dark before 4:00, then fill with their colour as you save up. A full one waves and glows, and a plus stands above the house, as above a gatherer who waves. The first time at each step, the champion roars. After the relic, only the banner of your form is left, and after the transformation there is none: the house now shows flames or waves.
+- **Tapping the house or the banners opens the forms,** also before 4:00, with the relic below and the form above it. Tap one to read it, and then the button beside the text to buy it. Beside them stands how strong your champion is, its element, and how much you have gathered.
+- **A transformation is a big moment for both players:** light gathers around the champion, it roars, and its name stands below the road.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - **Your ritual circle lies across the river,** to the right of the Fire and Air sites. Stones that are awake shine. Light rises in the one that wakes next, with its seconds at its foot, and it flashes when it is ready. When you call a creature, light flies out of the stones it uses up. The cards of its creatures open beside it, below the road, with the price and a row of the stones it uses. Those that you still lack are dark. The enemy's is small, on a ledge of the cliff below their castle.
 - **While nobody dances yet, the call to choose someone can't be missed.** The land turns dark, and everyone who could go stands in a beam of light, hops and waves below a large arrow. Sparks fly from them to the circle, and a large line says "Tap a gatherer to call the Sand Worm!". Once the first has gone, more dancers are only an offer, so rings and small arrows are enough.
@@ -466,7 +491,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 ### Before and after a match **(proposed)**
 
 - **The start screen** shows the valley with a battle in it, the name of the game, and one large button: Play. Below it, you choose the gentle or the usual opponent, and switch sound, drums, hints and softer effects on or off. The game remembers every choice. New players begin with the gentle opponent, sound and hints.
-- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. The usual opponent beats it in about 95% of matches.
+- **The gentle opponent** follows the same rules, without a bonus or a penalty. It only plays worse: it looks at the match every 3 seconds instead of every second, pays for something at most every 18 seconds, and calls two gatherers at most, none before 1:30. It uses neither the ritual circle nor champion forms. The usual opponent beats it in about 92% of matches.
 - **Hints** appear in one match and then turn themselves off. Each is a line of at most 12 words, with a light around the place it means. There is never more than one. It goes as soon as you do what it says, and the match doesn't stop for it. One tap on "Skip" ends them all.
 - **After a match,** you can play again or go back to the start. The pause screen leads back too.
 
@@ -494,7 +519,7 @@ The game sounds like its world: skin drums, bone, wood, stone, water and breath.
 
 ## Information
 
-You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, whether their ritual circle is dancing and how many of its stones are awake, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
+You see the enemy's units on the road, the health of their base, how far the boughs of their tree have grown and their powers, the relic and form of their champion, whether their ritual circle is dancing and how many of its stones are awake, but not their elements, gatherers, buds or lodges. With Eagle's Eye, you see all their buildings.
 
 You also see their defences, which stand small at the edge of the road, and how far these reach. Jagged marks are the enemy's, and smooth ones yours. You see when their Sleeping Giant is awake how large the egg of their Beast Nest is and how far the cloud of their Thunderhead has grown, but not their other village buildings.
 
@@ -506,6 +531,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - Plant a seed, and choose which bud it opens
 - Send a gatherer to help in a building
 - Summon a creature, and choose who dances for it
+- Buy a relic for your champion, and then its form
 - Build, swap or sell buildings, on a plot of your choice
 - Raise the level of a building, and choose its infusion
 - Choose a power at each Ascension
@@ -520,7 +546,7 @@ You also see their defences, which stand small at the edge of the road, and how 
 - One format of 10 minutes
 - Scripted opponents, and playing online against other people. The second is agreed, but comes last, after the gameplay and the art
 - Four elements, with a unit for each, the Stormcaller, and four special units
-- One champion per player, who grows at three Ascensions
+- One champion per player, who grows at three Ascensions and can take a form
 - Buildings that send out units, and a few that do something else
 - One way to scout
 

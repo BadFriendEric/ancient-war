@@ -76,25 +76,27 @@ What grows on the Spirit Tree. Ordinary matches don't show it yet, but [mockups/
 
 Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. The game doesn't show them yet, see [the handover](#for-the-gameplay-session-the-new-buildings):
 
-| Folders                                    | Movements                                                  |
-| ------------------------------------------ | ---------------------------------------------------------- |
-| `watchfire`, `watchfire-enemy`             | `idle`, `throw`                                            |
-| `watchfire-bolt`                           | `idle`, flying to the right                                |
-| `healing-pool`, `healing-pool-enemy`       | `idle`, `heal`                                             |
-| `war-drums`                                | `idle`, `beat`                                             |
-| `wind-market`                              | `idle`, `trade`                                            |
-| `beast-nest`, `beast-nest-enemy`           | `idle`, `warm`, `cracked`, `opening`, `hatch`              |
-| `beast`, `beast-enemy`                     | `idle`, `walk`, `attack`                                   |
-| `frost-spirit`, `sand-worm`, `grove-giant` | `idle`, `walk`, `attack`, `arrive`, `fall`                 |
-| `ritual-ground`                            | `idle`, a single picture without stones                    |
-| `ritual-stone`                             | `idle` (asleep), `awake`                                   |
-| `mirror-pool`, `mirror-pool-enemy`         | `idle`, `ready`, `copy`                                    |
-| `sleeping-giant`, `sleeping-giant-enemy`   | `idle` (asleep), `wake`, `awake` (two blows)               |
-| `sky-sling`                                | `idle`, `throw`                                            |
-| `thunderhead`, `thunderhead-enemy`         | `idle` (a small cloud), `growing`, `dark`, `ready`, `gone` |
-| `reach-mark`, `reach-mark-enemy`           | `idle` (gold), `fire`, `water`, `earth`, `air`             |
-| `reach-end`, `reach-end-enemy`             | the same                                                   |
-| `neighbour-mark`, `neighbour-link`         | the same                                                   |
+| Folders                                                                 | Movements                                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `watchfire`, `watchfire-enemy`                                          | `idle`, `throw`                                            |
+| `watchfire-bolt`                                                        | `idle`, flying to the right                                |
+| `healing-pool`, `healing-pool-enemy`                                    | `idle`, `heal`                                             |
+| `war-drums`                                                             | `idle`, `beat`                                             |
+| `wind-market`                                                           | `idle`, `trade`                                            |
+| `beast-nest`, `beast-nest-enemy`                                        | `idle`, `warm`, `cracked`, `opening`, `hatch`              |
+| `beast`, `beast-enemy`                                                  | `idle`, `walk`, `attack`                                   |
+| `frost-spirit`, `sand-worm`, `grove-giant`                              | `idle`, `walk`, `attack`, `arrive`, `fall`                 |
+| `tide-shaman`, `magma-golem`                                            | `idle`, `walk`, `attack`, `arrive`, `fall`                 |
+| `champion-tide-staff`, `champion-burning-fists`, and both with `-enemy` | `idle`, `walk`, `attack`                                   |
+| `ritual-ground`                                                         | `idle`, a single picture without stones                    |
+| `ritual-stone`                                                          | `idle` (asleep), `awake`                                   |
+| `mirror-pool`, `mirror-pool-enemy`                                      | `idle`, `ready`, `copy`                                    |
+| `sleeping-giant`, `sleeping-giant-enemy`                                | `idle` (asleep), `wake`, `awake` (two blows)               |
+| `sky-sling`                                                             | `idle`, `throw`                                            |
+| `thunderhead`, `thunderhead-enemy`                                      | `idle` (a small cloud), `growing`, `dark`, `ready`, `gone` |
+| `reach-mark`, `reach-mark-enemy`                                        | `idle` (gold), `fire`, `water`, `earth`, `air`             |
+| `reach-end`, `reach-end-enemy`                                          | the same                                                   |
+| `neighbour-mark`, `neighbour-link`                                      | the same                                                   |
 
 - **Special units have a folder for the enemy too:** `ash-hound-enemy`, `spirit-healer-enemy`, `hawk-rider-enemy` and `ram-bearer-enemy`, because their cloth has the colour of their side. Without one, both sides look the same. `ram-bearer` is the Moss Ram.
 - **Beast Cloaks 2 has more movements for them:** `cheer` and `fall` for all, `fly` and `land` for the hawk, and `push` for the ram. Sets of picture files can't have these yet, and show `walk` or `idle` instead. `specialMoves.ts` decides which one to show.
