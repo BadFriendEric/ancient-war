@@ -1,9 +1,8 @@
 // The champion's lodge, an empty plot and the altar. Each stands on 0,0 and repeats every two seconds.
 import type { ElementType } from '../../../sim';
 import { drawIcon } from '../icons';
-import { banner, bed, bone, bound, doorway, flame, GOLD, hem, hides, LAMPS, MOONLIT, type Now, nowAt, post, turf } from './home';
+import { crystal, banner, bed, bone, bound, doorway, flame, GOLD, hem, hides, LAMPS, MOONLIT, type Now, nowAt, post, turf } from './home';
 import { furry, ink, light, M, type Material, part } from './kit';
-import { crystal } from './lodges';
 import { at, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, oval, type Point, shine, sprite, stroke, TAU } from './paint';
 import { whirl } from './sites';
 import { onStage } from './stage';

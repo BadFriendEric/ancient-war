@@ -3,11 +3,10 @@
 // version 2 has them, because buds, light and taps depend on that.
 import type { ElementType } from '../../../sim';
 
-import { bone, bound, flame, LAMPS, type Now, nowAt, sign, TRIBE, type Tribe, turf } from './home';
+import { crystal, bone, bound, flame, LAMPS, type Now, nowAt, sign, TRIBE, type Tribe, turf } from './home';
 import { ink, light, M, type Material, part } from './kit';
 import { angle, at, brushed, type Corner, css, curve, form, type G, halo, luck, nth, oval, type Point, ribbon, shine, sprite, stroke, TAU } from './paint';
 import { onStage } from './stage';
-import { crystal } from './lodges';
 import { rock } from './stoneBearer';
 import { feather } from './windSlinger';
 

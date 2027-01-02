@@ -10,7 +10,7 @@ import type { LevelledUnit } from '../levelUnits';
 import { stronghold } from './castle';
 import { DANCER_STRIDE, emberDancer } from './emberDancer';
 import { EXTENTS } from './extents';
-import { lodge } from './lodges';
+import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
 import { paintInkLand } from './land';
@@ -53,9 +53,17 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>
   'tide-spear/1': fighter(tideSpear, SPEAR_STRIDE, 2.2, 0.35),
   'wind-slinger/1': fighter(windSlinger, SLINGER_STRIDE),
   'ember-dancer-lodge/1': lodges('melee', 1),
+  'ember-dancer-lodge/2': lodges('melee', 2),
+  'ember-dancer-lodge/3': lodges('melee', 3),
   'stone-bearer-lodge/1': lodges('armored', 1),
+  'stone-bearer-lodge/2': lodges('armored', 2),
+  'stone-bearer-lodge/3': lodges('armored', 3),
   'tide-spear-lodge/1': lodges('antiArmor', 1),
+  'tide-spear-lodge/2': lodges('antiArmor', 2),
+  'tide-spear-lodge/3': lodges('antiArmor', 3),
   'wind-slinger-lodge/1': lodges('ranged', 1),
+  'wind-slinger-lodge/2': lodges('ranged', 2),
+  'wind-slinger-lodge/3': lodges('ranged', 3),
   'champion-lodge/1': place(SIZE.championLodge, championLodge),
   'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
   'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
