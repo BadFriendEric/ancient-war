@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.8. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.8.1. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -25,7 +25,7 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Steps to 1.0 **(proposed)**
 
-Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
+Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** releases count up in small steps for now, such as 0.8.1 and 0.8.2, because there is still a lot to do before 1.0. Larger numbers wait for larger steps. **Also agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
 | Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | -------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,7 +58,7 @@ Watching new players, and fixing where they get stuck, goes on beside all of it.
 
 **Right after champion forms, and before number 4: [comebacks, the auction and the Elder](experiments/COMEBACKS.md).** The owner agreed to the first two, and the numbers are first guesses. The Elder is **(proposed)**.
 
-**Art waits for now.** Playtesters and the owner preferred the bright look of Beast Cloaks 2 to Beast Cloaks 3, so [anything new is drawn in version 2](art/ART.md#which-style-to-use) until Beast Cloaks 4 is released. Version 3 is archived. A later phase, [Beast Cloaks 4](art/BEAST-CLOAKS-4.md), keeps that look and improves how everyone moves. **(proposed)** Its first step is small and could come earlier: the new layout as a bright island, with larger buildings.
+**The next art style is [Inked Beasts](art/INKED-BEASTS.md) (IB):** soft, chunky beasts with dark outlines, on a bright island. The owner chose it from mockups, and an art session works on it beside everything else. Until it is released, [anything new is drawn in Beast Cloaks 2](art/ART.md#which-style-to-use). Beast Cloaks 3 is archived.
 
 ### After infusions
 

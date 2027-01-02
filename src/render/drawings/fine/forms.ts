@@ -1,5 +1,5 @@
 // What a champion becomes. Simple on purpose: a clear outline and one clear colour each, with a walk and an attack that
-// are easy to read. Champions get new drawings with Beast Cloaks 4, see docs/experiments/CHAMPION-FORMS.md.
+// are easy to read. Champions get new drawings with Inked Beasts, see docs/experiments/CHAMPION-FORMS.md.
 import { clamp, lerp } from '../draw';
 import { STRIKE } from '../poses';
 import { blob, both, BONE, Brush, CLOTHS, cycle, DARK, disc, furry, type Glow, luck, type Point, poly, TAU, tube, WOOD, wave } from './brush';

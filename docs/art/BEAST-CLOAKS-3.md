@@ -1,6 +1,6 @@
 # Beast Cloaks 3
 
-**Archived.** On 1 January 2027, the owner and two playtesters preferred Beast Cloaks 2. This style stays in testing mode, but gets no new drawings. Everything new is drawn in [Beast Cloaks 2](ART.md#which-style-to-use). The rest of this page describes the style as it was made. [BEAST-CLOAKS-4.md](BEAST-CLOAKS-4.md) says what we learned and what to keep from it.
+**Archived.** On 1 January 2027, the owner and two playtesters preferred Beast Cloaks 2. This style stays in testing mode, but gets no new drawings. Everything new is drawn in [Beast Cloaks 2](ART.md#which-style-to-use). The rest of this page describes the style as it was made. [INKED-BEASTS.md](INKED-BEASTS.md) says what we learned and what to keep from it.
 
 The style: **Moonlit ink with more colour**. The owner chose it on 1 January 2027 from four styles and then three designs for the Ember Dancer. Only testing mode shows it. Everything it doesn't have comes from Beast Cloaks 2.
 

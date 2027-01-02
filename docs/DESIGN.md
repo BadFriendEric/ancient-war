@@ -1,6 +1,6 @@
 # Ancient War (working title)
 
-This describes the game as it is today, in version 0.8. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
+This describes the game as it is today, in version 0.8.1. [ROADMAP.md](ROADMAP.md) is the plan for version 1.0, the public beta, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what has changed.
 
 The documents in [experiments](experiments) explain why rules are the way they are: [the wheel and lodges](experiments/ELEMENTS.md), [infusions](experiments/INFUSIONS.md), [calling gatherers](experiments/OFFERING.md), [the clash](experiments/ASCENSION.md), [powers](experiments/POWERS.md), [armies with a front and a back](experiments/POSITIONING.md) and [buildings that don't send out units](experiments/BUILDINGS.md).
 
@@ -568,7 +568,7 @@ Multiple lanes, factions and extra time formats.
   - Both run in the browser. An app for phones can come after 1.0.
 - Landscape layout.
 - Leaning 2D.
-- Cartoon tribal art style, called Beast Cloaks. Its second version is the style of the game until Beast Cloaks 4 is released. See [ART.md](art/ART.md#which-style-to-use).
+- Cartoon tribal art style, called Beast Cloaks. Its second version is the style of the game until [Inked Beasts](art/INKED-BEASTS.md) is released. See [ART.md](art/ART.md#which-style-to-use).
 
 ## Technical constraints **(proposed)**
 
