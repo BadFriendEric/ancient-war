@@ -50,7 +50,7 @@ Infusions are on the live page, and the owner is happy with them. The order from
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
 2. **[Seeing the fight](#seeing-the-fight)** (agreed, but not designed). It needs a brainstorm of its own.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is settled, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is settled, so that there is always something worth buying late. **[Champion forms](experiments/CHAMPION-FORMS.md)** (agreed) come after it.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 

@@ -138,6 +138,8 @@ The regular **Mammoth** and the **Bone Caller** are left out, because two champi
 
 ## Champion forms
 
+**[CHAMPION-FORMS.md](CHAMPION-FORMS.md) has the rules that count now.** This is the first idea, kept for its reasons. Since then, forms are bought at the champion's lodge instead of on a plot, in two steps, and the Tide Shaman rides a wave.
+
 **A champion building gives your champion a new form.** It should feel like having a different champion.
 
 - It costs a plot and 100 of its element. Giving up a lodge for your champion is a big decision.
