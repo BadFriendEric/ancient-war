@@ -15,6 +15,7 @@ import { sacredSheet } from './sacredGround';
 import { cardRecipe } from './sheets';
 import { treeLightSheet } from './spiritTree';
 import { terrainSheet } from './Terrain';
+import { treeMenuSheets } from './TreeMenu';
 import { budLightSheet, FRUIT_FOLDERS } from './treeBuds';
 import { treeSheets } from './treePicture';
 import { BUDS, budFolder } from './treePlan';
@@ -55,6 +56,7 @@ export function everySheet(): EverySheet {
       powerSymbolSheet(),
       seedSheet(GATHERER_SCALE),
       budLightSheet,
+      ...treeMenuSheets(),
     ]),
     still: unique(still),
     files: unique([

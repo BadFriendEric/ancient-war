@@ -2,16 +2,16 @@ import { type GameObjects, Input, type Scene } from 'phaser';
 import {
   type Command,
   type DeepReadonly,
-  ELEMENTS,
   type ElementType,
   type PlayerView,
   type Rules,
 } from '../sim';
 import { addIcon } from './landArt';
-import { GATHERER_PANEL, type PlaceId, placePosition, type Point, TREE_PANEL } from './map';
+import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
 import {
   type Amount,
   gathererTitle,
+  offeringOptions,
   type PlaceOption,
   placeOptions,
   popupTitle,
@@ -29,8 +29,9 @@ import { wrapText } from './wrapText';
 /** Fits 17 letters. */
 const CARD_WIDTH = 204;
 const CARD_HEIGHT = 144;
-/** Three rows of these fit between the road and the lower edge. */
-const SMALL_CARD_HEIGHT = 88;
+const BANNER_HEIGHT = 88;
+/** For the next gatherer. Lower, so that your castle's health stays visible above it. */
+const OFFER = { width: 760, height: 72 };
 /** Of a building to choose, with its element and what that is strong and weak against. */
 const BUILDING_CARD = { width: 176, height: 178 };
 /** Of something to choose whose short line names who gets it. */
@@ -38,17 +39,14 @@ const INFUSION_WIDTH = 332;
 /** What it does in plain numbers, above the cards while you hold one. */
 const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
 const PER_ROW = 5;
-/** One column for each bough, wide enough for what a bud does. */
-const PER_ROW_AT_TREE = ELEMENTS.length;
-const BUD_WIDTH = 282;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
 /** The least that fits its name and four amounts. */
 const BANNER_WIDTH = 700;
 /** For a symbol and its number. */
 const AMOUNT_WIDTH = 84;
-/** For a symbol and two numbers, such as 48/75. */
-const OF_WIDTH = 116;
+/** For a symbol and two numbers, such as 48/125. */
+const OF_WIDTH = 124;
 const PADDING = 8;
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
@@ -106,8 +104,12 @@ export class PlacePopup {
         ? view.own.gatherers.find(({ id }) => id === selection.id)
         : undefined;
     const menu = (selection?.kind === 'place' ? selection.menu : null) ?? null;
-    const options =
-      gatherer === undefined && place !== null ? placeOptions(place, view, rules, menu) : [];
+    const offers = selection?.kind === 'guest' || selection?.kind === 'baskets';
+    const options = offers
+      ? offeringOptions(view, rules, selection.kind === 'guest')
+      : place !== null
+        ? placeOptions(place, view, rules, menu)
+        : [];
     const title =
       gatherer !== undefined
         ? gathererTitle(gatherer, view, rules)
@@ -121,7 +123,7 @@ export class PlacePopup {
     }
     this.#shown = shown;
     this.#options = options;
-    const key = `${String(place)} ${menu ?? ''}`;
+    const key = `${selection?.kind ?? ''} ${String(place)} ${menu ?? ''}`;
     if (key !== this.#key) {
       this.#holds.cancel();
       this.#read = null;
@@ -136,42 +138,28 @@ export class PlacePopup {
     }
 
     const banner = options.find((option) => option.banner);
-    const aside = options.find((option) => option.aside);
-    const usual = options.filter((option) => !option.banner && !option.aside);
-    const small = options.every((option) => option.small);
-    // Words and refunds need more room than a picture.
-    const wide = !small && options.every(({ building }) => building === null);
+    const usual = options.filter((option) => !option.banner);
     const choosing = options.some(({ building }) => building !== null);
     const infusing = menu === 'infuse' && options.every(({ details }) => details !== null);
-    const cardWidth = choosing
-      ? BUILDING_CARD.width
-      : infusing
-        ? INFUSION_WIDTH
-        : wide
-          ? CARD_WIDTH
-          : BUD_WIDTH;
-    const cardHeight = choosing ? BUILDING_CARD.height : small ? SMALL_CARD_HEIGHT : CARD_HEIGHT;
-    const perRow = place === 'tree' ? PER_ROW_AT_TREE : PER_ROW;
-    const columns = Math.min(perRow, usual.length);
-    const rows = Math.ceil(usual.length / perRow);
+    const cardWidth = choosing ? BUILDING_CARD.width : infusing ? INFUSION_WIDTH : CARD_WIDTH;
+    const cardHeight = choosing ? BUILDING_CARD.height : CARD_HEIGHT;
+    const columns = Math.min(PER_ROW, usual.length);
+    const rows = Math.ceil(usual.length / PER_ROW);
     const heading = choosing
       ? this.#wheel()
       : title === null
         ? null
         : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
+    const bannerHeight = offers ? OFFER.height : BANNER_HEIGHT;
     const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
-    const top =
-      bannerTop + (banner === undefined && aside === undefined ? 0 : SMALL_CARD_HEIGHT + GAP);
+    const top = bannerTop + (banner === undefined ? 0 : bannerHeight + GAP);
     const row = Math.max(0, columns * (cardWidth + GAP) - GAP);
-    const cards = Math.max(row, banner === undefined ? 0 : BANNER_WIDTH);
+    const cards = Math.max(row, banner === undefined ? 0 : offers ? OFFER.width : BANNER_WIDTH);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
-    const beside = aside === undefined ? 0 : cardWidth + GAP;
     heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
-    } else if (place === 'tree') {
-      this.#corner = TREE_PANEL;
     } else if (
       place !== this.#place ||
       width !== this.#size.width ||
@@ -188,30 +176,22 @@ export class PlacePopup {
       .setStrokeStyle(3, COLORS.highlight);
     // Taps between the cards do nothing. Words alone let them through to the land.
     if (options.length > 0) back.setInteractive();
+    if (offers) {
+      back.on(Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        this.#select(null);
+      });
+    }
     this.#container = this.#scene.add
       .container(this.#corner.x, this.#corner.y, [
         back,
         ...(heading === null ? [] : [heading]),
         ...(banner === undefined
           ? []
-          : [
-              this.#createCard(banner, cards - beside, SMALL_CARD_HEIGHT).setPosition(
-                PADDING,
-                bannerTop,
-              ),
-            ]),
-        ...(aside === undefined
-          ? []
-          : [
-              this.#createCard(aside, cardWidth, SMALL_CARD_HEIGHT).setPosition(
-                PADDING + cards - cardWidth,
-                bannerTop,
-              ),
-            ]),
+          : [this.#createCard(banner, cards, bannerHeight).setPosition(PADDING, bannerTop)]),
         ...usual.map((option, index) =>
           this.#createCard(option, cardWidth, cardHeight).setPosition(
-            (width - row) / 2 + (index % perRow) * (cardWidth + GAP),
-            top + Math.floor(index / perRow) * (cardHeight + GAP),
+            (width - row) / 2 + (index % PER_ROW) * (cardWidth + GAP),
+            top + Math.floor(index / PER_ROW) * (cardHeight + GAP),
           ),
         ),
       ])
@@ -283,24 +263,23 @@ export class PlacePopup {
     }
 
     const parts: GameObjects.GameObject[] = [background];
+    const apart = amounts.some(({ text }) => text.includes('/')) ? OF_WIDTH : AMOUNT_WIDTH;
     if (option.banner) {
       parts.push(
-        scene.add.text(24, 28, name, textStyle(28, COLORS.highlightText)).setOrigin(0, 0.5),
-        scene.add.text(24, 60, lines.join(' '), textStyle(24, '#b8bfcc')).setOrigin(0, 0.5),
+        scene.add
+          .text(24, height / 2 - 16, name, textStyle(28, COLORS.highlightText))
+          .setOrigin(0, 0.5),
+        scene.add
+          .text(24, height / 2 + 16, lines.join(' '), textStyle(24, '#b8bfcc'))
+          .setOrigin(0, 0.5),
         ...this.#amountsInRow(
           amounts,
-          width - (amounts.length / 2) * (experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH) - 16,
+          width - (amounts.length / 2) * apart - 16,
           experience.length === 0 ? height / 2 : 32,
-          experience.length === 0 ? OF_WIDTH : AMOUNT_WIDTH,
+          apart,
         ),
         ...this.#sharesInRow(experience, width - 16, 62),
       );
-    } else if (option.small) {
-      parts.push(text(18, name, option.open ? COLORS.highlightText : undefined));
-      if (option.element !== null) {
-        parts.push(addIcon(scene, option.element).setPosition(22, 18));
-      }
-      lines.forEach((line, i) => parts.push(text(44 + i * 25, line, '#b8bfcc')));
     } else if (building === null) {
       const title = text(24, name);
       parts.push(title);

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -80,8 +80,10 @@ async function paint(style) {
     if (!existsSync(list)) {
       const from = Date.now();
       const made = await painter.paint(style);
-      // Only the latest one of each style.
-      await rm(folder, { recursive: true, force: true });
+      // Only the latest one of each style, because each takes about 180 MB.
+      await mkdir(CACHE, { recursive: true });
+      const old = (await readdir(CACHE)).filter((name) => name.slice(0, -17) === style);
+      await Promise.all(old.map((name) => rm(join(CACHE, name), { recursive: true, force: true })));
       await mkdir(folder, { recursive: true });
       const entries = [...made].sort(([one], [other]) => (one < other ? -1 : 1));
       await Promise.all(

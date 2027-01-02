@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beast Cloaks 3: what is done</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 12px 16px;
+      background: #17131f;
+      color: #f3ead8;
+      font:
+        15px/1.3 system-ui,
+        sans-serif;
+    }
+    #all {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    figure {
+      margin: 0;
+      overflow: hidden;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      background: #2a2338;
+    }
+    figure.new {
+      border-color: #ffcf6e;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      background: #84b357;
+    }
+    figcaption {
+      padding: 3px 6px 5px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <h1 id="title"></h1>
+  <p>
+    One picture of everything that a style draws. What has a yellow frame is new, and the rest still
+    comes from Beast Cloaks 2.
+  </p>
+  <div id="all"></div>
+  <script type="module">
+    import { FOLDERS } from '/src/render/artSets.ts';
+    import { INK, INK_OWN } from '/src/render/drawings/ink/set.ts';
+
+    // Like the game: each drawing at its own size, made smaller only if it doesn't fit.
+    const [WIDE, HIGH, SHARP] = [190, 190, 2];
+    let total = 0;
+    for (const [folder, { levels }] of Object.entries(FOLDERS))
+      for (const level of levels) {
+        const art = INK.artOf(folder, level);
+        if (art === null) continue;
+        total++;
+        const { left, up, right, down } = art.extent;
+        const box = document.createElement('figure');
+        box.classList.toggle('new', INK_OWN.includes(`${folder}/${level}`));
+        const canvas = document.createElement('canvas');
+        canvas.width = WIDE * SHARP;
+        canvas.height = HIGH * SHARP;
+        const g = canvas.getContext('2d');
+        const [w, h] = [(left + right) * art.scale, (up + down) * art.scale];
+        const size = art.scale * SHARP * Math.min(1, WIDE / w, HIGH / h);
+        g.translate((WIDE * SHARP - (left + right) * size) / 2, HIGH * SHARP - (up + down) * size);
+        g.scale(size, size);
+        g.translate(left, up);
+        art.movements[0].paint(g, 0.3);
+        const caption = document.createElement('figcaption');
+        caption.textContent = levels.length > 1 ? `${folder} ${level}` : folder;
+        box.append(canvas, caption);
+        document.getElementById('all').append(box);
+      }
+    document.getElementById('title').textContent =
+      `Beast Cloaks 3: ${INK_OWN.length} of ${total} drawings are done`;
+    document.title = 'done';
+  </script>
+</html>

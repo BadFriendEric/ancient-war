@@ -145,13 +145,13 @@ describe('Sixth Soul', () => {
     const nothing = eachElement(() => 0);
     player.resources = nothing;
     expect(gathererCost(player, DEFAULT_RULES)).toEqual(nothing);
-    expect(send(state, { type: 'buyGatherer' })).toBe(true);
+    expect(send(state, { type: 'buyGatherer', to: 'fire' })).toBe(true);
     expect(player.gatherers).toHaveLength(gatherers.most);
     expect(gathererCost(player, DEFAULT_RULES).fire).toBeGreaterThan(0);
-    expect(send(state, { type: 'buyGatherer' })).toBe(false);
+    expect(send(state, { type: 'buyGatherer', to: 'fire' })).toBe(false);
     player.resources = eachElement(() => 9999);
-    expect(send(state, { type: 'buyGatherer' })).toBe(true);
-    expect(send(state, { type: 'buyGatherer' })).toBe(false);
+    expect(send(state, { type: 'buyGatherer', to: 'fire' })).toBe(true);
+    expect(send(state, { type: 'buyGatherer', to: 'fire' })).toBe(false);
     expect(player.gatherers).toHaveLength(gatherers.most + wildCards.sixthSoulGatherers);
   });
 });

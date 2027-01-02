@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beast Cloaks 3: three Ember Dancers</title>
+  <style>
+    body {
+      margin: 0;
+      background: #14111c;
+      color: #f3ead8;
+      font:
+        17px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1240px;
+      margin: auto;
+      padding: 20px 16px 60px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 30px;
+    }
+    h2 {
+      margin: 30px 0 8px;
+      font-size: 22px;
+    }
+    p {
+      margin: 4px 0 12px;
+      max-width: 70ch;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding: 10px 0;
+      background: #14111c;
+    }
+    @media (max-width: 700px) {
+      nav {
+        position: static;
+      }
+    }
+    nav div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    nav span {
+      align-self: center;
+    }
+    a {
+      color: #ffcf6e;
+    }
+    button {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 2px solid #5a4d70;
+      border-radius: 10px;
+      background: #2a2338;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: #ffcf6e;
+      background: #4a3a22;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 16px;
+    }
+    figure {
+      margin: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #231d30;
+    }
+    figure:first-child {
+      grid-column: 1 / -1;
+      justify-self: center;
+      max-width: 480px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    figcaption {
+      padding: 10px 16px 14px;
+    }
+    figcaption b {
+      display: block;
+      color: #ffcf6e;
+      font-size: 20px;
+    }
+    [id^='strip'] {
+      margin-bottom: 10px;
+      border-radius: 14px;
+    }
+  </style>
+  <main>
+    <h1>Beast Cloaks 3: three Ember Dancers in two styles</h1>
+    <p>
+      The Ember Dancer at level 1. Each row is one design, as Sunpainted on the left and as Moonlit
+      ink on the right. <a href="beast-cloaks-3.html">Back to the four Tide Spears</a>
+    </p>
+    <nav aria-label="What to show">
+      <div id="move"></div>
+      <div id="speed"></div>
+      <div id="place"></div>
+      <div id="colour"><span>Moonlit ink:</span></div>
+    </nav>
+    <div id="grid"></div>
+    <h2>At the size of the road</h2>
+    <p>
+      About as large as in a match: today, then Sunpainted A, B and C, then Moonlit ink A, B and C.
+      On the grass of today, and on darker land as it could be for Moonlit ink.
+    </p>
+    <canvas id="strip0"></canvas>
+    <canvas id="strip1"></canvas>
+  </main>
+  <script type="module" src="./beast3/dancersPage.js"></script>
+</html>

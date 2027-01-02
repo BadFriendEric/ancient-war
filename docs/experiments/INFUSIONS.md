@@ -1,6 +1,8 @@
 # Experiment: every building can be infused
 
-Today, only the four basic lodges can be infused with a second element. This experiment opens that choice to almost every building, and replaces the gifts with ones that change how a unit is used. The rules and the opponent are built, see [what was built](#what-was-built). [SPRINT-0.8.md](../SPRINT-0.8.md) says who builds what.
+**Played and kept on 1 January 2027.** [DESIGN.md](../DESIGN.md#infusions) has the rules as they are today.
+
+Before it, only the four basic lodges could be infused with a second element. This experiment opens that choice to almost every building, and replaces the gifts with ones that change how a unit is used. The rules and the opponent are built, see [what was built](#what-was-built). [SPRINT-0.8.md](../SPRINT-0.8.md) says who builds what.
 
 **Agreed on 1 January 2027:** the rule, the four gifts, and who gets them. All numbers are first guesses, and details marked **(proposed)** can change.
 

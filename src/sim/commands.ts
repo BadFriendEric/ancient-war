@@ -26,8 +26,8 @@ export type Command =
   | { type: 'swap'; slot: number; building: BuildingType }
   /** Removes a building for a partial refund. */
   | { type: 'sell'; slot: number }
-  /** Calls a new gatherer with an offering of every element. They wait to be sent somewhere. */
-  | { type: 'buyGatherer' }
+  /** Calls a new gatherer with an offering of every element. They begin to work there at once. */
+  | { type: 'buyGatherer'; to: ElementType }
   /**
    * Sends one gatherer walking to another element, even if it is already on its way. While it
    * plants a seed, this decides where it goes afterwards. Whoever was never sent anywhere begins to work

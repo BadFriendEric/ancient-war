@@ -1,0 +1,27 @@
+<!doctype html>
+<body style="margin: 0; background: #17131f">
+  <script type="module">
+    // The land by itself: ?art=2 for the old one, ?s=1.5 for its size, ?x=300&y=200&w=500&h=300 for a part of it.
+    import { FINE } from '/src/render/drawings/fine/set.ts';
+    import { INK } from '/src/render/drawings/ink/set.ts';
+    import { paintVillage } from '/src/render/drawings/fine/village.ts';
+    import { landShape } from '/src/render/Terrain.ts';
+    const q = new URLSearchParams(location.search);
+    const number = (name, usual) => Number(q.get(name) ?? usual);
+    const size = number('s', 1.5);
+    const canvas = document.createElement('canvas');
+    canvas.width = number('w', 1280) * size;
+    canvas.height = number('h', 720) * size;
+    document.body.append(canvas);
+    const g = canvas.getContext('2d');
+    g.scale(size, size);
+    g.translate(-number('x', 0), -number('y', 0));
+    const start = performance.now();
+    const style = q.get('art') === '2' ? FINE : INK;
+    style.paintLand(g, landShape());
+    (style.paintVillage ?? paintVillage)(g);
+    g.getImageData(0, 0, 1, 1);
+    console.log(`painted in ${Math.round(performance.now() - start)} ms`);
+    document.title = 'done';
+  </script>
+</body>

@@ -3,6 +3,7 @@ import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
+import { INK } from '../render/drawings/ink/set';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import { limitMemory, memoryLimit } from '../render/sheetMemory';
 import { pictureInfo } from '../render/sheets';
@@ -27,6 +28,8 @@ const STORAGE_KEY = 'ancient-war:tuning';
 const SANDBOX = 'sandbox';
 /** What the address calls the first version of Beast Cloaks. */
 const VERSION_1 = 'beast-cloaks-1';
+/** Unfinished. What it doesn't have yet comes from version 2. */
+const VERSION_3 = 'beast-cloaks-3';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
@@ -247,11 +250,12 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   const select = document.createElement('select');
   select.append(
     new Option('Beast Cloaks 2 (as in the game)', ''),
+    new Option('Beast Cloaks 3 (unfinished)', VERSION_3),
     new Option('Beast Cloaks 1 (the first version)', VERSION_1),
     ...SET_NAMES.map((name) => new Option(name)),
   );
   const isSet = SET_NAMES.includes(chosen);
-  select.value = isSet || chosen === VERSION_1 ? chosen : '';
+  select.value = isSet || chosen === VERSION_1 || chosen === VERSION_3 ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -262,6 +266,11 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   label.append('Art style ', select);
   // The second name is from when version 2 wasn't the usual one yet.
   if (chosen === '' || chosen === 'beast-cloaks-2') return [createLine(label)];
+
+  if (chosen === VERSION_3) {
+    useDrawnStyle(INK);
+    return [createLine(label)];
+  }
 
   // Version 1 also draws what a set doesn't have.
   if (isSet || chosen === VERSION_1) useDrawnStyle(null);

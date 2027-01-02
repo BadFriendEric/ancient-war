@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Version 1.0 is the public beta.** Today's game is version 0.7. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
+**Version 1.0 is the public beta.** Today's game is version 0.8. [DESIGN.md](DESIGN.md) describes the game as it is today, and [PATCH_NOTES.md](../PATCH_NOTES.md) lists what changed in each version.
 
 Items marked **(proposed)** are suggestions that haven't been agreed. Accept, change or delete them.
 
@@ -12,7 +12,7 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 ## Where we are
 
-| Part                | In 0.7                                                                                     | Still open                                                        |
+| Part                | In 0.8                                                                                     | Still open                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | **Fights**          | Four elements that beat each other, eight units in three lines, tricks                     | Balance                                                           |
 | **Buildings**       | Lodges with three levels and an infusion, eight buildings that do something else, swapping | Upgrades for all buildings. Something to buy late                 |
@@ -27,14 +27,14 @@ Two tribes fight over one valley, drawing power from fire, water, earth and air.
 
 Each step is one release with its own patch notes. The order can change, and so can the number of steps. **Agreed:** 1.0 includes playing against other people, but only after the gameplay and the art are settled.
 
-| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                               |
-| -------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                      |
-| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                         |
-| **0.8**  | Deeper upgrades and summons | **Built, and waits for its large playtest:** [infusions for every building](SPRINT-0.8.md). Then the ritual circle and [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
-| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                        |
-| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                           |
-| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                              |
+| Version  | Theme                       | What it needs                                                                                                                                                                                                                                                                                                                                                                              |
+| -------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **0.6**  | More to build, and clearer  | **Built and kept:** the eight buildings of [BUILDINGS.md](experiments/BUILDINGS.md). The [round of clarity](experiments/CLARITY.md), of which only the lodges are left                                                                                                                                                                                                                     |
+| **0.7**  | Your tree, your way         | **Built and kept:** [the sprint](SPRINT-0.7.md) with part 2 of the [Spirit Tree](experiments/SPIRIT-TREE.md), art for the special units, a start screen with hints and a gentle opponent, and sound                                                                                                                                                                                        |
+| **0.8**  | Deeper upgrades and summons | **Built and kept:** [infusions for every building](SPRINT-0.8.md). [Calling gatherers and the tree menu](experiments/TREE-MENU.md) are built. Next, [seeing the fight](#seeing-the-fight). Then the ritual circle and [champion forms](experiments/NEW-UNITS.md). Step 2 of [POWERS.md](experiments/POWERS.md), and the second and third clash of [ASCENSION.md](experiments/ASCENSION.md) |
+| **0.9**  | Playing against people      | A server that runs the match and sends each player only their own view, a way to find an opponent, and an answer to lost connections                                                                                                                                                                                                                                                       |
+| **0.10** | Ready for strangers         | Balance, once the rules have settled. What the first hints and the gentle opponent leave open, a harder opponent, a confirmed art style, and tests on real phones                                                                                                                                                                                                                          |
+| **1.0**  | Public beta                 | Fixes from people who have never seen the game                                                                                                                                                                                                                                                                                                                                             |
 
 **1.0 is ready when (proposed):**
 
@@ -46,13 +46,42 @@ Each step is one release with its own patch notes. The order can change, and so 
 
 ### What to do next
 
-Version 0.7 is out for playtesting. After it, the order is **(proposed)**:
+Infusions are on the live page, and the owner is happy with them. The order from here:
 
-1. **Watch new players,** and fix where they get stuck.
-2. **[Infusions for every building](experiments/INFUSIONS.md),** with new gifts for Fire, Air and Earth. Built as a [sprint](SPRINT-0.8.md), and waits for its large playtest.
-3. **The ritual circle,** so that there is always something worth buying late. Champion forms come after it.
-4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round).
-5. **A round of balance,** once these have settled.
+1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
+2. **[Seeing the fight](#seeing-the-fight)** (agreed, but not designed). It needs a brainstorm of its own.
+3. **The ritual circle,** so that there is always something worth buying late. Champion forms come after it. **(proposed)**
+4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
+5. **A round of balance,** once these have settled. **(proposed)**
+
+Watching new players, and fixing where they get stuck, goes on beside all of it. Two sessions work on art at the same time: a new style, Beast Cloaks 3, and pictures that load faster and need less memory.
+
+### After infusions
+
+The owner played two matches, won one and lost one, and found them fun. What they said:
+
+- **Liked:** more to spend elements on, infusing as a simple choice with real depth, more interesting fights, the pacing, and the timing of the Ascensions.
+- **Calling a gatherer and the menu of the tree are confusing.** See [TREE-MENU.md](experiments/TREE-MENU.md).
+- **The fight is still hard to see,** mostly late in a match.
+
+### Seeing the fight
+
+**The direction is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) has the measurements, four mockups and the choice of the owner: a deeper road where everyone has a row of their own. **Hold another brainstorm before building it,** because there may be more ways to make fights readable, and new art may change how this feels.
+
+What the owner said:
+
+- **Size and overlap** are probably a large part of the problem.
+- **The screen may need a rework of sizes and places.** Some things can shrink a lot. Many games are readable at smaller scales, but ours must stay playable on a phone.
+- **Sizes should follow what players should look at.** The sites look great, but could take up less space. Gatherers could be slightly larger, because moving them is one of the most important actions, and they sometimes feel insignificant.
+- **Pictures keep their level of detail.** The owner doesn't expect sizes to change dramatically.
+
+What we know:
+
+- **The number of units alone may not explain it.** In automated matches, the busiest moment typically has 22 units on the road, counting both players, and 70 at most. Look at real late moments first.
+- **A small picture can keep a large area to tap.**
+- **Frenzy's fire at the feet of your own units looks like burning.**
+- **Fewer units would not solve the memory that new art needs.** That depends on how many different units and levels there are. They would help with drawing, though: with 60 units and the processor slowed 4 times, a whole match ran at about 34 frames per second.
+- **Settle the sizes before a whole set of new art is painted.**
 
 ### After version 0.7
 

@@ -1,12 +1,11 @@
 import type { Scene } from 'phaser';
 import type { Recipe } from '../bake';
-import { PICTURES } from '../drawings/sparks';
+import { PICTURES, SHARPNESS } from '../drawings/sparks';
 import { drawnStyle } from '../fileArt';
 import { bake } from '../sheets';
 
 export const EFFECTS = 'effects';
-/** Texture pixels per game pixel, so that large bursts stay sharp. */
-export const SHARPNESS = 1.5;
+export { SHARPNESS };
 
 /** One texture for all pieces, so that hundreds of them are drawn in one go. */
 export const effectSheet: Recipe = {

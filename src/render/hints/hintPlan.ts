@@ -2,6 +2,7 @@ import {
   BASIC_TYPES,
   canApply,
   type DeepReadonly,
+  ELEMENTS,
   type ElementType,
   type FruitId,
   infusionsFor,
@@ -16,12 +17,13 @@ import { plantable } from '../budInfo';
 import type { PlaceId } from '../map';
 import { BUILDING_NAMES, ELEMENT_NAMES } from '../names';
 
-/** Where the light is: a place, a fruit of your tree, a gatherer or an enemy unit by its ID, or your castle. */
+/** Where the light is: a place, a fruit of your tree, a gatherer or an enemy unit by its ID, whoever waves beside the baskets, or your castle. */
 export type Light =
   | { place: PlaceId }
   | { fruit: FruitId }
   | { gatherer: number }
   | { enemy: number }
+  | { guest: true }
   | { castle: true }
   | null;
 
@@ -94,7 +96,7 @@ const LESSONS = {
     when: (view, rules) =>
       view.own.gatherers.some((one) => plantable(one, view, rules) !== null)
         ? {
-            words: ['A seed is ready. Tap the tree and choose what grows'],
+            words: ['A seed is ready. Tap the tree, then a bud that glows'],
             light: { place: 'tree' },
           }
         : null,
@@ -157,10 +159,10 @@ const LESSONS = {
   },
   baskets: {
     when: (view, rules) =>
-      canApply(view, { type: 'buyGatherer' }, rules)
+      canApply(view, { type: 'buyGatherer', to: ELEMENTS[0] }, rules)
         ? {
-            words: ['Your baskets are full. Tap the tree to call a gatherer'],
-            light: { place: 'tree' },
+            words: ['Your baskets are full. Tap who waves, then a place to work'],
+            light: { guest: true },
           }
         : null,
     deeds: ({ own }) => own.gatherersBought,

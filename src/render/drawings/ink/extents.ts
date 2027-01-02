@@ -1,0 +1,28 @@
+// How far each drawing reaches from its feet, in its own units: left, up, right, down. Measured by
+// mockups/beast3/extents.html. Measure again after changing a drawing, or parts of it can be cut off.
+export const EXTENTS: Partial<Record<string, readonly [left: number, up: number, right: number, down: number]>> = {
+  'air-bough/1': [3, 520, 507, 3],
+  'air-site/1': [139, 199, 143, 49],
+  'altar/1': [105, 245, 99, 41],
+  'castle-enemy/1': [249, 359, 249, 69],
+  'castle/1': [249, 359, 249, 69],
+  'champion-lodge/1': [211, 311, 211, 65],
+  'earth-bough/1': [477, 513, 3, 3],
+  'earth-site/1': [139, 203, 141, 49],
+  'ember-dancer-lodge/1': [163, 231, 163, 57],
+  'ember-dancer/1': [163, 329, 247, 15],
+  'fire-bough/1': [60, 767, 353, 3],
+  'fire-site/1': [125, 239, 125, 53],
+  'plot/1': [163, 111, 169, 47],
+  'spirit-face-enemy/1': [153, 323, 153, 57],
+  'spirit-face/1': [153, 323, 153, 57],
+  'spirit-tree/1': [330, 650, 330, 63],
+  'stone-bearer-lodge/1': [163, 263, 163, 57],
+  'stone-bearer/1': [197, 355, 277, 25],
+  'tide-spear-lodge/1': [167, 265, 167, 57],
+  'tide-spear/1': [179, 355, 353, 23],
+  'water-bough/1': [357, 697, 53, 3],
+  'water-site/1': [129, 207, 129, 49],
+  'wind-slinger-lodge/1': [173, 227, 163, 57],
+  'wind-slinger/1': [169, 267, 257, 7],
+};

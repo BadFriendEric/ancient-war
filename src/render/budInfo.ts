@@ -6,11 +6,9 @@ import {
   type ElementType,
   type Gatherer,
   type Growth,
-  isClosed,
   offeredBy,
   planterOf,
   type PlayerView,
-  rivalOf,
   type Rules,
   type Seed,
   seedOf,
@@ -102,12 +100,6 @@ export function budLines(id: Growth, { tree }: DeepReadonly<Rules>): [string, st
 function ordinal(count: number): string {
   const ending = count % 100 > 10 && count % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][count % 10];
   return `${count}${ending ?? 'th'}`;
-}
-
-/** What you give up with a great bud, as long as you still could have it. */
-export function closesWhat(id: BudId, own: PlayerView['own']): string | null {
-  const rival = rivalOf(id);
-  return rival === null || isClosed(own, id) ? null : `closes ${BUD_NAMES[rival]}`;
 }
 
 /** Where a bud is on the tree that you see. */

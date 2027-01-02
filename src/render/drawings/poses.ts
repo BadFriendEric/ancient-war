@@ -9,6 +9,8 @@ import { clamp, lerp } from './draw';
 export type Figure = Exclude<CombatantType, 'stormcaller' | SpecialType | 'beast'> | 'gatherer';
 
 export type Action = 'idle' | 'walk' | 'attack';
+/** Whoever wants to come to your village waves. */
+export type GathererAction = Action | 'wave';
 
 type Pair = readonly [number, number];
 
@@ -30,7 +32,7 @@ interface Joints {
 }
 
 export interface Pose extends Joints {
-  action: Action;
+  action: GathererAction;
   /** From 0 to 1 through one repeat of the movement. */
   phase: number;
   /** In seconds. Moves cloth and flames. */
@@ -230,10 +232,16 @@ export function kneelingPose(phase: number): Pose {
   return { ...joints, action: 'idle', phase, time: phase, angry: false };
 }
 
+/** One arm high up, from side to side, with a small bounce for each time. */
+function wave(base: Joints, phase: number): Joints {
+  const swing = Math.sin(phase * TAU);
+  return { ...base, lean: -0.06 + swing * 0.05, head: swing * 0.08, crouch: 0.97 + Math.cos(phase * TAU * 2) * 0.05, far: [0.52 + swing * 0.42, -1.02] };
+}
+
 /** `phase` runs from 0 up to 1. */
-export function poseOf(type: Figure, action: Action, phase: number, time: number): Pose {
+export function poseOf(type: Figure, action: GathererAction, phase: number, time: number): Pose {
   const moves = MOVES[type];
   const base = { ...REST, ...moves.base };
-  const joints = action === 'attack' ? (type === 'gatherer' ? flow : attack)(base, moves, phase) : action === 'walk' ? walk(base, phase) : breathe(base, phase);
+  const joints = action === 'attack' ? (type === 'gatherer' ? flow : attack)(base, moves, phase) : action === 'walk' ? walk(base, phase) : action === 'wave' ? wave(base, phase) : breathe(base, phase);
   return { ...joints, action, phase, time, angry: type !== 'gatherer' && action === 'attack' && phase > 0.12 && phase < 0.8 };
 }

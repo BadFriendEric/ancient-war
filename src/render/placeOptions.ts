@@ -13,18 +13,13 @@ import {
   type Elements,
   type ElementType,
   fortifierOf,
+  type Growth,
   hasWildCard,
   canBeReforged,
   infusionCost,
   infusionsFor,
-  isClosed,
-  isFinished,
   isFortified,
   isLodge,
-  BUD_IDS,
-  type BudId,
-  BUDS,
-  hasBud,
   levelCost,
   leadingElements,
   losesTo,
@@ -33,19 +28,17 @@ import {
   PLOT_PLACES,
   type PlayerView,
   powerId,
-  rivalOf,
   type Rules,
   TICK_RATE,
   topLevel,
   ringOf,
   seedOf,
-  STORM_ELEMENTS,
   UNIT_TYPES,
   type UnitType,
   waiting,
   workersAt,
 } from '../sim';
-import { BUD_NAMES, budLines, plantable, seedName, seedStatus } from './budInfo';
+import { seedName, seedStatus } from './budInfo';
 import { infusionDetails, infusionLine, infusionName } from './infusionInfo';
 import { infusionNumbers } from './infusionNumbers';
 import { BEAST_NAMES, HUT_INFO, UNLEASH_CARDS } from './hutInfo';
@@ -73,8 +66,12 @@ export type Selection =
       menu?: PlaceMenu;
     }
   | { kind: 'gatherer'; id: number }
-  /** You choose a bud for the seed of this gatherer. */
-  | { kind: 'seed'; id: number }
+  /** You look at what you have saved for the next gatherer. */
+  | { kind: 'baskets' }
+  /** Whoever waves beside the full baskets. The next site you tap is where they start. */
+  | { kind: 'guest' }
+  /** The picture of the tree: what you read about, and the gatherer whose seed you want to plant. */
+  | { kind: 'tree'; bud: Growth | null; gatherer: number | null }
   /** In the order you chose them. */
   | { kind: 'power'; index: number }
   | null;
@@ -110,18 +107,12 @@ export interface PlaceOption {
   experience: { element: ElementType; share: number }[];
   /** Worth noticing. */
   ready: boolean;
-  /** A bud that is open, or someone who already helps. */
-  open: boolean;
   /** Everything about it in plain numbers, for whoever holds this card. */
   details: string | null;
   /** Shown as a symbol beside its name. */
   element: ElementType | null;
-  /** A low card without room for a picture, because many can be shown at once. */
-  small: boolean;
   /** One low card above all others, as wide as they are together. */
   banner: boolean;
-  /** A low card at the right end of the same row. */
-  aside: boolean;
 }
 
 /** What fits into one line of a usual card, and of one with an infusion to choose. */
@@ -143,7 +134,6 @@ export function popupTitle(
   menu: PlaceMenu | null = null,
 ): string | null {
   if (typeof id === 'string' && isSite(id)) return `Nobody gathers ${ELEMENT_NAMES[id]}`;
-  if (id === 'tree') return treeTitle(own);
   const building = typeof id === 'number' ? own.buildings[id] : null;
   if (!building || menu === 'swap') return null;
   const isHut = !isLodge(building);
@@ -160,15 +150,6 @@ export function popupTitle(
   const { type, level } = building;
   const top = topLevel(type, rules);
   return top === 1 ? BUILDING_NAMES[type] : `${BUILDING_NAMES[type]}, level ${level} of ${top}`;
-}
-
-function treeTitle(own: PlayerView['own']): string {
-  if (ELEMENTS.every((element) => isFinished(own, element)))
-    return 'The Spirit Tree: all boughs are finished';
-  const { ticksUntilReady } = own.tree;
-  return ticksUntilReady > 0
-    ? `The Spirit Tree grows, and takes a seed in ${Math.ceil(ticksUntilReady / TICK_RATE)} s`
-    : 'The Spirit Tree: a great bud needs the one above it, and closes the other great one';
 }
 
 /** Says what you can do with a selected gatherer. */
@@ -196,8 +177,9 @@ export function placeOptions(
   menu: PlaceMenu | null = null,
 ): PlaceOption[] {
   switch (id) {
+    // `TreeMenu` shows it.
     case 'tree':
-      return treeOptions(view, rules);
+      return [];
     case 'champion':
       return championOptions(view, rules);
     case 'fire':
@@ -231,12 +213,9 @@ const EMPTY: Omit<PlaceOption, 'name'> = {
   opens: null,
   experience: [],
   ready: false,
-  open: false,
   details: null,
   element: null,
-  small: false,
   banner: false,
-  aside: false,
 };
 
 function option(
@@ -282,90 +261,39 @@ function championOptions({ own }: PlayerView, rules: DeepReadonly<Rules>): Place
   ];
 }
 
-/** Calls a new gatherer with an offering, as long as the village has room. */
-function callOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
+/**
+ * What the next gatherer costs, or nothing if the village has no room. With `comes`, they wait for
+ * you to choose where to start.
+ */
+export function offeringOptions(
+  view: PlayerView,
+  rules: DeepReadonly<Rules>,
+  comes: boolean,
+): PlaceOption[] {
   const state = offering(view, rules);
   if (state === null) return [];
   const { baskets, missing } = state;
+  const name = gathererName(view.own.gatherers.length);
   const free = baskets.every(({ need }) => need === 0);
-  const status = missing && `needs ${ELEMENT_NAMES[missing.element]} most`;
   return [
-    option(
-      view,
-      rules,
-      { type: 'buyGatherer' },
-      {
-        name: `Call ${gathererName(view.own.gatherers.length)}`,
-        lines: [free ? 'for free' : (status ?? 'a new gatherer')],
-        amounts: free
+    {
+      ...EMPTY,
+      name: comes ? `${name} wants to help` : `For ${name}`,
+      lines: comes
+        ? [free ? 'Tap a site to call them, for free' : 'Tap a site to call']
+        : missing === null
           ? []
-          : baskets.map(({ element, have, need }) => ({
-              element,
-              text: `${have}/${need}`,
-              missing: have < need,
-            })),
-        closes: true,
-        small: true,
-        banner: true,
-      },
-    ),
+          : [`needs ${ELEMENT_NAMES[missing.element]} most`],
+      amounts: free
+        ? []
+        : baskets.map(({ element, have, need }) => ({
+            element,
+            text: comes ? String(need) : `${have}/${need}`,
+            missing: have < need,
+          })),
+      banner: true,
+    },
   ];
-}
-
-/**
- * Calling a gatherer, and then every bud: one column for each bough, with the army above the village,
- * and each great bud below the small one it needs. Those that a seed could open now lead to the choice.
- */
-function treeOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { own } = view;
-  const carriers = own.gatherers.flatMap((gatherer) =>
-    (plantable(gatherer, view, rules) ?? []).map((id) => ({ id, carrier: gatherer.id })),
-  );
-  const sizes = ['small', 'great'] as const;
-  const rows = (['army', 'village'] as const).flatMap((twig) =>
-    sizes.map((size) => (id: BudId) => BUDS[id].twig === twig && BUDS[id].size === size),
-  );
-  const buds = rows.flatMap((inRow) =>
-    ELEMENTS.flatMap((element) =>
-      BUD_IDS.filter((id) => BUDS[id].element === element && inRow(id)),
-    ).map((id): PlaceOption => {
-      const carrier = carriers.find((one) => one.id === id)?.carrier;
-      const open = hasBud(own, id);
-      const closed = isClosed(own, id);
-      const rival = rivalOf(id);
-      return {
-        ...EMPTY,
-        name: open ? `${BUD_NAMES[id]} ✓` : BUD_NAMES[id],
-        possible: !closed,
-        lines: closed && rival !== null ? ['Closed by', BUD_NAMES[rival]] : budLines(id, rules),
-        element: BUDS[id].element,
-        opens: carrier === undefined ? null : { kind: 'seed', id: carrier },
-        ready: carrier !== undefined,
-        open,
-        small: true,
-      };
-    }),
-  );
-  const carrier = carriers.find(({ id }) => id === 'stormcaller')?.carrier;
-  const open = own.tree.grown.includes('stormcaller');
-  const storm: PlaceOption = {
-    ...EMPTY,
-    name: `${BUD_NAMES.stormcaller}${open ? ' ✓' : ''}`,
-    lines: open ? budLines('stormcaller', rules) : stormLines(rules),
-    opens: carrier === undefined ? null : { kind: 'seed', id: carrier },
-    ready: carrier !== undefined,
-    open,
-    small: true,
-    aside: true,
-  };
-  return [...callOptions(view, rules), storm, ...buds];
-}
-
-/** What a storm seed takes, in two lines of at most 24 letters. */
-export function stormLines({ gatherers, tree }: DeepReadonly<Rules>): [string, string] {
-  const each = Math.ceil((gatherers.learnedAt * tree.stormPercent) / 100);
-  const [first, second] = STORM_ELEMENTS.map((element) => ELEMENT_NAMES[element]);
-  return ['One gatherer that learns', `${each} ${first ?? ''} and ${each} ${second ?? ''}`];
 }
 
 function buildingOptions(
@@ -651,7 +579,6 @@ function helpOptions(slot: number, view: PlayerView, rules: DeepReadonly<Rules>)
         name,
         lines: [status, faster],
         opens: { kind: 'gatherer', id: helper.id },
-        open: true,
       },
     ];
   }
