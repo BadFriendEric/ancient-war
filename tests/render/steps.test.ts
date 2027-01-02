@@ -1,24 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { type Floating, glide, type Places, shareOf, stepTo } from '../../src/render/steps';
+import { toLane } from '../../src/render/map';
+import { driftTo, type Floating, glide, type Places } from '../../src/render/steps';
 
-describe('stepping to a new place', () => {
-  it('puts newcomers in their place at once', () => {
-    const to = { back: 500, across: 27 };
-    expect(stepTo(new Map(), 1, to, 0)).toEqual(to);
+/** Where someone is on the road after each frame. */
+function drift(ms: number, frames: number, to: { back: number; across: number }) {
+  const places: Places = new Map([[1, { back: 0, across: 0, speed: { back: 0, across: 0 } }]]);
+  return Array.from({ length: frames }, () => driftTo(places, 1, to, ms / frames));
+}
+
+describe('drifting to a better place', () => {
+  const to = { back: toLane(60), across: 54 };
+
+  it('lets newcomers start in the middle of the road', () => {
+    expect(driftTo(new Map(), 1, { back: 500, across: 27 }, 0)).toMatchObject({
+      back: 500,
+      across: 0,
+    });
   });
 
-  it('arrives after about a fifth of a second, at any frame rate', () => {
-    const after = (ms: number, frames: number) => {
-      const places: Places = new Map([[1, { back: 0, across: 0 }]]);
-      for (let i = 0; i < frames; i++) {
-        stepTo(places, 1, { back: 100, across: 54 }, shareOf(ms / frames));
-      }
-      return places.get(1)?.back ?? 0;
-    };
-    expect(after(210, 6)).toBeGreaterThan(94);
-    expect(after(210, 30)).toBeCloseTo(after(210, 6));
-    // Nobody moves while the game is paused.
-    expect(after(0, 5)).toBe(0);
+  it('is never in a hurry', () => {
+    const ways = drift(8_000, 480, to).map(({ across }) => across);
+    const steps = ways.map((at, i) => at - (ways[i - 1] ?? 0));
+    // In pixels for each of 60 frames a second: at most 16 a second.
+    expect(Math.max(...steps)).toBeLessThanOrEqual(16 / 60 + 0.001);
+    // It sets off gently, never turns back, and arrives.
+    expect(steps[0]).toBeLessThan(0.05);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(ways.at(-1)).toBeGreaterThan(51);
+    expect(ways.at(-1)).toBeLessThanOrEqual(54);
+  });
+
+  it('takes about as long at any frame rate, and no time passes in a pause', () => {
+    const slow = drift(3_000, 60, to).at(-1);
+    const fast = drift(3_000, 360, to).at(-1);
+    expect(Math.abs((slow?.across ?? 0) - (fast?.across ?? 0))).toBeLessThan(2);
+    expect(drift(0, 5, to).at(-1)?.across).toBe(0);
   });
 });
 

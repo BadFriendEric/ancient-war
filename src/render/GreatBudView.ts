@@ -13,12 +13,10 @@ import {
   TICK_RATE,
 } from '../sim';
 import { BUD_NAMES, colorsOf } from './budInfo';
-import { drawFlames, drawStones } from './budShapes';
 import type { Spots } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
 import {
   drawAncestor,
-  drawBeat,
   drawBlood,
   drawBubble,
   drawDrum,
@@ -204,7 +202,6 @@ export class GreatBudView {
       if (flood !== null) this.#drawFlood(player, units, spots, flood);
       const wall = time('wallOfAncestors');
       if (wall !== null) this.#drawWall(player, wallAt, wall);
-      this.#drawGiants(player, units, spots);
       this.#showName(player, elapsed);
     }
     this.#play(elapsed);
@@ -223,7 +220,7 @@ export class GreatBudView {
     return lasting;
   }
 
-  /** Every lodge burns and beats. The enemy's are hidden, so their castle does. */
+  /** A drum beats beside every lodge. The enemy's are hidden, so theirs beats at their castle. */
   #drawDrums(player: PlayerId, view: PlayerView): void {
     const calm = isCalm();
     const beat = calm ? 0.5 : (this.#seconds * BEATS) % 1;
@@ -232,8 +229,6 @@ export class GreatBudView {
         ? lodgesOf(0, view).map(({ x, y }) => ({ x, y: y + DRUM.y, drum: DRUM.x, size: DRUM.size }))
         : [{ x: ENEMY_DRUM.x, y: ENEMY_DRUM.y, drum: 0, size: ENEMY_DRUM.size }];
     for (const { x, y, drum, size } of places) {
-      drawFlames(this.#village, { x, y }, 1, calm ? 0 : this.#seconds + x, 1.3);
-      drawBeat(this.#village, { x, y }, 95, beat);
       drawDrum(player === 0 ? this.#sky : this.#behind, { x: x + drum, y }, size, beat);
     }
   }
@@ -273,17 +268,6 @@ export class GreatBudView {
     });
     const middle = roadPosition(player, at);
     drawDust(this.#front, { x: middle.x, y: middle.y + ROAD_WIDTH / 2 }, 120, age / 900);
-  }
-
-  /** Rocks circle around everyone who is a giant. */
-  #drawGiants(player: PlayerId, units: PlayerView['own']['units'], spots: Spots): void {
-    const time = isCalm() ? 0 : this.#seconds;
-    for (const { id, mountain } of units) {
-      const spot = spots[player].get(id);
-      if (!mountain || spot?.shown !== true) continue;
-      const around = { x: spot.x, y: spot.y - 14 };
-      drawStones(this.#behind, this.#front, around, time * 0.7 + id, 0.35, 1.9);
-    }
   }
 
   #showName(player: PlayerId, elapsed: number): void {

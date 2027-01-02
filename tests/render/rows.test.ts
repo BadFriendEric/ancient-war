@@ -27,8 +27,30 @@ describe('the rows of the deep road', () => {
     }
   });
 
-  it('leave someone alone in the middle, where they really are', () => {
-    expect(alone([unit(1, 40_000)]).get(1)).toEqual({ progress: 40_000, row: 0 });
+  it('leave someone alone where they really are, in the row of their kind', () => {
+    const rowOf = (type: Standing['type']) => {
+      const place = alone([unit(1, 40_000, type)]).get(1);
+      expect(place?.progress).toBe(40_000);
+      return place?.row ?? NaN;
+    };
+    // Large ones stand behind small ones.
+    expect(rowOf('armored')).toBeLessThan(rowOf('antiArmor'));
+    expect(rowOf('antiArmor')).toBeLessThan(rowOf('ranged'));
+    expect(rowOf('ranged')).toBeLessThan(rowOf('melee'));
+  });
+
+  it('keep large ones behind small ones in a crowd', () => {
+    const units = Array.from({ length: 12 }, (_, id) =>
+      unit(id, 60_000 - id * 200, id % 2 === 0 ? 'melee' : 'armored'),
+    );
+    const places = alone(units);
+    const middleOf = (type: Standing['type']) => {
+      const rows = units
+        .filter((one) => one.type === type)
+        .map(({ id }) => places.get(id)?.row ?? 0);
+      return rows.reduce((sum, row) => sum + row, 0) / rows.length;
+    };
+    expect(middleOf('armored')).toBeLessThan(middleOf('melee') - 40);
   });
 
   it('give everyone a place of their own, never in front of their real one', () => {
@@ -91,7 +113,7 @@ describe('signs above groups', () => {
   it('count those of one kind who stand together', () => {
     const at = (kind: string, x: number) => ({ kind, x, y: 250 });
     const signs = signsAbove([at('a', 100), at('a', 130), at('b', 120), at('a', 600)]);
-    expect(signs.map(({ kind, count }) => [kind, count])).toEqual([
+    expect(signs.map(({ kind, units }) => [kind, units.length])).toEqual([
       ['a', 2],
       ['b', 1],
       ['a', 1],

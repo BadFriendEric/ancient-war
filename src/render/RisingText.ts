@@ -9,8 +9,8 @@ const MS = { number: 950, word: 1_800 };
 const RISES = 30;
 /** Closer than this, a new text goes above the last one. */
 const NEAR = { x: 90, y: 24 };
-/** Never behind the bar at the top of the screen. */
-const TOP = 88;
+/** Never outside the screen. */
+const TOP = 20;
 
 /** Short texts that rise where something happens, and fade. */
 export class RisingText {
@@ -22,6 +22,8 @@ export class RisingText {
   }
 
   show(text: string, { x, y }: Point, color: string, kind: keyof typeof MS): void {
+    // Once is enough for words.
+    if (kind === 'word' && this.#texts.some(({ object }) => object.text === text)) return;
     const isTaken = (top: number) =>
       this.#texts.some(
         ({ object }) => Math.abs(object.x - x) < NEAR.x && Math.abs(object.y - top) < NEAR.y,

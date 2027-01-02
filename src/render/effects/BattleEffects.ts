@@ -322,7 +322,7 @@ export class BattleEffects {
       .sort((a, b) => BLOW_SIZES.indexOf(b.size) - BLOW_SIZES.indexOf(a.size));
     this.#blows = [];
     const landed = blows.flatMap((blow) => {
-      const { player, id, type, damage, size, tone, fatal, away } = blow;
+      const { player, id, type, damage, size, element, fatal, away } = blow;
       const key = `${player}-${id ?? 'castle'}`;
       const side = -facing(player) * away;
       const spot = id === null ? CASTLES[player] : spots[player].get(id);
@@ -337,7 +337,7 @@ export class BattleEffects {
       if (player === 0 || ('shown' in spot && !spot.shown)) return [];
       const up = 'high' in spot ? NUMBER_UP.unit + spot.high : NUMBER_UP.castle;
       const at = { x: spot.x, y: spot.y - up };
-      return [{ key, at, damage, size, tone, fatal, side }];
+      return [{ key, isCastle: id === null, at, damage, size, element, fatal, side }];
     });
     this.numbers.add(landed);
   }

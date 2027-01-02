@@ -3,11 +3,33 @@ import { toLane } from './map';
 
 /**
  * The rows in which units stand on the road, by how many pixels they are below its middle. Only for
- * the eye: the rules know nothing but how far along the road someone is. The first one is used first.
+ * the eye: the rules know nothing but how far along the road someone is.
  */
 export const ROWS = [0, 54, -54, 27, -27] as const;
 /** Whoever is taller than all others stays out of the row at the back, where the top of the screen is close. */
 const NOT_AT_THE_BACK = ROWS.filter((row) => row !== Math.min(...ROWS));
+
+/**
+ * Where each kind likes to stand, in pixels below the middle of the road. Large ones are further
+ * back and small ones in front of them, so that nobody hides the others.
+ */
+const HOMES: Record<CombatantType, number> = {
+  champion: -27,
+  beast: -27,
+  ramBearer: -27,
+  armored: -54,
+  stormcaller: -27,
+  hawkRider: 0,
+  antiArmor: 0,
+  spiritHealer: 27,
+  ranged: 27,
+  melee: 54,
+  ashHound: 54,
+};
+/** Someone would rather queue this many pixels further back than stand one pixel further from home. */
+const HOMESICK = 0.9;
+/** But nobody likes a long queue: one of this many pixels feels twice as long as it is. */
+const LONG = 60;
 
 /** More units than this on one side are not drawn one by one. */
 export const MOST_DRAWN = 60;
@@ -27,7 +49,7 @@ const MOUNTAIN = 1.5;
 const SHARES = { same: 1, next: 0.5, other: 0.12 };
 /** Rows closer than this are next to each other. */
 const NEXT = 30;
-/** Nobody changes their row to come closer to their real place by less than this, in pixels. */
+/** Nobody changes their row for a place that is better by less than this, in pixels. */
 const LOYAL = 30;
 
 export interface Standing {
@@ -46,8 +68,8 @@ export interface RowPlace {
 
 /**
  * Gives everyone a place where as little of them as possible is hidden. Those in front choose
- * first. Everyone stays as close to their real place as they can, never in front of it, and keeps
- * the row from `before` unless another one is clearly better.
+ * first. Everyone stays as close to their real place and to the row of their kind as they can, never
+ * in front of their real place, and keeps the row from `before` unless another one is clearly better.
  */
 export function standInRows(
   units: readonly Standing[],
@@ -70,15 +92,16 @@ export function standInRows(
     };
     const isTall = type === 'champion' || type === 'beast' || mountain;
     const rows: readonly number[] = isTall ? NOT_AT_THE_BACK : ROWS;
-    let best: RowPlace = { row: 0, progress: -Infinity };
+    const home = mountain ? HOMES.beast : HOMES[type];
+    const old = before.get(id)?.row;
+    let best: RowPlace = { row: home, progress };
+    let least = Infinity;
     for (const row of rows) {
       const place = placeIn(row);
-      if (place > best.progress + 1) best = { row, progress: place };
-    }
-    const old = before.get(id);
-    if (old !== undefined && rows.includes(old.row)) {
-      const place = placeIn(old.row);
-      if (place >= best.progress - toLane(LOYAL)) best = { row: old.row, progress: place };
+      const queue = (progress - place) / toLane(1);
+      const away = HOMESICK * Math.abs(row - home) - (row === old ? LOYAL : 0);
+      const worse = queue * (1 + queue / LONG) + away;
+      if (worse < least - 0.01) [best, least] = [{ row, progress: place }, worse];
     }
     last.set(best.row, { progress: best.progress, wide });
     places.set(id, best);
@@ -96,26 +119,29 @@ const TOGETHER = 110;
 const COVERS = { x: 54, y: 28 };
 const STEP = 14;
 
-export interface Sign<Kind> {
+export interface Sign<Unit, Kind> {
   kind: Kind;
   x: number;
   y: number;
-  count: number;
+  /** Everyone below it. */
+  units: Unit[];
 }
 
-/** One sign above each group of the same kind, with how many they are. */
-export function signsAbove<Kind>(
-  units: readonly { kind: Kind; x: number; y: number }[],
-): Sign<Kind>[] {
-  const signs: Sign<Kind>[] = [];
-  for (const { kind, x, y } of [...units].sort((a, b) => a.x - b.x)) {
+/** One sign above each group of the same kind, with everyone in it. */
+export function signsAbove<Kind, Unit extends { kind: Kind; x: number; y: number }>(
+  units: readonly Unit[],
+): Sign<Unit, Kind>[] {
+  const signs: Sign<Unit, Kind>[] = [];
+  for (const unit of [...units].sort((a, b) => a.x - b.x)) {
+    const { kind, x, y } = unit;
     const near = signs.find((one) => one.kind === kind && Math.abs(one.x - x) < TOGETHER);
     if (near === undefined) {
-      signs.push({ kind, x, y, count: 1 });
+      signs.push({ kind, x, y, units: [unit] });
     } else {
-      near.x = (near.x * near.count + x) / (near.count + 1);
+      const { length } = near.units;
+      near.x = (near.x * length + x) / (length + 1);
       near.y = Math.min(near.y, y);
-      near.count += 1;
+      near.units.push(unit);
     }
   }
   return signs.map((sign) => ({ ...sign, y: Math.max(HIGHEST, sign.y - SIGN_UP) }));

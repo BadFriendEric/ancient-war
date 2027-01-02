@@ -1,32 +1,64 @@
-/**
- * How quickly units step to a new place on the road. After three times this long, 95% of the way
- * is behind them.
- */
-const STEP_MS = 70;
+import { toLane } from './map';
 
-/** Where a unit is drawn. */
+/** How quickly the sign of a group follows. After three times this long, 95% of the way is done. */
+const GLIDE_MS = 70;
+/**
+ * About how long units take to find a better place on the road, in seconds, and how fast they may
+ * get, in pixels a second. Slow on purpose: nobody should seem to hurry only to be seen better.
+ */
+const DRIFT = { seconds: 1.5, back: 26, across: 16 };
+/** A frame that took longer than this counts as several, in seconds. */
+const LONGEST = 0.1;
+
+/** Where a unit is drawn, and how fast that changes, each second. */
 export interface Place {
   /** How far behind its real position, in lane units. Negative in front of it. */
   back: number;
   /** From the middle of the road, in pixels. */
   across: number;
+  speed: { back: number; across: number };
 }
 
 /** Where each unit is drawn now, by ID. */
 export type Places = Map<number, Place>;
 
 /** The share of a remaining distance to cover in this time, whatever the frame rate. */
-export const shareOf = (elapsed: number): number => 1 - Math.exp(-Math.max(0, elapsed) / STEP_MS);
+export const shareOf = (elapsed: number): number => 1 - Math.exp(-Math.max(0, elapsed) / GLIDE_MS);
 
-/** Moves a unit towards its place, and returns where it is now. Newcomers are there at once. */
-export function stepTo(places: Places, id: number, to: Place, share: number): Place {
-  const from = places.get(id) ?? to;
-  const now = {
-    back: from.back + (to.back - from.back) * share,
-    across: from.across + (to.across - from.across) * share,
-  };
+/**
+ * Lets a unit drift towards its place in this time, in milliseconds, and returns where it is now.
+ * It sets off and arrives gently. Newcomers start in the middle of the road, where the gates are.
+ */
+export function driftTo(
+  places: Places,
+  id: number,
+  to: Pick<Place, 'back' | 'across'>,
+  elapsed: number,
+): Place {
+  let now = places.get(id) ?? { back: to.back, across: 0, speed: { back: 0, across: 0 } };
+  const parts = Math.ceil(elapsed / 1000 / LONGEST);
+  for (let i = 0; i < parts; i++) {
+    const seconds = elapsed / 1000 / parts;
+    const back = ease(now.back, to.back, now.speed.back, toLane(DRIFT.back), seconds);
+    const across = ease(now.across, to.across, now.speed.across, DRIFT.across, seconds);
+    now = {
+      back: back.at,
+      across: across.at,
+      speed: { back: back.speed, across: across.speed },
+    };
+  }
   places.set(id, now);
   return now;
+}
+
+/** A spring that never swings past its end, with a top speed. */
+function ease(from: number, to: number, speed: number, top: number, seconds: number) {
+  const pull = 2 / DRIFT.seconds;
+  const left = Math.min(top * DRIFT.seconds, Math.max(-top * DRIFT.seconds, from - to));
+  const end = from - left;
+  const push = (speed + pull * left) * seconds;
+  const fades = Math.exp(-pull * seconds);
+  return { at: end + (left + push) * fades, speed: (speed - pull * push) * fades };
 }
 
 /** A sign above a group, in pixels. */

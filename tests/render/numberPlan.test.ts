@@ -3,7 +3,9 @@ import type { BlowSize } from '../../src/render/effects/blows';
 import {
   addBlows,
   ageNumbers,
-  DIGIT_WIDTH,
+  burstOf,
+  colorPart,
+  type DamageNumber,
   type Landed,
   MOST_NUMBERS,
   poseOf,
@@ -11,9 +13,10 @@ import {
 
 const blow = (key: string, damage = 10, size: BlowSize = 'normal', x = 600): Landed => ({
   key,
+  isCastle: false,
   damage,
   size,
-  tone: 'plain',
+  element: null,
   fatal: false,
   at: { x, y: 360 },
   side: 1,
@@ -21,53 +24,98 @@ const blow = (key: string, damage = 10, size: BlowSize = 'normal', x = 600): Lan
 const middle = () => 0.5;
 
 describe('damage numbers', () => {
-  it('add up what one enemy takes within half a second', () => {
-    let numbers = addBlows([], [blow('1-0')], middle);
-    numbers = addBlows(ageNumbers(numbers, 400), [blow('1-0', 5), blow('1-1')], middle);
-    expect(numbers.map(({ amount }) => amount)).toEqual([15, 10]);
-    numbers = addBlows(ageNumbers(numbers, 200), [blow('1-0', 7)], middle);
-    expect(numbers.map(({ amount }) => amount)).toEqual([15, 10, 7]);
+  /** Lets hits of 10 follow each other, so many milliseconds apart. */
+  const combo = (count: number, apart: number, size: BlowSize = 'normal'): DamageNumber[] => {
+    let numbers: DamageNumber[] = [];
+    for (let i = 0; i < count; i++) {
+      numbers = addBlows(ageNumbers(numbers, i === 0 ? 0 : apart), [blow('1-0', 10, size)], middle);
+    }
+    return numbers;
+  };
+
+  it('climb as long as each hit follows within half a second', () => {
+    const amounts: number[] = [];
+    let numbers: DamageNumber[] = [];
+    for (const damage of [68, 63, 74]) {
+      numbers = addBlows(ageNumbers(numbers, 400), [blow('1-0', damage)], middle);
+      amounts.push(numbers[0]?.amount ?? 0);
+    }
+    expect(amounts).toEqual([68, 131, 205]);
+    numbers = addBlows(ageNumbers(numbers, 500), [blow('1-0', 7)], middle);
+    expect(numbers.map(({ amount }) => amount)).toEqual([205, 7]);
   });
 
-  it('snap again and take the larger size with each further hit', () => {
-    let numbers = ageNumbers(addBlows([], [blow('1-0')], middle), 300);
-    const resting = numbers.map((one) => poseOf(one, false).scale);
-    numbers = addBlows(numbers, [blow('1-0', 20, 'double')], middle);
+  it('begin again after a while, however fast the hits follow', () => {
+    const last = combo(30, 100);
+    expect(last.length).toBeGreaterThan(1);
+    expect(last.reduce((sum, { amount }) => sum + amount, 0)).toBe(300);
+  });
+
+  it('are shared by enemies who stand close together, but never with the castle', () => {
+    const hits = [blow('1-0'), blow('1-1', 5, 'normal', 660), blow('1-2', 7, 'normal', 800)];
+    const numbers = addBlows([], [...hits, { ...blow('1-castle'), isCastle: true }], middle);
+    expect(numbers.map(({ amount }) => amount)).toEqual([15, 7, 10]);
+  });
+
+  it('snap again with each hit, each time larger and harder', () => {
+    const resting = ageNumbers(combo(1, 0), 300).map((one) => poseOf(one, false).scale);
     expect(resting).toEqual([1]);
+    const peaks = [2, 3, 4].map(
+      (count) => combo(count, 300).map((one) => poseOf(one, false).scale)[0],
+    );
+    expect(peaks[0]).toBeGreaterThan(1.4);
+    expect(peaks[1]).toBeGreaterThan(peaks[0] ?? 0);
+    expect(peaks[2]).toBeGreaterThan(peaks[1] ?? 0);
+    const tilts = [2, 4].map((count) => {
+      const angles = Array.from({ length: 30 }, (_, i) =>
+        ageNumbers(combo(count, 300), 110 + i * 5).map((one) => poseOf(one, false).angle),
+      ).flat();
+      return Math.max(...angles) - Math.min(...angles);
+    });
+    expect(tilts[1]).toBeGreaterThan(tilts[0] ?? 0);
+  });
+
+  it('take the larger size', () => {
+    const numbers = addBlows(combo(1, 0), [blow('1-0', 20, 'double')], middle);
     expect(numbers).toMatchObject([{ size: 'double', amount: 30 }]);
-    expect(numbers.map((one) => poseOf(one, false).scale)[0]).toBeGreaterThan(1.4);
+  });
+
+  it('have the colour of the element that did the most', () => {
+    const of = (element: Landed['element'], damage: number) => ({
+      ...blow('1-0', damage),
+      element,
+    });
+    const [number] = addBlows([], [of('fire', 30), of('water', 20), of('water', 15)], middle);
+    if (number === undefined) throw new Error('No number');
+    expect(colorPart(number)).toBe('water');
+    expect(addBlows([], [blow('1-0')], middle).map(colorPart)).toEqual(['gold']);
+  });
+
+  it('pop a last time once they are complete, and burst if they climbed far or hit hard', () => {
+    const scale = (numbers: DamageNumber[], ms: number) =>
+      ageNumbers(numbers, ms).map((one) => poseOf(one, false).scale)[0] ?? 0;
+    expect(scale(combo(3, 300), 620)).toBeGreaterThan(scale(combo(3, 300), 490) * 1.2);
+    expect(scale(combo(1, 0), 620)).toBe(1);
+    const bursts = (numbers: DamageNumber[], ms: number, calm = false) =>
+      ageNumbers(numbers, ms).some((one) => burstOf(one, calm) !== null);
+    expect(bursts(combo(3, 300), 620)).toBe(true);
+    expect(bursts(combo(3, 300), 300)).toBe(false);
+    expect(bursts(combo(1, 0), 50)).toBe(false);
+    expect(bursts(combo(1, 0, 'huge'), 50)).toBe(true);
+    expect(bursts(combo(1, 0, 'huge'), 50, true)).toBe(false);
   });
 
   it('never show too many, and drop the small ones first', () => {
-    const many = Array.from({ length: MOST_NUMBERS }, (_, i) => blow(`1-${i}`));
+    const many = Array.from({ length: MOST_NUMBERS }, (_, i) =>
+      blow(`1-${i}`, 10, 'normal', i * 95),
+    );
     const numbers = addBlows(
       addBlows([], many, middle),
-      [blow('1-90', 99, 'huge'), blow('1-91', 99, 'double')],
+      [blow('1-90', 99, 'huge', 1_140), blow('1-91', 99, 'double', 1_235)],
       middle,
     );
     expect(numbers).toHaveLength(MOST_NUMBERS);
     expect(numbers.filter(({ size }) => size !== 'normal')).toHaveLength(2);
-  });
-
-  it('give each of a dozen enemies a huge number that can be read', () => {
-    const numbers = addBlows(
-      [],
-      Array.from({ length: MOST_NUMBERS }, (_, i) => ({
-        ...blow(`1-${i}`, 123, 'huge', 600 + 36 * Math.floor(i / 3)),
-        at: { x: 600 + 36 * Math.floor(i / 3), y: 340 + 26 * (i % 3) },
-      })),
-      middle,
-    );
-    for (const a of numbers) {
-      for (const b of numbers) {
-        if (a === b) continue;
-        const wide = 3 * DIGIT_WIDTH * a.height;
-        const overlap =
-          Math.max(0, wide - Math.abs(a.to.x - b.to.x)) *
-          Math.max(0, a.height - Math.abs(a.to.y - b.to.y));
-        expect(overlap / (wide * a.height)).toBeLessThan(0.35);
-      }
-    }
   });
 
   it('start at their largest and are gone in the end', () => {

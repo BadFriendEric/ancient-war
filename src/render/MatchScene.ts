@@ -24,6 +24,8 @@ import { lastBlowAt } from './effects/castleHarm';
 import { Castles } from './effects/Castles';
 import { prepareClash } from './effects/clash/clashArt';
 import { FlashLimiter } from './effects/FlashLimiter';
+import { fightInfo } from './fightInfo';
+import { FightPointer } from './FightPointer';
 import { HintView } from './hints/HintView';
 import { LandView } from './LandView';
 import { tappedGatherer, tapsHelper, tapsOffering } from './gathererTaps';
@@ -97,6 +99,7 @@ export class MatchScene extends Scene {
   private land!: LandView;
   private castles!: Castles;
   private road!: RoadView;
+  private pointer!: FightPointer;
   private huts!: HutView;
   private ready!: ReadyMarks;
   private moments!: PayoffView;
@@ -160,6 +163,7 @@ export class MatchScene extends Scene {
       this.tapLand(place, at);
     });
     this.road = new RoadView(this, flashes);
+    this.pointer = new FightPointer(this);
     this.castles = new Castles(this, this.land.castles, this.road.effects.parts);
     this.rising = new RisingText(this);
     this.powers = new PowerRow(
@@ -249,6 +253,10 @@ export class MatchScene extends Scene {
     const elapsed = paused ? 0 : delta * this.speed * last.speed;
     const between = stopped ? 1 : alpha;
     this.road.effects.numbers.visible = this.damageNumbers;
+    // Placing a Command needs the road for itself.
+    const looks = !paused && view.choice === null && view.own.placing === null;
+    const group = this.pointer.update(this.road.groups, looks, delta);
+    this.road.choose(group, delta);
     const units = this.road.draw(view, rules, between, elapsed);
     if (this.road.effects.takeHuge()) this.moments.stop();
     const place = this.selected?.kind === 'place' ? this.selected.place : null;
@@ -269,12 +277,21 @@ export class MatchScene extends Scene {
     const chosen = view.own.gatherers.find(({ id }) => id === gatherer);
     const index = this.selected?.kind === 'power' ? this.selected.index : null;
     const power = index === null ? undefined : view.own.champion.powers[index];
+    const fight =
+      group &&
+      fightInfo(
+        group.player,
+        group.figures.map(({ id }) => id),
+        view,
+        rules,
+      );
     this.corner.update(
-      chosen
-        ? gathererInfo(chosen, view, rules)
-        : power
-          ? powerCorner(power, view.own, rules)
-          : null,
+      fight ??
+        (chosen
+          ? gathererInfo(chosen, view, rules)
+          : power
+            ? powerCorner(power, view.own, rules)
+            : null),
     );
     this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
     this.rising.update(elapsed);

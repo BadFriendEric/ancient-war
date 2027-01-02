@@ -56,14 +56,6 @@ export function drawDrum(g: Graphics, { x, y }: Point, size: number, beat: numbe
   }
 }
 
-/** Rings of sound that leave a drum or a lodge. */
-export function drawBeat(g: Graphics, { x, y }: Point, reach: number, t: number): void {
-  if (t <= 0 || t >= 1) return;
-  const wide = reach * (0.35 + 0.65 * t);
-  g.lineStyle(12 * (1 - t) + 2, 0xff7a24, 0.9 * (1 - t)).strokeEllipse(x, y, wide * 2, wide * 0.8);
-  g.lineStyle(4 * (1 - t) + 1, 0xffe9a8, 1 - t).strokeEllipse(x, y, wide * 1.7, wide * 0.68);
-}
-
 /**
  * One standing stone with the face of an ancestor. `up` runs from 0, while it is in the ground, to 1.
  * `bright` is how much its eyes glow.

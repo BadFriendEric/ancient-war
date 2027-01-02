@@ -5,19 +5,21 @@ import { INFO_CORNER } from './map';
 import type { RingPart } from './ringParts';
 import { COLORS, textStyle } from './style';
 
-/** What the corner says about a gatherer or a power. */
+/** What the corner says about a gatherer, a power or a group in the fight. */
 export interface Info {
   title: string;
   /** At the top right, such as what someone brings in. */
   gains: { element: ElementType; text: string }[];
   /** Right of the last of them. */
   note: string;
-  /** What a gatherer has learned: the parts of its ring, and all of it. */
+  /** What a gatherer has learned: the parts of its ring, and all of it. For a group, its health. */
   ring: { parts: readonly RingPart[]; text: string } | null;
   /** At most three, of about 46 letters each. */
   lines: string[];
 }
 
+/** Above the menus: whoever looks at the fight wants to read this. */
+const DEPTH = 0.86;
 const PADDING = 16;
 /** The middle of the title and of the ring, and how far lines are apart. */
 const ROWS = { title: 24, ring: 58, lines: 27 };
@@ -51,7 +53,7 @@ export class InfoCorner {
       .setStrokeStyle(3, COLORS.highlight)
       .setInteractive();
     const parts = this.#info(info);
-    return this.#scene.add.container(x, y, [back, ...parts]).setDepth(0.8);
+    return this.#scene.add.container(x, y, [back, ...parts]).setDepth(DEPTH);
   }
 
   #text(left: number, top: number, content: string, color?: string, size = 24) {

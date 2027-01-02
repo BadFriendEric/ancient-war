@@ -323,7 +323,7 @@ export class HutView {
       const { element } = rules.huts[type];
       const reach = hutReach(type, hut.longArms, rules);
       if (reach !== null) {
-        const strength = isHeld(slot, units) ? 0.9 : 0.35;
+        const strength = isHeld(slot, units) ? 0.45 : 0.2;
         const at = PLOT_PLACES[slot] ?? 0;
         this.#marks.reach({ player, at, reach, element, strength });
         // The marks of both its elements take turns.
