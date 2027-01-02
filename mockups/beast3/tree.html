@@ -1,0 +1,25 @@
+<!doctype html>
+<body style="margin: 0; background: #17264f">
+  <script type="module">
+    // The Spirit Tree, put together: ?heights=0,1,2,4&enemy&s=1.6&phase=0.3
+    import { INK } from '/src/render/drawings/ink/set.ts';
+    const q = new URLSearchParams(location.search);
+    const k = 0.4 * Number(q.get('s') ?? 1.6);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1060 * k;
+    canvas.height = 840 * k;
+    document.body.append(canvas);
+    const g = canvas.getContext('2d');
+    g.scale(k, k);
+    g.translate(530, 760);
+    const [water, fire, earth, air] = (q.get('heights') ?? '0,0,0,0').split(',').map(Number);
+    const show = (folder, index = 0) => INK.artOf(folder, 1).movements[index].paint(g, Number(q.get('phase') ?? 0.3));
+    show('spirit-tree');
+    show('water-bough', water);
+    show('fire-bough', fire);
+    show('earth-bough', earth);
+    show('air-bough', air);
+    show(q.has('enemy') ? 'spirit-face-enemy' : 'spirit-face');
+    document.title = 'done';
+  </script>
+</body>

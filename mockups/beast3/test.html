@@ -1,0 +1,27 @@
+<!doctype html>
+<body style="margin:0;background:#9cc0a0">
+  <script type="module">
+    import { Figure, LENGTH } from './rig.js';
+    import { paintFigure } from './stage.js';
+    const q = new URLSearchParams(location.search);
+    const name = q.get('style') ?? 'painted';
+    const style = (await import(`./${name}.js`))[name];
+    const list = (q.get('at') ?? 'idle:0.1').split(',');
+    const s = Number(q.get('s') ?? 2);
+    const [W, H] = (q.get('box') ?? '400,330').split(',').map(Number);
+    document.body.style.background = q.get('bg') ? `#${q.get('bg')}` : '#9cc0a0';
+    for (const one of list) {
+      const [action, p] = one.split(':');
+      const f = new Figure(style.build, style.chains);
+      f.play(action);
+      const end = Number(p) * LENGTH[action] + (action === 'walk' ? LENGTH.walk : 0);
+      for (let t = 0; t < end; t += 1 / 60) f.go(1 / 60);
+      const c = document.createElement('canvas'); c.width = W * s; c.height = H * s; document.body.append(c);
+      const g = c.getContext('2d'); g.scale(s, s); g.translate(W * 0.42, H - 18); g.lineJoin = g.lineCap = 'round';
+      const t0 = performance.now(); paintFigure(g, f, style, s); const t1 = performance.now();
+      for (let i = 0; i < 5; i++) paintFigure(c.cloneNode().getContext('2d'), f, style, s);
+      g.getImageData(0, 0, 1, 1); console.log(one, 'first', Math.round(t1 - t0), 'later', Math.round((performance.now() - t1) / 5), 'ms');
+    }
+    document.title = 'done';
+  </script>
+</body>

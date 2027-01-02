@@ -1,0 +1,31 @@
+<!doctype html>
+<pre id="out">busy</pre>
+<script type="module">
+  // Measures how far the drawings of Beast Cloaks 3 reach, for src/render/drawings/ink/extents.ts, and shows them all.
+  import { INK_OWN, inkArt } from '../../src/render/drawings/ink/set.ts';
+  const q = new URLSearchParams(location.search);
+  const [S, W, H, X, Y] = [0.5, 460, 300, 190, 245];
+  const rows = [];
+  for (const id of q.get('only')?.split(',') ?? INK_OWN) {
+    const [folder, level] = id.split('/');
+    const art = inkArt(folder, Number(level));
+    let [l, u, r, d] = [W, H, 0, 0]; let count = 0; let total = 0;
+    for (const m of art.movements) for (let i = 0; i < m.count; i++) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.title = `${m.name}${i}`;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      const t = performance.now();
+      g.translate(X, Y); g.scale(S, S); m.paint(g, i / m.count);
+      const a = g.getImageData(0, 0, W, H).data;
+      total += performance.now() - t; count++;
+      // Faint light may be cut off where nobody sees it.
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 12) { if (x < l) l = x; if (x > r) r = x; if (y < u) u = y; if (y > d) d = y; }
+      if (q.has('show') && i % Number(q.get('show')) === 0) document.body.append(c);
+    }
+    const e = [X - l, Y - u, r + 1 - X, d + 1 - Y].map((v) => Math.ceil(Math.max(0, v) / S) + 3);
+    const k = art.scale * art.sharpness;
+    const edge = l === 0 || u === 0 || r === W - 1 || d === H - 1 ? 'EDGE ' : '';
+    rows.push(`  '${id}': [${e.join(', ')}], // ${edge}${count} pictures, ${(((e[0] + e[2]) * k * (e[1] + e[3]) * k * 4 * count) / 1e6).toFixed(1)} MB, ${Math.round(total)} ms`);
+  }
+  document.getElementById('out').textContent = rows.join('\n'); console.log(rows.join('\n'));
+  document.body.style.background = '#84b357'; document.title = 'done';
+</script>
