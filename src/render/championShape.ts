@@ -1,4 +1,4 @@
-import type { ChampionForm, ChampionStrength, CombatantType, DeepReadonly } from '../sim';
+import type { ChampionForm, ChampionStrength, CombatantType, DeepReadonly, Rules } from '../sim';
 
 /** What a usual champion holds once its owner has bought a relic. */
 export const RELICS = {
@@ -9,8 +9,11 @@ export const RELICS = {
 } as const satisfies Record<ChampionForm, string>;
 export type Relic = (typeof RELICS)[ChampionForm];
 
-/** Everything on the road that has pictures of its own. */
-export type Shape = CombatantType | Relic | ChampionForm;
+/**
+ * Everything on the road that has pictures of its own. `awakened` is the usual champion after the last
+ * Ascension. In styles that haven't drawn it, it looks like before.
+ */
+export type Shape = CombatantType | Relic | ChampionForm | 'awakened';
 
 /**
  * For this many of its last ticks, a transformation shows the new form. Before that, you see the
@@ -18,12 +21,23 @@ export type Shape = CombatantType | Relic | ChampionForm;
  */
 export const EMERGES = 16;
 
+/** Whether a champion has grown at every Ascension, so that it stays as it is for the rest of the match. */
+export const hasAwakened = (
+  { growth }: DeepReadonly<Pick<ChampionStrength, 'growth'>>,
+  { ascensions: { times } }: DeepReadonly<Pick<Rules, 'ascensions'>>,
+): boolean =>
+  // The first one doesn't make it grow.
+  times.length > 1 && growth >= times.length - 1;
+
 /** What someone looks like in the army of a player with this champion. */
 export function shapeFor(
   { type, transforming = 0 }: { readonly type: CombatantType; readonly transforming?: number },
-  { form }: DeepReadonly<ChampionStrength>,
+  champion: DeepReadonly<ChampionStrength>,
+  rules: DeepReadonly<Pick<Rules, 'ascensions'>>,
 ): Shape {
-  if (type !== 'champion' || !form) return type;
+  const { form } = champion;
+  if (type !== 'champion') return type;
+  if (!form) return hasAwakened(champion, rules) ? 'awakened' : type;
   return form.transformed && transforming <= EMERGES ? form.type : RELICS[form.type];
 }
 

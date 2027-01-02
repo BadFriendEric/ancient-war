@@ -3,6 +3,7 @@ import type { MatchScene } from '../render/MatchScene';
 import { HUT_INFO } from '../render/hutInfo';
 import { BUILDING_NAMES } from '../render/names';
 import { formatClock } from '../render/format';
+import { BEASTS } from '../render/drawings/beasts/set';
 import { INK } from '../render/drawings/ink/set';
 import { useArtSet, useDrawnStyle } from '../render/fileArt';
 import { limitMemory, memoryLimit } from '../render/sheetMemory';
@@ -30,6 +31,8 @@ const SANDBOX = 'sandbox';
 const VERSION_1 = 'beast-cloaks-1';
 /** Unfinished. What it doesn't have yet comes from version 2. */
 const VERSION_3 = 'beast-cloaks-3';
+/** The next style, also unfinished. It borrows from version 2 as well. */
+const INKED_BEASTS = 'inked-beasts';
 const SPEEDS = [0.5, 1, 2, 4];
 const REFRESH_MS = 200;
 
@@ -250,12 +253,14 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   const select = document.createElement('select');
   select.append(
     new Option('Beast Cloaks 2 (as in the game)', ''),
+    new Option('Inked Beasts (units and champions)', INKED_BEASTS),
     new Option('Beast Cloaks 3 (unfinished)', VERSION_3),
     new Option('Beast Cloaks 1 (the first version)', VERSION_1),
     ...SET_NAMES.map((name) => new Option(name)),
   );
   const isSet = SET_NAMES.includes(chosen);
-  select.value = isSet || chosen === VERSION_1 || chosen === VERSION_3 ? chosen : '';
+  const isStyle = [INKED_BEASTS, VERSION_3, VERSION_1].includes(chosen);
+  select.value = isSet || isStyle ? chosen : '';
   select.addEventListener('change', () => {
     if (select.value === '') address.searchParams.delete('art');
     else address.searchParams.set('art', select.value);
@@ -267,8 +272,8 @@ async function createArtChoice(): Promise<HTMLElement[]> {
   // The second name is from when version 2 wasn't the usual one yet.
   if (chosen === '' || chosen === 'beast-cloaks-2') return [createLine(label)];
 
-  if (chosen === VERSION_3) {
-    useDrawnStyle(INK);
+  if (chosen === VERSION_3 || chosen === INKED_BEASTS) {
+    useDrawnStyle(chosen === VERSION_3 ? INK : BEASTS);
     return [createLine(label)];
   }
 

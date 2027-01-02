@@ -1,5 +1,5 @@
 import type { GameObjects } from 'phaser';
-import type { ElementType, Gift, PowerId, PowerKind } from '../sim';
+import type { CombatantType, ElementType, Gift, PowerId, PowerKind } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
 import type { BuildTab } from './buildTabs';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
@@ -10,6 +10,7 @@ import { useIcons } from './drawings/icons';
 import type { Land } from './drawings/land';
 import type { Picture } from './drawings/sparks';
 import type { Look } from './drawings/levels';
+import { FLIGHT_TICKS } from './unitMotion';
 
 /** Pictures from files that are sharper than this on a small screen only take memory. */
 const MOST_SHARPNESS = 1.5;
@@ -39,6 +40,29 @@ export interface RelicArt {
   paintFrame: (g: CanvasRenderingContext2D, card: RelicCard) => void;
 }
 
+type Reach = { readonly x: number; readonly up: number };
+
+/** A weapon that flies as one picture of its own, for one type of unit. Lengths are game pixels. */
+export interface Thrown {
+  /** How many ticks it flies. It leaves that much earlier, so that it arrives with its damage. */
+  ticks: number;
+  /** Everything it needs, for the texture of all effects. */
+  pictures: readonly Picture[];
+  /** The name of the picture for a level. With `frames`, a number comes after it. */
+  pictureOf: (level: number) => string;
+  frames?: number;
+  /** Where it leaves the hand, in front of the feet and above them. */
+  hand: (level: number) => Reach;
+  /** How high it flies above a straight line. */
+  high: number;
+  /** Degrees in a second. Without it, it points to where it flies. */
+  spin?: number;
+  /** A streak behind it that ends in the middle of this picture. */
+  streak?: string;
+  /** It flies back, and is there again this share of the attack after it left. */
+  returns?: { after: number; high: number; hand: (level: number) => Reach };
+}
+
 /** A whole style of drawings that replaces the usual ones, like a set of files. */
 export interface DrawnStyle {
   /** Null for what this style doesn't have. Only units wear a gift, and not in every style. */
@@ -48,6 +72,10 @@ export interface DrawnStyle {
   paintVillage?: (g: CanvasRenderingContext2D) => void;
   /** Pieces of battle effects that replace the usual ones with the same names. */
   effects?: readonly Picture[];
+  /** What units throw, if it is a picture of its own instead of the usual effects. */
+  thrown?: Partial<Record<CombatantType, Thrown>>;
+  /** How far above its feet the health bar of a champion without a relic is, if it isn't as tall as usual. */
+  championBar?: number;
   /** What surrounds those with gifts, with the same names as the usual ones. */
   giftEffects?: readonly GiftEffect[];
   clash?: ClashDrawings;
@@ -99,6 +127,10 @@ export function useDrawnStyle(chosen: DrawnStyle | null): void {
 }
 
 export const drawnStyle = (): DrawnStyle | null => style;
+
+/** How many ticks before its damage a unit throws its weapon. 0 for everyone who doesn't. */
+export const flightTicks = (type: CombatantType): number =>
+  style?.thrown?.[type]?.ticks ?? (type === 'ranged' ? FLIGHT_TICKS : 0);
 
 export const clashDrawings = (): ClashDrawings => style?.clash ?? USUAL_CLASH;
 

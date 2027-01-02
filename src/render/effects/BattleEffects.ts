@@ -13,13 +13,13 @@ import {
 import { CASTLES, type Point } from '../map';
 import type { Shape } from '../championShape';
 import { addUnitArt, showFall, showUnit, UNIT_SCALE } from '../unitArt';
-import { FLIGHT_TICKS } from '../unitMotion';
+import { drawnStyle, flightTicks } from '../fileArt';
 import { RISE, UNBROKEN } from './abilityShows';
 import { type Blow, BLOW_SIZES, type BlowSize, blowsOf } from './blows';
 import { isCalm } from './calm';
 import { DamageNumbers } from './DamageNumbers';
 import { Cheers } from './cheer';
-import { Effects } from './Effects';
+import { Effects, type Weapon } from './Effects';
 import { Falls } from './Falls';
 import type { Body } from './falls/body';
 import type { FlashLimiter } from './FlashLimiter';
@@ -44,6 +44,9 @@ export interface Spot extends Point {
   size: number;
   /** How far above the road it flies, in game pixels. */
   high: number;
+  level: number;
+  /** How long one whole attack takes. */
+  attackTicks: number;
 }
 
 /** By unit id, for each player. */
@@ -60,8 +63,10 @@ const PUSHES: Record<BlowSize, { distance: number; flashes: number }> = {
   double: { distance: 16, flashes: 3 },
   huge: { distance: 22, flashes: 3 },
 };
-/** Blades leave before the damage. Only the first at a new target can't, so it is faster. */
-const FLIGHT_MS = { ahead: FLIGHT_TICKS * TICK_MS, late: 50 };
+/** Who throws something that leaves before its damage. */
+const THROWERS = ['ranged', 'antiArmor'] as const;
+/** Only the first throw at a new target can't leave early, so it is faster. */
+const LATE_MS = 50;
 /** What a Tide Shaman throws from the back line. */
 const WATER_MS = 130;
 /** Champions who strike from afar. */
@@ -105,6 +110,12 @@ export interface Reaction {
   tint: number | null;
 }
 
+/** What this unit throws in this style, or null if the usual effects show its blow. */
+function weaponOf(type: CombatantType, { level, attackTicks }: Spot): Weapon | null {
+  const thrown = drawnStyle()?.thrown?.[type];
+  return thrown === undefined ? null : { thrown, level, attackMs: attackTicks * TICK_MS };
+}
+
 /** Turns what happens on the road into effects. Only looks at the battle, never changes it. */
 export class BattleEffects {
   readonly #scene: Scene;
@@ -116,7 +127,7 @@ export class BattleEffects {
   readonly #lastBlows = new Map<string, number>();
   /** When each unit was last hit, and whether it may flash white. */
   readonly #hits = new Map<string, { at: number; white: boolean; push: number }>();
-  /** When each unit last threw something ahead of its damage. */
+  /** Who threw something ahead of its damage, and until when that counts. */
   readonly #thrown = new Map<string, number>();
   readonly numbers: DamageNumbers;
   /** Units that are in the air because of a Command. */
@@ -168,7 +179,10 @@ export class BattleEffects {
       this.#blows.push(...blowsOf(this.#before, after, moments, rules));
       // While the match stands still, everyone would throw again and again.
       if (this.#before[0].clock !== after[0].clock) {
-        this.#throws.push(...throwsAhead(after, FLIGHT_TICKS, rules));
+        for (const type of THROWERS) {
+          const ticks = flightTicks(type);
+          if (ticks > 0) this.#throws.push(...throwsAhead(after, ticks, rules, type));
+        }
         this.cheers.record(after, this.#before, moments);
       }
     }
@@ -310,13 +324,19 @@ export class BattleEffects {
         const atCastle = moment.targets.length === 0;
         const struck = atCastle ? [castles[enemy]] : landing(enemy, moment.targets);
         const [to, ...others] = struck;
-        if (to === undefined || !spot.shown || !this.#isNew(player, type)) continue;
+        if (to === undefined || !spot.shown) continue;
+        const isNew = this.#isNew(player, type);
+        const weapon = weaponOf(type, spot);
+        // Everyone's own weapon flies, but those that arrive together share what happens there.
+        if (!isNew && weapon === null) continue;
         if (!this.#hasThrown(player, id)) {
           const isFar = FAR.includes(shape);
           const strikes = isFar ? 'ranged' : type;
-          const flight = isFar ? WATER_MS : FLIGHT_MS.late;
-          this.#effects.strike({ type: strikes, mix, from: spot, to, others, flight });
+          const flight = isFar ? WATER_MS : LATE_MS;
+          const blow = { type: strikes, mix, from: spot, to, others, flight, weapon };
+          this.#effects.strike({ ...blow, isQuiet: !isNew });
         }
+        if (!isNew) continue;
         if (atCastle) this.#effects.siege(to);
         else if (type === 'beast' || type === 'champion') this.#flinch(type, to, spots);
       } else if (moment.kind === 'death') {
@@ -359,21 +379,28 @@ export class BattleEffects {
     this.#throws = [];
     const landing = landingOn(spots);
     for (const moment of throws) {
-      if (moment.kind !== 'attack') continue;
+      if (moment.kind !== 'attack' && moment.kind !== 'whirlwind') continue;
       const { player, id, targets } = moment;
       const spot = spots[player].get(id);
       if (spot === undefined) continue;
-      this.#thrown.set(`${player}-${id}`, this.#now);
+      // Only slingers whirl, which has an effect of its own. Their blade still has to fly.
+      const type = moment.kind === 'attack' ? moment.type : 'ranged';
+      const isWhirl = moment.kind === 'whirlwind';
+      const weapon = weaponOf(type, spot);
+      if (isWhirl && weapon === null) continue;
+      const flight = flightTicks(type) * TICK_MS;
+      if (!isWhirl) this.#thrown.set(`${player}-${id}`, this.#now + 2 * flight);
       const enemy = player === 0 ? 1 : 0;
-      const flight = FLIGHT_MS.ahead;
       const struck = targets.length === 0 ? [castles[enemy]] : landing(enemy, targets);
       const [to, ...others] = struck;
-      const { type } = moment;
-      if (to === undefined || !spot.shown || !this.#isNew(player, `${type} throws`)) continue;
-      this.#effects.strike({ type, mix: mixOf(type), from: spot, to, others, flight });
+      if (to === undefined || !spot.shown) continue;
+      const isNew = !isWhirl && this.#isNew(player, `${type} throws`);
+      if (!isNew && weapon === null) continue;
+      const blow = { type, mix: mixOf(type), from: spot, to, others, flight, weapon };
+      this.#effects.strike({ ...blow, isQuiet: !isNew });
     }
-    for (const [key, at] of this.#thrown) {
-      if (this.#now - at > 2 * FLIGHT_MS.ahead) this.#thrown.delete(key);
+    for (const [key, until] of this.#thrown) {
+      if (this.#now > until) this.#thrown.delete(key);
     }
   }
 

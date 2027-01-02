@@ -50,7 +50,7 @@ function mix(main: ElementType, more: number, second: ElementType, less: number)
 }
 
 export function mixOf(type: Shape): Mix {
-  return type === 'champion' ? EVERYTHING : MIXES[type];
+  return type === 'champion' || type === 'awakened' ? EVERYTHING : MIXES[type];
 }
 
 /** Divides pieces of an effect between the elements, as close to their shares as possible. */

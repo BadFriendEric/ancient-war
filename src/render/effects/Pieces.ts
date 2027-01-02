@@ -25,7 +25,7 @@ export interface Piece {
   angle?: number;
   /** Degrees per second. */
   spin?: number;
-  /** Turns to where it is going. */
+  /** Turns to where it is going. With `flip`, for pictures that would be upside down on their way to the left. */
   aims?: boolean;
   /** Plays `picture`0 up to this many pictures over its life. */
   frames?: number;
@@ -131,7 +131,9 @@ function show(piece: Live): void {
     .setVisible(true)
     .setPosition(x + vx * seconds, y + vy * seconds + (gravity * seconds * seconds) / 2)
     .setScale(width / SHARPNESS, height / SHARPNESS)
-    .setAngle(piece.aims === true ? heading : angle + spin * seconds)
+    .setAngle(
+      piece.aims === true ? heading + (piece.flip === true ? 180 : 0) : angle + spin * seconds,
+    )
     .setAlpha(share < fadesAfter ? alpha : (alpha * (1 - share)) / (1 - fadesAfter));
   if (piece.frames !== undefined) image.setFrame(frameOf(piece, share));
 }

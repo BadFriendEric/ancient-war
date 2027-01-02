@@ -62,6 +62,8 @@ export const FOLDERS = {
   champion: { ...UNIT, levels: ONE_LEVEL },
   /** Without it, the enemy's champion looks like yours. */
   'champion-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'champion-awake': { ...UNIT, levels: ONE_LEVEL },
+  'champion-awake-enemy': { ...UNIT, levels: ONE_LEVEL },
   /** Champions with a relic. */
   'champion-tide-staff': { ...UNIT, levels: ONE_LEVEL },
   'champion-tide-staff-enemy': { ...UNIT, levels: ONE_LEVEL },

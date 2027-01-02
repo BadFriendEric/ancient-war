@@ -8,11 +8,11 @@
 
 **Draw everything new in Beast Cloaks 2, until Inked Beasts (IB) is released.** The owner decided this on 1 January 2027, after playtesters clearly preferred it to version 3.
 
-| Style                                    | Status                              | What it means for your work                                                        |
-| ---------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------- |
-| **Beast Cloaks 2**                       | The style of the game               | Use it for every new unit, building, effect, card and sign                         |
-| **[Beast Cloaks 3](BEAST-CLOAKS-3.md)**  | Archived                            | Add and improve nothing. Whatever it lacks, it borrows from version 2              |
-| **[Inked Beasts](INKED-BEASTS.md)** (IB) | The next style, chosen from mockups | Don't use it for features, and don't wait for it. Only the art session works on it |
+| Style                                    | Status                                               | What it means for your work                                                        |
+| ---------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Beast Cloaks 2**                       | The style of the game                                | Use it for every new unit, building, effect, card and sign                         |
+| **[Beast Cloaks 3](BEAST-CLOAKS-3.md)**  | Archived                                             | Add and improve nothing. Whatever it lacks, it borrows from version 2              |
+| **[Inked Beasts](INKED-BEASTS.md)** (IB) | The next style, unfinished. Testing mode can show it | Don't use it for features, and don't wait for it. Only the art session works on it |
 
 - **Archived doesn't mean deleted.** The code of version 3 stays, and testing mode can still show it. If you change shared code, make sure that it still builds and opens, but don't spend time on its looks.
 - **Judge features, and show them to playtesters, in Beast Cloaks 2.**

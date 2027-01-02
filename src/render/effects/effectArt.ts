@@ -12,7 +12,8 @@ export const effectSheet: Recipe = {
   key: EFFECTS,
   shots: () => {
     const own = new Map(drawnStyle()?.effects?.map((picture) => [picture.name, picture]));
-    return PICTURES.map((usual) => {
+    const thrown = Object.values(drawnStyle()?.thrown ?? {}).flatMap(({ pictures }) => pictures);
+    return [...PICTURES, ...thrown].map((usual) => {
       const { name, width, height, paint } = own.get(usual.name) ?? usual;
       const [wide, tall] = [Math.ceil(width * SHARPNESS), Math.ceil(height * SHARPNESS)];
       const frame = { width: wide, height: tall, x: wide / 2, y: tall / 2 };

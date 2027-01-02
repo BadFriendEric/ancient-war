@@ -103,6 +103,8 @@ export function movementOf(
   /** How far one repeat of the walk goes, in lane units. */
   stride: number,
   type: CombatantType,
+  /** How many ticks before its damage it throws something. */
+  flight = type === 'ranged' ? FLIGHT_TICKS : 0,
 ): { action: Exclude<Action, 'idle'>; phase: number } | null {
   const { previous, current, ticksUntilAttack, ticksSinceAttack, interval, shove } = motion;
   if (shove !== null) return null;
@@ -112,7 +114,7 @@ export function movementOf(
   }
   if (ticksSinceAttack === null) return null;
   const length = attackTicks(type, interval);
-  const lead = type === 'ranged' ? Math.min(FLIGHT_TICKS, length / 4) : 0;
+  const lead = Math.min(flight, length / 4);
   const after = STRIKE + (ticksSinceAttack + alpha + lead) / length;
   if (after < 1) return { action: 'attack', phase: after };
   const before = STRIKE - (Math.max(0, ticksUntilAttack - alpha) - lead) / length;

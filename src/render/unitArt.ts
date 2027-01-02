@@ -72,7 +72,9 @@ const isChanged = (type: Shape): type is Changed =>
   CHAMPION_FORMS.some((form) => form === type || RELICS[form] === type);
 /** Those who are only drawn in one style and at one level. */
 const hasOneStyle = (type: Shape): type is Changed | 'smallGolem' | SpecialType | SummonType =>
-  isChanged(type) || type === 'smallGolem' || isSpecial(type) || isSummon(type);
+  isChanged(type) ||
+  type === 'smallGolem' ||
+  (type !== 'awakened' && (isSpecial(type) || isSummon(type)));
 
 /** Slow attacks need more pictures. Cloth and flames move for a whole number of seconds. */
 const ATTACKS: Record<Drawn, { count: number; seconds: number }> = {
@@ -103,6 +105,7 @@ const DRAWN_BACK: Record<Shape, number> = {
   sandWorm: 0.3,
   groveGiant: 0.3,
   champion: 0.42,
+  awakened: 0.42,
   tideStaff: 0.42,
   burningFists: 0.42,
   greatLance: 0.42,
@@ -168,6 +171,7 @@ const FILES: Record<Exclude<Shape, 'beast'>, Folder> = {
   sandWorm: 'sand-worm',
   groveGiant: 'grove-giant',
   champion: 'champion',
+  awakened: 'champion-awake',
   tideStaff: 'champion-tide-staff',
   burningFists: 'champion-burning-fists',
   greatLance: 'champion-great-lance',
@@ -182,6 +186,7 @@ const FILES: Record<Exclude<Shape, 'beast'>, Folder> = {
 /** Those whose pictures are different for the enemy. */
 const ENEMY: Partial<Record<Shape, Folder>> = {
   champion: 'champion-enemy',
+  awakened: 'champion-awake-enemy',
   tideStaff: 'champion-tide-staff-enemy',
   burningFists: 'champion-burning-fists-enemy',
   greatLance: 'champion-great-lance-enemy',
@@ -224,7 +229,10 @@ function wearing(type: Shape, look: Look, player: PlayerId, infusion: ElementTyp
     if (sheet !== null) return sheet;
   }
   // Special units only have one style of their own, unless a set has files for them.
-  return !isChanged(type) && isSpecial(type) && fileSheet(folders, look) === null
+  return !isChanged(type) &&
+    type !== 'awakened' &&
+    isSpecial(type) &&
+    fileSheet(folders, look) === null
     ? sheetIn(FINE, folders[0], gift)
     : null;
 }
@@ -241,7 +249,7 @@ function sheetOf(
   infusion: ElementType | null = null,
 ): Sheet {
   // They have one look, however strong they are.
-  const hasOneLook = type === 'beast' || hasOneStyle(type);
+  const hasOneLook = type === 'beast' || type === 'awakened' || hasOneStyle(type);
   if (hasOneLook && look > 1) return sheetOf(type, 1, player, infusion);
   const id = `${type}-${look}-${player}-${infusion ?? ''}`;
   let sheet = sheets.get(id);
@@ -252,6 +260,9 @@ function sheetOf(
     sheet = gifted === null ? sheetOf(type, look, player) : { ...gifted, worn: true };
   } else if (type === 'beast') {
     sheet = fileSheet(folders) ?? borrowedBeast(player);
+  } else if (type === 'awakened') {
+    // Most styles only have one champion, which then stays as it was.
+    sheet = fileSheet(folders.slice(0, 1)) ?? sheetOf('champion', 1, player);
   } else {
     sheet = fileSheet(folders, look) ?? undefined;
     // Special units, summons and changed champions only have one style of their own.
@@ -359,7 +370,7 @@ export function unitSheets(): { start: Sheet[]; cards: Sheet[]; later: Sheet[] }
   ]);
   const beasts = [null, ...ELEMENTS].flatMap((infusion) => ofBoth(['beast'], 1, infusion));
   // A Mirror Pool never copies giants.
-  const giants = ofBoth([...SUMMON_TYPES, ...CHANGED], 1, null);
+  const giants = ofBoth([...SUMMON_TYPES, ...CHANGED, 'awakened'], 1, null);
   return { start, cards, later: [...units, ...beasts, ...giants, ...units.map(copyOf)] };
 }
 
@@ -488,7 +499,8 @@ export function showUnit(
   // A beast that hatches before its pictures are ready borrows the champion's for a moment.
   if (type === 'beast' && !isBaked(sheet.key)) sheet = borrowedBeast(player);
   // And whoever has just got a relic still looks like before.
-  if (isChanged(type) && !isBaked(sheet.key)) sheet = sheetOf('champion', 1, player);
+  if ((isChanged(type) || type === 'awakened') && !isBaked(sheet.key))
+    sheet = sheetOf('champion', 1, player);
   if (!isBaked(sheet.key)) {
     const key = cardOf(picture.scene, sheet);
     sheet = { ...sheet, key, pictureOf: () => CARD_PICTURE };

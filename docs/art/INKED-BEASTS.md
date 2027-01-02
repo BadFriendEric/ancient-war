@@ -2,7 +2,7 @@
 
 **The next art style of the game:** soft, chunky beasts with dark outlines and bold skulls, on a bright island, with smooth movement. The owner chose it on 2 January 2027, after six rounds of mockups. It was first planned as Beast Cloaks 4, and older notes may still call it that.
 
-**It exists only as mockups.** Until it is released, [anything new in the game is drawn in Beast Cloaks 2](ART.md#which-style-to-use). [What was chosen](#what-was-chosen) and [the look](#the-look) come from the owner's choices, and whatever is marked **(proposed)** isn't agreed.
+**The four basic units and both champions are in the game,** as a style that [testing mode can switch on](#in-the-game). Everything else exists only as mockups. Until Inked Beasts is released, [anything new in the game is drawn in Beast Cloaks 2](ART.md#which-style-to-use). [What was chosen](#what-was-chosen) and [the look](#the-look) come from the owner's choices, and whatever is marked **(proposed)** isn't agreed.
 
 ## How we got here
 
@@ -31,6 +31,28 @@
 | **Awakened champions**   | From the last Ascension at 6:00 until the end of the match, not only during the clash                                                                          | `beast4-champions2` |
 
 The mockups are in `mockups/`, on the local branch `mockups/beast-cloaks-4`. Each folder has one `.html` file that opens with a double click.
+
+## In the game
+
+Open `/ancient-war/?art=inked-beasts` on the dev server, or choose **Inked Beasts** under "Art style" in testing mode. Whatever isn't drawn yet comes from Beast Cloaks 2. [ART-SETS.md](ART-SETS.md#inked-beasts-in-code) explains the code.
+
+- **Basic units** have three levels. They wear no gifts yet, so a small sign shows an infusion.
+- **A champion awakens at the last Ascension,** and stays that way. With a relic or a form, it still looks as in Beast Cloaks 2, before and after.
+- **The bird's blade** flies out, comes back and is caught. **The jellyfish's ball of water** leaves six ticks early, so that it arrives with the damage. Its reach is still that of the Tide Spear.
+
+Measured on 2 January 2027, with everything drawn while the game runs:
+
+| Sheets                                 | Beast Cloaks 2 | Inked Beasts  |
+| -------------------------------------- | -------------- | ------------- |
+| The four units at level 1              | 18 MB, 0.8 s   | 49 MB, 1.6 s  |
+| The four units at level 2              | 30 MB, 0.9 s   | 66 MB, 2.3 s  |
+| The four units at level 3              | 55 MB, 1.0 s   | 134 MB, 3.3 s |
+| Both champions                         | 25 MB, 0.9 s   | 89 MB, 2.0 s  |
+| Both champions once they have awakened | the same ones  | 100 MB, 2.3 s |
+| Everything in a large late fight       | 211 MB         | 378 to 388 MB |
+
+- **That is above the [limit of 250 MB](../ARCHITECTURE.md#pictures)** on computers, so sheets that are off screen for a while are let go and drawn again. Fewer pictures or less sharpness would help, and so would painting this style ahead.
+- **The tallest ones don't quite fit below the top of the screen.** The flames and elements above an awakened champion lose about 15 pixels while it stands, and up to 46 when it draws back to strike. The leaves of a bear at level 3 lose about as much when it lifts its paws.
 
 ## The look
 
@@ -76,7 +98,7 @@ The mockups are in `mockups/`, on the local branch `mockups/beast-cloaks-4`. Eac
 
 Each step ends with the owner looking at it. **The game keeps Beast Cloaks 2 until the owner switches.**
 
-1. **Build what was chosen into the game, as a style you can switch on.** Whatever isn't redrawn yet comes from Beast Cloaks 2. Judge it in real matches with many units.
+1. **Build what was chosen into the game, as a style you can switch on.** Whatever isn't redrawn yet comes from Beast Cloaks 2. Judge it in real matches with many units. _Units and champions are built, and wait for the owner's playtest._
 2. **The champion's lodge and the four [champion forms](../experiments/CHAMPION-FORMS.md).**
 3. **Special units and their lodges,** the other buildings, and the creatures of the ritual circle.
 4. **The clash, cards, signs and effects.**
