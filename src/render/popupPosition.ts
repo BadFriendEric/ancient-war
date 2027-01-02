@@ -1,4 +1,4 @@
-import { CASTLES, type Point, POWER_ROW, ROAD } from './map';
+import { CASTLES, type Point, POWER_ROW, RESOURCES, ROAD } from './map';
 
 interface Size {
   width: number;
@@ -6,11 +6,9 @@ interface Size {
 }
 
 const SCREEN = { width: 1280, height: 720 };
-/** Below the resources and the clock. */
-const TOP = 68;
 const MARGIN = 4;
-/** The button to pause, in the corner below the clock, stays free and easy to tap. */
-const PAUSE = { left: 1170, bottom: 164 };
+/** The button to pause, in the corner, stays free and easy to tap. */
+const PAUSE = { left: 1176, bottom: 94 };
 
 /** Where a power can be, counted from the right. */
 const POWERS = Array.from({ length: POWER_ROW.most }, (_, i) => ({
@@ -22,7 +20,7 @@ const POWERS = Array.from({ length: POWER_ROW.most }, (_, i) => ({
 
 /**
  * The top left corner for a pop-up next to a place, wherever it hides the least that matters:
- * first the units, then the row with your powers, then the road.
+ * first the units, then your powers and elements, then the road.
  */
 export function popupPosition(place: Point, size: Size, units: readonly Point[]): Point {
   const { width, height } = size;
@@ -33,7 +31,7 @@ export function popupPosition(place: Point, size: Size, units: readonly Point[])
   // Ends just before a power, for a place close to them.
   const beforePowers = POWERS.map(({ x }) => ({ x: x - MARGIN - width, y: place.y + 70 }));
   const options = [...beside, ...aboveOrBelow, ...beforePowers].map((corner) => {
-    const y = clamp(corner.y, TOP, SCREEN.height - MARGIN - height);
+    const y = clamp(corner.y, MARGIN, SCREEN.height - MARGIN - height);
     const right = y < PAUSE.bottom ? PAUSE.left : SCREEN.width - MARGIN;
     return { x: clamp(corner.x, MARGIN, right - width), y };
   });
@@ -46,7 +44,7 @@ export function popupPosition(place: Point, size: Size, units: readonly Point[])
       point.y < corner.y + height + margin;
     const count = (points: readonly Point[], margin: number): number =>
       points.filter((point) => hides(point, margin)).length;
-    const buttons = POWERS.filter(
+    const buttons = [...POWERS, RESOURCES].filter(
       (button) =>
         button.x < corner.x + width &&
         button.x + button.width > corner.x &&

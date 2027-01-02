@@ -29,10 +29,10 @@ export const FURNITURE: readonly Piece[] = [
   piece('logs', 176, 706, 0.8),
   piece('pots', 300, 560, 0.8),
   piece('mat', 490, 566, 0.9),
-  piece('fence', 640, 520, 0.8),
-  piece('stones', 190, 540, 0.8),
+  piece('fence', 628, 500, 0.8),
+  piece('stones', 186, 500, 0.8),
   piece('boat', 824, 640, 0.8),
-  piece('garden', 236, 520, 0.7),
+  piece('garden', 240, 476, 0.7),
 ];
 
 /** Ways between the tree, the sites and the plots, worn by feet. */
@@ -50,12 +50,12 @@ export const WAYS: readonly (readonly (readonly [x: number, y: number])[])[] = [
   [
     [330, 660],
     [200, 590],
-    [80, 560],
+    [80, 548],
   ],
   [
     [440, 660],
     [560, 580],
-    [560, 462],
+    [560, 415],
   ],
 ];
 
@@ -69,9 +69,9 @@ export const HOPPERS: readonly (readonly Point[])[] = [
 
 /** Moss goats stand and eat, looking to the right or the left. */
 export const GOATS: readonly (Point & { isLeft: boolean })[] = [
-  { ...at(290, 506), isLeft: false },
-  { ...at(520, 508), isLeft: true },
-  { ...at(706, 486), isLeft: true },
+  { ...at(290, 444), isLeft: false },
+  { ...at(540, 456), isLeft: true },
+  { ...at(570, 510), isLeft: true },
 ];
 
 /** Butterflies flutter around these points. */

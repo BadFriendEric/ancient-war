@@ -36,7 +36,7 @@ const STORM = 'storm';
 const REACH = 44;
 const TAU = Math.PI * 2;
 /** Around the roots while the tree grows, and around a ripe fruit. */
-const RING = { wide: 54, high: 17, down: 18, fruit: 38 };
+const RING = { wide: 54, high: 17, down: 9, fruit: 38 };
 const GROWS = { back: 0x5d5a68, main: 0xc3a8f0, light: 0xf0e4ff };
 
 export interface Fruit {

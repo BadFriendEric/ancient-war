@@ -58,8 +58,8 @@ const SINKS_AFTER = 0.55;
 const SINKS = 16;
 /** Width of a digit, compared with its height. */
 export const DIGIT_WIDTH = 0.6;
-/** Numbers stay on the screen, and below the bar at its top. */
-const AREA = { left: 30, right: 1_250, top: 100, bottom: 640 };
+/** Numbers stay on the screen, */
+const AREA = { left: 30, right: 1_250, top: 40, bottom: 640 };
 
 /** One number on screen. Times are milliseconds of play. */
 export interface DamageNumber {

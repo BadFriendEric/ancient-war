@@ -1,5 +1,6 @@
 // The island at night. A huge moon stands over the sea behind it, and everything on the land is blue and ink, so that fire,
 // bone and glowing eyes are the only warm things. The road is pale sand, because dark figures fight on it.
+import { PLATEAU } from '../../map';
 import { clamp, lerp } from '../draw';
 import type { Land } from '../land';
 import { angle, at, blendOf, bristles, brushed, css, curve, type G, halo, inside, luck, mix, nth, plus, type Point, ribbon } from './paint';
@@ -13,7 +14,7 @@ const DIRT = { edge: '#0c1233', wall: '#222c5e', low: '#46558c', base: '#6878ad'
 const WATER = ['#081a44', '#0f356f', '#1c5c9f', '#62aee0', '#e4f6ff'] as const;
 const MOON = { light: '#f4fbff', glow: '#cfeaff', spot: '#b9d6ec' } as const;
 /** The moon stands over the bridge. */
-const SKY = { moon: 640, shore: 184 } as const;
+const SKY = { moon: 640, shore: PLATEAU.back } as const;
 
 /** A soft random field from 0 to 1, the same every time. */
 export function noise(x: number, y: number): number {
@@ -182,7 +183,7 @@ export function moonlight(g: G): void {
   g.globalCompositeOperation = 'soft-light';
   g.fillStyle = blendOf(g, [0, height, width, 200], [css('#1fd0b0', 0.3), css('#4a8cff', 0.1), css('#8a5cff', 0.24)]); g.fillRect(0, SKY.shore, width, height);
   g.globalCompositeOperation = 'screen';
-  at(g, [SKY.moon, 110], 0, () => { halo(g, 0, 0, 620, '#6fb0f0', 0.34); }, 1.3, 0.62);
+  at(g, [SKY.moon, SKY.shore - 74], 0, () => { halo(g, 0, 0, 620, '#6fb0f0', 0.34); }, 1.3, 0.62);
   // Mist that drifts in from the sea.
   for (let i = 0; i < 16; i++) at(g, [luck(i * 9 + 2) * width, 150 + luck(i * 11) * 540], 0, () => { halo(g, 0, 0, 90 + luck(i) * 90, '#7fb2ea', 0.16); }, 2.4, 0.3);
   g.restore();

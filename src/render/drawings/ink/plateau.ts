@@ -7,12 +7,12 @@ import { bareGround, fringe, grass, path, river, riverside } from './land';
 import { bush, ribs, stone, tree } from './wild';
 
 /** From the back to the front: the horizon, where the plateau begins, its middle, its edge, and the foot of the cliff. */
-const Y = { sea: 148, shore: PLATEAU.back, road: 251, edge: PLATEAU.edge, foot: PLATEAU.foot } as const;
+const Y = { sea: PLATEAU.back - 36, shore: PLATEAU.back, road: (PLATEAU.back + PLATEAU.edge) / 2 - 9, edge: PLATEAU.edge, foot: PLATEAU.foot } as const;
 const BRIDGE = { x: 640, half: 56 } as const;
 /** From the village to the plots, and along them. */
 const WAYS: readonly (readonly Point[])[] = [
-  [[40, 378], [60, 430], [150, 452], [352, 458], [554, 452], [600, 470]],
-  [[560, 462], [700, 470], [760, 458], [934, 454]],
+  [[40, 330], [60, 384], [150, 405], [352, 411], [554, 405], [600, 424]],
+  [[560, 415], [700, 424], [760, 411], [934, 407]],
 ];
 /** Where nobody lives, across the river. The open ground in the middle is for what comes later. */
 const TREES = [[1180, 470, 0.9], [1236, 500, 1], [1262, 430, 0.8], [1050, 450, 0.8], [856, 500, 0.7], [860, 700, 0.9], [1262, 590, 0.9], [20, 470, 0.7], [910, 560, 0.8], [1130, 600, 0.85], [960, 690, 0.9], [1090, 704, 1], [1210, 690, 0.95]] as const;
@@ -24,11 +24,11 @@ const pickOf = <T>(list: readonly T[], i: number): T => list[i % list.length] as
 
 function sky(g: G): void {
   g.fillStyle = blendOf(g, [0, 0, 0, Y.sea], ['#0b1030', '#1c2f66', '#3f6ba8', '#86b2d0']); g.fillRect(0, 0, W, Y.sea + 2);
-  const [mx, my] = [BRIDGE.x, 108];
+  const [mx, my] = [BRIDGE.x, Y.sea - 46];
   halo(g, mx, my, 330, '#cfeaff', 0.75); g.fillStyle = '#f4fbff'; g.fill(oval(mx, my, 50).path);
   for (const [x, y, r] of [[-17, -15, 10], [13, 8, 13], [-11, 23, 7], [22, -21, 5]] as const) { g.fillStyle = css('#b9d6ec', 0.55); g.fill(oval(mx + x, my + y, r).path); }
-  for (let i = 0; i < 90; i++) { g.fillStyle = css('#ffffff', luck(i * 3) * 0.9); g.fill(oval(luck(i) * W, luck(i * 5) * 120, 0.5 + luck(i * 7) * 0.9).path); }
-  for (let i = 0; i < 30; i++) { const [x, y] = [luck(i * 9) * W, 62 + luck(i * 11) * 78]; brushed(g, [[x - 110, y + 4], [x, y - 3], [x + 120, y + 1]], css(i % 3 ? '#0e1740' : '#a9cbe6', 0.3), 5 + luck(i) * 10, 0.9); }
+  for (let i = 0; i < 90; i++) { g.fillStyle = css('#ffffff', luck(i * 3) * 0.9); g.fill(oval(luck(i) * W, luck(i * 5) * (Y.sea - 16), 0.5 + luck(i * 7) * 0.9).path); }
+  for (let i = 0; i < 30; i++) { const [x, y] = [luck(i * 9) * W, 14 + luck(i * 11) * (Y.sea - 20)]; brushed(g, [[x - 110, y + 4], [x, y - 3], [x + 120, y + 1]], css(i % 3 ? '#0e1740' : '#a9cbe6', 0.3), 5 + luck(i) * 10, 0.9); }
   for (const [high, color, seed] of [[46, '#25407c', 21], [26, '#111d48', 5]] as const) {
     const tops = Array.from({ length: 19 }, (_, i): Point => [i * 75 - 40, Y.sea + 2 - high * (0.15 + 0.85 * luck(seed + i * 3)) * (i % 2 ? 1 : 0.55)]);
     g.fillStyle = color; g.fill(form([...tops, [W + 60, Y.sea + 4, true], [-60, Y.sea + 4, true]]).path);
@@ -86,10 +86,10 @@ function bridge(g: G): void {
     const k = i / 15; const [a, b] = [x - half - 6 + k * (half * 2 + 12), 8.4];
     g.fillStyle = blendOf(g, [0, back, 0, front], [pickOf(['#50588c', '#474e80'], i), pickOf(['#7c86b6', '#6c76a8'], i)]);
     g.fill(form([[640 + (a - 640) * 0.9, back + 12 + luck(i) * 4, true], [640 + (a + b - 640) * 0.9, back + 12 + luck(i * 3) * 4, true], [a + b, front + luck(i * 5) * 4, true], [a, front + luck(i * 7) * 4, true]]).path);
-    brushed(g, [[a + 2, back + 20], [a + 2, 260], [a + 1, front - 4]], css('#aebbe6', 0.28), 1.6, 0.5);
+    brushed(g, [[a + 2, back + 20], [a + 2, (back + front) / 2], [a + 1, front - 4]], css('#aebbe6', 0.28), 1.6, 0.5);
   }
   g.fillStyle = '#10163c'; g.fillRect(x - half - 6, front + 1, half * 2 + 13, 5);
-  for (const k of [-1, 1]) for (const [py, tall] of [[back + 16, 26], [front + 4, 34]] as const) { const px = x + k * (half + (py > 250 ? 8 : 0)); const line: Point[] = [[px, py], [px + k * 5, py - tall * 0.5], [px, py - tall]]; g.fillStyle = '#070a1e'; g.fill(ribbon(line, [10, 9, 3]).path); g.fillStyle = '#c6d2ee'; g.fill(ribbon(line, [7, 6, 1]).path); }
+  for (const k of [-1, 1]) for (const [py, tall] of [[back + 16, 26], [front + 4, 34]] as const) { const px = x + k * (half + (py > Y.road ? 8 : 0)); const line: Point[] = [[px, py], [px + k * 5, py - tall * 0.5], [px, py - tall]]; g.fillStyle = '#070a1e'; g.fill(ribbon(line, [10, 9, 3]).path); g.fillStyle = '#c6d2ee'; g.fill(ribbon(line, [7, 6, 1]).path); }
 }
 
 export function paintInkLand(g: G, land: Land): void {
@@ -115,8 +115,8 @@ export function paintInkLand(g: G, land: Land): void {
 
   sky(g); plateau(g); cliff(g); bridge(g);
   fringe(g, curve(Array.from({ length: 65 }, (_, i): Point => [i * 20, Y.shore + 4 + (luck(i) - 0.5) * 5]), 2).filter(([x]) => Math.abs(x - BRIDGE.x) > 60), 1, 8, 44);
-  for (const [x, y, s] of [[244, 206, 0.46], [292, 203, 0.4], [420, 202, 0.38], [872, 203, 0.38]] as const) tree(g, [x, y], s, x);
-  ribs(g, [520, 205], 0.3);
+  for (const [x, y, s] of [[244, 22, 0.46], [292, 19, 0.4], [420, 18, 0.38], [872, 19, 0.38]] as const) tree(g, [x, Y.shore + y], s, x);
+  ribs(g, [520, Y.shore + 21], 0.3);
   // Loose stones at the foot of the cliff, but not behind a plot.
   for (let i = 0; i < 26; i++) { const x = luck(i * 41) * W; if (Math.abs(x - 640) < 60 || land.paths.some(([plot]) => Math.abs(plot.x - x) < 46)) continue; stone(g, [x, Y.foot + 6 + luck(i) * 6], 0.5 + luck(i * 3) * 0.5, i); }
 }

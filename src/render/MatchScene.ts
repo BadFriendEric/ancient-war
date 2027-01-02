@@ -279,7 +279,7 @@ export class MatchScene extends Scene {
     this.powers.update(view, rules, this.phase === 'playing', index, elapsed);
     this.rising.update(elapsed);
     this.placer.update(view, rules, this.phase === 'playing');
-    this.status.update(view, rules);
+    this.status.update(view, rules, this.selected?.kind === 'tree');
     if (isAscensionNear(view, rules)) {
       prepareClash(this);
       for (const player of [YOU, OPPONENT] as const)

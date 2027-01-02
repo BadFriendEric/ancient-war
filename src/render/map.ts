@@ -16,7 +16,7 @@ export type PlaceId = 'champion' | 'tree' | ElementType | number;
  * The battle is on a plateau, and your village lies below its cliff: where the plateau begins at
  * the back, where it ends, and the foot of the cliff.
  */
-export const PLATEAU = { back: 184, edge: 337, foot: 376 } as const;
+export const PLATEAU = { back: 136, edge: 289, foot: 328 } as const;
 /** What has just opened is written on the cliff, between the fight and the village. */
 export const CLIFF_TEXT = (PLATEAU.edge + PLATEAU.foot) / 2;
 
@@ -25,14 +25,14 @@ export const ROAD_WIDTH = 126;
 
 /** Your castle, then the enemy's. */
 export const CASTLES = [
-  { x: 82, y: 240 },
-  { x: 1198, y: 240 },
+  { x: 82, y: 192 },
+  { x: 1198, y: 192 },
 ] as const;
 
 /** The foot of the Spirit Tree, in the middle of your village. */
-export const TREE: Point = { x: 390, y: 648 };
+export const TREE: Point = { x: 390, y: 630 };
 /** The enemy's, beside their castle. Smaller, because it is far away. */
-export const ENEMY_TREE: Point = { x: 1096, y: 200 };
+export const ENEMY_TREE: Point = { x: 1096, y: 152 };
 
 /** Where each element is gathered, on both sides of the tree. */
 export const SITES: Readonly<Record<ElementType, Point>> = {
@@ -43,13 +43,13 @@ export const SITES: Readonly<Record<ElementType, Point>> = {
 };
 
 /** The meadow of your village, with the tree and the gathering sites. */
-export const MEADOW = { x: 6, y: 470, width: 752, height: 246 };
+export const MEADOW = { x: 6, y: 436, width: 752, height: 280 };
 
 export const PLACES = {
   /** Between the first plot and the meadow. */
-  champion: { x: 74, y: 520 },
+  champion: { x: 74, y: 506 },
   /** The middle of the area that reacts to taps: the face of the tree and the crown above it. */
-  tree: { x: 396, y: 564 },
+  tree: { x: 396, y: 546 },
   ...SITES,
 } as const;
 
@@ -59,7 +59,7 @@ export const PLACES = {
  */
 export const PLOTS: readonly Point[] = [251, 352, 453, 554, 934, 150, 730, 832].map((x) => ({
   x,
-  y: 404,
+  y: 356,
 }));
 
 /** The area that reacts to taps, around the point of a place. */
@@ -70,7 +70,7 @@ export const SITE_AREA = { width: 144, height: 120 };
 const TREE_AREA = { width: 116, height: 188 };
 
 /** Where it says what a selected gatherer can do: in the crown, above the face of the tree. */
-export const GATHERER_PANEL = { x: 396, bottom: 514 };
+export const GATHERER_PANEL = { x: 396, bottom: 486 };
 /**
  * The picture of everything that can grow. It covers the village and nothing else: the road, your
  * castle and the powers stay free. What explains a bud is below it, left of the powers.
@@ -82,6 +82,12 @@ export const TREE_PANEL = {
   bottom: 608,
   text: { left: 8, right: 738, bottom: 716 },
 } as const;
+
+/**
+ * What you have to spend: across the river, above your powers and close to your plots. The top of the
+ * screen belongs to the fight.
+ */
+export const RESOURCES = { x: 992, y: 334, width: 280, height: 122 } as const;
 
 /**
  * Explains a selected gatherer or power. Nothing to tap is across the river below the plots, and it
@@ -122,9 +128,9 @@ export function placePosition(id: PlaceId): Point {
 /** The road, in even steps from your castle to the enemy's. */
 export const ROAD = evenSteps(
   smooth([
-    { x: 130, y: 251 },
-    { x: 640, y: 251 },
-    { x: 1150, y: 251 },
+    { x: 130, y: 203 },
+    { x: 640, y: 203 },
+    { x: 1150, y: 203 },
   ]),
   1000,
 );
@@ -140,12 +146,12 @@ export const toLane = (pixels: number): number => (pixels / ROAD_LENGTH) * LANE_
 /** Flows under the bridge, which is exactly halfway along the road, and falls down the cliff. */
 export const RIVER = smooth([
   { x: 640, y: -20 },
-  { x: 640, y: 110 },
+  { x: 640, y: 80 },
   roadPoint(0.5),
-  { x: 641, y: 372 },
-  { x: 643, y: 462 },
-  { x: 700, y: 508 },
-  { x: 784, y: 556 },
+  { x: 641, y: 324 },
+  { x: 643, y: 424 },
+  { x: 696, y: 484 },
+  { x: 780, y: 546 },
   { x: 802, y: 640 },
   { x: 776, y: 744 },
 ]);

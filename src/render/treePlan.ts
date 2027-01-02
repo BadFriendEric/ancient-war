@@ -1,7 +1,7 @@
 import type { ElementType } from '../sim';
 
 // Where everything on the Spirit Tree is, in units of its drawing around its foot. Up is negative.
-// Your tree has 0.31 game pixels for each unit: see `TREE_SCALE`.
+// Your tree has 0.34 game pixels for each unit: see `TREE_SCALE`.
 
 /** One of the 16 buds. Each element has a small and a great one for the army and for the village. */
 export interface Bud {

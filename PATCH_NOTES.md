@@ -9,8 +9,11 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **The battle is now on a plateau, and your land lies below its cliff.** All eight plots stand in one row at its foot, each below the part of the road that it affects. Three are across the river.
 - **Everyone has a row of their own.** The road is much deeper, and units spread over five rows instead of standing in front of each other.
 - **One sign above each group** shows its element and how many they are, with a blue edge for yours and a red one for the enemy's.
+- **The fight has the top of the screen to itself.** Your elements are now beside your plots, above your powers, and the clock is in the button that pauses the match.
+- **A line on the edge of the cliff** shows who holds which part of the road. It replaces the bar at the top.
+- **The village has more room,** and the Spirit Tree and the sites are larger.
 - **Plots are in new places along the road,** so defences cover other parts of it. All eight are now in one row, so the neighbours of a building have changed too.
-- **What fights and what you move is large,** and the rest makes room: gatherers are larger, while buildings, sites, castles and the tree are a bit smaller.
+- **What fights and what you move is large,** and the rest makes room: gatherers are larger, while buildings and castles are a bit smaller.
 - **No menu covers the road any more,** and the panel about a gatherer or a power covers no plot.
 - **The switch for calm effects is now in the pause screen.**
 

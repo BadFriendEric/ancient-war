@@ -1,6 +1,6 @@
 # Seeing the fight
 
-Late fights are hard to read. **The new layout and the deep road are built, but not played yet:** the battle is on a plateau, and all eight plots stand in one row below its cliff. Their rules are in [DESIGN.md](../DESIGN.md#screen). What is marked **(proposed)** isn't agreed.
+Late fights are hard to read. **The new layout and the deep road are built, and the owner likes them after a first match:** the battle is on a plateau, and all eight plots stand in one row below its cliff. Their rules are in [DESIGN.md](../DESIGN.md#screen). What is marked **(proposed)** isn't agreed.
 
 ## Order of work
 
@@ -16,6 +16,8 @@ Play after 1 and 2, before 3 starts.
 The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockups). A second round put that road on a plateau under the moon, with your village below the cliff. It had two versions, and **the owner chose A** on 1 January 2027. Its pictures, numbers and a moving version are on the local branch `feature/plateau`, in `mockups/plateau`.
 
 **Play it in Beast Cloaks 3** to see the cliff: add `?art=beast-cloaks-3` to the address, or choose it in testing mode. Older styles show the same places on flat land.
+
+**After first playing it,** the owner liked it overall and wanted the fight higher up, with more room for the village. So everything above the cliff moved up by 48 pixels. The bar for the battle became a line on the edge of the cliff, and the elements moved below it, to the right.
 
 **Agreed:**
 
@@ -107,7 +109,7 @@ The owner chose this mockup as a whole. All but the last two points are built. T
 - **Rows are only for the eye.** The rules still know nothing but how far along the road someone is. So balance doesn't change, and nobody should think that rows are lanes to choose from.
 - **Levels usually keep about the same body size,** and show in the headwear and decoration. Exceptions are fine. Special units are 14% smaller than before.
 - **Giants of the Walking Mountain** are 1.3 times as large as others instead of 1.5. Beasts and champions keep their size.
-- **The village makes room:** lodges at 76%, sites at 80%, castles at 90%, and the tree at about 78%. Gatherers are 18% larger.
+- **The village makes room:** lodges at 78%, sites at 88%, castles at 90%, and the tree at 86%. Gatherers are 18% larger.
 - **The "Effects" button is now in the pause screen,** because the enemy's tree needs its place.
 - **"Frenzy" stands below each castle** instead of above the fight.
 - **Fewer effects (next step):** no flames, stones or wind lines from buds on every unit, and small drums without fire.
@@ -144,7 +146,7 @@ The owner collected how ten similar games handle crowds. Most of it comes from a
 
 - **Beast Cloaks 3 should aim for about the same body size on every level,** with exceptions where they suit a unit. The mockup gets there by drawing ordinary units at level 2 about 6% smaller, and at level 3 about 10%. Painting them that way is better than shrinking them.
 - **Seeing the fight must work in every art set.** The mockups only used Beast Cloaks 2.
-- **The [new picture of the tree](TREE-MENU.md)** covers everything from 376 pixels down. In the mockup, the deep road ends at about the same height, so it can't get any deeper without moving one of them.
+- **The [new picture of the tree](TREE-MENU.md)** covers everything from 376 pixels down, and so the lower half of the plots.
 
 ## Notes for building it
 

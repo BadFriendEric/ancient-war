@@ -19,17 +19,17 @@ import { Brush, colorOf } from './clash/Brush';
 import { Stamps } from './clash/Stamps';
 import { EFFECTS, SHARPNESS } from './effectArt';
 
-/** Over your castle, and beside the enemy's, where the switch for the effects stays free. */
+/** Over your castle, and beside the enemy's. */
 const PLACES: readonly [Point, Point] = [
-  { x: 150, y: 150 },
-  { x: 1008, y: 150 },
+  { x: 150, y: 110 },
+  { x: 1008, y: 110 },
 ];
 /** Below the pop-ups, above everything on the road. */
 const DEPTH = 0.3;
 const DUSK = { depth: 0.00005, color: 0x140a24, alpha: 0.38 };
 /** Of the picture of a beast. */
 const SCALE = 0.78;
-const BAR = { y: 238, width: 190, height: 10 };
+const BAR = { y: 198, width: 190, height: 10 };
 const CHARGE = 21;
 /** Milliseconds to appear and to leave. */
 const FADE = { in: 400, out: 600 };

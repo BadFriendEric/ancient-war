@@ -380,6 +380,9 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - **Units fight in five rows,** so that they hide less of each other. Everyone takes the row with the most room and keeps it if they can. Rows are only for the eye: for the rules, only the distance along the road counts.
 - **One sign above each group** shows the element of its units and how many they are. Its edge has the colour of whose they are: blue for you, red for the enemy.
 - The enemy's buildings stand small at the back of the plateau.
+- **The top of the screen belongs to the fight.** You rarely tap there, so it is something to glance at while you work below. Only the clock is there, in the button that pauses the match.
+- **A line on the edge of the cliff** shows who holds which part of the road, exactly below the fight.
+- **Your elements are in the lower half,** across the river, close to your plots and above your powers.
 - Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
 - A seed floats above a gatherer with a full ring. It shines while the tree can take it.
 - The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.

@@ -1,5 +1,5 @@
 import type { CombatantType } from '../sim';
-import { PLATEAU, toLane } from './map';
+import { toLane } from './map';
 
 /**
  * The rows in which units stand on the road, by how many pixels they are below its middle. Only for
@@ -88,8 +88,8 @@ export function standInRows(
 
 /** From the feet of the one who is furthest back up to the sign of a group, in pixels. */
 const SIGN_UP = 118;
-/** Below everything at the top of the screen. */
-const HIGHEST = PLATEAU.back - 96;
+/** So that signs stay on the screen. */
+const HIGHEST = 22;
 /** Units of one kind this close to each other share a sign, in pixels. */
 const TOGETHER = 110;
 /** Signs closer than this would cover each other. */

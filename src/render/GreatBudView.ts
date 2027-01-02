@@ -32,6 +32,7 @@ import { type GreatMemory, type GreatMoment, greatMoments, rememberGreat } from 
 import {
   CASTLES,
   CLIFF_TEXT,
+  PLATEAU,
   PLOTS,
   type Point,
   ROAD_WIDTH,
@@ -63,8 +64,8 @@ const COMETS = { most: 3, apart: 110 };
 const BEATS = 2.6;
 /** From the middle of a plot, and of the enemy's castle. */
 const DRUM = { x: 42, y: 34, size: 0.8 };
-/** At the foot of the cliff, below their castle. */
-const ENEMY_DRUM = { x: 1150, y: 410, size: 1.15 };
+/** At the back of the plateau, beside their tree, where units stand in front of it. */
+const ENEMY_DRUM = { x: 1010, y: PLATEAU.back - 4, size: 0.8 };
 /**
  * The stones of the wall, from one side of the road to the other. At an angle, so that every face
  * can be seen.
@@ -233,7 +234,7 @@ export class GreatBudView {
     for (const { x, y, drum, size } of places) {
       drawFlames(this.#village, { x, y }, 1, calm ? 0 : this.#seconds + x, 1.3);
       drawBeat(this.#village, { x, y }, 95, beat);
-      drawDrum(this.#sky, { x: x + drum, y }, size, beat);
+      drawDrum(player === 0 ? this.#sky : this.#behind, { x: x + drum, y }, size, beat);
     }
   }
 

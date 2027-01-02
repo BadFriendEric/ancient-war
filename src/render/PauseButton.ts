@@ -4,13 +4,13 @@ import { changeSettings, settings } from './settings';
 import { Button, switchLook } from './start/button';
 import { COLORS, textStyle } from './style';
 
-/** Below the clock, away from the battle. */
-const PLACE = { x: 1222, y: 116, width: 96, height: 88 };
+/** In the corner, behind the clock. */
+const PLACE = { x: 1228, y: 46, width: 96, height: 88 };
 /** Above what blocks taps during a clash, so that you can also pause then. */
-const BUTTON_DEPTH = 1.3;
+const BUTTON_DEPTH = 1.09;
 /** Above everything, so that no tap reaches the match. */
 const SCREEN_DEPTH = 3;
-const BAR = { width: 9, height: 32, apart: 20 };
+const BAR = { width: 7, height: 24, apart: 17, down: 17 };
 
 /** Stops the match, and covers it with a screen until the next tap. */
 export class PauseButton {
@@ -20,12 +20,14 @@ export class PauseButton {
   constructor(scene: Scene, onToggle: () => void, onLeave: () => void) {
     const { x, y, width, height } = PLACE;
     const bar = (side: number) =>
-      scene.add.rectangle((side * BAR.apart) / 2, 0, BAR.width, BAR.height, 0xe8e3d8).setRounded(3);
+      scene.add
+        .rectangle((side * BAR.apart) / 2, BAR.down, BAR.width, BAR.height, 0xe8e3d8)
+        .setRounded(3);
     const zone = scene.add.zone(0, 0, width, height).setInteractive({ useHandCursor: true });
     zone.on(Input.Events.GAMEOBJECT_POINTER_DOWN, onToggle);
     this.#button = scene.add
       .container(x, y, [
-        scene.add.rectangle(0, 0, width, height - 20, COLORS.shade, 0.6).setRounded(22),
+        scene.add.rectangle(0, 0, width, height - 4, COLORS.shade, 0.6).setRounded(22),
         bar(-1),
         bar(1),
         zone,
