@@ -12,6 +12,7 @@ export const ease = (t: number): number => { const c = clamp(t); return c * c * 
 export interface Pose {
   hipX: number; hipY: number; lean: number; yaw: number; head: number;
   nearX: number; nearY: number; nearTurn: number; farX: number; farY: number; farTurn: number;
+  /** Above 0, the far hand lets go of the shaft. */ farFree?: number;
   nearFoot: number; nearLift: number; nearRoll: number; farFoot: number; farLift: number; farRoll: number;
 }
 /** What a value is at each time from 0 to 1. */
@@ -110,8 +111,9 @@ export function solve(p: Pose, b: Build): Joints {
   const shoulder = (side: number) => plus(chest, turned([side * p.yaw * b.shoulders * 0.46, 3 + side * -1.5], lean));
   const reach = (side: number, x: number, y: number) => limb(shoulder(side), [chest[0] + x * b.arm, chest[1] + y * b.arm], b.arm, 1);
   const nearArm = reach(-1, p.nearX, p.nearY);
-  const farArm = b.shaft === true ? limb(shoulder(1), slide(nearArm.end, p.nearTurn, p.farX * b.arm, shoulder(1), b.arm * 0.95), b.arm, 1) : reach(1, p.farX, p.farY);
-  const farTurn = b.shaft === true ? p.nearTurn : p.farTurn;
+  const onShaft = b.shaft === true && (p.farFree ?? 0) === 0;
+  const farArm = onShaft ? limb(shoulder(1), slide(nearArm.end, p.nearTurn, p.farX * b.arm, shoulder(1), b.arm * 0.95), b.arm, 1) : reach(1, p.farX, p.farY);
+  const farTurn = onShaft ? p.nearTurn : p.farTurn;
   const hipAt = (side: number): Point => [hip[0] + side * b.hips * 0.25 * clamp(0.6 + p.yaw * 0.4, 0.3, 1), hip[1] + 2];
   return {
     hip, chest, lean, hipLean: p.lean * 0.45, yaw: p.yaw, neck: plus(chest, turned([b.shoulders * 0.05, -b.neck], lean)), head: lean * 0.35 + p.head,

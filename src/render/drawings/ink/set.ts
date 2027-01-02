@@ -57,7 +57,7 @@ const champions = (tribe: Tribe) => (): Omit<DrawnArt, 'extent'> => {
 /** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
 const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
   scale: 0.36, sharpness: 1.7, stride: GATHERER_STRIDE * 0.36,
-  movements: ([['idle', 24, 2], ['walk', 20, 0.7], ['work', 36, 1.6]] as const).map(([name, count, seconds]): Movement => recorded(gathererOf(element), name, count, seconds)),
+  movements: ([['idle', 24, 2], ['walk', 20, 0.7], ['work', 36, 1.6], ['wave', 24, 1.4]] as const).map(([name, count, seconds]): Movement => recorded(gathererOf(element), name, count, seconds)),
 });
 
 /** The sizes of version 2, so that everything keeps its place. */
