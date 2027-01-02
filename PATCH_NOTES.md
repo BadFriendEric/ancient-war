@@ -2,7 +2,7 @@
 
 What changed for players, newest first. Version 1.0 will be the public beta, and the [roadmap](docs/ROADMAP.md) shows the way there. Each version is one update of the [live game](https://badfrienderic.github.io/ancient-war/).
 
-## Next
+## 0.8.1: Champions, summons and a new battlefield (2 January 2027)
 
 **Your champion takes a form**
 

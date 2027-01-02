@@ -112,7 +112,7 @@ Decided while building, and not agreed yet. **(proposed)**
 - **Powers aren't in the menu of the lodge,** because their buttons at the lower right already explain them.
 - **The enemy has no lodge on the screen.** So you see their relic and form on the champion itself, and hear and read it.
 - **The gentle opponent uses no forms.** It no longer uses the ritual circle either: that had made it stronger than it should be.
-- **Simple pictures in Beast Cloaks 2,** because Beast Cloaks 4 will draw all champions again. The effort went into the rules, the signs and the moment of the transformation.
+- **Simple pictures in Beast Cloaks 2,** because [Inked Beasts](../art/INKED-BEASTS.md) will draw all champions again. The effort went into the rules, the signs and the moment of the transformation.
 
 ## What the automated matches say
 

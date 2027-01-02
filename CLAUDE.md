@@ -1,6 +1,6 @@
 # Ancient War
 
-A low-APM strategy game for the browser. The game is at version 0.8, and version 1.0 will be the public beta.
+A low-APM strategy game for the browser. The game is at version 0.8.1, and version 1.0 will be the public beta.
 
 ## Documents
 
@@ -57,7 +57,7 @@ Scripted opponents (`src/ai`) also get only a `PlayerView`, so they cannot cheat
 - Imports from `../sim` only, never from files inside it.
 - Use `map.ts` for every position, and `roadPosition` to turn a unit's progress into a point. Keep `map.ts`, `artSets.ts`, `popupPosition.ts`, `ascensionTiming.ts`, `packing.ts`, `pictures.ts`, `sheetMemory.ts`, `placeOptions.ts`, `buildTabs.ts`, `chapters.ts`, `hutInfo.ts`, `infusionInfo.ts`, `infusionNumbers.ts`, `hutWork.ts`, `hutMoves.ts`, `arrivals.ts`, `reachLayout.ts`, `circlePlan.ts`, `championShape.ts`, `formPlan.ts`, `summonInfo.ts`, `lodgeChanges.ts`, `spotAim.ts`, `villagePlan.ts`, `treePlan.ts`, `treeMenuPlan.ts`, `effects/moments.ts`, `effects/trickMoments.ts`, `effects/giftMarks.ts`, `effects/infusionMoments.ts`, `effects/blows.ts`, `effects/cheer.ts`, `effects/castleHarm.ts`, `effects/numberPlan.ts`, `healthTrail.ts`, `effects/clash/story.ts`, `effects/clash/champion.ts`, `payoffs.ts`, `screenShake.ts`, `gathererTaps.ts`, `gathererInfo.ts`, `fightGroups.ts`, `fightInfo.ts`, `offering.ts`, `powerInfo.ts`, `powerMoments.ts`, `wrapText.ts`, `budInfo.ts`, `budMoments.ts`, `greatBudMoments.ts`, `ringParts.ts`, `gait.ts`, `rows.ts`, `sizes.ts`, `steps.ts`, `mends.ts`, `specialMoves.ts`, `settings.ts`, `hints/hintPlan.ts`, `sound/clip.ts`, `sound/sounds.ts`, `sound/soundPlan.ts`, `sound/giftCues.ts`, `sound/mixer.ts`, `sound/drumPlan.ts` and `overTheFront.ts` free of Phaser so they can be tested.
 - Uses its own randomness for cosmetic effects, never the sim's RNG.
-- **Art style:** draw everything new in Beast Cloaks 2 (`drawings/fine`) until Beast Cloaks 4 is released. Beast Cloaks 3 (`drawings/ink`) is archived: add nothing to it, and let it borrow from version 2. See "Which style to use" in `docs/art/ART.md`.
+- **Art style:** draw everything new in Beast Cloaks 2 (`drawings/fine`) until Inked Beasts (IB) is released. Beast Cloaks 3 (`drawings/ink`) is archived: add nothing to it, and let it borrow from version 2. See "Which style to use" in `docs/art/ART.md`.
 - To give something new a sound, see "Sound" in `docs/ARCHITECTURE.md`.
 - Design for touch and small screens: text of at least 24 game pixels, tap targets of at least 88, nothing that needs hover.
 
@@ -80,7 +80,7 @@ Use named imports: `import { Scene } from 'phaser'`.
 
 ## Other conventions
 
-- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version, and put the same number into `package.json`.
+- Add every change that players would notice to the "Next" section of `PATCH_NOTES.md`, in plain words. When it is released, turn that section into a numbered version, and put the same number into `package.json`. Count up in small steps, such as 0.8.2, until the owner says otherwise.
 - Unit stats and match rules live in `src/sim/data`, not in logic.
 - Dependencies are pinned to exact versions. Explain any new one before adding it.
 - TypeScript stays on 6.0 until `typescript-eslint` supports 7.
