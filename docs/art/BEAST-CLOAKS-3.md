@@ -39,10 +39,10 @@ The owner approved this list and its order on 1 January 2027.
 | Wind Slinger, level 1                                       | Done     | A bird with a long beak and a swept-back crest. Its arms are wings                                                                   |
 | Stone Bearer, level 1                                       | Done     | A giant under a bull's skull, with a standing stone on its back and fists of rock                                                    |
 | Ember Dancer, levels 2 and 3                                | Done     | Level 2 burns along mane and cape. Level 3 is cracked black with a thin wheel of fire                                                |
-| Gifts on the four units                                     | Done     | Coals, a ring of water, wings of wind, or stones with roots                                                                          |
-| Tide Spear, 2 and 3                                         | Redesign | Grow out of level 1. Keep the long horn and the wave                                                                                 |
-| Wind Slinger, 2 and 3                                       | Redesign | Grow out of level 1. Keep the long beak and the whirlwind                                                                            |
-| Stone Bearer, 2 and 3                                       | Redesign | Grow out of level 1. Keep the very wide horns and the mountain                                                                       |
+| Gifts on the four units                                     | Done     | A clear glow around the whole body in red, blue, white or green, and coals, a ring of water, wings of wind, or stones with roots     |
+| Tide Spear, 2 and 3                                         | Done     | Level 2: water runs off the cloak. Level 3: dark as the deep, below a slim wave                                                      |
+| Wind Slinger, 2 and 3                                       | Done     | Level 2: wind streams from the feathers. Level 3: dark as a storm, inside thin rings of a whirlwind                                  |
+| Stone Bearer, 2 and 3                                       | Done     | Level 2: gems grow out of its stone. Level 3: turned to rock, and carries a mountain                                                 |
 | Stormcaller                                                 | Redesign | Looks like a Wind Slinger on a cloud. Becomes **the flying fox** from the Ember Dancer mockup                                        |
 | Champions                                                   | Redesign | The most important figure, and it stands on tiny legs. Keep the antlers with four elements, and "the skull is its face"              |
 | Spirit Healer                                               | Repaint  | A clear outline already, but stiff cloth                                                                                             |
@@ -75,7 +75,7 @@ On 1 January 2027, the owner suggested painting the buildings earlier, so that t
 3. **Castles, lodges of level 1, the champion's lodge, sites and the Spirit Tree** (done), in the light of the same night.
 4. **Lodges of level 2 and 3** (done). Special lodges moved to step 7, because they wear the headwear of units that aren't drawn yet.
 5. **Gatherers, small creatures, flags and baskets** (done).
-6. **Levels 2 and 3 of the four units,** with their gifts. The Ember Dancer is done, and so are all gifts at level 1.
+6. **Levels 2 and 3 of the four units,** with their gifts (done).
 7. **Champions,** then the Stormcaller, the other special units with their lodges, and the effects of powers and gifts.
 8. **The other buildings.**
 
@@ -91,9 +91,9 @@ The land is in `land.ts`, `wild.ts` (trees, stones, bones) and `village.ts`. `/a
 
 Buildings share `home.ts`: hides, doors, bones, fires and the headwear. `castle.ts`, `lodges.ts`, `lodgeLevels.ts`, `places.ts`, `sites.ts` and `tree.ts` use it. `homes.html?only=castle/1,plot/1` and `tree.html?heights=0,1,2,4` in the folder of the mockups show them large.
 
-What a unit wears as a gift is in `wearing.ts`. `levels.html?unit=ember-dancer&levels=1,2,3&gifts=,wellspring` shows levels and gifts side by side.
+What a unit wears as a gift is in `wearing.ts`, with the colour of its glow, which `stage.ts` paints around the outline. The owner asked for the glow, because worn things alone were not clear enough. What units share at levels 2 and 3 is in `higher.ts`. `levels.html?unit=ember-dancer&levels=1,2,3&gifts=,wellspring` shows levels and gifts side by side.
 
-Level 3 must still read in a crowd: keep its fire thin and behind the unit, so that the bright skull stands out. Check it with `battle.html?art=beast-cloaks-3&level=3&only=melee#Skirmish`.
+Level 3 must still read in a crowd: keep its element thin and behind the unit, so that the bright skull stands out. Check it with `battle.html?art=beast-cloaks-3&level=3&only=melee#Skirmish`.
 
 Gatherers are in `gatherer.ts`, creatures and flags in `creatures.ts`, and the offering in `baskets.ts`.
 

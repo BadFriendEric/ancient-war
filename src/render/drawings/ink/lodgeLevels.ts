@@ -21,9 +21,7 @@ type Paint = (g: G, now: Now, flicker: number) => void;
 interface Level { under?: Paint; paint: Paint; over?: Paint; lights: (flicker: number) => Night['lights']; lamp: Lamp; wide: number }
 
 const CHAR: Material = { hi: '#a86a5c', base: '#4a2428', low: '#2a141e', deep: '#0c050c' };
-const ABYSS: Material = { hi: '#5f9fd8', base: '#1f4a86', low: '#122c5c', deep: '#060f2a' };
-const STORM: Material = { hi: '#7fb6c0', base: '#2f5c6c', low: '#1a3848', deep: '#08161f' };
-const CLIFF: Material = { hi: '#b4bcc4', base: '#626a78', low: '#3a4154', deep: '#141828' };
+const { ABYSS, STORM, CLIFF } = M;
 
 /** What is left of the hides at level 3: hard, dark, and cracked from the heat inside. */
 function shell(g: G, [w, h]: Point, m: Material, lamp: Lamp, lines: readonly (readonly Point[])[], paint?: () => void): void {

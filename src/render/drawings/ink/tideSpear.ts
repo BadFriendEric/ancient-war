@@ -2,8 +2,11 @@
 import { clamp } from '../draw';
 import { STRIKE } from '../poses';
 import { surge } from './blows';
-import { arm, belt, capeLine, crestOf, eyes, type Face, fist, type Glow, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
-import { ink, lashing, light, M, part, turnedAway } from './kit';
+import { arm, belt, capeLine, crestOf, eyes, type Face, fist, flesh, type Glow, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { glowing, hemOf, limb, spill, standingWave } from './higher';
+import { cracks, LAMPS } from './home';
+import { ink, lashing, light, M, type Material, part, turnedAway } from './kit';
+import type { Look } from '../levels';
 import { type Build, type ChainPlan, chestAt, type Grip, type Pose, posed, type Tracks, STRIDE, walking, gripAt } from './motion';
 import { angle, at, between, blendOf, brushed, crescent, css, curve, form, type G, halo, inside, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, TAU, turned } from './paint';
 import type { Character, Moment, Worn } from './record';
@@ -69,8 +72,17 @@ const FACE: Face = {
   nose: [[67, -46, true], [77, -41], [69, -39]],
 };
 
-function shaft(g: G, { at: hold, turn }: Grip, now: Moment): void {
+/** What it is made of at each level. At level 3 it has been at the bottom of the sea. */
+interface Skin { name: string; cape: Material; skin: Material; spear: number }
+const SKINS: Record<Look, Skin> = {
+  1: { name: 'spear', cape: M.TIDE, skin: M.SKIN, spear: 1 },
+  2: { name: 'spear2', cape: M.TIDE, skin: M.SKIN, spear: 1.06 },
+  3: { name: 'spear3', cape: M.ABYSS, skin: M.ABYSS, spear: 1.12 },
+};
+
+function shaft(g: G, { at: hold, turn }: Grip, now: Moment, size: number): void {
   at(g, hold, turn, () => {
+    if (size > 1) halo(g, 148, -2, 60, '#4fb8ff', size > 1.1 ? 0.8 : 0.5);
     sprite(g, 'spear', [-104, -40, 210, 40], (s) => {
       part(s, ribbon([[-96, 0], [0, -0.6], [118, 0]], [4, 7.4, 7.4]), M.WOOD, { drop: 0, size: 0.35, turn: 0, grain: 1 });
       tooth(s, [-94, 0], Math.PI / 2, 9, 3.6);
@@ -94,7 +106,7 @@ function shaft(g: G, { at: hold, turn }: Grip, now: Moment): void {
       const [dx, dy] = turned([0, 1], -turn);
       shine(g, oval(126 + i * 22 + dx * t * t * 58, 9 + dy * t * t * 58, 2.2 * (1 - t * 0.6), 3.6 * (1 - t * 0.5)), css('#b8f0ff', 1 - t), '#38b6ff', 5);
     }
-  });
+  }, size);
 }
 
 /** Fins like torn sails behind the head, each with its spine. */
@@ -112,13 +124,14 @@ function fins(g: G, lag: Point): void {
   });
 }
 
-export function spearHead(g: G, now: Worn, empty = false): void {
+export function spearHead(g: G, now: Worn, empty = false, level: Look = 1): void {
+  const { name, cape } = SKINS[level];
   const { joints: j } = now;
   const lag = lagOf(now, BUILD.head);
   at(g, j.neck, j.head, () => {
     fins(g, lag);
-    if (!empty) sprite(g, 'spear-hood', [-60, -100, 60, 34], (s) => { hood(s, M.TIDE, { ...M.DEEP, hi: '#7fe4ee' }); });
-    sprite(g, 'spear-skull', [-40, -200, 116, 20], (s) => {
+    if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, cape, { ...M.DEEP, hi: '#7fe4ee' }); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.water, 1.8); });
+    sprite(g, `${name}-skull`, [-40, -200, 116, 20], (s) => {
       const spine: Point[] = [[10, -62], [48, -76], [84, -104], [101, -146], [99, -186]];
       part(s, ribbon(spine, [23, 20, 14, 7.5, 0.6], 14), M.BONE, { drop: 0, size: 0.8, turn: -0.8, paint: () => {
         const line = curve(spine, 14);
@@ -131,18 +144,21 @@ export function spearHead(g: G, now: Worn, empty = false): void {
         for (const [i, c] of [[9, '#2f8fe0'], [14, '#e23a34']] as const) { const [a, b] = [nth(line, i), nth(line, i + 1)]; at(s, a, angle(a, b), () => { stroke(s, [[0, -13], [2, 0], [0, 13]], c, 4.4); }); }
       } });
       skull(s, FACE);
+      // At higher levels, the light of the deep shines through bone and horn.
+      if (level > 1) cracks(s, [[[4, -72], [9, -65], [5, -60], [12, -55]], [[40, -60], [46, -54], [43, -48], [52, -43]], [[46, -54], [56, -53]], [[36, -73], [52, -76], [58, -84], [74, -94], [78, -106], [89, -116]], ...(level === 3 ? [[[89, -116], [91, -132], [98, -142], [98, -160]] as Point[]] : [])], LAMPS.water, 1.6);
     });
     eyes(g, now, empty ? hollow(WET) : WET);
   }, BUILD.head);
 }
 
-function back(g: G, now: Moment): void {
-  hide(g, now, ['cloak0', 'cloak1', 'cloak2', 'cloak3'], {
-    m: M.TIDE,
+const CLOAK = ['cloak0', 'cloak1', 'cloak2', 'cloak3'];
+function back(g: G, now: Moment, cape: Material): void {
+  hide(g, now, CLOAK, {
+    m: cape,
     dip: (k, across, n) => [[...between(across(k + 0.34, n - 1), across(k + 0.34, n), 0.45), true], [...across(k + 0.5, n), true], [...between(across(k + 0.72, n - 1), across(k + 0.72, n), 0.55), true]],
     paint: (across, n) => {
       const fold = (q: number): Point[] => Array.from({ length: n }, (_, i) => across(q, i + 1));
-      for (const q of [0.45, 1, 1.6, 2.1, 2.65]) { brushed(g, fold(q), ink(M.TIDE.deep, 0.75), 12, 0.8); brushed(g, fold(q).map(([x, y]): Point => [x + 5, y - 1]), ink('#57c2f2', 0.75), 4, 0.9); }
+      for (const q of [0.45, 1, 1.6, 2.1, 2.65]) { brushed(g, fold(q), ink(cape.deep, 0.75), 12, 0.8); brushed(g, fold(q).map(([x, y]): Point => [x + 5, y - 1]), ink('#57c2f2', 0.75), 4, 0.9); }
       // Waves along the hem, in the white of foam.
       for (const [row, c, w] of [[n - 2.1, '#dff8ff', 3.6], [n - 2.9, '#49b8ee', 2.6]] as const) {
         const wave = Array.from({ length: 19 }, (_, i) => { const q = (i / 18) * 3; const r = row + (i % 2 === 0 ? 0.25 : -0.25); return between(across(q, Math.floor(r)), across(q, Math.floor(r) + 1), r % 1); });
@@ -187,8 +203,9 @@ function scarf(g: G, line: readonly Point[], wide: number, dark: boolean): void 
 }
 const tie = (long: number, turn: number, wind: number): ChainPlan => ({ count: 10, long, stiff: 26, drag: 3.6, weight: 320, wind, bend: 0.42, at: (j) => chestAt(j, -12, -9), turn: () => turn });
 
-export const tideSpear: Character = {
-  build: BUILD, poseAt, fires: [], tips: (j) => [gripAt(j.nearGrip, 124)],
+export const tideSpear = (level: Look): Character => { const { name, cape, skin, spear } = SKINS[level]; return {
+  build: BUILD, poseAt, fires: [], tips: (j) => [gripAt(j.nearGrip, 124 * spear)],
+  ...(level === 3 ? { aura: (g: G, now: Moment) => { standingWave(g, now, [now.joints.hip[0] - 14, 0]); } } : {}),
   chains: {
     cloak0: capeLine([0, 3], 0.1, 92, 0), cloak1: capeLine([-10, -2], 0.34, 104, 1), cloak2: capeLine([-18, 0], 0.58, 106, 2), cloak3: capeLine([-22, 10], 0.84, 90, 3),
     skirt0: skirt(-10, 0.2, 58), skirt1: skirt(2, 0, 70), skirt2: skirt(11, -0.16, 54),
@@ -196,25 +213,29 @@ export const tideSpear: Character = {
   },
   draw: (g, now) => {
     const { joints: j, lines } = now;
-    const wrap = { from: 0.34, turns: 6, materials: [M.DEEP, M.ROPE, M.ROPE] };
+    const wrap = { from: 0.34, turns: level === 3 ? 0 : 6, materials: [M.DEEP, M.ROPE, M.ROPE] };
+    if (level > 1) spill(g, now, hemOf(now, CLOAK, 8), level === 2 ? 62 : 74, level === 2 ? 15 : 17);
     light.color = '#a8e6ff';
+    flesh.m = skin;
     onStage(g, (body) => {
-      back(body, now);
-      arm(body, j.far, true, 'spear', guard(true));
-      leg(body, j.farLeg, BUILD, true, 'spear', wrap); leg(body, j.nearLeg, BUILD, false, 'spear', wrap);
-      strip(body, lines['skirt0'] ?? [], M.TIDE, 15); strip(body, lines['skirt2'] ?? [], M.TIDE, 14);
+      back(body, now, cape);
+      arm(body, j.far, true, name, guard(true));
+      leg(body, j.farLeg, BUILD, true, name, wrap); leg(body, j.nearLeg, BUILD, false, name, wrap);
+      strip(body, lines['skirt0'] ?? [], cape, 15); strip(body, lines['skirt2'] ?? [], cape, 14);
       strip(body, lines['skirt1'] ?? [], M.DEEP, 17, [[2, '#dff8ff'], [2.8, '#ff6a50'], [3.6, '#dff8ff']]);
-      torso(body, j, 'spear', dress);
+      torso(body, j, name, dress);
+      if (level === 3) glowing(body, j, LAMPS.water);
       scarf(body, lines['scarf1'] ?? [], 13, true); scarf(body, lines['scarf0'] ?? [], 16, false);
-      spearHead(body, now);
+      spearHead(body, now, false, level);
       part(body, ribbon([chestAt(j, -18, -11), chestAt(j, -2, -2), chestAt(j, 17, -10)], [13, 16, 11]), M.RED, { drop: 4, size: 0.5 });
-      shaft(body, j.nearGrip, now);
+      shaft(body, j.nearGrip, now, spear);
       fist(body, j.farGrip, true);
-      arm(body, j.near, false, 'spear', guard(false)); shell(body, now); fist(body, j.nearGrip, false);
+      arm(body, j.near, false, name, guard(false)); if (level === 3) cracks(body, [limb(j.near).slice(0, 3)], LAMPS.water, 1.7); shell(body, now); fist(body, j.nearGrip, false);
       body.globalCompositeOperation = 'source-atop';
       halo(body, ...plus(j.nearGrip.at, turned([142, 0], j.nearGrip.turn)), 110, '#4cb8ff', 0.2);
-    }, [215, 350, 345, 40]);
+    }, [230, 370, 385, 40]);
+    flesh.m = M.SKIN;
     const p = (now.phase - STRIKE) / 0.26;
-    if (now.action === 'attack' && p > 0 && p < 1) at(g, j.nearGrip.at, j.nearGrip.turn, () => { surge(g, p, TIP); });
+    if (now.action === 'attack' && p > 0 && p < 1) at(g, j.nearGrip.at, j.nearGrip.turn, () => { surge(g, p, TIP * spear); });
   },
-};
+}; };

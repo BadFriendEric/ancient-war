@@ -6,7 +6,7 @@ import { ink, light, M, part } from './kit';
 import { chestAt, type Leg } from './motion';
 import { at, brushed, css, curve, form, type G, halo, luck, oval, type Point, ribbon, shine, stroke, TAU } from './paint';
 import type { Character, Moment } from './record';
-import { onStage } from './stage';
+import { around, onStage } from './stage';
 import { rock } from './stoneBearer';
 
 type Wears = (g: G, now: Moment, who: Character, size: number) => void;
@@ -59,7 +59,7 @@ const ROOT = { hi: '#c08a58', base: '#7c5238', low: '#4f3030', deep: '#1c1018' }
 /** A mossy stone on its back, held by roots. */
 const stone: Wears = (g, now, _, size) => {
   light.color = '#eaffb0';
-  onStage(g, (s) => { at(s, chestAt(now.joints, -20, 26), now.joints.lean - 0.5, () => {
+  onStage(g, (s) => { at(s, chestAt(now.joints, -34, 24), now.joints.lean - 0.72, () => {
     rock(s, [[-27, 18], [-31, -44], [-18, -98], [2, -112], [22, -92], [30, -36], [26, 18]], M.STONE, 1, () => { for (const line of [[[-24, -30], [-8, -40], [-14, -62]], [[20, -20], [6, -30], [12, -52]]] as Point[][]) { stroke(s, line, ink('#1e2c1a'), 5, false); stroke(s, line, '#b8f04a', 2.6, false); } });
     for (let i = 0; i < 20; i++) { const x = -24 + luck(i) * 46; brushed(s, [[x, -108 + Math.abs(x) * 0.8], [x + 1, -98 + Math.abs(x) * 0.8], [x - 2, -86 + Math.abs(x) * 0.8 + luck(i * 3) * 8]], ink(i % 3 === 0 ? M.MOSS.hi : i % 3 === 1 ? M.MOSS.base : M.MOSS.low), 7, 0.7); }
     const sway = now.wave(0.5) * 3;
@@ -80,14 +80,20 @@ const boots: Wears = (g, now, { build }, size) => {
   onStage(g, (s) => { boot(s, farLeg, wide * 0.94, build.ankle); boot(s, nearLeg, wide, build.ankle); });
 };
 
-const WORN: Record<Gift, { behind?: Wears; front?: Wears }> = {
-  embers: { front: coals },
-  wellspring: { behind: ring(false), front: ring(true) },
-  gust: { behind: wings },
-  rooted: { behind: stone, front: boots },
+/** `glow` is the light around the whole body. It is what shows the gift from afar. The red is far from the orange of fire. */
+const WORN: Record<Gift, { glow: string; behind?: Wears; front?: Wears }> = {
+  embers: { glow: '#ff1f3a', front: coals },
+  wellspring: { glow: '#1f8cff', behind: ring(false), front: ring(true) },
+  gust: { glow: '#f4ffff', behind: wings },
+  rooted: { glow: '#4fe01e', behind: stone, front: boots },
 };
 /** The same character with a gift. `size` is how large the gift is on it. */
 export function wearing(who: Character, gift: Gift, size = 1): Character {
-  const { behind, front } = WORN[gift];
-  return { ...who, draw: (g, now) => { behind?.(g, now, who, size); who.draw(g, now); front?.(g, now, who, size); } };
+  const { glow, behind, front } = WORN[gift];
+  return { ...who, draw: (g, now) => {
+    around.color = glow;
+    behind?.(g, now, who, size); who.draw(g, now);
+    around.color = null;
+    front?.(g, now, who, size);
+  } };
 }

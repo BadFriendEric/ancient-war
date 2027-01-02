@@ -1,8 +1,11 @@
 // The Wind Slinger: as light as the crane whose long beak it wears. Its arms are wings, and its blade comes flying.
 import { STRIKE } from '../poses';
 import { gust } from './blows';
-import { arm, belt, crestOf, eyes, type Face, fist, type Glow, hollow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
+import { arm, belt, crestOf, eyes, type Face, fist, flesh, type Glow, hollow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
 import { smear } from './fire';
+import { glowing, hemOf, limb, storm, streams } from './higher';
+import { cracks, LAMPS } from './home';
+import type { Look } from '../levels';
 import { ink, lashing, light, M, type Material, part, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, ease, gripAt, hipAt, type Limb, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
 import { angle, at, between, brushed, css, form, type G, halo, luck, nth, oval, plus, type Point, sprite, stroke, TAU } from './paint';
@@ -75,23 +78,32 @@ export function feather(g: G, place: Point, turn: number, long: number, wide: nu
   }); }, long / whole, 1);
 }
 
+/** What it is made of at each level. At level 3 it is as dark as a storm. */
+interface Skin { name: string; cloud: Material; skin: Material; blade: number }
+const SKINS: Record<Look, Skin> = {
+  1: { name: 'slinger', cloud: M.CLOUD, skin: M.SKIN, blade: 1.3 },
+  2: { name: 'slinger2', cloud: M.CLOUD, skin: M.SKIN, blade: 1.5 },
+  3: { name: 'slinger3', cloud: M.STORM, skin: M.STORM, blade: 1.65 },
+};
+
 /** Feathers that hang from an arm, like a wing. They open when the arm moves. */
-function wing(g: G, { from, joint, end }: Limb, line: readonly Point[], far: boolean): void {
+function wing(g: G, { from, joint, end }: Limb, line: readonly Point[], far: boolean, cloud: Material): void {
   const lag = angle(nth(line, 0), nth(line, line.length - 1));
   for (let i = 0; i < 9; i++) {
     const k = i / 8;
     const place = k < 0.5 ? between(from, joint, k * 2) : between(joint, end, (k - 0.5) * 1.7);
     const long = 34 + 30 * Math.sin(Math.PI * (0.25 + 0.6 * k));
-    feather(g, place, lag + (0.5 - k) * 0.5 + (luck(i + 3) - 0.5) * 0.12, long, 15, i % 3 === 1 ? M.CLOUD : M.PLUME, i % 3 === 1 ? null : M.TIP, far);
+    feather(g, place, lag + (0.5 - k) * 0.5 + (luck(i + 3) - 0.5) * 0.12, long, 15, i % 3 === 1 ? cloud : M.PLUME, i % 3 === 1 ? null : M.TIP, far);
   }
-  for (let i = 0; i < 6; i++) { const k = i / 5; feather(g, k < 0.5 ? between(from, joint, k * 2) : between(joint, end, (k - 0.5) * 1.5), lag + (0.5 - k) * 0.4, 28, 12, M.CLOUD, null, far); }
+  for (let i = 0; i < 6; i++) { const k = i / 5; feather(g, k < 0.5 ? between(from, joint, k * 2) : between(joint, end, (k - 0.5) * 1.5), lag + (0.5 - k) * 0.4, 28, 12, cloud, null, far); }
 }
 
 /** A cloak of long feathers. The lowest row is the longest, and the others lie over it. */
-function cloak(g: G, now: Moment): void {
-  const lines = ['cloak0', 'cloak1', 'cloak2'].map((name) => now.lines[name] ?? [[0, 0] as Point]);
+const CLOAK = ['cloak0', 'cloak1', 'cloak2'];
+function cloak(g: G, now: Moment, cloud: Material): void {
+  const lines = CLOAK.map((name) => now.lines[name] ?? [[0, 0] as Point]);
   const across = (q: number, n: number): Point => { const k = Math.min(1, Math.floor(q)); return between(nth(nth(lines, k), n), nth(nth(lines, k + 1), n), q - k); };
-  const rows = [[4, 10, 50, 17, M.PLUME, M.TIP], [3, 9, 42, 16, M.CLOUD, null], [2, 8, 38, 15, M.PLUME, null], [1, 7, 34, 14, M.CLOUD, null], [0, 6, 30, 14, M.PLUME, null]] as const;
+  const rows = [[4, 10, 50, 17, M.PLUME, M.TIP], [3, 9, 42, 16, cloud, null], [2, 8, 38, 15, M.PLUME, null], [1, 7, 34, 14, cloud, null], [0, 6, 30, 14, M.PLUME, null]] as const;
   for (const [row, many, long, wide, m, tip] of rows) for (let i = 0; i < many; i++) {
     const q = (i / (many - 1)) * 2;
     const [a, b] = [across(q, row), across(q, row + 1)];
@@ -126,18 +138,19 @@ const FACE: Face = {
 };
 const TIPPED = { ...M.PLUME, hi: '#ffffff' };
 
-export function slingerHead(g: G, now: Worn, empty = false): void {
+export function slingerHead(g: G, now: Worn, empty = false, level: Look = 1): void {
+  const { name, cloud } = SKINS[level];
   const { joints: j } = now;
   const lag = lagOf(now, BUILD.head);
   at(g, j.neck, j.head, () => {
     // Long plumes that the wind has combed back.
-    const plumes: [Point, Point, number, Material][] = [[[-20, -24], [-72, 4], 11, M.CLOUD], [[-22, -34], [-104, -14], 11, M.PLUME], [[-22, -44], [-84, -36], 13, M.TIP], [[-20, -54], [-122, -50], 11, M.PLUME], [[-16, -62], [-90, -68], 13, M.CLOUD], [[-10, -68], [-112, -88], 11, M.PLUME]];
+    const plumes: [Point, Point, number, Material][] = [[[-20, -24], [-72, 4], 11, cloud], [[-22, -34], [-104, -14], 11, M.PLUME], [[-22, -44], [-84, -36], 13, M.TIP], [[-20, -54], [-122, -50], 11, M.PLUME], [[-16, -62], [-90, -68], 13, cloud], [[-10, -68], [-112, -88], 11, M.PLUME]];
     plumes.forEach(([root, tip, wide, m], i) => {
       const end = plus(tip, [lag[0] * 1.1, lag[1] * 1.1 + now.wave(1, i * 0.8) * 1.8]);
       feather(g, root, angle(root, end), Math.hypot(end[0] - root[0], end[1] - root[1]), wide, m, m === M.PLUME ? M.TIP : null);
     });
-    if (!empty) sprite(g, 'slinger-hood', [-60, -100, 60, 34], (s) => { hood(s, M.CLOUD, TIPPED); });
-    sprite(g, 'slinger-skull', [-40, -100, 150, 30], (s) => {
+    if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, cloud, TIPPED); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.air, 1.8); });
+    sprite(g, `${name}-skull`, [-40, -100, 150, 30], (s) => {
       // The lower half hangs open in front of the face.
       part(s, form([[26, -38], [48, -39], [74, -32], [104, -14, true], [72, -25], [46, -32], [28, -31]]), M.BEAK, { drop: 2, size: 0.4, turn: 0.4 });
       part(s, form([[38, -62], [56, -62], [82, -57], [110, -42], [134, -12, true], [108, -30], [82, -42], [58, -44], [40, -42]]), M.BEAK, { drop: 3, size: 0.8, turn: 0.3, paint: () => {
@@ -146,6 +159,8 @@ export function slingerHead(g: G, now: Worn, empty = false): void {
         brushed(s, [[48, -59], [80, -54], [108, -41]], '#fff0c0', 2.6, 0.6);
       } });
       skull(s, FACE);
+      // At higher levels, wind shines through the bone.
+      if (level > 1) cracks(s, [[[8, -75], [13, -67], [8, -61], [15, -56]], [[13, -67], [22, -70]], [[44, -60], [56, -54], [66, -56], [80, -50], ...(level === 3 ? [[92, -48], [104, -40]] as Point[] : [])]], LAMPS.air, 1.6);
     });
     eyes(g, now, empty ? hollow(GOLD) : GOLD);
   }, BUILD.head);
@@ -170,8 +185,9 @@ const plumeLine = (root: Point, turn: number, long: number, k: number): ChainPla
 const sleeve = (arm: 'near' | 'far'): ChainPlan => ({ count: 3, long: 46, stiff: 55, drag: 7, weight: 900, wind: 0.9, bend: 0.9, at: (j) => j[arm].joint, turn: () => Math.PI / 2 + 0.34 });
 const AIR = [['#123f52', 1], ['#2f9aa0', 0.72], ['#8ff5e2', 0.44], ['#ffffff', 0.16]] as const;
 
-export const windSlinger: Character = {
+export const windSlinger = (level: Look): Character => { const { name, cloud, skin, blade: size } = SKINS[level]; return {
   build: BUILD, poseAt,
+  ...(level === 3 ? { aura: (g: G, now: Moment) => { storm(g, now, [now.joints.hip[0] - 4, 0], false); } } : {}),
   tips: (j) => [gripAt(j.nearGrip, ...HELD)],
   fires: [{ at: (j) => gripAt(j.nearGrip, 46), root: (j) => gripAt(j.nearGrip, 4), size: 1, seed: 2 }],
   chains: {
@@ -181,30 +197,40 @@ export const windSlinger: Character = {
   },
   draw: (g, now) => {
     const { joints: j, lines, trails: [trail], phase } = now;
-    const wrap = { from: 0.42, turns: 5, materials: [M.TIP, M.ROPE, M.ROPE] };
+    const wrap = { from: 0.42, turns: level === 3 ? 0 : 5, materials: [M.TIP, M.ROPE, M.ROPE] };
     const isAttack = now.action === 'attack';
     // Gone while it flies. Then the hand takes the next one from the belt.
     const isHeld = !isAttack || phase < STRIKE + 0.005 || phase > 0.77;
     const spin = (now.action === 'idle' ? phase * TAU * (2 / 3) : 0) + (isAttack ? ease((phase - 0.05) / 0.3) * TAU : 0);
+    if (level > 1) {
+      // Wind has got under its feathers.
+      const k = level === 2 ? 1 : 1.15;
+      streams(g, now, hemOf(now, CLOAK, 5).map(({ at: root, turn }, i) => [root, turn * 0.55 + Math.PI * 0.45, (70 + (i % 2) * 30) * k, 10] as const));
+    }
     light.color = '#c9fff2';
+    flesh.m = skin;
     if (trail !== undefined && isAttack && phase < STRIKE + 0.12) smear(g, trail, now.tick, AIR);
     onStage(g, (body) => {
-      wing(body, j.far, lines['sleeveFar'] ?? [], true);
-      cloak(body, now);
+      wing(body, j.far, lines['sleeveFar'] ?? [], true, cloud);
+      cloak(body, now, cloud);
       fist(body, j.farGrip, true, BUILD.thick);
-      arm(body, j.far, true, 'slinger', guard(true), BUILD.thick);
-      leg(body, j.farLeg, BUILD, true, 'slinger', wrap); leg(body, j.nearLeg, BUILD, false, 'slinger', wrap);
+      arm(body, j.far, true, name, guard(true), BUILD.thick);
+      leg(body, j.farLeg, BUILD, true, name, wrap); leg(body, j.nearLeg, BUILD, false, name, wrap);
       strip(body, lines['skirt0'] ?? [], M.PLUME, 13); strip(body, lines['skirt2'] ?? [], M.PLUME, 12);
       strip(body, lines['skirt1'] ?? [], M.TIP, 15, [[2, '#fff4d0'], [3.2, '#1f8a8a']]);
-      torso(body, j, 'slinger', dress);
+      torso(body, j, name, dress);
+      if (level === 3) glowing(body, j, LAMPS.air);
       at(body, hipAt(j, -14, 0), j.hipLean, () => { blade(body, [0, 0], 0.4); }, 0.62);
-      slingerHead(body, now);
-      if (isHeld) blade(body, gripAt(j.nearGrip, ...HELD), j.nearGrip.turn + spin, 1.3);
-      wing(body, j.near, lines['sleeveNear'] ?? [], false);
-      arm(body, j.near, false, 'slinger', guard(false), BUILD.thick);
+      slingerHead(body, now, false, level);
+      if (isHeld) blade(body, gripAt(j.nearGrip, ...HELD), j.nearGrip.turn + spin, size);
+      wing(body, j.near, lines['sleeveNear'] ?? [], false, cloud);
+      arm(body, j.near, false, name, guard(false), BUILD.thick);
+      if (level === 3) cracks(body, [limb(j.near).slice(0, 3)], LAMPS.air, 1.7);
       fist(body, j.nearGrip, false, BUILD.thick);
-    }, [235, 330, 240, 40]);
+    }, [245, 340, 250, 40]);
+    flesh.m = M.SKIN;
+    if (level === 3) storm(g, now, [j.hip[0] - 4, 0], true);
     const p = (phase - STRIKE) / 0.24;
     if (isAttack && p > 0 && p < 1) gust(g, [BUILD.leg * 1.42 + p * 30, -BUILD.leg * 1.3], p);
   },
-};
+}; };

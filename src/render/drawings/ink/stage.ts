@@ -6,6 +6,9 @@ type Area = readonly [number, number, number, number];
 const AREA: Area = [200, 330, 250, 40];
 const [LINE, RIM] = ['#04040b', 'rgba(143,212,255,0.85)'];
 
+/** A light of one colour around everyone who is painted next, for gifts. Put it back to null afterwards. */
+export const around: { color: string | null } = { color: null };
+
 const layers = new Map<string, G | null>();
 function layer(name: string, width: number, height: number): G | null {
   let made = layers.get(name);
@@ -62,6 +65,14 @@ export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Nig
   const put = (from: G, [dx, dy]: Point = [0, 0]) => { g.drawImage(from.canvas, dx - left / sharp, dy - up / sharp, w / sharp, h / sharp); };
   const fill = (color: string) => { tinted.globalCompositeOperation = 'source-in'; tinted.fillStyle = color; tinted.fillRect(0, 0, w, h); };
   tinted.drawImage(solid.canvas, 0, 0);
+  if (around.color !== null) {
+    // First a soft light, then a clear edge of the same colour.
+    fill(around.color);
+    g.save(); g.shadowColor = around.color;
+    for (const blur of [26, 15, 15, 7]) { g.shadowBlur = blur * sharp; put(tinted); }
+    g.restore();
+    for (let i = 0; i < 16; i++) put(tinted, [Math.cos((i / 16) * TAU) * 4.6, Math.sin((i / 16) * TAU) * 4.6]);
+  }
   fill(LINE);
   for (let i = 0; i < 12; i++) put(tinted, [Math.cos((i / 12) * TAU) * 1.5, Math.sin((i / 12) * TAU) * 1.5]);
   put(body);
@@ -71,6 +82,6 @@ export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Nig
   tinted.drawImage(solid.canvas, 0, 0);
   tinted.globalCompositeOperation = 'destination-out';
   tinted.drawImage(solid.canvas, 1.8 * sharp, 1.6 * sharp);
-  fill(RIM);
+  fill(around.color ?? RIM);
   put(tinted);
 }

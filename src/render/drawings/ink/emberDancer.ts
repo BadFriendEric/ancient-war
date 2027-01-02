@@ -2,10 +2,11 @@
 import { clamp } from '../draw';
 import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, flesh, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { burning, burst, licks, wheel } from './fire';
+import { glowing, limb } from './higher';
 import { cracks, LAMPS } from './home';
 import { FIRE, furry, ink, lashing, light, M, type Material, part, turnedAway } from './kit';
 import type { Look } from '../levels';
-import { type Build, chestAt, gripAt, headAt, type Grip, hipAt, type Joints, type Limb, type Pose, posed, step, STRIDE, type Tracks } from './motion';
+import { type Build, chestAt, gripAt, headAt, type Grip, hipAt, type Pose, posed, step, STRIDE, type Tracks } from './motion';
 import { angle, at, between, brushed, css, curve, form, type G, halo, last, luck, mix, nth, oval, plus, type Point, ribbon, sprite, stroke, TAU } from './paint';
 import { type Character, type FirePlan, type Moment, type Worn } from './record';
 import { onStage } from './stage';
@@ -187,14 +188,6 @@ function burningMane(now: Moment, level: Look): Lick[] {
   const lag = lagOf(now, BUILD.head);
   return Array.from({ length: 5 }, (_, i): Lick => { const a = -3.2 + i * 0.2; return [headAt(now.joints, BUILD.head, -16 + Math.cos(a) * 20 + lag[0] * 0.5 + i * 3, -42 + Math.sin(a) * 18 + lag[1] * 0.5), a + now.joints.head + lag[1] * 0.01, (32 + (i % 2) * 14) * (level === 2 ? 1 : 1.12), level === 2 ? 15 : 17]; });
 }
-/** Light in the cracks of burnt limbs. */
-const limb = ({ from, joint, end }: Limb): Point[] => [0.3, 0.55, 0.8].map((k, i) => plus(between(from, joint, k), [i % 2 === 0 ? 2.4 : -2.4, 0])).concat([0.1, 0.35, 0.6, 0.85].map((k, i) => plus(between(joint, end, k), [i % 2 === 0 ? 2 : -2, 0])));
-/** Its heart is a fire, too. */
-function glowing(g: G, j: Joints): void {
-  cracks(g, [limb(j.nearLeg), limb(j.farLeg), [chestAt(j, -14, 12), chestAt(j, -4, 20), chestAt(j, 6, 14), chestAt(j, 15, 24)]], LAMPS.fire, 1.7);
-  const [x, y] = chestAt(j, 2, 24); halo(g, x, y, 34, FIRE.glow, 0.95); g.fillStyle = FIRE.light; g.fill(oval(x, y, 7, 8.4).path); g.fillStyle = FIRE.white; g.fill(oval(x, y, 4, 5).path);
-}
-
 export const dancer = (level: Look): Character => {
   const { name, pelt, lining, skin, torch: size } = SKINS[level];
   return {
@@ -222,7 +215,7 @@ export const dancer = (level: Look): Character => {
         strip(body, lines['skirt0'] ?? [], lining, 14); strip(body, lines['skirt2'] ?? [], lining, 13);
         strip(body, lines['skirt1'] ?? [], level === 3 ? M.TIP : M.LEAF, 16, [[2.2, '#ffd98a'], [2.9, '#6b1420'], [3.6, '#ffd98a']]);
         torso(body, j, name, dress(pelt));
-        if (level === 3) glowing(body, j);
+        if (level === 3) glowing(body, j, LAMPS.fire);
         dancerHead(body, now, false, level);
         torch(body, j.nearGrip, false, size);
         arm(body, j.near, false, name, guard(false)); fist(body, j.nearGrip, false);

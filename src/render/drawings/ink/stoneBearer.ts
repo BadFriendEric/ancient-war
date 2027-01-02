@@ -1,12 +1,15 @@
 // The Stone Bearer: a giant under the skull of a great bull. It carries a standing stone on its back, and fists of rock.
 import { STRIKE } from '../poses';
 import { breaking } from './blows';
-import { arm, belt, crestOf, eyes, type Glow, hide, hollow, hood, leg, strip, tooth } from './body';
+import { arm, belt, crestOf, eyes, flesh, type Glow, hide, hollow, hood, leg, strip, tooth } from './body';
 import { smear } from './fire';
+import { glowing, limb } from './higher';
+import { cracks, crystal, LAMPS, turf } from './home';
+import type { Look } from '../levels';
 import { furry, ink, lashing, light, M, type Material, part, turnedAway } from './kit';
 import { type Build, type ChainPlan, chestAt, gripAt, type Grip, hipAt, type Joints, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
-import { angle, at, between, brushed, type Corner, css, curve, form, type G, luck, mix, nth, oval, type Point, ribbon, sprite, stroke, TAU } from './paint';
-import type { Character, FirePlan, Worn } from './record';
+import { angle, at, between, brushed, type Corner, css, curve, form, type G, halo, luck, mix, nth, oval, type Point, ribbon, sprite, stroke, TAU } from './paint';
+import type { Character, FirePlan, Moment, Worn } from './record';
 import { onStage } from './stage';
 
 const BUILD: Build = { leg: 80, foot: 27, ankle: 12, torso: 82, shoulders: 84, hips: 52, arm: 104, neck: -6, head: 1.16, thick: 1.72 };
@@ -76,8 +79,40 @@ export function moss(s: G, line: readonly Point[], size: number, seed: number): 
   furry(s, line, () => Math.PI / 2, M.MOSS, { long: size * 0.9, wide: 2.6, rows: 3 });
 }
 
+/** What it is made of at each level. At level 3 hair and skin have turned to rock. */
+interface Skin { name: string; shag: Material; skin: Material; fist: number }
+const ROCKY: Material = { hi: '#a4a8a0', base: '#5a6068', low: '#363c4a', deep: '#12161f' };
+const SKINS: Record<Look, Skin> = {
+  1: { name: 'bearer', shag: M.SHAG, skin: M.SKIN, fist: 1 },
+  2: { name: 'bearer2', shag: M.SHAG, skin: M.SKIN, fist: 1.1 },
+  3: { name: 'bearer3', shag: ROCKY, skin: M.CLIFF, fist: 1.2 },
+};
+
+/** Gems that grow here, each with its own light that comes and goes. */
+function gems(g: G, now: Moment, list: readonly (readonly [x: number, y: number, high: number, lean: number])[]): void {
+  for (const [i, [x, y, high, lean]] of list.entries()) { halo(g, x + Math.sin(lean) * high * 0.5, y - high * 0.5, high * 0.75, LAMPS.earth.glow, 0.45 + 0.15 * now.wave(0.5, i)); crystal(g, [x, y], high, LAMPS.earth, lean); }
+}
+/** At level 3 it carries a mountain: peaks that lean on each other, with gems in the clefts. */
+function mountain(g: G, now: Moment): void {
+  const { joints: j } = now;
+  at(g, chestAt(j, -44, 14), j.lean * 0.9 - 0.12, () => {
+    gems(g, now, [[-58, -84, 54, -0.5], [-36, -112, 62, -0.22], [44, -112, 54, 0.34]]);
+    sprite(g, 'bearer-mountain', [-130, -190, 90, 100], (s) => {
+      const peak = (corners: readonly Point[], m: Material, size: number, moss: readonly Point[], seed: number): void => { rock(s, corners, m, size); turf(s, moss, 8, seed); };
+      peak([[-108, 50], [-102, -28], [-84, -74], [-62, -52], [-44, -4], [-40, 64]], M.CLIFF, 1, [[-98, -40], [-84, -66], [-68, -52]], 3);
+      peak([[6, 40], [14, -84], [38, -128], [60, -92], [70, -20], [64, 40]], M.CLIFF, 1, [[20, -92], [38, -118], [54, -96]], 5);
+      peak([[-70, 64], [-62, -72], [-34, -134], [-14, -166], [12, -134], [30, -70], [40, 20], [26, 66], [-18, 76]], M.STONE, 1.5, [[-44, -110], [-28, -138], [-13, -156], [4, -138], [14, -122]], 9);
+      cracks(s, [[[-44, 36], [-30, -2], [-46, -34], [-28, -70], [-36, -96]], [[-30, -2], [-12, -18]], [[-28, -70], [-10, -82]], [[-92, 34], [-82, 2], [-90, -24]], [[46, -14], [38, -46], [48, -70]]], LAMPS.earth, 2.8);
+    });
+    gems(g, now, [[-74, -8, 40, -0.6], [-62, 14, 28, -1]]);
+  });
+}
+
 /** The stone on its back, older than the village. Its sign is one of ours: a hill with the sun inside. */
-function menhir(g: G, j: Joints): void {
+function menhir(g: G, now: Moment, level: Look): void {
+  const { joints: j } = now;
+  if (level === 3) { mountain(g, now); return; }
+  if (level === 2) at(g, chestAt(j, -44, 14), j.lean * 0.9 - 0.12, () => { gems(g, now, [[-38, -64, 52, -0.62], [-22, -84, 66, -0.28], [6, -90, 72, 0.06], [28, -74, 50, 0.44]]); });
   at(g, chestAt(j, -44, 14), j.lean * 0.9 - 0.12, () => { sprite(g, 'bearer-stone', [-64, -112, 60, 84], (s) => {
     rock(s, [[-30, -88], [-4, -104], [26, -90], [40, -50], [42, 24], [26, 62], [-18, 70], [-44, 46], [-50, -6], [-44, -58]], M.STONE, 1.5, () => {
       for (const line of [[[-32, -70], [-22, -44], [-34, -18], [-26, 8]], [[20, -84], [12, -60], [22, -40]], [[-8, 66], [-2, 44], [10, 34]]] as Point[][]) { stroke(s, line, ink('#1e2034'), 2.6, false); stroke(s, line.map(([x, y]): Point => [x + 1.6, y + 1]), css('#eef2f2', 0.55), 1.2, false); }
@@ -87,29 +122,34 @@ function menhir(g: G, j: Joints): void {
     });
     moss(s, [[-34, -76], [-24, -90], [-10, -99], [6, -101], [20, -93]], 11, 3);
     moss(s, [[-46, 28], [-42, 44], [-30, 56]], 9, 8);
-  }); });
+  });
+    if (level === 2) { cracks(g, [[[-40, 30], [-32, 6], [-42, -18], [-30, -42], [-36, -62]], [[-32, 6], [-18, 0]]], LAMPS.earth, 2.6); gems(g, now, [[-48, 6, 34, -0.9], [-46, 26, 24, -1.3]]); }
+  });
 }
 
 /** A fist in a shell of rock that is tied on with cords. It points along the hand. */
-function stoneFist(g: G, { at: place, turn }: Grip, far: boolean): void {
+function stoneFist(g: G, { at: place, turn }: Grip, far: boolean, level: Look): void {
+  const { name, fist } = SKINS[level];
   const [stone, cord] = [turnedAway(M.STONE, far), turnedAway(M.ROPE, far)];
-  at(g, place, turn, () => { sprite(g, `bearer-fist-${far}`, [-34, -36, 42, 36], (s) => {
+  at(g, place, turn, () => { sprite(g, `${name}-fist-${far}`, [-34, -36, 42, 36], (s) => {
     rock(s, [[-22, -19], [-4, -27], [20, -25], [33, -10], [34, 11], [20, 25], [-6, 26], [-23, 17]], stone, 1, () => { stroke(s, [[4, -26], [10, -12], [2, 0], [10, 12]], ink('#1e2034'), 2.4, false); });
     for (const [y, r] of [[-15, 9], [0, 10], [14, 8.6]] as const) rock(s, [[24 - r * 0.6, y - r * 0.8], [24 + r * 0.8, y - r * 0.7], [24 + r * 1.2, y + r * 0.1], [24 + r * 0.6, y + r * 0.9], [24 - r * 0.7, y + r * 0.8]], stone, 0.4);
     lashing(s, -20, 11, 21, cord);
     if (!far) moss(s, [[-8, -25], [3, -28], [14, -25]], 6, 2);
-  }); });
+    if (level > 1) cracks(s, [[[-14, -8], [-2, -2], [2, 10], [14, 14]], [[-2, -2], [10, -8], [18, -4]]], LAMPS.earth, 2);
+  }); }, fist);
 }
 
 // ---------- Body ----------
 
 /** A barrel of a body in shaggy hide, with the cords that hold the stone. */
-function trunk(g: G, j: Joints): void {
-  at(g, j.hip, j.hipLean + j.lean * 0.28, () => { sprite(g, 'bearer-trunk', [-66, -108, 66, 34], (s) => {
-    part(s, form([[-38, -84], [0, -96], [38, -84], [43, -56], [33, -20], [31, 8], [0, 16], [-31, 8], [-33, -20], [-43, -56]]), M.SHAG, { drop: 0, size: 1.8, turn: 1.5, paint: () => {
-      for (let row = 0; row < 8; row++) for (let i = 0; i < 12; i++) { const [x, y] = [-44 + i * 8 + (row % 2) * 4, -92 + row * 12]; brushed(s, [[x, y], [x + 1, y + 9], [x - 3 + luck(i + row) * 5, y + 19]], ink(mix(M.SHAG.low, M.SHAG.hi, luck(row * 12 + i)), 0.85), 5, 0.8); }
+function trunk(g: G, j: Joints, { name, shag }: Skin, level: Look): void {
+  at(g, j.hip, j.hipLean + j.lean * 0.28, () => { sprite(g, `${name}-trunk`, [-66, -108, 66, 34], (s) => {
+    part(s, form([[-38, -84], [0, -96], [38, -84], [43, -56], [33, -20], [31, 8], [0, 16], [-31, 8], [-33, -20], [-43, -56]]), shag, { drop: 0, size: 1.8, turn: 1.5, paint: () => {
+      for (let row = 0; row < 8; row++) for (let i = 0; i < 12; i++) { const [x, y] = [-44 + i * 8 + (row % 2) * 4, -92 + row * 12]; brushed(s, [[x, y], [x + 1, y + 9], [x - 3 + luck(i + row) * 5, y + 19]], ink(mix(shag.low, shag.hi, luck(row * 12 + i)), 0.85), 5, 0.8); }
     } });
     for (const line of [[[-36, -84], [-12, -52], [6, -20], [26, 2]], [[36, -84], [16, -52], [2, -28], [-22, 2]]] as Point[][]) { const p = curve(line, 7); stroke(s, line, ink('#24121a'), 9); for (let i = 0; i < p.length - 1; i++) at(s, nth(p, i), angle(nth(p, i), nth(p, i + 1)), () => { part(s, oval(0, 0, 4.6, 3, 0.7), M.ROPE, { drop: 1, size: 0.18, grain: 0 }); }); }
+    if (level === 3) cracks(s, [[[-34, -62], [-24, -46], [-30, -30], [-18, -12]], [[-24, -46], [-12, -44]], [[34, -60], [26, -42], [32, -26], [22, -10]]], LAMPS.earth, 2.4);
     rock(s, [[-9, -40], [4, -47], [16, -38], [14, -23], [2, -17], [-10, -25]], M.STONE, 0.5, () => { stroke(s, [[-4, -28], [3, -39], [10, -28]], '#a9e84a', 3.4); });
     at(s, [0, 0], 0, () => { belt(s, [[-6, M.LEATHER], [-0.6, M.MOSS], [5, M.LEATHER]]); }, 1.95, 1.5);
     for (const x of [-24, -14, 14, 24]) tooth(s, [x, 13], 0, 13, 3.6);
@@ -117,12 +157,12 @@ function trunk(g: G, j: Joints): void {
 }
 
 /** A mane of moss and hair over the shoulders, wide like a hill. */
-function mantle(g: G, j: Joints): void {
-  at(g, chestAt(j, 0, 0), j.lean * 0.9, () => { sprite(g, 'bearer-mantle', [-82, -48, 76, 62], (s) => {
+function mantle(g: G, j: Joints, { name, shag }: Skin): void {
+  at(g, chestAt(j, 0, 0), j.lean * 0.9, () => { sprite(g, `${name}-mantle`, [-82, -48, 76, 62], (s) => {
     const edge: Point[] = [[-68, 24], [-58, 34], [-44, 30], [-30, 36], [-14, 30], [2, 36], [18, 29], [34, 34], [48, 25], [58, 22]];
-    furry(s, curve(edge, 3), () => Math.PI / 2, M.SHAG, { long: 20, wide: 6, rows: 3 });
-    part(s, form([[-68, 24], [-64, -4], [-44, -26], [-10, -36], [26, -32], [50, -14], [58, 22], ...[...edge].reverse().slice(1, -1).map(([x, y]): Corner => [x, y])]), M.SHAG, { drop: 0, size: 1.6, turn: 1.4, paint: () => {
-      for (let row = 0; row < 5; row++) for (let i = 0; i < 17; i++) { const [x, y] = [-70 + i * 8 + (row % 2) * 4, -32 + row * 13 + Math.abs(i - 8) * 1.6]; brushed(s, [[x, y], [x + (i - 8) * 0.5, y + 9], [x + (i - 8), y + 21]], ink(mix(M.SHAG.low, M.SHAG.hi, luck(row * 17 + i) * 0.9), 0.9), 6, 0.8); }
+    furry(s, curve(edge, 3), () => Math.PI / 2, shag, { long: 20, wide: 6, rows: 3 });
+    part(s, form([[-68, 24], [-64, -4], [-44, -26], [-10, -36], [26, -32], [50, -14], [58, 22], ...[...edge].reverse().slice(1, -1).map(([x, y]): Corner => [x, y])]), shag, { drop: 0, size: 1.6, turn: 1.4, paint: () => {
+      for (let row = 0; row < 5; row++) for (let i = 0; i < 17; i++) { const [x, y] = [-70 + i * 8 + (row % 2) * 4, -32 + row * 13 + Math.abs(i - 8) * 1.6]; brushed(s, [[x, y], [x + (i - 8) * 0.5, y + 9], [x + (i - 8), y + 21]], ink(mix(shag.low, shag.hi, luck(row * 17 + i) * 0.9), 0.9), 6, 0.8); }
     } });
     moss(s, [[-62, 2], [-54, -12], [-42, -22], [-28, -28]], 11, 5); moss(s, [[38, -18], [48, -8], [54, 4]], 9, 9);
     rock(s, [[-66, 4], [-52, -10], [-36, -6], [-30, 10], [-42, 24], [-60, 20]], M.STONE, 0.7);
@@ -154,28 +194,33 @@ function bull(s: G): void {
   moss(s, [[-16, -88], [-6, -93]], 7, 12);
 }
 
-export function bearerHead(g: G, now: Worn, empty = false): void {
+export function bearerHead(g: G, now: Worn, empty = false, level: Look = 1): void {
+  const { name, shag } = SKINS[level];
   const { joints: j } = now;
   at(g, j.neck, j.head, () => {
-    if (!empty) sprite(g, 'bearer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.MOSS, M.SHAG); });
-    sprite(g, 'bearer-skull', [-122, -166, 130, 10], bull);
+    if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, M.MOSS, shag); });
+    sprite(g, `${name}-skull`, [-122, -166, 130, 10], (s) => {
+      bull(s);
+      // At higher levels, the light of the gems shines through the bone.
+      if (level > 1) cracks(s, [[[-14, -84], [-8, -76], [-15, -70]], [[30, -90], [25, -80], [33, -74], [30, -66]], ...(level === 3 ? [[[-34, -77], [-52, -74], [-62, -82], [-80, -84]], [[58, -76], [72, -74], [82, -84], [96, -86]]] as Point[][] : [])], LAMPS.earth, 1.9);
+    });
     eyes(g, now, empty ? hollow(MOSSY) : MOSSY);
   }, BUILD.head);
 }
 
-function guard(far: boolean) {
+const guard = (shag: Material) => (far: boolean) => {
   return (s: G): void => {
-    part(s, form([[6, -8.6], [18, -9.6], [30, -7.4], [30, 7], [18, 8.6], [6, 8]]), turnedAway(M.SHAG, far), { drop: 2, size: 0.45, grain: 1 });
+    part(s, form([[6, -8.6], [18, -9.6], [30, -7.4], [30, 7], [18, 8.6], [6, 8]]), turnedAway(shag, far), { drop: 2, size: 0.45, grain: 1 });
     for (const x of [8, 24]) lashing(s, x, 6, 8.6, turnedAway(x === 8 ? M.MOSS : M.ROPE, far));
   };
-}
+};
 
 const heavy = (root: Point, turn: number, long: number, k: number): ChainPlan => ({ count: 7, long, stiff: 110, drag: 9, weight: 1300, wind: 0.7 + k * 0.1, curl: 0.02, bend: 0.22, at: (j) => chestAt(j, ...root), turn: (j) => Math.PI / 2 + turn + j.lean * 0.4 });
 const flap = (x: number, turn: number, long: number): ChainPlan => ({ count: 6, long, stiff: 100, drag: 9, weight: 1500, wind: 0.5, bend: 0.24, at: (j) => hipAt(j, x, 4), turn: (j) => Math.PI / 2 + turn + j.hipLean });
 const swing = (grip: 'nearGrip' | 'farGrip'): FirePlan => ({ at: (j) => gripAt(j[grip], 26), root: (j) => gripAt(j[grip], -6), size: 1, seed: 1 });
 const DUST = [['#1d2a1c', 0.9], ['#5f8f35', 0.66], ['#b9ef58', 0.34], ['#fbffe0', 0.14]] as const;
 
-export const stoneBearer: Character = {
+export const stoneBearer = (level: Look): Character => { const look = SKINS[level]; const { name, shag, skin } = look; return {
   build: BUILD, poseAt, tips: (j) => [gripAt(j.nearGrip, 20), gripAt(j.farGrip, 20)], fires: [swing('nearGrip'), swing('farGrip')],
   chains: {
     cloak0: heavy([-14, 6], 0.1, 86, 0), cloak1: heavy([-30, 4], 0.26, 96, 1), cloak2: heavy([-48, 10], 0.42, 92, 2),
@@ -183,27 +228,30 @@ export const stoneBearer: Character = {
   },
   draw: (g, now) => {
     const { joints: j, lines, trails: [near, far] } = now;
-    const wrap = { from: 0.2, turns: 5, materials: [M.SHAG, M.ROPE, M.SHAG] };
+    const wrap = { from: 0.2, turns: level === 3 ? 0 : 5, materials: [M.SHAG, M.ROPE, M.SHAG] };
     const isDown = now.action === 'attack' && now.phase < STRIKE + 0.1 && now.phase > 0.38;
     light.color = '#eaffb0';
     if (isDown && far !== undefined) smear(g, far, now.tick, DUST);
+    flesh.m = skin;
     onStage(g, (body) => {
       hide(body, now, ['cloak0', 'cloak1', 'cloak2'], {
         m: M.MOSS, dip: (k, across, n) => [[...between(across(k + 0.4, n - 1), across(k + 0.4, n), 0.5), true], [...across(k + 0.6, n), true]],
         paint: (across, n) => { for (let row = n - 1; row >= 1; row--) for (let i = 0; i < 9; i++) { const q = Math.min(2, ((i + (row % 2) * 0.5) / 9) * 2); const [a, b] = [across(q, row), across(q, row + 1)]; brushed(body, [a, between(a, b, 0.7), [b[0] - 3, b[1] + 6]], ink(mix(M.MOSS.low, M.MOSS.hi, luck(row * 9 + i) * 0.85), 0.9), 7, 0.8); } },
       });
-      menhir(body, j);
-      arm(body, j.far, true, 'bearer', guard(true), BUILD.thick); stoneFist(body, j.farGrip, true);
-      leg(body, j.farLeg, BUILD, true, 'bearer', wrap); leg(body, j.nearLeg, BUILD, false, 'bearer', wrap);
-      strip(body, lines['skirt0'] ?? [], M.SHAG, 26); strip(body, lines['skirt2'] ?? [], M.SHAG, 25);
-      trunk(body, j);
+      menhir(body, now, level);
+      arm(body, j.far, true, name, guard(shag)(true), BUILD.thick); stoneFist(body, j.farGrip, true, level);
+      leg(body, j.farLeg, BUILD, true, name, wrap); leg(body, j.nearLeg, BUILD, false, name, wrap);
+      if (level === 3) glowing(body, j, LAMPS.earth, 5);
+      strip(body, lines['skirt0'] ?? [], shag, 26); strip(body, lines['skirt2'] ?? [], shag, 25);
+      trunk(body, j, look, level);
       strip(body, lines['skirt1'] ?? [], M.MOSS, 28, [[1.6, '#f6e6b0'], [2.5, '#24401f'], [3.4, '#f6e6b0']]);
-      mantle(body, j);
-      bearerHead(body, now);
-      arm(body, j.near, false, 'bearer', guard(false), BUILD.thick); stoneFist(body, j.nearGrip, false);
-    }, [205, 350, 230, 40]);
+      mantle(body, j, look);
+      bearerHead(body, now, false, level);
+      arm(body, j.near, false, name, guard(shag)(false), BUILD.thick); if (level === 3) cracks(body, [limb(j.near, 5).slice(0, 3)], LAMPS.earth, 2.2); stoneFist(body, j.nearGrip, false, level);
+    }, [260, 400, 250, 40]);
+    flesh.m = M.SKIN;
     if (isDown && near !== undefined) smear(g, near, now.tick, DUST);
     const p = (now.phase - STRIKE) / 0.34;
-    if (now.action === 'attack' && p > 0 && p < 1) breaking(g, [BUILD.leg * 1.62, 2], p, 1);
+    if (now.action === 'attack' && p > 0 && p < 1) breaking(g, [BUILD.leg * 1.62, 2], p, SKINS[level].fist);
   },
-};
+}; };
