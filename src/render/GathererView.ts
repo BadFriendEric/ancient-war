@@ -27,6 +27,7 @@ import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
 import { ringParts } from './ringParts';
 import { bake, bakeStill } from './sheets';
+import { SIZES } from './sizes';
 import { TREE_SCALE } from './treePicture';
 import { seedPlace } from './treePlan';
 import { swayOf } from './unitMotion';
@@ -45,7 +46,7 @@ const PACES = [1, 1.09, 0.94, 1.04, 0.9];
 /** Those who wait change their cloak this often, in seconds. */
 export const CLOAK_SECONDS = 1.2;
 /** How far one repeat of the walk goes when nobody hurries, in pixels. */
-const STRIDE = strideOf('gatherer') * GATHERER_SCALE;
+const STRIDE = strideOf('gatherer') * GATHERER_SCALE * SIZES.gatherer;
 /** Where they stand at a site, from its middle to their feet. As far apart as possible. */
 const PLACES_AT_SITE = [
   { x: -57, y: 4 },
@@ -58,10 +59,10 @@ const PLACES_AT_SITE = [
 const AT_BUILDING: Point = { x: 36, y: 40 };
 /** Where they wait to be sent: on both sides of the Spirit Tree's jaws, and beside its baskets. */
 const WAITING: readonly Point[] = [
-  { x: 350, y: 654 },
-  { x: 430, y: 654 },
-  { x: 302, y: 711 },
-  { x: 478, y: 711 },
+  { x: TREE.x - 40, y: TREE.y + 42 },
+  { x: TREE.x + 40, y: TREE.y + 42 },
+  { x: TREE.x - 88, y: 711 },
+  { x: TREE.x + 88, y: 711 },
 ];
 /** Where they go in and come out. */
 export const DOOR: Point = { x: TREE.x, y: TREE.y + 34 };
@@ -198,7 +199,10 @@ export class GathererView {
       picture
         .setTexture(key, pictureOf(action, phase))
         .setPosition(x, y - up)
-        .setScale(size, size * stretch * (calm ? 1 : settling(age * 1000)))
+        .setScale(
+          size * SIZES.gatherer,
+          size * SIZES.gatherer * stretch * (calm ? 1 : settling(age * 1000)),
+        )
         .setAngle(tilt)
         .setFlipX(facingLeft)
         .setDepth(y / 100_000)

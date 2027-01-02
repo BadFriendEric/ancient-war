@@ -44,6 +44,7 @@ import {
   type Point,
   SITE_AREA,
   SITES,
+  TREE,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { SpiritTree } from './spiritTree';
@@ -66,12 +67,16 @@ const HUT_MARK: Point = { x: -46, y: -34 };
 /** Above the picture of a hut, which covers the edge of its plot. */
 const BAR_DEPTH = 0.0005;
 /** In front of the tree and the sites, and behind whoever stands before them. */
-const TREE_DEPTH = 0.0061;
+const TREE_DEPTH = TREE.y / 100_000 + 0.000_05;
+/** In front of everyone on the land and the baskets, because numbers have to be read. */
+const TEXT_DEPTH = 0.0078;
+/** Away from whoever stands beside the baskets. */
+const COUNT_ASIDE: Record<ElementType, number> = { earth: 0, water: -10, fire: 8, air: 0 };
 /** Like everyone who stands on the land, so that gatherers can walk past behind a site. */
 const siteDepth = (element: ElementType): number => (SITES[element].y + 2) / 100_000;
 
 /** From the middle of the place of your champion to the altar beside its house. */
-const ALTAR = 59;
+const ALTAR = 48;
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */
@@ -147,7 +152,7 @@ export class LandView {
     addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
-    this.#championStatus = label(champion.x, champion.y + 48).setDepth(TREE_DEPTH);
+    this.#championStatus = label(champion.x, champion.y + 48).setDepth(TEXT_DEPTH);
 
     this.#altar = new Altar(scene, { x: champion.x + ALTAR, y: champion.y + DOORSTEP });
 
@@ -158,15 +163,16 @@ export class LandView {
     const createSite = (element: ElementType): GameObjects.Text => {
       const { x, y } = SITES[element];
       const depth = siteDepth(element);
+      const aside = COUNT_ASIDE[element];
       addLandArt(scene, element)
         .setPosition(x, y + 4)
         .setDepth(depth);
       addIcon(scene, element)
-        .setPosition(x - 16, y + 50)
-        .setDepth(depth);
-      return label(x + 2, y + 50)
+        .setPosition(x - 16 + aside, y + 50)
+        .setDepth(TEXT_DEPTH);
+      return label(x + 2 + aside, y + 50)
         .setOrigin(0, 0.5)
-        .setDepth(depth);
+        .setDepth(TEXT_DEPTH);
     };
     this.#sites = {
       fire: createSite('fire'),

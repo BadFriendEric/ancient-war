@@ -1,0 +1,30 @@
+<!doctype html>
+<body style="margin: 0; background: #17264f; color: #fff; font: 14px sans-serif">
+  <script type="module">
+    // Moments of movements in rows: ?list=watchfire/1:throw:0.1,0.3,0.4;healing-pool/1:heal:0.2,0.5&s=2
+    import { INK } from '/src/render/drawings/ink/set.ts';
+    const q = new URLSearchParams(location.search);
+    const size = Number(q.get('s') ?? 2);
+    for (const row of (q.get('list') ?? 'watchfire/1:throw:0.1,0.3,0.4,0.6').split(';')) {
+      const [id, name, moments] = row.split(':');
+      const [folder, level, gift] = id.split('/');
+      const art = INK.artOf(folder, Number(level ?? 1), gift ?? null);
+      const { left, up, right, down } = art.extent;
+      const k = art.scale * size;
+      const line = document.createElement('div');
+      line.style.whiteSpace = 'nowrap';
+      for (const phase of moments.split(',')) {
+        const canvas = document.createElement('canvas');
+        canvas.width = (left + right) * k;
+        canvas.height = (up + down) * k;
+        const g = canvas.getContext('2d');
+        g.scale(k, k);
+        g.translate(left, up);
+        art.movements.find((move) => move.name === name).paint(g, Number(phase));
+        line.append(canvas);
+      }
+      document.body.append(line);
+    }
+    document.title = 'done';
+  </script>
+</body>

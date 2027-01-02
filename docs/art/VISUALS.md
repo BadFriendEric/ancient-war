@@ -90,11 +90,11 @@ Several ticks can run in one frame, so record moments per tick and play them in 
 
 ## Who owns what
 
-| Visuals session                                                                                                                        | Gameplay session                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                        | `src/sim`, `src/ai`, `balance`, `tests/sim`                                    |
-| `src/render/effects/` (new)                                                                                                            | `DESIGN.md`, `ROADMAP.md`                                                      |
-| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `stacks.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `powerInfo.ts` |
+| Visuals session                                                                                                                      | Gameplay session                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `ART.md`, `VISUALS.md`, `mockups/`, `drawings/`                                                                                      | `src/sim`, `src/ai`, `balance`, `tests/sim`                                    |
+| `src/render/effects/` (new)                                                                                                          | `DESIGN.md`, `ROADMAP.md`                                                      |
+| `RoadView.ts`, `Terrain.ts`, `bake.ts`, `landArt.ts`, `unitArt.ts`, `PreloadScene.ts`, `rows.ts`, `GathererView.ts`, `unitMotion.ts` | `placeOptions.ts`, `PlacePopup.ts`, `names.ts`, `StatusBar.ts`, `powerInfo.ts` |
 
 Shared, so make small changes and merge often: `MatchScene.ts`, `LandView.ts`, `map.ts`, `style.ts`, `config.ts`, `CLAUDE.md`, `ARCHITECTURE.md`, `PATCH_NOTES.md`.
 

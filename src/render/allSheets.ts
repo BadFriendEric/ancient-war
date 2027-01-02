@@ -1,6 +1,7 @@
 import { altarSheet } from './altar';
 import type { Folder } from './artSets';
 import type { MovingRecipe, Recipe } from './bake';
+import { eagleSheet } from './eagleArt';
 import { clashSheets } from './effects/clash/clashArt';
 import { effectSheet } from './effects/effectArt';
 import { giftEffectSheet } from './effects/giftArt';
@@ -11,15 +12,17 @@ import { hutSheets } from './HutPictures';
 import { landSheets, symbolSheets } from './landArt';
 import { markSheets } from './LandMarks';
 import { powerSymbolSheet } from './powerSymbol';
+import { relicSheets } from './relicArt';
 import { sacredSheet } from './sacredGround';
 import { cardRecipe } from './sheets';
+import { sideLightSheet } from './SideLight';
 import { treeLightSheet } from './spiritTree';
 import { terrainSheet } from './Terrain';
 import { treeMenuSheets } from './TreeMenu';
 import { budLightSheet, FRUIT_FOLDERS } from './treeBuds';
 import { treeSheets } from './treePicture';
 import { BUDS, budFolder } from './treePlan';
-import { unitSheets } from './unitArt';
+import { portraitSheets, unitSheets } from './unitArt';
 import { LIFE_FOLDERS } from './VillageLife';
 import { villageSheet } from './villageSheet';
 
@@ -53,9 +56,11 @@ export function everySheet(): EverySheet {
       ...symbolSheets(),
       ...markSheets(),
       ...[...units.cards, ...huts].map(cardRecipe),
+      ...portraitSheets(),
       powerSymbolSheet(),
       seedSheet(GATHERER_SCALE),
       budLightSheet,
+      sideLightSheet,
       ...treeMenuSheets(),
     ]),
     still: unique(still),
@@ -68,9 +73,11 @@ export function everySheet(): EverySheet {
       ...ELEMENTS.map((element) => villageSheet(`${element}-basket`)),
       ...ELEMENTS.map(sacredSheet),
       ...clashSheets(),
+      ...relicSheets(),
+      ...[eagleSheet()].filter((sheet) => sheet !== null),
       treeLightSheet,
       effectSheet,
-      giftEffectSheet,
+      giftEffectSheet(),
       terrainSheet(),
     ]),
   };

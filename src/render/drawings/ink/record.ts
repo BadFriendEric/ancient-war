@@ -35,7 +35,13 @@ export interface Character {
   build: Build;
   chains: Readonly<Record<string, ChainPlan>>;
   fires: readonly FirePlan[];
+  /** Where it hits, for a gift that sits there. */
+  tips: (j: Joints) => readonly Point[];
+  /** What stands around it, behind everything that it wears. */
+  aura?: (g: G, moment: Moment) => void;
   poseAt: (action: string, phase: number) => Pose;
+  /** Animals have a skeleton of their own, and only tell where cloth and gifts hang on them. */
+  jointsAt?: (action: string, phase: number) => Joints;
   draw: (g: G, moment: Moment) => void;
 }
 
@@ -43,19 +49,20 @@ const SECONDS_BEFORE = 2.4;
 /** How long a trail is, in seconds. */
 const MEMORY = 0.9;
 
-function record({ build, chains, fires, poseAt }: Character, action: string, seconds: number, count: number): Moment[] {
+function record({ build, chains, fires, poseAt, jointsAt = (action, phase) => solve(poseAt(action, phase), build) }: Character, action: string, seconds: number, count: number, isOnce: boolean): Moment[] {
   const each = Math.ceil((seconds * 120) / count);
   const ticks = each * count;
   const tick = seconds / ticks;
   const times = (perSecond: number) => Math.max(1, Math.round(perSecond * seconds));
-  const joints = (phase: number) => solve(poseAt(action, phase), build);
+  const joints = (phase: number) => jointsAt(action, phase);
   const chainList = Object.entries(chains).map(([name, plan], i) => ({ name, chain: new Chain(plan, i * 1.7, joints(0)) }));
   const ground = action === 'walk' ? (STRIDE * build.leg) / seconds : 0;
   const trails = fires.map((fire) => ({ ...fire, past: [] as { tip: Point; root: Point }[] }));
   const before = Math.ceil(SECONDS_BEFORE / seconds) * ticks;
   const out: Moment[] = [];
   for (let i = -before; i < ticks; i++) {
-    const phase = ((i % ticks) + ticks) % ticks / ticks;
+    // What happens once begins at rest, and its last picture is the very end.
+    const phase = isOnce ? Math.max(0, i) / (ticks - each) : ((i % ticks) + ticks) % ticks / ticks;
     const j = joints(phase);
     const wave: Wave = (perSecond, offset = 0) => Math.sin(phase * times(perSecond) * TAU + offset);
     for (const { chain } of chainList) chain.step(tick, j, -110 - (action === 'walk' ? 560 : 0), wave);
@@ -73,14 +80,16 @@ function record({ build, chains, fires, poseAt }: Character, action: string, sec
   return out;
 }
 
-/** A movement of this character. It is only played once someone asks for its first picture. */
-export function recorded(who: Character, name: string, count: number, seconds: number): Movement {
+/** A movement of this character, which goes round and round unless it happens `isOnce`. It is only played once someone asks for its first picture. */
+export function recorded(who: Character, name: string, count: number, seconds: number, isOnce = false): Movement {
   let moments: Moment[] | undefined;
   return {
     name, count, paint: (g, phase) => {
-      moments ??= record(who, name, seconds, count);
+      moments ??= record(who, name, seconds, count, isOnce);
       const moment = moments[Math.min(count - 1, Math.round(phase * count))];
-      if (moment !== undefined) who.draw(g, moment);
+      if (moment === undefined) return;
+      who.aura?.(g, moment);
+      who.draw(g, moment);
     },
   };
 }

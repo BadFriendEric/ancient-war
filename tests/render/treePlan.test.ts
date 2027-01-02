@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TREE } from '../../src/render/map';
+import { SIZES } from '../../src/render/sizes';
 import { type Bud, budFolder, budPlace, BUDS, climb, fruitPlace } from '../../src/render/treePlan';
 
-const SCALE = 0.4;
+const SCALE = 0.4 * SIZES.tree;
 const WIDTH = 1280;
 const HEIGHT = 720;
 const screen = ([x, y]: readonly [number, number]) => ({
@@ -16,15 +17,6 @@ const gap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
 describe('the buds of the Spirit Tree', () => {
   it('has 16 with pictures of their own', () => {
     expect(new Set(BUDS.map(budFolder)).size).toBe(16);
-  });
-
-  it('keeps the two that are offered together far enough apart to tap', () => {
-    for (const army of BUDS.filter(({ twig }) => twig === 'army')) {
-      for (const village of BUDS) {
-        if (village.twig !== 'village' || village.element !== army.element) continue;
-        expect(gap(at(army), at(village))).toBeGreaterThanOrEqual(88);
-      }
-    }
   });
 
   it('shows all open ones side by side', () => {

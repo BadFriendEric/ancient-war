@@ -1,75 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { formation } from '../../src/render/stacks';
-import { assign, type Centre, glide, type Places, shareOf, stepTo } from '../../src/render/steps';
+import { toLane } from '../../src/render/map';
+import { driftTo, type Floating, glide, type Places } from '../../src/render/steps';
 
-const group = (...ids: number[]) => ids.map((id) => ({ id }));
-
-/** Puts everyone in their place at once. */
-function arrange(ids: number[], places: Places = new Map()): Places {
-  const units = group(...ids);
-  for (const { unit, back, across } of assign(units, formation(units.length), places)) {
-    places.set(unit.id, { back, across });
-  }
-  return places;
+/** Where someone is on the road after each frame. */
+function drift(ms: number, frames: number, to: { back: number; across: number }) {
+  const places: Places = new Map([[1, { back: 0, across: 0, speed: { back: 0, across: 0 } }]]);
+  return Array.from({ length: frames }, () => driftTo(places, 1, to, ms / frames));
 }
 
-describe('places in a group', () => {
-  it('fills rows from the front', () => {
-    const places = arrange([1, 2, 3, 4]);
-    expect([1, 2, 3, 4].map((id) => places.get(id)?.back)).toEqual([0, 0, 0, 1]);
-    expect([1, 2, 3].map((id) => places.get(id)?.across)).toEqual([-1, 0, 1]);
+describe('drifting to a better place', () => {
+  const to = { back: toLane(60), across: 54 };
+
+  it('lets newcomers start in the middle of the road', () => {
+    expect(driftTo(new Map(), 1, { back: 500, across: 27 }, 0)).toMatchObject({
+      back: 500,
+      across: 0,
+    });
   });
 
-  it('gives every unit exactly one place, up to the most that are drawn', () => {
-    for (let count = 1; count <= 12; count++) {
-      const units = group(...Array.from({ length: count }, (_, i) => i));
-      const placed = assign(units, formation(count), new Map());
-      expect(placed).toHaveLength(formation(count).length);
-      expect(new Set(placed.map(({ unit }) => unit.id)).size).toBe(placed.length);
-    }
+  it('is never in a hurry', () => {
+    const ways = drift(8_000, 480, to).map(({ across }) => across);
+    const steps = ways.map((at, i) => at - (ways[i - 1] ?? 0));
+    // In pixels for each of 60 frames a second: at most 16 a second.
+    expect(Math.max(...steps)).toBeLessThanOrEqual(16 / 60 + 0.001);
+    // It sets off gently, never turns back, and arrives.
+    expect(steps[0]).toBeLessThan(0.05);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(ways.at(-1)).toBeGreaterThan(51);
+    expect(ways.at(-1)).toBeLessThanOrEqual(54);
   });
 
-  it('moves nobody when two units of a row overtake each other', () => {
-    const places = arrange([1, 2, 3]);
-    const before = structuredClone(places);
-    expect(arrange([2, 1, 3], places)).toEqual(before);
-  });
-
-  it('lets someone from behind step up when a unit falls, while the others stay', () => {
-    const places = arrange([1, 2, 3, 4, 5, 6]);
-    // The left one falls, and the left one behind it steps up.
-    arrange([2, 3, 4, 5, 6], places);
-    expect(places.get(4)).toEqual({ back: 0, across: -1 });
-    expect(places.get(2)).toEqual({ back: 0, across: 0 });
-    expect(places.get(3)).toEqual({ back: 0, across: 1 });
+  it('takes about as long at any frame rate, and no time passes in a pause', () => {
+    const slow = drift(3_000, 60, to).at(-1);
+    const fast = drift(3_000, 360, to).at(-1);
+    expect(Math.abs((slow?.across ?? 0) - (fast?.across ?? 0))).toBeLessThan(2);
+    expect(drift(0, 5, to).at(-1)?.across).toBe(0);
   });
 });
 
-describe('stepping to a new place', () => {
-  it('puts newcomers in their place at once', () => {
-    const to = { back: 500, across: 1 };
-    expect(stepTo(new Map(), 1, to, 0)).toEqual(to);
-  });
+describe('the sign of a group', () => {
+  const sign: Floating = { kind: 'melee', x: 100, y: 200 };
 
-  it('arrives after about a fifth of a second, at any frame rate', () => {
-    const after = (ms: number, frames: number) => {
-      const places: Places = new Map([[1, { back: 0, across: 0 }]]);
-      for (let i = 0; i < frames; i++) {
-        stepTo(places, 1, { back: 100, across: 1 }, shareOf(ms / frames));
-      }
-      return places.get(1)?.back ?? 0;
-    };
-    expect(after(210, 6)).toBeGreaterThan(94);
-    expect(after(210, 30)).toBeCloseTo(after(210, 6));
-    // Nobody moves while the game is paused.
-    expect(after(0, 5)).toBe(0);
-  });
-
-  it('lets the symbol of a group glide, but not from another kind of group', () => {
-    const centre: Centre = { type: 'melee', level: 1, infusion: null, at: 100 };
-    const near = { ...centre, at: 60 };
-    expect(glide([near], centre, 50, 0.5)).toBe(80);
-    expect(glide([{ ...near, level: 2 }], centre, 50, 0.5)).toBe(100);
-    expect(glide([{ ...near, at: 20 }], centre, 50, 0.5)).toBe(100);
+  it('glides, but not from another kind of group or from far away', () => {
+    expect(glide([{ ...sign, x: 60, y: 180 }], sign, 50, 0.5)).toEqual({ ...sign, x: 80, y: 190 });
+    expect(glide([{ ...sign, x: 60, kind: 'ranged' }], sign, 50, 0.5)).toEqual(sign);
+    expect(glide([{ ...sign, x: 20 }], sign, 50, 0.5)).toEqual(sign);
   });
 });

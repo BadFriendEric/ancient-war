@@ -25,9 +25,16 @@ export class ElementMark {
     this.#number = scene.add.text(0, 0, '', outlinedTextStyle(24)).setOrigin(0.5).setDepth(depth);
   }
 
-  show({ x, y }: Point, element: ElementType, infusion: ElementType | null, number = ''): void {
+  /** `owner` is the colour of whose it is, if that matters. */
+  show(
+    { x, y }: Point,
+    element: ElementType,
+    infusion: ElementType | null,
+    number = '',
+    owner: number | null = null,
+  ): void {
     const left = number === '' ? x : x - NUMBER_AT / 2;
-    this.#main.show({ x: left, y }, element);
+    this.#main.show({ x: left, y }, element, owner);
     if (infusion === null) this.#second.hide();
     else this.#second.show({ x: left + SECOND_AT.x, y: y + SECOND_AT.y }, infusion);
     this.#number
@@ -57,7 +64,8 @@ class Badge {
     this.#icon = icon.setScale(icon.scale * scale).setDepth(depth);
   }
 
-  show({ x, y }: Point, element: ElementType): void {
+  show({ x, y }: Point, element: ElementType, owner: number | null = null): void {
+    this.#plate.setStrokeStyle(owner === null ? 2 : 4, owner ?? COLORS.neutral);
     setIcon(this.#icon, element);
     this.#icon.setPosition(x, y).setVisible(true);
     this.#plate.setPosition(x, y).setVisible(true);

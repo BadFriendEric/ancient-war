@@ -25,7 +25,7 @@ import type { Preview } from './HutView';
 import { addIcon, addTabIcon } from './landArt';
 import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, outlinedTextStyle, textStyle } from './style';
-import { addUnitArt } from './unitArt';
+import { addPortrait, addUnitArt } from './unitArt';
 
 /** Below the road, so that you see what a building would reach. */
 const PANEL = { x: 4, y: 462, width: 912, height: 256 };
@@ -217,7 +217,8 @@ export class BuildMenu {
       parts.push(
         about.kind === 'hut'
           ? this.#hutPicture(about.hut, width - 44, 58)
-          : addUnitArt(scene, about.unit, 1, 0, 0.6).setPosition(width - 38, 42),
+          : (addPortrait(scene, about.unit)?.setPosition(width - 46, 32) ??
+              addUnitArt(scene, about.unit, 1, 0, 0.6).setPosition(width - 38, 42)),
       );
     }
     if (about.kind === 'lodge') {

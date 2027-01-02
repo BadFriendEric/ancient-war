@@ -12,9 +12,11 @@ import {
 } from '../sim';
 import { choicesRisen, phaseProgress } from './ascensionTiming';
 import { shine } from './drawings/pieces';
+import { drawnStyle } from './fileArt';
 import { drawRelic, RELIC, type RelicCard } from './drawings/relics';
 import { isCalm } from './effects/calm';
 import { POWER_NAMES, powerDetails, powerNow, relicCard } from './powerInfo';
+import { prepareRelic, showRelic } from './relicArt';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { TapOrHold } from './TapOrHold';
 import { wrapText } from './wrapText';
@@ -41,6 +43,8 @@ const REDRAW_MS = 80;
 const SLOW_MS = 9;
 /** Small enough to keep clear of the horns of a drum. */
 const TITLE_SIZE = 24;
+/** Texture pixels per game pixel. Those that are drawn again and again have to be quick. */
+const sharpness = () => (drawnStyle()?.relics === undefined ? 1 : 1.5);
 const GLOW = { key: 'relic-glow', size: 600 };
 
 type ChoiceView = NonNullable<PlayerView['choice']>;
@@ -51,6 +55,8 @@ interface Card {
   area: GameObjects.Zone;
   /** Behind the card that you chose. */
   glow: GameObjects.Image;
+  /** The moving picture behind it, in styles that paint those ahead. */
+  moving: GameObjects.Image;
   texture: Textures.CanvasTexture | null;
   /** What is drawn on it now, and when that was. */
   shown: string;
@@ -153,6 +159,8 @@ export class AscensionChoice {
     const { choice } = view;
     this.#screen.setVisible(choice !== null);
     this.#blocker.setVisible(choice?.phase === 'clash');
+    if (choice !== null)
+      for (const kind of POWER_KINDS) prepareRelic(this.#scene, choice.offered[kind]);
     const risen = choice === null ? 0 : choicesRisen(choice, rules, alpha);
     this.#panel.setVisible(risen > 0);
     this.#showDetails(choice, view, rules);
@@ -231,7 +239,10 @@ export class AscensionChoice {
     rules: DeepReadonly<Rules>,
   ): void {
     const { now } = this.#scene.time;
-    const still = isCalm() || this.#cost > SLOW_MS;
+    const calm = isCalm();
+    // Pictures that were painted ahead cost nothing, so their card is only drawn once.
+    const isPainted = drawnStyle()?.relics !== undefined;
+    const still = isPainted || calm || this.#cost > SLOW_MS;
     const moving: Drawing[] = [];
     this.#cards.forEach((card, i) => {
       const shown = cards[i];
@@ -245,6 +256,7 @@ export class AscensionChoice {
       card.glow.setPosition(x, y + RELIC.height / 2);
       const relic = relicCard(power, rules, means);
       const content = JSON.stringify(relic);
+      showRelic(card.moving, power, calm ? STILL : now / 1000 + i * 0.4);
       const seconds = still ? STILL : now / 1000 + i * 0.4;
       if (card.shown !== content) {
         card.shown = content;
@@ -268,8 +280,11 @@ export class AscensionChoice {
     const g = card.texture.getContext();
     card.texture.clear();
     g.save();
+    g.scale(sharpness(), sharpness());
     g.translate(ROOM.side, ROOM.up);
-    drawRelic(g, relic, seconds);
+    const relics = drawnStyle()?.relics;
+    if (relics === undefined) drawRelic(g, relic, seconds);
+    else relics.paintFrame(g, relic);
     g.restore();
     card.texture.refresh();
   }
@@ -282,15 +297,24 @@ export class AscensionChoice {
     // It stays when a match starts again.
     const texture = scene.textures.exists(key)
       ? scene.textures.get(key)
-      : scene.textures.createCanvas(key, width + ROOM.side * 2, height + ROOM.up + ROOM.down);
+      : scene.textures.createCanvas(
+          key,
+          (width + ROOM.side * 2) * sharpness(),
+          (height + ROOM.up + ROOM.down) * sharpness(),
+        );
     const area = scene.add
       .zone(0, height / 2, width, height)
       .setInteractive({ useHandCursor: true });
-    const picture = scene.add.image(-width / 2 - ROOM.side, -ROOM.up, key).setOrigin(0);
+    const picture = scene.add
+      .image(-width / 2 - ROOM.side, -ROOM.up, key)
+      .setOrigin(0)
+      .setScale(1 / sharpness());
+    const moving = scene.add.image(-width / 2, 0, '__DEFAULT').setVisible(false);
     return {
-      container: scene.add.container(0, CARDS.y, [picture, area]),
+      container: scene.add.container(0, CARDS.y, [moving, picture, area]),
       area,
       glow: scene.add.image(0, 0, GLOW.key).setAlpha(0.75),
+      moving,
       texture: texture instanceof Textures.CanvasTexture ? texture : null,
       shown: '',
       drawnAt: 0,

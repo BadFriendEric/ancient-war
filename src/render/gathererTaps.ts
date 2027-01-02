@@ -16,9 +16,9 @@ const REACH = 44;
 /** The first of the four baskets in front of the Spirit Tree, and how far they are apart. */
 export const BASKETS = { x: TREE.x - 54, y: 711, apart: 36 } as const;
 /** Whoever wants to come to your village waves here, beside the full baskets. */
-export const GUEST: Point = { x: 486, y: 711 };
+export const GUEST: Point = { x: TREE.x + 92, y: 711 };
 /** The baskets are low, so their tap target reaches further up. */
-const AT_BASKETS = { left: BASKETS.x - 18, right: 460, top: 628 };
+const AT_BASKETS = { left: BASKETS.x - 18, right: TREE.x + 70, top: 660 };
 const HELPER_REACH = 30;
 /** Two taps this close together are meant for the same spot. */
 const SAME_SPOT = 16;

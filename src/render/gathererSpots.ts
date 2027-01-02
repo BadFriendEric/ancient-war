@@ -23,6 +23,8 @@ export function updateSpots(spots: Spots, workers: readonly DeepReadonly<Gathere
 
 /** Longer ways than this lead past another site. */
 const PAST = 200;
+/** Sites further from the tree than this stand at the sides of the village. */
+const ASIDE = 200;
 
 /**
  * How far down the middle of a way through the village bends, in pixels, so that nobody walks
@@ -30,6 +32,6 @@ const PAST = 200;
  * in front.
  */
 export function wayBend(from: Point, to: Point): number {
-  const isFromTheSide = Math.min(from.y, to.y) < TREE.y;
-  return isFromTheSide && Math.abs(from.x - to.x) > PAST ? -48 : 26;
+  const isFromTheSide = [from, to].some(({ x }) => Math.abs(x - TREE.x) > ASIDE);
+  return isFromTheSide && Math.abs(from.x - to.x) > PAST ? -48 : 34;
 }

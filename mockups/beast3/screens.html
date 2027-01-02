@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <body style="margin: 0; background: #0b0a12">
+    <div id="game" style="height: 100dvh"></div>
+    <script type="module">
+      // The real game in any style, to look at every screen: ?art=fine, and ?start for the start screen.
+      // `match`, `run(ticks)` and `select(what)` are for the console.
+      import { Game } from 'phaser';
+      import { createGameConfig } from '/src/render/config';
+      import { FINE } from '/src/render/drawings/fine/set';
+      import { INK } from '/src/render/drawings/ink/set';
+      import { useDrawnStyle } from '/src/render/fileArt';
+      import { MatchScene } from '/src/render/MatchScene';
+      const address = new URLSearchParams(location.search);
+      useDrawnStyle(address.get('art') === 'fine' ? FINE : INK);
+      const match = (window.match = new MatchScene());
+      window.game = new Game(
+        createGameConfig('game', match, address.has('start') ? 'Start' : 'Match'),
+      );
+      window.run = (ticks) => {
+        for (let i = 0; i < ticks; i++) match.runner.stepOnce(() => undefined);
+      };
+      window.select = (what) => {
+        match.selected = what;
+      };
+    </script>
+  </body>
+</html>

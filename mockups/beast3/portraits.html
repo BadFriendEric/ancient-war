@@ -1,0 +1,19 @@
+<!doctype html>
+<body style="margin: 0; background: #37415a">
+  <script type="module">
+    // Heads for cards, large and as large as in the game. The eagle from above is at the end.
+    import { INK } from '/src/render/drawings/ink/set.ts';
+    import { PORTRAIT } from '/src/render/drawings/ink/portraits.ts';
+    const all = ['ember-dancer', 'wind-slinger', 'stone-bearer', 'tide-spear', 'stormcaller', 'ash-hound', 'spirit-healer', 'hawk-rider', 'ram-bearer', 'champion', 'champion-enemy'];
+    const show = (w, h, s, paint) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w * s; canvas.height = h * s; canvas.style = 'margin:4px;outline:1px solid #556';
+      document.body.append(canvas);
+      const g = canvas.getContext('2d');
+      g.scale(s, s); g.translate(w / 2, h / 2); paint(g);
+    };
+    for (const s of [3, 1]) for (const folder of all) show(PORTRAIT.width, PORTRAIT.height, s, (g) => INK.paintPortrait(g, folder));
+    for (const s of [2.5, 1]) for (const flap of [-1, 0, 1]) show(110, 140, s, (g) => INK.paintEagle(g, flap));
+    document.title = 'done';
+  </script>
+</body>

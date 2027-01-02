@@ -2,7 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import { type PlayerView, TICK_RATE } from '../sim';
 import { COLORS, outlinedTextStyle } from './style';
 
-const AT = { x: 640, y: 290 };
+const AT = { x: 640, y: 246 };
 
 /** Counts down to the start of a match above the bridge, while you choose your first element. */
 export class Countdown {

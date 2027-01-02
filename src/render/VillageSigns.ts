@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type PlayerView, waiting } from '../sim';
 import { type Point, TREE } from './map';
+import { addGroundLight } from './groundLight';
 import { COLORS, outlinedTextStyle } from './style';
 
 /** From the foot of the Spirit Tree to the sign beside its face. */
@@ -15,7 +16,7 @@ export class VillageSigns {
   readonly #plate: GameObjects.Arc;
   readonly #text: GameObjects.Text;
   /** Below the feet of those who wait. */
-  readonly #glows: GameObjects.Ellipse[] = [];
+  readonly #glows: (GameObjects.Ellipse | GameObjects.Image)[] = [];
 
   constructor(scene: Scene) {
     this.#scene = scene;
@@ -36,7 +37,7 @@ export class VillageSigns {
     this.#text.setText(idle.length > 0 ? String(idle.length) : '');
 
     idle.forEach(({ id }, i) => {
-      const glow = (this.#glows[i] ??= this.#scene.add.ellipse(0, 0, 64, 26, COLORS.highlight));
+      const glow = (this.#glows[i] ??= addGroundLight(this.#scene, 0, 0, 64, 26));
       const at = feet(id);
       glow.setVisible(at !== undefined).setAlpha(0.35 + 0.4 * pulse);
       if (at) glow.setPosition(at.x, at.y).setDepth(at.y / 100_000 - 0.000_002);

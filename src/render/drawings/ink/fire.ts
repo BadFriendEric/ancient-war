@@ -3,7 +3,7 @@
 import { clamp, lerp } from '../draw';
 import { FIRE } from './kit';
 import { ease } from './motion';
-import { brushed, css, type G, halo, luck, nth, oval, type Point, ribbon } from './paint';
+import { brushed, css, curve, type G, halo, luck, nth, oval, type Point, ribbon, TAU } from './paint';
 import type { Air, Trail } from './record';
 
 /** From the outside in: colour, width and how long it lives. */
@@ -78,7 +78,8 @@ export function smear(g: G, trail: Trail, tick: number, colors: readonly (readon
     }
     g.fillStyle = color;
     g.beginPath();
-    for (const [x, y] of outer.concat(back.reverse())) g.lineTo(x, y);
+    // Fast blows leave few points, so they are joined by curves.
+    for (const [x, y] of curve(outer, 3).concat(curve(back.reverse(), 3))) g.lineTo(x, y);
     g.closePath(); g.fill();
   }
 }
@@ -109,4 +110,33 @@ export function burst(g: G, [x, y]: Point, p: number, size: number): void {
     const r = (1 + luck(i * 9) * 2) * (1 - p);
     g.fillStyle = css(CORE, fade); g.fill(oval(x + Math.cos(a) * far, y + Math.sin(a) * far + p * p * 42, r * 1.5, r, a).path);
   }
+}
+
+/** A ring of fire that turns by `turns` sixths in a movement. Its tongues are the same after each sixth. */
+export function wheel(g: G, [x, y]: Point, r: number, now: Pick<Air, 'wave'> & { phase: number }, turns: number, thick = 1): void {
+  halo(g, x, y, r * 1.9, '#ff5a14', 0.55 * thick);
+  const turn = (now.phase * TAU * turns) / 6;
+  const many = 24;
+  for (const [n, [color, wide, long]] of ([['#4a0a16', 1.25, 1.06], ['#b3161c', 1, 1], ['#ff5a14', 0.76, 0.84], ['#ffb43c', 0.44, 0.62], ['#fff3c4', 0.18, 0.4]] as const).entries()) {
+    g.strokeStyle = color; g.lineWidth = 25 * wide * thick; g.stroke(oval(x, y, r).path);
+    g.fillStyle = color;
+    for (let i = 0; i < many; i++) {
+      const kind = i % 4;
+      const a = (i / many) * TAU + turn;
+      const far = ([58, 30, 42, 24][kind] ?? 30) * long * thick * (1 + 0.14 * now.wave(1, kind * 2));
+      const line = Array.from({ length: 7 }, (_, s): Point => { const q = s / 6; const at = a - q * q * 0.42; const d = r + (5 + q * far) * thick; return [x + Math.cos(at) * d, y + Math.sin(at) * d]; });
+      g.fill(ribbon(line, line.map((_, s) => 19 * wide * thick * (1 - s / 6) ** 0.8 + 0.1), 3).path);
+    }
+    if (n === 2) for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + turn; brushed(g, Array.from({ length: 6 }, (_, s): Point => { const d = r + ((i % 3) * 5 - 5) * thick; return [x + Math.cos(a + s * 0.07) * d, y + Math.sin(a + s * 0.07) * d]; }), i % 2 === 0 ? '#ffd070' : '#8c1220', 4 * thick, 0.9); }
+  }
+}
+
+/** Cloth or hair that burns: tongues that leave these places in their direction, and bend upwards. */
+export function licks(g: G, places: readonly (readonly [root: Point, turn: number, long: number, wide: number])[], now: Pick<Air, 'wave'>): void {
+  for (const [i, [color, wide, long]] of FLAME.entries()) { g.fillStyle = color; for (const [n, [[x, y], turn, far, broad]] of places.entries()) {
+    const full = far * long * (1 + 0.16 * now.wave(2, n * 1.9));
+    const line = Array.from({ length: 8 }, (_, s): Point => { const q = s / 7; const side = now.wave(2, n * 2.3 - q * 4) * q * far * 0.13; return [x + Math.cos(turn) * full * q - Math.sin(turn) * side, y + Math.sin(turn) * full * q + Math.cos(turn) * side - q * q * full * 0.42]; });
+    g.fill(ribbon(line, line.map((_, s) => broad * wide * Math.sin(Math.PI * (0.3 + 0.7 * (s / 7)) ** 0.95) + 0.1), 3).path);
+    if (i > 0) g.fill(oval(x, y, broad * wide * 0.36).path);
+  } }
 }

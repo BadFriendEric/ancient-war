@@ -49,6 +49,7 @@ describe('the lines of an army', () => {
     const dancer = makeUnit('melee', { id: 2, progress: 15_000 });
     walk([bearer, spear, dancer], [], 200);
     expect(dancer.progress).toBe(15_000 + 200 * units.melee.speed);
+    walk([bearer, spear], [], 100);
     expect(bearer.progress - spear.progress).toBe(lines.middle);
   });
 
@@ -83,6 +84,24 @@ describe('the lines of an army', () => {
       return gap;
     });
     expect([...gaps].sort((a, b) => b - a)).toEqual(gaps);
+  });
+});
+
+describe('the reach of the lines', () => {
+  it('is clearly different from one line to the next', () => {
+    const reach = (line: string) =>
+      UNIT_TYPES.filter((type) => LINES[type] === line).map((type) => units[type].range);
+    expect(Math.min(...reach('middle'))).toBeGreaterThanOrEqual(5 * Math.max(...reach('front')));
+    expect(Math.min(...reach('back'))).toBeGreaterThan(Math.max(...reach('middle')));
+  });
+
+  it('is further than the gaps while marching, so that everyone fights once the front does', () => {
+    for (const type of UNIT_TYPES) {
+      const line = LINES[type];
+      if (line !== 'middle' && line !== 'back') continue;
+      expect(units[type].range, type).toBeGreaterThan(lines[line]);
+      expect(lines.follow).toBeGreaterThan(lines[line]);
+    }
   });
 });
 

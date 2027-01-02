@@ -1,86 +1,100 @@
-import type { formation, Stack } from './stacks';
+import { toLane } from './map';
 
+/** How quickly the sign of a group follows. After three times this long, 95% of the way is done. */
+const GLIDE_MS = 70;
 /**
- * How quickly units step to a new place in their group. After three times this long, 95% of the way
- * is behind them.
+ * About how long units take to find a better place on the road, in seconds, and how fast they may
+ * get, in pixels a second. Slow on purpose: nobody should seem to hurry only to be seen better.
  */
-const STEP_MS = 70;
+const DRIFT = { seconds: 1.5, back: 26, across: 16 };
+/** A frame that took longer than this counts as several, in seconds. */
+const LONGEST = 0.1;
 
-/** Where a unit is drawn in its group. */
+/** Where a unit is drawn, and how fast that changes, each second. */
 export interface Place {
   /** How far behind its real position, in lane units. Negative in front of it. */
   back: number;
-  /** From the middle of the road, in places. */
+  /** From the middle of the road, in pixels. */
   across: number;
+  speed: { back: number; across: number };
 }
 
 /** Where each unit is drawn now, by ID. */
 export type Places = Map<number, Place>;
 
 /** The share of a remaining distance to cover in this time, whatever the frame rate. */
-export const shareOf = (elapsed: number): number => 1 - Math.exp(-Math.max(0, elapsed) / STEP_MS);
+export const shareOf = (elapsed: number): number => 1 - Math.exp(-Math.max(0, elapsed) / GLIDE_MS);
 
 /**
- * Who stands where in a group. Its rows are filled front to back, but within a row everyone keeps
- * their side of the road, so that as few as possible have to move.
+ * Lets a unit drift towards its place in this time, in milliseconds, and returns where it is now.
+ * It sets off and arrives gently. Newcomers start in the middle of the road, where the gates are.
  */
-export function assign<Unit extends { id: number }>(
-  units: readonly Unit[],
-  slots: ReturnType<typeof formation>,
+export function driftTo(
   places: Places,
-): { unit: Unit; back: number; across: number }[] {
-  const taken = slots.flatMap((slot, i) => {
-    const unit = units[i];
-    return unit === undefined ? [] : [{ unit, slot }];
-  });
-  const rows = new Set(slots.map(({ back }) => back));
-  return [...rows].flatMap((row) => {
-    const members = taken.filter(({ slot }) => slot.back === row);
-    const byPlace = members
-      .map(({ unit, slot }) => ({ unit, at: places.get(unit.id)?.across ?? slot.across }))
-      .sort((a, b) => a.at - b.at);
-    return members.flatMap(({ slot }, i) => {
-      const unit = byPlace[i]?.unit;
-      return unit === undefined ? [] : [{ unit, ...slot }];
-    });
-  });
-}
-
-/** Moves a unit towards its place, and returns where it is now. Newcomers are there at once. */
-export function stepTo(places: Places, id: number, to: Place, share: number): Place {
-  const from = places.get(id) ?? to;
-  const now = {
-    back: from.back + (to.back - from.back) * share,
-    across: from.across + (to.across - from.across) * share,
-  };
+  id: number,
+  to: Pick<Place, 'back' | 'across'>,
+  elapsed: number,
+): Place {
+  let now = places.get(id) ?? { back: to.back, across: 0, speed: { back: 0, across: 0 } };
+  const parts = Math.ceil(elapsed / 1000 / LONGEST);
+  for (let i = 0; i < parts; i++) {
+    const seconds = elapsed / 1000 / parts;
+    const back = ease(now.back, to.back, now.speed.back, toLane(DRIFT.back), seconds);
+    const across = ease(now.across, to.across, now.speed.across, DRIFT.across, seconds);
+    now = {
+      back: back.at,
+      across: across.at,
+      speed: { back: back.speed, across: across.speed },
+    };
+  }
   places.set(id, now);
   return now;
 }
 
-/** The middle of a group, for the symbol above it. */
-export interface Centre extends Pick<Stack, 'type' | 'level' | 'infusion'> {
-  at: number;
+/** A spring that never swings past its end, with a top speed. */
+function ease(from: number, to: number, speed: number, top: number, seconds: number) {
+  const pull = 2 / DRIFT.seconds;
+  const left = Math.min(top * DRIFT.seconds, Math.max(-top * DRIFT.seconds, from - to));
+  const end = from - left;
+  const push = (speed + pull * left) * seconds;
+  const fades = Math.exp(-pull * seconds);
+  return { at: end + (left + push) * fades, speed: (speed - pull * push) * fades };
+}
+
+/** A sign above a group, in pixels. */
+export interface Floating {
+  kind: string;
+  x: number;
+  y: number;
 }
 
 /**
- * Lets the symbol of a group glide as well. Groups have no identity, so it goes on from the closest
- * group of the same kind in the last frame, if that was within `reach`.
+ * Lets the sign of a group glide as well. Groups have no identity, so it goes on from the closest
+ * sign of the same kind in the last frame, if that was within `reach`.
  */
-export function glide(
-  before: readonly Centre[],
-  { type, level, infusion, at }: Centre,
+export function glide<Sign extends Floating>(
+  before: readonly Floating[],
+  sign: Sign,
   reach: number,
   share: number,
-): number {
-  let from = at;
+): Sign {
+  let from: Point = sign;
   let closest = reach;
   for (const other of before) {
-    const distance = Math.abs(other.at - at);
-    const same = other.type === type && other.level === level && other.infusion === infusion;
-    if (same && distance < closest) {
+    const distance = Math.abs(other.x - sign.x);
+    if (other.kind === sign.kind && distance < closest) {
       closest = distance;
-      from = other.at;
+      from = other;
     }
   }
-  return from + (at - from) * share;
+  return {
+    ...sign,
+    x: from.x + (sign.x - from.x) * share,
+    y: from.y + (sign.y - from.y) * share,
+  };
+}
+
+interface Point {
+  x: number;
+  y: number;
 }

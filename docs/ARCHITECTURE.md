@@ -182,9 +182,12 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 | File                                           | Role                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `map.ts`                                       | Where everything is, and the curve of the road                                                                          |
+| `map.ts`, `sizes.ts`                           | Where everything is, and how large it is shown compared with its picture                                                |
 | `Terrain.ts`, `landArt.ts`                     | The land, and pictures of buildings, sites and icons                                                                    |
-| `RoadView.ts`, `stacks.ts`, `steps.ts`         | The battle, with units grouped into crowds                                                                              |
+| `RoadView.ts`, `rows.ts`, `steps.ts`           | The battle: a row for each unit, the signs above groups, and drifting slowly to a new place                             |
+| `SideLight.ts`                                 | The light on the ground under each unit, in the colour of its side                                                      |
+| `FightPointer.ts`, `fightGroups.ts`            | Which group the mouse rests on or a finger holds                                                                        |
+| `fightInfo.ts`                                 | What the panel at the lower right says about a group in the fight                                                       |
 | `unitArt.ts`, `unitMotion.ts`                  | Pictures of the units, and which movement to show                                                                       |
 | `specialMoves.ts`, `overTheFront.ts`           | Which movement a special unit shows, and the flight of a Hawk Rider                                                     |
 | `artSets.ts`, `fileArt.ts`                     | Art sets and styles, which replace the usual drawings                                                                   |
@@ -210,7 +213,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `BudView.ts`, `budMoments.ts`                  | What buds do outside the tree, and how the screen notices it                                                            |
 | `GreatBudView.ts`, `greatBudMoments.ts`        | The same for great buds and fruit, with stand-ins in `greatBudShapes.ts`                                                |
 | `ringParts.ts`                                 | The parts of a learning ring, and which of them are grey                                                                |
-| `budShapes.ts`                                 | Stand-ins for that: flames, wind, stones, roots and the eagle                                                           |
+| `budShapes.ts`                                 | Stand-ins for that: stones, roots and the eagle                                                                         |
 | `VillageLife.ts`, `villagePlan.ts`             | Creatures and flags, and where everything stands that is only there to look at                                          |
 | `villageSheet.ts`                              | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                                 |
 | `gathererTaps.ts`                              | Which gatherer a tap is meant for, and whether it is meant for the baskets or whoever waves beside them                 |
@@ -240,7 +243,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
-The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. If the drawings are missing or fail, the picture stays dark and the choices still work.
+The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. A style can bring its own parts as `clash` in its `DrawnStyle` (`ClashDrawings` in `drawings/clash.ts`). If these are painted (`isPainted`), `PaintedSpirit.ts` and `paintedPowers.ts` turn and stretch pictures for fire, eyes, capes and powers. Otherwise `FlatSpirit.ts` and `powers.ts` draw flat shapes every frame. If the drawings are missing or fail, the picture stays dark and the choices still work.
 
 The cards are drawn by `drawings/relics.ts` into one canvas each, again and again while they move, at most one card per frame. They hold still in the calm version, and on devices that need too long to draw them.
 

@@ -26,9 +26,9 @@ import { type Look, lookOf, LOOKS } from './drawings/levels';
 import { drawUnit, type LevelledUnit, strideOfUnit } from './drawings/levelUnits';
 import { type Action, poseOf } from './drawings/poses';
 import { watery } from './drawings/watery';
-import { bakeLater, bakeStill, CARD_PICTURE, cardOf, isBaked } from './sheets';
+import { bake, bakeLater, bakeStill, CARD_PICTURE, cardOf, isBaked } from './sheets';
 import type { SpecialMove } from './specialMoves';
-import { fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
+import { drawnStyle, fileSheet, giftedSheet, sheetIn, standOnFeet } from './fileArt';
 
 /** What only some special units do, and what is shown instead if nobody has drawn it. */
 const USUAL: Record<SpecialMove, Action> = { fly: 'walk', land: 'idle', push: 'walk' };
@@ -358,6 +358,55 @@ export function addUnitArt(
   standOnFeet(picture, frame);
   const { size, tint } = showUnit(picture, { type, level, infusion }, 'idle', 0);
   return picture.setTint(tint).setScale((size * scale) / UNIT_SCALE);
+}
+
+/** How large a portrait is, in game pixels, and how many texture pixels each of them has. */
+const PORTRAIT = { extent: { left: 42, up: 31, right: 42, down: 31 }, sharpness: 2 };
+
+function portraitOf(type: CombatantType, player: PlayerId): MovingRecipe | null {
+  const paint = drawnStyle()?.paintPortrait;
+  if (paint === undefined) return null;
+  const [folder] = foldersOf(type, player);
+  const { extent, sharpness } = PORTRAIT;
+  return {
+    key: `portrait-${folder}`,
+    frame: frameAround(extent, sharpness),
+    scale: sharpness,
+    movements: () => [
+      {
+        name: 'idle',
+        count: 1,
+        paint: (g) => {
+          paint(g, folder);
+        },
+      },
+    ],
+  };
+}
+
+/** All portraits, for the build. */
+export const portraitSheets = (): MovingRecipe[] =>
+  [
+    ...UNIT_TYPES.map((type) => portraitOf(type, 0)),
+    ...PLAYERS.map((player) => portraitOf('champion', player)),
+  ].filter((sheet) => sheet !== null);
+
+/**
+ * The head of a unit for cards and small signs, around its middle and about 60 game pixels tall, or
+ * null in styles without portraits. Then its whole body has to do.
+ */
+export function addPortrait(
+  scene: Scene,
+  type: CombatantType,
+  player: PlayerId = 0,
+): GameObjects.Image | null {
+  const sheet = portraitOf(type, player);
+  if (sheet === null) return null;
+  bake(scene, sheet);
+  return scene.add
+    .image(0, 0, sheet.key, frameKey('idle', 0))
+    .setFlipX(player === 1)
+    .setScale(1 / PORTRAIT.sharpness);
 }
 
 /**

@@ -148,5 +148,5 @@ More interesting combat in general, such as abilities and reactions between unit
 - Looking for the closest enemy for each unit costs more than today. Fewer units help, but check the speed with a full road.
 - Pushes, Stampede and Whirlwind move units. Check that the lines form again afterwards.
 - No unit may attack faster than every 18 ticks, the length of its animation.
-- `stacks.ts` draws units of one kind as a group of up to nine. With fewer units, show each one, and keep the gaps between the lines visible. Someone who has turned around must look that way.
+- `stacks.ts`, which `rows.ts` has replaced since, draws units of one kind as a group of up to nine. With fewer units, show each one, and keep the gaps between the lines visible. Someone who has turned around must look that way.
 - `DESIGN.md` says that there are no global waves. This stays true: each lodge keeps its own timer.

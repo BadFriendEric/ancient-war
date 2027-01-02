@@ -98,8 +98,8 @@ describe('huts', () => {
     }
   });
 
-  it('are neighbours only within their row', () => {
-    expect([0, 1, 4, 5, 7].map(neighboursOf)).toEqual([[1], [0, 2], [3], [6], [6]]);
+  it('are neighbours if they stand side by side, also across the river', () => {
+    expect([5, 0, 3, 6, 4].map(neighboursOf)).toEqual([[0], [5, 1], [2, 6], [3, 7], [7]]);
   });
 
   it('work across the river only while one of your units is further forward', () => {

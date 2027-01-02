@@ -61,10 +61,10 @@ Timed events that both players share give a match its shape. They are a tool we 
 
 An army has a **front**, a **middle** and a **back**. The front takes the hits, the middle strikes past it, and the back does steady damage from far behind.
 
-- While marching, the middle stays 8% of the road behind the front, and the back 16%. They follow the foremost front unit that is at most 20% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
-- In a fight, their reach keeps them apart. Nobody walks back.
+- While marching, the middle stays 14% of the road behind the front, and the back 28%. They follow the foremost front unit that is at most 30% ahead of them, so someone who charges doesn't drag them along. Without one, they walk at their own speed.
+- In a fight, their reach keeps them apart: 3% of the road for the front, 17 to 24% for the middle, and 30 to 35% for the back. Nobody walks back.
 - Champions and beasts belong to the front.
-- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 32% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
+- **Hawk Riders belong to no line.** Once someone of the enemy's middle or back is at most 40% of the road ahead, they fly over the front and land right in front of the closest one. The flight takes 1.2 seconds. They don't attack in the air, but can be hit. Each flies once, and then fights whoever is within reach. If nobody stands behind the enemy's front, they fight on the ground.
 - **Moss Rams belong to no line either.** They walk past everyone without stopping and only attack the castle. Everyone can attack them.
 - While a Hawk Rider flies, rings on the road close in on the place where it will land.
 - Where a rule asks for the foremost unit of an army, Moss Rams and whoever has flown over the enemy don't count.
@@ -77,9 +77,9 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ember Dancer | Fire | Front | 22 s | 150 | 26 | 1 s | 3% | 13 s | Charges in before the rest |
 | Stone Bearer | Earth | Front | 48 s | 900 | 20 | 1.5 s | 3% | 60 s | Slow and very hard to kill |
-| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 11% | 35 s | One heavy hit, then a long pause |
-| Wind Slinger | Air | Back | 60 s | 120 | 26 | 1.1 s | 22% | 32 s | Fragile, but hits from far away |
-| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 16% | 32 s | Hits three enemies at once |
+| Tide Spear | Water | Middle | 48 s | 260 | 84 | 3 s | 17% | 35 s | One heavy hit, then a long pause |
+| Wind Slinger | Air | Back | 60 s | 120 | 23 | 1.1 s | 35% | 32 s | Fragile, but hits from very far away |
+| Stormcaller | Air | Middle | 60 s | 450 | 150 | 2 s | 24% | 32 s | Hits three enemies at once |
 | Hawk Riders | Air | None | 48 s | 240 | 135 | 2.2 s | 3% | 21 s | Fly over the front and attack those behind it |
 
 - The first unit of a new lodge comes after a third of this time.
@@ -89,7 +89,7 @@ Each unit has its own character. These are the numbers at level 1. **(proposed)*
 | Unit | Element | Line | Lodge costs | Lodge sends | Health | Damage | Attacks every | Reach | Crosses the road in | Character |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ash Hounds | Fire | Front | 100 Fire | 3 every 30 s | 90 | 16 | 1 s | 3% | 11 s | A fast pack that arrives first |
-| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 22% | 32 s | Heals and never fights |
+| Spirit Healer | Water | Back | 120 Water, 80 Earth | 1 every 60 s | 160 | Heals 50 | 2 s | 30% | 32 s | Heals and never fights |
 | Moss Rams | Earth | None | 120 Earth, 80 Fire | 1 every 60 s | 1,800 | 300 | 3 s | 3% | 39 s | Break the castle |
 
 - **A Spirit Healer** heals the friend within reach who has the smallest share of its health left, also while walking. It never heals itself, champions or beasts. If its lodge is infused, it passes the gift on to whomever it heals, for 4 seconds.
@@ -375,8 +375,19 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Screen
 
-- The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
+- The whole screen is one place: a plateau with your castle on the left, the enemy's on the right and the battle between them, and your land below its cliff. A river falls down the cliff, and the bridge over it marks halfway.
+- It has two areas. The **war grounds** are the eight plots, in one row at the foot of the cliff. Each stands below the part of the road that it affects, and the last three are across the river. Your **village** lies below them, with the Spirit Tree in its middle and two sites on each side: Earth and Water on the left, Fire and Air on the right.
+- **Units fight in five rows,** so that they hide less of each other. Large kinds stand further back and small ones in front of them, and a large crowd spreads over all rows. Everyone drifts slowly to a better place, and nobody hurries. Rows are only for the eye: for the rules, only the distance along the road counts.
+- **One sign above each group** shows the element of its units and how many they are. Its edge has the colour of whose they are: blue for you, red for the enemy.
+- **The ground under every unit is lit** in blue for yours and in red for the enemy's.
+- **Numbers show the damage you deal,** in the colour of the element that did it. Gold is for champions, beasts and everything without an element. Strong hits are larger and burst.
+- **Hits that follow each other within half a second add up,** such as 68, 131, 205. With each of them the number grows and shakes harder, and once it is complete it pops a last time. Enemies who stand close together share a number. After 2 seconds a new one begins.
+- **Rest the mouse on a group, or hold a finger on it, to learn more:** it lights up and everyone else turns dark. The panel in the lower right corner says who they are, their level and health, what they beat, where they fight and how hard they hit. It also works for the enemy. You never need it to follow the fight.
+- Buds and gifts only leave small marks on units, so that they don't cover the fight.
+- The enemy's buildings stand small at the back of the plateau.
+- **The top of the screen belongs to the fight.** You rarely tap there, so it is something to glance at while you work below. Only the clock is there, in the button that pauses the match.
+- **A line on the edge of the cliff** shows who holds which part of the road, exactly below the fight.
+- **Your elements are in the lower half,** across the river, close to your plots and above your powers.
 - Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
 - A seed floats above a gatherer with a full ring. It shines while the tree can take it.
 - The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.
@@ -390,24 +401,24 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar with the parts of their ring, and which seed comes next and when. The names are only for show.
-- **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
+- **Panels about what you selected belong in the lower right corner,** below the plots across the river. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting a gatherer, you can also tap one of your buildings to send them there. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. Tapping them shows how much you have of each element, and which you lack most. Without room for another, they are gone.
 - **When all are full, the next gatherer comes and waves beside them,** with a plus above their head. Tap them, and the price shows and all four sites light up. Tap a site: that pays, and they start there. A tap anywhere else cancels, and nothing is paid. If you spend the elements on something else, they leave again.
 - Tapping a place on your land opens its options next to it.
 - Tapping a building and then "Swap or sell" opens the same menu, with what is left to pay on each card. Beside the cards stands what you paid, and the button to sell.
-- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
-- Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
+- Tapping an empty plot opens a menu below the plots, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
+- Every level of a unit and its building has its own look, for both players. Its body usually stays about as large, and its headwear and decoration grow.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
+- The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
-- A bar at the top shows how far each side has pushed, even during an Ascension.
-- A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
+- The line on the edge of the cliff shows how far each side has pushed, even during an Ascension.
+- A pause button in the upper right corner stops the match, also during an Ascension. Its screen also has the switches for sound, drums and calm effects. A tap anywhere continues it. Matches between people will not have it.
 
 ### Before and after a match **(proposed)**
 

@@ -9,8 +9,8 @@ import { changeSettings } from '../settings';
 import { COLORS, textStyle } from '../style';
 import { HintPlan, type Light, type Words } from './hintPlan';
 
-/** Between the resources and the road. Left of the button that pauses the match. */
-const AT = { x: 526, y: 101, height: 58 };
+/** At the top, where nothing happens in the first minutes. Left of the button that pauses the match. */
+const AT = { x: 580, y: 46, height: 58 };
 /** Below the pop-ups, because whoever opened one is busy with it. */
 const DEPTH = 0.75;
 /** Above the shade of an Ascension. */

@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { PlayerId } from '../../../sim';
-import { addPiece, type Piece, piecesIn, type Recipe } from '../../bake';
-import { championPieces, ELEMENT_PIECES, PLACE_PIECES } from '../../drawings/clash';
+import { addPiece, frameAround, type Piece, piecesIn, type Recipe } from '../../bake';
+import { clashDrawings } from '../../fileArt';
 import { bakeLater, reserve } from '../../sheets';
 
 const PLACE = 'clash-place';
@@ -15,13 +15,16 @@ function known(key: string, list: readonly Piece[]): readonly Piece[] {
   return list;
 }
 
-export const clashSheets = (): Recipe[] => [
-  piecesIn(PLACE, known(PLACE, PLACE_PIECES)),
-  piecesIn(LIGHTS, known(LIGHTS, ELEMENT_PIECES)),
-  ...PLAYERS.map((player) =>
-    piecesIn(championKey(player), known(championKey(player), championPieces(player))),
-  ),
-];
+export function clashSheets(): Recipe[] {
+  const { place, lights, champion } = clashDrawings();
+  return [
+    piecesIn(PLACE, known(PLACE, place)),
+    piecesIn(LIGHTS, known(LIGHTS, lights)),
+    ...PLAYERS.map((player) =>
+      piecesIn(championKey(player), known(championKey(player), champion(player))),
+    ),
+  ];
+}
 
 /** Everything for the clash takes much memory, so it stays empty until `prepareClash`. */
 export function createClashArt(scene: Scene): void {
@@ -44,5 +47,12 @@ function add(scene: Scene, key: string, name: string): GameObjects.Image {
 }
 export const addPlace = (scene: Scene, name: string) => add(scene, PLACE, name);
 export const addLight = (scene: Scene, name: string) => add(scene, LIGHTS, name);
+/** Where 0,0 of a light is in its picture, and how many texture pixels one unit has. */
+export function lightPlace(name: string): { x: number; y: number; scale: number } | null {
+  const piece = pieces.get(`${LIGHTS} ${name}`);
+  if (piece === undefined) return null;
+  const { x, y, width, height } = frameAround(piece.extent, piece.scale);
+  return { x: x / width, y: y / height, scale: piece.scale };
+}
 export const addPart = (scene: Scene, player: PlayerId, name: string) =>
   add(scene, championKey(player), name);

@@ -14,6 +14,7 @@ import { rush } from './effects/rush';
 import { ENEMY_TREE, TREE } from './map';
 import { bake } from './sheets';
 import { outlinedTextStyle } from './style';
+import { SIZES } from './sizes';
 import { createTreePictures, TREE_SCALE as SCALE, TreePicture } from './treePicture';
 import { type Grown, SLEEPING } from './treePlan';
 
@@ -26,10 +27,10 @@ const TREMBLES_FROM = 0.85;
 /** Like everyone who stands on the land, so that gatherers can walk behind it and in front of it. */
 const DEPTH = TREE.y / 100_000;
 /** Between its jaws, from its foot. */
-const MOUTH = -34;
+const MOUTH = -34 * SIZES.tree;
 /** While the tree grows, it says how long in the middle of its crown. */
-const TIMER = { x: TREE.x, y: TREE.y - 176, depth: 0.011, fadeMs: 700, readyMs: 2200 };
-const LEAVES = { count: 3, seconds: 8, wide: 200, from: -150, to: 10 };
+const TIMER = { x: TREE.x, y: TREE.y - 176 * SIZES.tree, depth: 0.011, fadeMs: 700, readyMs: 2200 };
+const LEAVES = { count: 3, seconds: 8, wide: 155, from: -116, to: 8 };
 
 const around = (r: number) => ({ left: r, up: r, right: r, down: r });
 const EYES = piecesOf('eye', 64, drawTreeEye);

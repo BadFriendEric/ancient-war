@@ -1,9 +1,14 @@
-import type { GameObjects, Scene } from 'phaser';
-import type { BlowTone } from './blows';
+import { type GameObjects, Math as PhaserMath, type Scene } from 'phaser';
+import type { ElementType } from '../../sim';
 import { isCalm } from './calm';
+import type { Point } from '../map';
+import { COLORS } from '../style';
 import {
   addBlows,
   ageNumbers,
+  burstOf,
+  colorPart,
+  type Burst,
   type DamageNumber,
   DIGIT_WIDTH,
   type Landed,
@@ -14,18 +19,20 @@ import {
 /** Above the units and their bars, and below the row with your powers. */
 const DEPTH = 0.24;
 const DIGITS = 'damage-digits';
-/** Height of a drawn digit, twice as large as the largest number. */
+/** Height of a drawn digit. */
 const DRAWN = 116;
 const CELL = { width: 112, height: 150 };
 const INK = '#14161c';
-const TONES: Record<BlowTone, number> = {
-  plain: 0xf6eedc,
-  gold: 0xffc933,
-  fire: 0xff9a4d,
-  water: 0x7fcdff,
-  earth: 0xb4e35c,
-  air: 0xd2fff4,
+/** By the element that did most of the damage. Gold is everything without one. */
+const TONES: Record<ElementType | 'gold', number> = {
+  gold: 0xffcf3a,
+  fire: 0xff7f38,
+  water: 0x5cbcff,
+  earth: 0xa6e04c,
+  air: 0xd8fff6,
 };
+/** The tips of a burst, and how far it goes in between, as a share. */
+const SPIKES = { count: 11, between: 0.56, edge: 7 };
 
 interface Shown {
   box: GameObjects.Container;
@@ -35,6 +42,8 @@ interface Shown {
 /** Numbers that are knocked out of whoever you hit. `numberPlan.ts` says how they move. */
 export class DamageNumbers {
   readonly #scene: Scene;
+  /** Behind all numbers. */
+  readonly #bursts: GameObjects.Graphics;
   /** Reused for every number. */
   readonly #shown: Shown[] = [];
   #numbers: DamageNumber[] = [];
@@ -44,6 +53,7 @@ export class DamageNumbers {
   constructor(scene: Scene) {
     this.#scene = scene;
     drawDigits(scene);
+    this.#bursts = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH - 0.0001);
   }
 
   add(blows: readonly Landed[]): void {
@@ -57,6 +67,7 @@ export class DamageNumbers {
 
   draw(): void {
     const numbers = this.visible ? this.#numbers : [];
+    this.#bursts.clear();
     for (let i = 0; i < MOST_NUMBERS; i++) {
       const number = numbers[i];
       if (number === undefined) this.#shown[i]?.box.setVisible(false);
@@ -70,6 +81,9 @@ export class DamageNumbers {
 
   #show({ box, digits }: Shown, number: DamageNumber): void {
     const { x, y, scale, angle, alpha } = poseOf(number, isCalm());
+    const color = TONES[colorPart(number)];
+    const burst = burstOf(number, isCalm());
+    if (burst !== null) this.#burst({ x, y }, burst, number.side, color);
     const text = String(number.amount);
     const look = number.size === 'huge' ? 'heavy' : 'plain';
     for (let i = 0; i < Math.max(text.length, digits.length); i++) {
@@ -85,7 +99,7 @@ export class DamageNumbers {
       digit
         .setFrame(`${look}${character}`)
         .setX((i - (text.length - 1) / 2) * DRAWN * DIGIT_WIDTH)
-        .setTint(TONES[number.tone]);
+        .setTint(color);
     }
     box
       .setVisible(true)
@@ -93,6 +107,24 @@ export class DamageNumbers {
       .setScale((number.height / DRAWN) * scale)
       .setAngle(angle)
       .setAlpha(alpha);
+  }
+
+  /** A jagged star. `turn` lets those to the left and right look different. */
+  #burst({ x, y }: Point, { reach, alpha }: Burst, turn: number, color: number): void {
+    const points = Array.from({ length: SPIKES.count * 2 }, (_, i) => {
+      const angle = turn * 0.3 + (i * Math.PI) / SPIKES.count;
+      // Every other tip is shorter.
+      const far = i % 2 === 1 ? SPIKES.between : i % 4 === 0 ? 1 : 0.82;
+      return new PhaserMath.Vector2(
+        x + Math.cos(angle) * reach * far * 1.25,
+        y + Math.sin(angle) * reach * far * 0.8,
+      );
+    });
+    this.#bursts
+      .lineStyle(SPIKES.edge, COLORS.shade, alpha)
+      .strokePoints(points, true, true)
+      .fillStyle(color, 0.75 * alpha)
+      .fillPoints(points, true);
   }
 }
 

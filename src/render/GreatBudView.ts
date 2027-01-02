@@ -13,12 +13,10 @@ import {
   TICK_RATE,
 } from '../sim';
 import { BUD_NAMES, colorsOf } from './budInfo';
-import { drawFlames, drawStones } from './budShapes';
 import type { Spots } from './effects/BattleEffects';
 import { isCalm } from './effects/calm';
 import {
   drawAncestor,
-  drawBeat,
   drawBlood,
   drawBubble,
   drawDrum,
@@ -29,7 +27,17 @@ import {
   drawThunder,
 } from './greatBudShapes';
 import { type GreatMemory, type GreatMoment, greatMoments, rememberGreat } from './greatBudMoments';
-import { CASTLES, PLOTS, type Point, ROAD_WIDTH, roadPosition, roadSection, TREE } from './map';
+import {
+  CASTLES,
+  CLIFF_TEXT,
+  PLATEAU,
+  PLOTS,
+  type Point,
+  ROAD_WIDTH,
+  roadPosition,
+  roadSection,
+  TREE,
+} from './map';
 import type { RisingText } from './RisingText';
 import { outlinedTextStyle } from './style';
 import { TREE_SCALE } from './treePicture';
@@ -54,7 +62,8 @@ const COMETS = { most: 3, apart: 110 };
 const BEATS = 2.6;
 /** From the middle of a plot, and of the enemy's castle. */
 const DRUM = { x: 42, y: 34, size: 0.8 };
-const ENEMY_DRUM = { x: 1120, y: 345, size: 1.15 };
+/** At the back of the plateau, beside their tree, where units stand in front of it. */
+const ENEMY_DRUM = { x: 1010, y: PLATEAU.back - 4, size: 0.8 };
 /**
  * The stones of the wall, from one side of the road to the other. At an angle, so that every face
  * can be seen.
@@ -66,7 +75,7 @@ const STONES = [
 ];
 const STONE_SIZE = 1.25;
 /** What was used, above your tree, or in front of their castle. */
-const NAME = { ms: 2_400, own: { x: TREE.x, y: 318 }, enemy: { x: 1040, y: 384 } };
+const NAME = { ms: 2_400, own: { x: TREE.x, y: CLIFF_TEXT }, enemy: { x: 1040, y: CLIFF_TEXT } };
 const EDGE = { fire: '#8a2408', water: '#0f4a78', earth: '#37541a', air: '#22605a' } as const;
 
 interface Show {
@@ -193,7 +202,6 @@ export class GreatBudView {
       if (flood !== null) this.#drawFlood(player, units, spots, flood);
       const wall = time('wallOfAncestors');
       if (wall !== null) this.#drawWall(player, wallAt, wall);
-      this.#drawGiants(player, units, spots);
       this.#showName(player, elapsed);
     }
     this.#play(elapsed);
@@ -212,7 +220,7 @@ export class GreatBudView {
     return lasting;
   }
 
-  /** Every lodge burns and beats. The enemy's are hidden, so their castle does. */
+  /** A drum beats beside every lodge. The enemy's are hidden, so theirs beats at their castle. */
   #drawDrums(player: PlayerId, view: PlayerView): void {
     const calm = isCalm();
     const beat = calm ? 0.5 : (this.#seconds * BEATS) % 1;
@@ -221,9 +229,7 @@ export class GreatBudView {
         ? lodgesOf(0, view).map(({ x, y }) => ({ x, y: y + DRUM.y, drum: DRUM.x, size: DRUM.size }))
         : [{ x: ENEMY_DRUM.x, y: ENEMY_DRUM.y, drum: 0, size: ENEMY_DRUM.size }];
     for (const { x, y, drum, size } of places) {
-      drawFlames(this.#village, { x, y }, 1, calm ? 0 : this.#seconds + x, 1.3);
-      drawBeat(this.#village, { x, y }, 95, beat);
-      drawDrum(this.#sky, { x: x + drum, y }, size, beat);
+      drawDrum(player === 0 ? this.#sky : this.#behind, { x: x + drum, y }, size, beat);
     }
   }
 
@@ -262,17 +268,6 @@ export class GreatBudView {
     });
     const middle = roadPosition(player, at);
     drawDust(this.#front, { x: middle.x, y: middle.y + ROAD_WIDTH / 2 }, 120, age / 900);
-  }
-
-  /** Rocks circle around everyone who is a giant. */
-  #drawGiants(player: PlayerId, units: PlayerView['own']['units'], spots: Spots): void {
-    const time = isCalm() ? 0 : this.#seconds;
-    for (const { id, mountain } of units) {
-      const spot = spots[player].get(id);
-      if (!mountain || spot?.shown !== true) continue;
-      const around = { x: spot.x, y: spot.y - 14 };
-      drawStones(this.#behind, this.#front, around, time * 0.7 + id, 0.35, 1.9);
-    }
   }
 
   #showName(player: PlayerId, elapsed: number): void {
