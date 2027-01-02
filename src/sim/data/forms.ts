@@ -44,6 +44,8 @@ export interface FormRules {
     staffPercent: number;
     /** The great wave: how often, how far ahead of the shaman, and how far it carries everyone. */
     waveTicks: number;
+    /** How long it waits for the first one, so that everyone sees the shaman before the wave. */
+    firstWaveTicks: number;
     waveReach: number;
     wavePush: number;
   };
@@ -70,6 +72,7 @@ export const FORM_RULES: FormRules = {
     staffReach: 20_000,
     staffPercent: 100,
     waveTicks: 400,
+    firstWaveTicks: 24,
     waveReach: 45_000,
     wavePush: 6_000,
   },

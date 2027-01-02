@@ -274,7 +274,7 @@ export class PlacePopup {
 
   #createCard(option: PlaceOption, width: number, height: number): GameObjects.Container {
     const scene = this.#scene;
-    const { name, lines, building, amounts, command, possible, opens, experience } = option;
+    const { name, lines, building, amounts, command, possible, opens } = option;
     const middle = width / 2;
     const text = (y: number, content: string, color?: string) =>
       scene.add.text(middle, y, content, textStyle(24, color)).setOrigin(0.5);
@@ -312,10 +312,9 @@ export class PlacePopup {
         ...this.#amountsInRow(
           amounts,
           width - (amounts.length / 2) * apart - 16,
-          experience.length === 0 ? height / 2 : 32,
+          height / 2,
           apart,
         ),
-        ...this.#sharesInRow(experience, width - 16, 62),
       );
     } else if (option.summon !== null) {
       parts.push(...this.#summonOn(option, option.summon, width));
@@ -392,22 +391,6 @@ export class PlacePopup {
       return stone.setScale(size * 0.62);
     });
     return [words.setX(left), ...row];
-  }
-
-  /** A bar below each amount of a banner, which ends at `right`. */
-  #sharesInRow(
-    shares: PlaceOption['experience'],
-    right: number,
-    y: number,
-  ): GameObjects.GameObject[] {
-    return shares.flatMap(({ element, share }, i) => {
-      const x = right - (shares.length - i) * AMOUNT_WIDTH + 8;
-      const width = AMOUNT_WIDTH - 14;
-      return [
-        this.#scene.add.rectangle(x, y, width, 12, COLORS.shade).setOrigin(0, 0.5),
-        this.#scene.add.rectangle(x, y, width * share, 12, COLORS[element]).setOrigin(0, 0.5),
-      ];
-    });
   }
 
   /** Which element beats which, in one line. */

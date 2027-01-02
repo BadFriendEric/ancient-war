@@ -23,6 +23,7 @@ import {
 } from '../sim';
 import { Altar } from './altar';
 import { Baskets } from './Baskets';
+import { ChampionLodge } from './ChampionLodge';
 import type { FlashLimiter } from './effects/FlashLimiter';
 import { UpgradeShows } from './effects/UpgradeShows';
 import { ElementMark } from './ElementMark';
@@ -120,6 +121,7 @@ export class LandView {
   readonly #signs: VillageSigns;
   readonly #baskets: Baskets;
   readonly #championStatus: GameObjects.Text;
+  readonly #championLodge: ChampionLodge;
   /** Where your element burns. */
   readonly #altar: Altar;
 
@@ -149,7 +151,8 @@ export class LandView {
     });
 
     const { champion } = PLACES;
-    addLandArt(scene, 'championLodge').setPosition(champion.x, champion.y + DOORSTEP);
+    const lodge = { x: champion.x, y: champion.y + DOORSTEP };
+    this.#championLodge = new ChampionLodge(scene, lodge);
     const label = (x: number, y: number) =>
       scene.add.text(x, y, '', outlinedTextStyle(24)).setOrigin(0.5);
     this.#championStatus = label(champion.x, champion.y + 48).setDepth(TEXT_DEPTH);
@@ -219,16 +222,20 @@ export class LandView {
     this.#upgrades = new UpgradeShows(scene, flashes);
 
     const places: PlaceId[] = ['champion', 'tree', 'circle', ...ELEMENTS, ...PLOTS.keys()];
-    for (const id of places) {
-      const { x, y } = placePosition(id);
-      const { width, height } = areaOf(id);
+    const react = (id: PlaceId, x: number, y: number, width: number, height: number) =>
       scene.add
         .zone(x, y, width, height)
         .setInteractive({ useHandCursor: true })
         .on(Input.Events.GAMEOBJECT_POINTER_DOWN, ({ worldX, worldY }: Input.Pointer) => {
           onTap(id, { x: worldX, y: worldY });
         });
+    for (const id of places) {
+      const { x, y } = placePosition(id);
+      const { width, height } = areaOf(id);
+      react(id, x, y, width, height);
     }
+    const { banners } = ChampionLodge;
+    react('champion', lodge.x + banners.x, lodge.y + banners.y, banners.width, banners.height);
   }
 
   update(
@@ -280,6 +287,7 @@ export class LandView {
       plot.destination.setVisible(canGo(command));
     });
     this.#updateChampion(own, clock, rules);
+    this.#championLodge.update(view, rules);
     const leaders = leadingElements(own.gathered);
     this.#altar.update(leaders.filter((element) => own.gathered[element] > 0));
     this.#updateTree(view, rules, elapsed);
@@ -328,7 +336,10 @@ export class LandView {
   #updateChampion(own: PlayerView['own'], clock: number, rules: DeepReadonly<Rules>): void {
     const { ticksUntilReturn } = own.champion;
     const status = this.#championStatus;
-    if (ticksUntilReturn === null) {
+    const golems = own.units.filter(({ type }) => type === 'smallGolem').length;
+    if (ticksUntilReturn === null && golems > 0) {
+      status.setText(golems === 1 ? '1 golem' : `${golems} golems`);
+    } else if (ticksUntilReturn === null) {
       const health = own.units.find(({ type }) => type === 'champion')?.health ?? 0;
       const { health: full } = championStats(own.champion, rules);
       status.setText(`${health}/${full}`);

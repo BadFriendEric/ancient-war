@@ -1,5 +1,6 @@
 import {
   type DeepReadonly,
+  isGiant,
   mostWounded,
   type PlayerId,
   type PlayerView,
@@ -36,6 +37,9 @@ export function mendsIn(before: Patients, view: PlayerView, rules: DeepReadonly<
     const old = new Map(before[player].map((unit) => [unit.id, unit]));
     return units.flatMap((unit): Mend[] => {
       const healer = old.get(unit.id);
+      if (healer && unit.type === 'champion' && champion.form?.type === 'tideShaman') {
+        return staffMend(player, healer, unit, old, units, rules);
+      }
       if (healer === undefined || roleOf(unit.type) !== 'healer') return [];
       // The countdown only jumps up when it heals.
       if (unit.ticksUntilAttack <= healer.ticksUntilAttack) return [];
@@ -46,4 +50,24 @@ export function mendsIn(before: Patients, view: PlayerView, rules: DeepReadonly<
       return [{ player, healer: unit.id, friend: friend.id, amount }];
     });
   });
+}
+
+/** Whom the hit of a Tide Staff helped: a friend nearby who has more health than before. */
+function staffMend(
+  player: PlayerId,
+  before: Unit,
+  now: Unit,
+  old: ReadonlyMap<number, Unit>,
+  units: readonly Unit[],
+  rules: DeepReadonly<Rules>,
+): Mend[] {
+  if (now.ticksUntilAttack <= before.ticksUntilAttack) return [];
+  const { staffReach } = rules.forms.tideShaman;
+  let best: Mend | null = null;
+  for (const { id, type, progress, health } of units) {
+    if (isGiant(type) || Math.abs(progress - now.progress) > staffReach) continue;
+    const amount = health - (old.get(id)?.health ?? health);
+    if (amount > (best?.amount ?? 0)) best = { player, healer: now.id, friend: id, amount };
+  }
+  return best === null ? [] : [best];
 }

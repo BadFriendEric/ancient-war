@@ -1,5 +1,5 @@
 // Everything of Beast Cloaks, version 2, by the folders that art sets use. This is what everyone sees.
-import { ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType } from '../../../sim';
+import { type ChampionForm, ELEMENTS, type ElementType, type Gift, SPECIAL_TYPES, type SpecialType } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -15,6 +15,7 @@ import { drawSpecialLodge } from './creatures/lodges';
 import { SPECIAL_ART } from './creatures/set';
 import { EXTENTS } from './extents';
 import { drawFineChampion, drawFineGatherer, drawFineStormcaller } from './figures';
+import { drawMagmaGolem, drawTideShaman, FORM_STRIDES } from './forms';
 import { paintFineLand } from './land';
 import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
@@ -53,9 +54,9 @@ const unit = (type: LevelledUnit) => (look: Look, gift: Gift | null): Made => {
   const made = acting((g, action, phase) => { drawFineUnit(g, type, look, action, phase, gift); }, SCALES.unit, strideOfUnit(type, look));
   return { ...made, movements: [...made.movements, move('cheer', COUNT.cheer, (g, phase) => { drawFineCheer(g, type, look, phase, gift); })] };
 };
-const champion = (tribe: Tribe) => (): Made => withFall(
-  acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe); }, SCALES.unit, strideOf('champion')),
-  (g, phase) => { drawFineChampion(g, 'fall', phase, tribe); },
+const champion = (tribe: Tribe, relic: ChampionForm | null = null) => (): Made => withFall(
+  acting((g, action, phase) => { drawFineChampion(g, action, phase, tribe, relic); }, SCALES.unit, strideOf('champion')),
+  (g, phase) => { drawFineChampion(g, 'fall', phase, tribe, relic); },
 );
 const beast = (tribe: Tribe) => (_: Look, gift: Gift | null): Made => ({
   ...withFall(
@@ -128,6 +129,12 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   ...Object.fromEntries(SPECIAL_TYPES.flatMap((type) => [[SPECIAL_FOLDERS[type], special(type, 0)], [`${SPECIAL_FOLDERS[type]}-enemy`, special(type, 1)], [`${SPECIAL_FOLDERS[type]}-lodge`, specialLodge(type)]])),
   champion: champion(0),
   'champion-enemy': champion(1),
+  'champion-tide-staff': champion(0, 'tideShaman'),
+  'champion-tide-staff-enemy': champion(1, 'tideShaman'),
+  'champion-burning-fists': champion(0, 'magmaGolem'),
+  'champion-burning-fists-enemy': champion(1, 'magmaGolem'),
+  'tide-shaman': summon(drawTideShaman, FORM_STRIDES.tideShaman),
+  'magma-golem': summon(drawMagmaGolem, FORM_STRIDES.magmaGolem),
   'ember-dancer-lodge': lodge('melee'),
   'wind-slinger-lodge': lodge('ranged'),
   'stone-bearer-lodge': lodge('armored'),

@@ -65,7 +65,7 @@ export function takeForm(player: PlayerState, type: ChampionForm, rules: Readonl
   onRoad.frozen = 0;
   onRoad.slowed = null;
   onRoad.ticksUntilAttack = 0;
-  onRoad.ticksUntilPower = 0;
+  onRoad.ticksUntilPower = type === 'tideShaman' ? rules.forms.tideShaman.firstWaveTicks : 0;
 }
 
 const onGround = (unit: DeepReadonly<Unit>) => unit.landsIn === null && !isSwooping(unit);

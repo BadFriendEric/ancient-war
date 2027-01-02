@@ -1,4 +1,4 @@
-import type { CombatantType } from '../sim';
+import type { Shape } from './championShape';
 
 /**
  * How large things are shown, compared with their pictures. What fights and what you move is large,
@@ -9,17 +9,20 @@ export const SIZES = { lodge: 0.78, site: 0.88, castle: 0.9, tree: 0.86, gathere
 /** Special units are large pictures, but one of them isn't more important than others. */
 const SPECIAL = 0.86;
 
-const USUAL: readonly CombatantType[] = [
+const USUAL: readonly Shape[] = [
   ...(['melee', 'ranged', 'armored', 'antiArmor'] as const),
-  ...(['champion', 'beast'] as const),
+  ...(['champion', 'tideStaff', 'burningFists', 'beast'] as const),
 ];
 
-/** Creatures from the ritual circle. The tree of a Grove Giant has to stay below the top of the screen. */
-const SUMMONS: Partial<Record<CombatantType, number>> = {
+/** Creatures from the ritual circle, and what a champion becomes. The tree of a Grove Giant has to stay below the top of the screen. */
+const LARGE: Partial<Record<Shape, number>> = {
   frostSpirit: 0.95,
   sandWorm: 1.15,
   groveGiant: 0.74,
+  tideShaman: 0.9,
+  magmaGolem: 1,
+  smallGolem: 0.5,
 };
 
-export const unitSize = (type: CombatantType): number =>
-  SUMMONS[type] ?? (USUAL.includes(type) ? 1 : SPECIAL);
+export const unitSize = (type: Shape): number =>
+  LARGE[type] ?? (USUAL.includes(type) ? 1 : SPECIAL);

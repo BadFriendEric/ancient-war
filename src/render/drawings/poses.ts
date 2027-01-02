@@ -6,7 +6,7 @@ import { clamp, lerp } from './draw';
  * Everyone who can be drawn. A gatherer's attack is its work. The Stormcaller is a Ranged figure on
  * a cloud, in `evolving.ts`.
  */
-export type Figure = Exclude<CombatantType, 'stormcaller' | SpecialType | SummonType | 'beast'> | 'gatherer';
+export type Figure = Exclude<CombatantType, 'stormcaller' | SpecialType | SummonType | 'beast' | 'smallGolem'> | 'gatherer';
 
 export type Action = 'idle' | 'walk' | 'attack';
 /** Whoever wants to come to your village waves. */

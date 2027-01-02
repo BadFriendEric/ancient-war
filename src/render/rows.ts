@@ -29,6 +29,7 @@ const HOMES: Record<CombatantType, number> = {
   sandWorm: 27,
   // So tall that its tree would leave the screen further back.
   groveGiant: 27,
+  smallGolem: 27,
 };
 /** Someone would rather queue this many pixels further back than stand one pixel further from home. */
 const HOMESICK = 0.9;
@@ -50,6 +51,7 @@ const WIDTHS: Partial<Record<CombatantType, number>> = {
   frostSpirit: 92,
   sandWorm: 130,
   groveGiant: 130,
+  smallGolem: 74,
 };
 const MOUNTAIN = 1.5;
 /** How much of that they need beside someone in the same row, the next one, and any other. */

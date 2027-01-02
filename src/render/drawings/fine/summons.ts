@@ -8,7 +8,7 @@ import { monolith } from './parts';
 
 type G = CanvasRenderingContext2D;
 /** `arrive` and `fall` happen once. The fall is also how a creature leaves. */
-type Act = 'idle' | 'walk' | 'attack' | 'arrive' | 'fall';
+export type Act = 'idle' | 'walk' | 'attack' | 'arrive' | 'fall';
 
 const ICE = { light: '#e9fcff', main: '#9fe0f8', mid: '#62b9ea', dark: '#3b82c6' };
 const SAND = { light: '#ffe0a0', main: '#eab05c', mid: '#c98a3e', dark: '#9a6230' };
@@ -17,13 +17,13 @@ const BARK = { main: '#9c6b43', dark: '#6b4530' };
 const SNOW_EYES: Glow = ['#ffffff', '#f4feff', '#bff2ff'];
 
 /** From drawn back (-1) to the blow (1), and back to 0. */
-function swing(t: number): number {
+export function swing(t: number): number {
   if (t < 0.3) return -Math.sin((t / 0.3) * (Math.PI / 2));
   if (t < STRIKE) return lerp(-1, 1, (t - 0.3) / (STRIKE - 0.3));
   return 1 - clamp((t - STRIKE - 0.12) / (0.88 - STRIKE));
 }
 /** Up to 1, a little too far, and back. */
-const pop = (t: number): number => { const k = clamp(t / 0.7); return t < 0.7 ? 1.12 * k * (2 - k) : lerp(1.12, 1, (t - 0.7) / 0.3); };
+export const pop = (t: number): number => { const k = clamp(t / 0.7); return t < 0.7 ? 1.12 * k * (2 - k) : lerp(1.12, 1, (t - 0.7) / 0.3); };
 
 /** A hooded shape of ice with the antlers of an elk. It floats. */
 export function drawFrostSpirit(g: G, act: Act, t: number): void {

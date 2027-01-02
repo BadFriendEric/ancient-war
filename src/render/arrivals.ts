@@ -29,7 +29,7 @@ export function arrivalOf({
   readonly risen: boolean;
   readonly landsIn: number | null;
 }): ArrivalKind | null {
-  if (isSummon(type)) return 'summon';
+  if (isSummon(type) || type === 'smallGolem') return 'summon';
   if (copy || risen) return 'climb';
   return landsIn === null ? null : 'fall';
 }

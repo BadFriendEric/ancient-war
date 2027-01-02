@@ -380,6 +380,13 @@ export const TUNABLES: readonly Tunable[] = [
     staffReach: { label: 'Staff: heals friends this near', ...DISTANCE },
     staffPercent: { label: 'Staff: heals this share of a hit (%)', ...PERCENT },
     waveTicks: { label: 'A wave every', min: 20, max: 1_200, step: 20, unit: 'ticks' },
+    firstWaveTicks: {
+      label: 'Wave: waits after the transformation',
+      min: 0,
+      max: 1_200,
+      step: 4,
+      unit: 'ticks',
+    },
     waveReach: { label: 'Wave: reach ahead', ...DISTANCE, max: 100_000 },
     wavePush: { label: 'Wave: carries everyone by', ...DISTANCE },
   }),

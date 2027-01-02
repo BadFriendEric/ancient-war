@@ -62,6 +62,14 @@ export const FOLDERS = {
   champion: { ...UNIT, levels: ONE_LEVEL },
   /** Without it, the enemy's champion looks like yours. */
   'champion-enemy': { ...UNIT, levels: ONE_LEVEL },
+  /** Champions with a relic. */
+  'champion-tide-staff': { ...UNIT, levels: ONE_LEVEL },
+  'champion-tide-staff-enemy': { ...UNIT, levels: ONE_LEVEL },
+  'champion-burning-fists': { ...UNIT, levels: ONE_LEVEL },
+  'champion-burning-fists-enemy': { ...UNIT, levels: ONE_LEVEL },
+  /** What they become, the same for both players. The small golems are this one too. */
+  'tide-shaman': SUMMON,
+  'magma-golem': SUMMON,
   'ember-dancer-lodge': LODGE,
   'wind-slinger-lodge': LODGE,
   'stone-bearer-lodge': LODGE,

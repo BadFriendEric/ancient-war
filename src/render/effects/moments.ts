@@ -91,7 +91,11 @@ export function snapshot({ own, enemy, clock }: PlayerView): Both<Snapshot> {
       embers: unit.embers && { ...unit.embers },
       slowed: unit.slowed && { ...unit.slowed },
     })),
-    strength: { growth: champion.growth, powers: [...champion.powers] },
+    strength: {
+      growth: champion.growth,
+      powers: [...champion.powers],
+      form: champion.form && { ...champion.form },
+    },
     baseHealth,
     clock,
     spots: spots.map((spot) => ({ ...spot })),

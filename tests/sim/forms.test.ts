@@ -200,6 +200,18 @@ describe('the Tide Shaman', () => {
     expect(championOf(state)?.ticksUntilPower).toBe(forms.tideShaman.waveTicks);
   });
 
+  it('waits a moment with its first wave, so that everyone sees the shaman', () => {
+    const own = [makeUnit('champion', { progress: MIDDLE - 20_000 })];
+    const state = ready(own, [makeUnit('armored', { progress: MIDDLE - 20_000 })]);
+    state.players[0].champion.form = { type: 'tideShaman', transformed: false };
+    send(state, 0, take('tideShaman'));
+    expect(championOf(state)?.ticksUntilPower).toBe(forms.tideShaman.firstWaveTicks);
+    wait(state, forms.transformTicks);
+    expect(championOf(state)?.ticksUntilPower).toBeGreaterThan(0);
+    wait(state, forms.tideShaman.firstWaveTicks);
+    expect(championOf(state)?.ticksUntilPower).toBeGreaterThan(forms.tideShaman.firstWaveTicks);
+  });
+
   it('keeps its wave until an enemy is near', () => {
     const state = transformed(ready([makeUnit('champion', { progress: 0 })]), 'tideShaman');
     wait(state, 30);
