@@ -4,9 +4,9 @@ import { EXTENTS } from '../../src/render/drawings/ink/extents';
 import { INK, INK_OWN } from '../../src/render/drawings/ink/set';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { INK_PICTURES } from '../../src/render/drawings/ink/sparks';
-import { PICTURES } from '../../src/render/drawings/sparks';
-import { arrange } from '../../src/render/effects/effectArt';
+import { PICTURES, SHARPNESS } from '../../src/render/drawings/sparks';
 import { fileSheet, useDrawnStyle } from '../../src/render/fileArt';
+import { pack } from '../../src/render/packing';
 import type { Look } from '../../src/render/drawings/levels';
 
 /** The widest and tallest texture that phones support. */
@@ -49,8 +49,17 @@ describe('Beast Cloaks 3', () => {
   it('puts all pieces of effects into one texture', () => {
     const own = new Map(INK_PICTURES.map((picture) => [picture.name, picture]));
     const pictures = PICTURES.map((usual) => own.get(usual.name) ?? usual);
-    expect(arrange(PICTURES).height).toBeLessThanOrEqual(LARGEST);
-    expect(arrange(pictures).height).toBeLessThanOrEqual(LARGEST);
+    for (const all of [PICTURES, pictures]) {
+      const { width, height } = pack(
+        all.map((one) => ({
+          left: 0,
+          top: 0,
+          width: Math.ceil(one.width * SHARPNESS),
+          height: Math.ceil(one.height * SHARPNESS),
+        })),
+      );
+      expect(Math.max(width, height)).toBeLessThanOrEqual(LARGEST);
+    }
   });
 
   it('borrows from version 2 what it lacks, and everything that wears a gift', () => {

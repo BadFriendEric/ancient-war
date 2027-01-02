@@ -1,6 +1,6 @@
 import { type GameObjects, type Scene, TintModes } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { addPiece, bake, bakePieces, type Piece } from './bake';
+import { addPiece, type Piece, piecesIn } from './bake';
 import { drawBudHalo, drawBudSpark, drawPetal, type FruitElement } from './drawings/fine/buds';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
@@ -19,6 +19,7 @@ import {
   STORM_PLACE,
   STORM_WAYS,
 } from './treePlan';
+import { bake } from './sheets';
 import { villageSheet } from './villageSheet';
 
 const LIGHTS = 'bud-lights';
@@ -72,13 +73,17 @@ const pieceOf = (element: ElementType, light: Light): Piece => {
   };
 };
 
+/** Air has none. */
+export const FRUIT_FOLDERS = ['fire-fruit', 'water-fruit', 'earth-fruit'] as const;
+
+const EVERY_LIGHT: readonly Light[] = ['halo', 'spark', 'petal'];
+export const budLightSheet = piecesIn(
+  LIGHTS,
+  ELEMENTS.flatMap((element) => EVERY_LIGHT.map((light) => pieceOf(element, light))),
+);
+
 export function createBudLights(scene: Scene): void {
-  const lights: readonly Light[] = ['halo', 'spark', 'petal'];
-  bakePieces(
-    scene,
-    LIGHTS,
-    ELEMENTS.flatMap((element) => lights.map((light) => pieceOf(element, light))),
-  );
+  bake(scene, budLightSheet);
 }
 
 const screen = ([x, y]: readonly [number, number]): Point => ({
@@ -203,10 +208,11 @@ export class TreeBuds {
 
   #budImage(bud: Bud): GameObjects.Image {
     const name = budFolder(bud);
-    const { key, frame, scale, movements, pictureOf } = villageSheet(name);
+    const sheet = villageSheet(name);
+    const { key, frame, pictureOf } = sheet;
     let image = this.#buds.get(name);
     if (image === undefined) {
-      if (!this.#scene.textures.exists(key)) bake(this.#scene, key, frame, scale, movements());
+      bake(this.#scene, sheet);
       image = this.#scene.add.image(0, 0, key, pictureOf('idle', 0));
       standOnFeet(image, frame);
       this.#buds.set(name, image);
@@ -427,8 +433,9 @@ export class TreeBuds {
   #fruitImage(element: FruitElement): GameObjects.Image {
     let image = this.#fruit.get(element);
     if (image === undefined) {
-      const { key, frame, scale, movements, pictureOf } = villageSheet(`${element}-fruit`);
-      if (!this.#scene.textures.exists(key)) bake(this.#scene, key, frame, scale, movements());
+      const sheet = villageSheet(`${element}-fruit`);
+      const { key, frame, pictureOf } = sheet;
+      bake(this.#scene, sheet);
       image = this.#scene.add.image(0, 0, key, pictureOf('idle', 0)).setDepth(DEPTH.blossom);
       standOnFeet(image, frame);
       this.#fruit.set(element, image);

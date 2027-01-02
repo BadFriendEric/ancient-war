@@ -17,13 +17,13 @@ import {
   waiting,
 } from '../sim';
 import { AscensionChoice } from './AscensionChoice';
-import { cinematicMoment } from './ascensionTiming';
-import { bakeWaiting } from './bake';
+import { cinematicMoment, isAscensionNear } from './ascensionTiming';
 import { AscensionCinematic } from './effects/AscensionCinematic';
 import { isCalm } from './effects/calm';
 import { addCalmSwitch } from './effects/CalmSwitch';
 import { lastBlowAt } from './effects/castleHarm';
 import { Castles } from './effects/Castles';
+import { prepareClash } from './effects/clash/clashArt';
 import { FlashLimiter } from './effects/FlashLimiter';
 import { HintView } from './hints/HintView';
 import { LandView } from './LandView';
@@ -50,6 +50,7 @@ import { MendView } from './MendView';
 import { RisingText } from './RisingText';
 import { RoadView } from './RoadView';
 import { SpotPlacer } from './SpotPlacer';
+import { bakeWaiting } from './sheets';
 import { TreeMenu } from './TreeMenu';
 import { plantings } from './treeMenuPlan';
 import { StatusBar } from './StatusBar';
@@ -227,7 +228,7 @@ export class MatchScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    bakeWaiting(BAKING_MS);
+    bakeWaiting(this, BAKING_MS);
     if (!this.canPause) this.pausedByPlayer = false;
     const paused = this.paused || this.pausedByPlayer;
     if (this.phase === 'playing' && !paused) {
@@ -281,6 +282,11 @@ export class MatchScene extends Scene {
     this.rising.update(elapsed);
     this.placer.update(view, rules, this.phase === 'playing');
     this.status.update(view, rules);
+    if (isAscensionNear(view, rules)) {
+      prepareClash(this);
+      for (const player of [YOU, OPPONENT] as const)
+        prepareUnitArt(this, 'champion', 1, { player });
+    }
     this.cinematic.update(cinematicMoment(view, rules, alpha, isCalm()));
     this.choice.update(view, rules, alpha);
     this.countdown.update(view);

@@ -2,6 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import { LANE_LENGTH } from '../sim';
 import { type Land, paintLand } from './drawings/land';
 import { paintVillage } from './drawings/fine/village';
+import type { Recipe } from './bake';
 import { drawnStyle, landFile } from './fileArt';
 import {
   CASTLES,
@@ -16,6 +17,7 @@ import {
   roadAngle,
   roadPosition,
 } from './map';
+import { bake } from './sheets';
 
 const TEXTURE = 'terrain';
 const SIZE = { width: 1280, height: 720 };
@@ -24,29 +26,29 @@ const LAND_SHARPNESS = 1.5;
 
 /** The land, road and river. Painted into one image, because it never changes. */
 export function addTerrain(scene: Scene): GameObjects.Image {
-  if (!scene.textures.exists(TEXTURE)) paint(scene);
-  return scene.add.image(0, 0, TEXTURE).setOrigin(0).setDisplaySize(SIZE.width, SIZE.height);
+  const file = landFile();
+  if (file === null) bake(scene, terrainSheet());
+  else if (!scene.textures.exists(TEXTURE)) scene.textures.addImage(TEXTURE, file);
+  const key = file === null ? terrainSheet().key : TEXTURE;
+  return scene.add
+    .image(0, 0, key, file === null ? TEXTURE : undefined)
+    .setOrigin(0)
+    .setDisplaySize(SIZE.width, SIZE.height);
 }
 
-function paint(scene: Scene): void {
-  const file = landFile();
-  if (file !== null) {
-    scene.textures.addImage(TEXTURE, file);
-    return;
-  }
+/** A sheet with a single picture that covers everything. */
+export function terrainSheet(): Recipe {
   const style = drawnStyle();
-  const sharpness = style === null ? 1 : LAND_SHARPNESS;
-  const texture = scene.textures.createCanvas(
-    TEXTURE,
-    SIZE.width * sharpness,
-    SIZE.height * sharpness,
-  );
-  if (texture === null) return;
-  const g = texture.getContext();
-  g.scale(sharpness, sharpness);
-  (style?.paintLand ?? paintLand)(g, landShape());
-  (style?.paintVillage ?? paintVillage)(g);
-  texture.refresh();
+  const scale = style === null ? 1 : LAND_SHARPNESS;
+  const frame = { width: SIZE.width * scale, height: SIZE.height * scale, x: 0, y: 0 };
+  const paint = (g: CanvasRenderingContext2D) => {
+    (style?.paintLand ?? paintLand)(g, landShape());
+    (style?.paintVillage ?? paintVillage)(g);
+  };
+  return {
+    key: style === null ? 'terrain-1' : 'style-terrain',
+    shots: () => [{ name: TEXTURE, frame, scale, paint, isFull: true }],
+  };
 }
 
 /** Where everything on the land is, for whoever paints it. */

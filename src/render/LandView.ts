@@ -385,7 +385,7 @@ export class LandView {
     } else this.#upgrades.stop(slot);
     plot.built = building && { type: building.type, level: building.level };
 
-    const picture = building ? lodgeLook(scene, building.type, building.level) : 'emptyPlot';
+    const picture = building ? lodgeLook(building.type, building.level) : 'emptyPlot';
     if (plot.shown !== picture) this.#redrawPlot(plot, slot, picture);
     plot.art?.setVisible(!this.#upgrades.isShowing(slot));
   }

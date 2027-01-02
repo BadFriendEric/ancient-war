@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { ELEMENTS, type ElementType } from '../sim';
-import { addPiece, bakePieces, type Piece } from './bake';
+import { addPiece, type Piece, piecesIn } from './bake';
 import {
   drawTreeEye,
   drawTreeLeaf,
@@ -12,6 +12,7 @@ import { isCalm } from './effects/calm';
 import { Pieces } from './effects/Pieces';
 import { rush } from './effects/rush';
 import { ENEMY_TREE, TREE } from './map';
+import { bake } from './sheets';
 import { outlinedTextStyle } from './style';
 import { createTreePictures, TREE_SCALE as SCALE, TreePicture } from './treePicture';
 import { type Grown, SLEEPING } from './treePlan';
@@ -56,9 +57,15 @@ function piecesOf(
   };
 }
 
+export const treeLightSheet = piecesIn(LIGHTS, [
+  ...Object.values(EYES),
+  ...Object.values(CROWN),
+  LEAF,
+]);
+
 export function createTreeArt(scene: Scene): void {
   createTreePictures(scene);
-  bakePieces(scene, LIGHTS, [...Object.values(EYES), ...Object.values(CROWN), LEAF]);
+  bake(scene, treeLightSheet);
 }
 
 /**

@@ -1,10 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { HutType, PlayerId } from '../sim';
 import type { Folder } from './artSets';
-import { bake, bakeLater } from './bake';
 import { type FileSheet, fileSheet, standOnFeet } from './fileArt';
 import type { HutMove } from './hutMoves';
 import type { Point } from './map';
+import { bakeLater, CARD_PICTURE, cardOf, isBaked } from './sheets';
+
+const BOLT: Folder = 'watchfire-bolt';
 
 /** Without a picture for the enemy, both players' look the same. */
 const FOLDERS: Readonly<Record<HutType, readonly [Folder, Folder?]>> = {
@@ -23,20 +25,11 @@ function sheetOf(type: HutType, player: PlayerId): FileSheet | null {
   return fileSheet(player === 1 && enemy !== undefined ? [enemy, own] : [own]);
 }
 
-const CARD = 'card';
-
-/**
- * Draws one picture of a hut at once, and returns its key. Cards need no more, because the rest
- * take much memory and most huts are never built. On the land it stands in until the rest is drawn.
- */
-function cardOf(scene: Scene, { key, frame, scale, movements }: FileSheet): string | null {
-  const card = `${key}-card`;
-  if (scene.textures.exists(card)) return card;
-  const all = movements();
-  const idle = all.find(({ name }) => name === 'idle') ?? all[0];
-  if (idle === undefined) return null;
-  bake(scene, card, frame, scale, [{ name: CARD, count: 1, paint: idle.paint }]);
-  return card;
+/** All huts of both players, and what they throw. */
+export function hutSheets(): FileSheet[] {
+  const types = Object.keys(FOLDERS) as HutType[];
+  const huts = types.flatMap((type) => [sheetOf(type, 0), sheetOf(type, 1)]);
+  return [...huts, fileSheet([BOLT])].filter((sheet) => sheet !== null);
 }
 
 /** A hut for its card, at most this tall and wide, or `null` if the chosen style has no picture. */
@@ -49,9 +42,7 @@ export function addHutPicture(
   const sheet = sheetOf(type, 0);
   if (sheet === null) return null;
   const { frame } = sheet;
-  const key = cardOf(scene, sheet);
-  if (key === null) return null;
-  const picture = scene.add.image(0, 0, key, `${CARD}0`);
+  const picture = scene.add.image(0, 0, cardOf(scene, sheet), CARD_PICTURE);
   picture.setScale(Math.min(tall / frame.y, wide / frame.width));
   standOnFeet(picture, frame);
   return picture;
@@ -83,7 +74,8 @@ export class HutPictures {
   isReady(type: HutType, player: PlayerId): boolean {
     if (type === 'watchfire') this.#prepare(this.#bolt());
     const sheet = this.#sheet(type, player);
-    return this.#prepare(sheet) || (sheet !== null && cardOf(this.#scene, sheet) !== null);
+    this.#prepare(sheet);
+    return sheet !== null;
   }
 
   /** Call only when `isReady`. `x` and `y` are its foot. */
@@ -97,9 +89,9 @@ export class HutPictures {
   ): void {
     const sheet = this.#sheet(type, player);
     if (sheet === null) return;
-    const picture = this.#scene.textures.exists(sheet.key)
+    const picture = isBaked(sheet.key)
       ? this.#next(sheet.key, sheet.pictureOf(movement, phase))
-      : this.#next(`${sheet.key}-card`, `${CARD}0`);
+      : this.#next(cardOf(this.#scene, sheet), CARD_PICTURE);
     // The enemy's look towards you.
     picture.setFlipX(player === 1);
     standOnFeet(picture, sheet.frame);
@@ -135,7 +127,7 @@ export class HutPictures {
   }
 
   #bolt(): FileSheet | null {
-    return this.#remember('bolt', () => fileSheet(['watchfire-bolt']));
+    return this.#remember('bolt', () => fileSheet([BOLT]));
   }
 
   #remember(id: string, find: () => FileSheet | null): FileSheet | null {
@@ -149,9 +141,7 @@ export class HutPictures {
 
   #prepare(sheet: FileSheet | null): boolean {
     if (sheet === null) return false;
-    const { key, frame, scale, movements } = sheet;
-    if (this.#scene.textures.exists(key)) return true;
-    bakeLater(this.#scene, key, frame, scale, movements);
-    return false;
+    bakeLater(this.#scene, sheet);
+    return isBaked(sheet.key);
   }
 }

@@ -1,11 +1,11 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type DeepReadonly, ELEMENTS, type PlayerView, type Rules } from '../sim';
-import { bake } from './bake';
 import { isCalm } from './effects/calm';
 import { type FileSheet, standOnFeet } from './fileArt';
 import { BASKETS, GUEST } from './gathererTaps';
 import { CLOAK_SECONDS, DOOR, sheetOf } from './GathererView';
 import { offering } from './offering';
+import { bake, isWhole } from './sheets';
 import { COLORS, outlinedTextStyle } from './style';
 import { villageSheet } from './villageSheet';
 
@@ -50,9 +50,8 @@ export class Baskets {
       .setDepth(DEPTH - 0.0001);
     this.#baskets = ELEMENTS.map((element, i) => {
       const sheet = villageSheet(`${element}-basket`);
-      const { key, frame, scale, size, movements, pictureOf } = sheet;
-      // All at once: until then, they would say that you have nothing.
-      if (!scene.textures.exists(key)) bake(scene, key, frame, scale, movements());
+      const { key, frame, size, pictureOf } = sheet;
+      bake(scene, sheet);
       const image = scene.add.image(x + i * apart, y, key, pictureOf('idle', 0));
       standOnFeet(image.setScale(size).setDepth(DEPTH), frame);
       return { sheet, image, since: null };
@@ -86,7 +85,8 @@ export class Baskets {
     this.#baskets.forEach((basket, i) => {
       const { image, sheet } = basket;
       const share = state?.baskets[i]?.share ?? null;
-      image.setVisible(share !== null);
+      // Until all pictures are there, it would say that you have nothing.
+      image.setVisible(share !== null && isWhole(sheet.key));
       if (share === null) return;
       if (share < 1) {
         basket.since = null;

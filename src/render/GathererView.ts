@@ -14,18 +14,19 @@ import {
   workersAt,
 } from '../sim';
 import { colorsOf } from './budInfo';
-import { bakeStill, type Frame, frameKey, type Movement, RANKS } from './bake';
+import { type Frame, frameKey, type Movement, type MovingRecipe, RANKS } from './bake';
 import { drawFigure, strideOf } from './drawings/drawFigure';
 import { type Action, type GathererAction, poseOf } from './drawings/poses';
 import { fileSheet, standOnFeet } from './fileArt';
 import { type Gait, gaitOf, leapAt, settling } from './gait';
-import { createMarkArt, GathererMark, SelectionMark } from './gathererMarks';
+import { GathererMark, seedSheet, SelectionMark } from './gathererMarks';
 import { LearningRing } from './LearningRing';
 import { type Spots, updateSpots, wayBend } from './gathererSpots';
 import type { Standing } from './gathererTaps';
 import { isCalm } from './effects/calm';
 import { PLOTS, type Point, SITES, TREE } from './map';
 import { ringParts } from './ringParts';
+import { bake, bakeStill } from './sheets';
 import { TREE_SCALE } from './treePicture';
 import { seedPlace } from './treePlan';
 import { swayOf } from './unitMotion';
@@ -65,11 +66,7 @@ const WAITING: readonly Point[] = [
 /** Where they go in and come out. */
 export const DOOR: Point = { x: TREE.x, y: TREE.y + 34 };
 
-interface Sheet {
-  key: string;
-  frame: Frame;
-  scale: number;
-  movements: () => readonly Movement[];
+interface Sheet extends MovingRecipe {
   /** What a picture is scaled by in the game. */
   size: number;
   /** How far one repeat of the walk goes when nobody hurries, in pixels. */
@@ -125,10 +122,9 @@ const movementsOf = (element: ElementType): Movement[] =>
 
 export function createGathererArt(scene: Scene): void {
   for (const element of ELEMENTS) {
-    const { key, frame, scale, movements } = sheetOf(element);
-    bakeStill(scene, key, frame, scale, movements(), RANKS.figures);
+    bakeStill(scene, sheetOf(element), RANKS.figures);
   }
-  createMarkArt(scene, GATHERER_SCALE);
+  bake(scene, seedSheet(GATHERER_SCALE));
 }
 
 /** What a gatherer does now, and since when in seconds. */

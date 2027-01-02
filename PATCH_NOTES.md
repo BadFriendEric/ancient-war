@@ -11,6 +11,13 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **Planting is clearer.** What you can plant now glows. Tap any bud or blossom to read what it does, what stays and what closes, and then tap Plant. The dark second screen is gone.
 - The tree no longer covers the road, so you can follow the fight while you plan.
 
+**Faster and lighter, above all on phones**
+
+- **The game starts sooner,** because your phone no longer has to draw every picture itself.
+- **It needs far less memory:** about a third as much in long battles. So phones should no longer close the page in the middle of a match.
+- **Effects also show on phones** that only allow smaller pictures.
+- **In return, it loads more:** about 13 MB at the start, and up to about 30 MB in a long match.
+
 ## 0.8: Every building has a second element (1 January 2027)
 
 **New: infuse every building**

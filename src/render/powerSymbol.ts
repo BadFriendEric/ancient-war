@@ -1,8 +1,9 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type DeepReadonly, ELEMENTS, FORMS, type Power, powerId, WILD_CARDS } from '../sim';
-import { bake, type Frame, frameKey } from './bake';
+import { type Frame, frameKey, type Movement, type Recipe } from './bake';
 import { drawPowerSymbol } from './drawings/powerSymbols';
 import { powerElement } from './powerInfo';
+import { bake } from './sheets';
 
 const KEY = 'power-symbols';
 /** Texture pixels per game pixel, because it also grows when its power works. */
@@ -19,20 +20,20 @@ const EVERY: readonly Power[] = [
 
 const nameOf = (power: DeepReadonly<Power>) => `${powerId(power)}-${powerElement(power) ?? 'wild'}`;
 
-export function createPowerSymbols(scene: Scene): void {
-  bake(
-    scene,
-    KEY,
-    FRAME,
-    SHARPNESS,
+export function powerSymbolSheet(): Recipe {
+  const movements = (): Movement[] =>
     EVERY.map((power) => ({
       name: nameOf(power),
       count: 1,
       paint: (g) => {
         drawPowerSymbol(g, powerId(power), powerElement(power));
       },
-    })),
-  );
+    }));
+  return { key: KEY, frame: FRAME, scale: SHARPNESS, movements };
+}
+
+export function createPowerSymbols(scene: Scene): void {
+  bake(scene, powerSymbolSheet());
 }
 
 /** About 40 wide at a scale of 1. */

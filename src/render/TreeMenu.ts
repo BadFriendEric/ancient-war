@@ -2,13 +2,14 @@ import { type GameObjects, Input, type Scene } from 'phaser';
 import { BUD_IDS, BUDS, type Command, type DeepReadonly, type Growth } from '../sim';
 import { ELEMENTS, type ElementType, type PlayerView, type Rules } from '../sim';
 import type { Folder } from './artSets';
-import { bake, type Frame, frameKey } from './bake';
+import { type Frame, frameKey, type MovingRecipe } from './bake';
 import { budOnTree, colorsOf } from './budInfo';
 import { isCalm } from './effects/calm';
 import { standOnFeet } from './fileArt';
 import { addIcon } from './landArt';
 import { TREE_PANEL } from './map';
 import { ELEMENT_NAMES } from './names';
+import { bake } from './sheets';
 import { COLORS, textStyle } from './style';
 import { budFolder } from './treePlan';
 import {
@@ -50,6 +51,37 @@ const smaller = ({ width, height, x, y }: Frame): Frame => ({
   y: y * SMALLER,
 });
 
+/** One picture of each movement is enough here. Of opening, the last one. */
+function menuSheet(folder: Folder, names: readonly string[]): MovingRecipe {
+  const { frame, scale, movements } = villageSheet(folder);
+  return {
+    key: pictureKey(folder),
+    frame: smaller(frame),
+    scale: scale * SMALLER,
+    movements: () => {
+      const drawn = movements();
+      return names.flatMap((name) => {
+        const movement = drawn.find((one) => one.name === name) ?? drawn[0];
+        if (movement === undefined) return [];
+        const { count, paint } = movement;
+        const at = name === 'opening' ? (count - 1) / count : 0;
+        const still = (g: CanvasRenderingContext2D) => {
+          paint(g, at);
+        };
+        return [{ name, count: 1, paint: still }];
+      });
+    },
+  };
+}
+
+/** Small, and there at once when the tree is first opened. */
+export const treeMenuSheets = (): MovingRecipe[] => [
+  ...BUD_IDS.map((id) => menuSheet(budFolder(budOnTree(id)), ['idle', 'opening'])),
+  ...ELEMENTS.filter((element) => element !== 'air').map((element) =>
+    menuSheet(`${element}-fruit`, ['ripe']),
+  ),
+];
+
 /**
  * Everything that can grow on your tree, as one picture over the village. A tap on a bud explains it
  * below, where a button plants it if that is possible now.
@@ -84,7 +116,7 @@ export class TreeMenu {
       this.#container = null;
       this.#glows = [];
       if (plan !== null) {
-        this.#prepare();
+        for (const sheet of treeMenuSheets()) bake(this.#scene, sheet);
         const { left, right, top, bottom } = TREE_PANEL;
         const lines = this.#scene.add.graphics();
         // The dark ones first, so that none of them crosses a bright one.
@@ -118,31 +150,6 @@ export class TreeMenu {
     }
     const beat = isCalm() ? 1 : 0.5 + 0.5 * Math.sin((this.#scene.time.now / PULSE_MS) * Math.PI);
     for (const glow of this.#glows) glow.setAlpha(0.35 + 0.65 * beat);
-  }
-
-  /** Small, and quick to draw. So that is soon enough when the tree is first opened. */
-  #prepare(): void {
-    for (const id of BUD_IDS) this.#draw(budFolder(budOnTree(id)), ['idle', 'opening']);
-    for (const element of ELEMENTS) if (element !== 'air') this.#draw(`${element}-fruit`, ['ripe']);
-  }
-
-  /** One picture of each movement is enough here. Of opening, the last one. */
-  #draw(folder: Folder, movements: readonly string[]): void {
-    const key = pictureKey(folder);
-    if (this.#scene.textures.exists(key)) return;
-    const { frame, scale, movements: all } = villageSheet(folder);
-    const drawn = all();
-    const pictures = movements.flatMap((name) => {
-      const movement = drawn.find((one) => one.name === name) ?? drawn[0];
-      if (movement === undefined) return [];
-      const { count, paint } = movement;
-      const at = name === 'opening' ? (count - 1) / count : 0;
-      const still = (g: CanvasRenderingContext2D) => {
-        paint(g, at);
-      };
-      return [{ name, count: 1, paint: still }];
-    });
-    bake(this.#scene, key, smaller(frame), scale * SMALLER, pictures);
   }
 
   #picture(folder: Folder, movement: string, x: number, y: number, size: number) {
