@@ -191,9 +191,9 @@ export function gathererTitle(
 /** Says what to do while you choose who dances. */
 export function dancersTitle(selection: Selection): string | null {
   if (selection?.kind === 'summon') {
-    return `Tap who dances for the ${SUMMON_NAMES[selection.summon]}`;
+    return `Tap a gatherer to call the ${SUMMON_NAMES[selection.summon]}!`;
   }
-  return selection?.kind === 'dance' ? 'Tap another one to dance faster' : null;
+  return selection?.kind === 'dance' ? 'Tap another gatherer to dance faster' : null;
 }
 
 /** Everything the pop-up of a place shows. */

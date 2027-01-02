@@ -143,9 +143,26 @@ export function circleTitle({ own, clock }: PlayerView, rules: DeepReadonly<Rule
   }
   const left = circleOpensAt(rules) - clock;
   if (left > 0) return `The ritual circle wakes up in ${formatClock(left)}`;
-  if (isSandbox(rules)) return 'Who shall answer the dance?';
-  return `Who shall answer the dance? ${stones} of ${STONES} stones are awake`;
+  const todo = 'Choose a creature, then who dances';
+  return isSandbox(rules) ? todo : `${todo}. ${stones} of ${STONES} stones are awake`;
 }
 
 /** The middle of your circle. */
 export const CIRCLE: Point = PLACES.circle;
+
+/** The tip of the arrow above someone you can tap, bouncing. Without `seconds`, it stands still. */
+export function callArrow(feet: Point, hasSeed: boolean, seconds: number | null): Point {
+  const bounce = seconds === null ? 0.5 : Math.abs(Math.sin(seconds * 5));
+  // A seed floats above their head.
+  return { x: feet.x, y: feet.y - (hasSeed ? 92 : 68) - 14 * bounce };
+}
+
+/** A point on the leap from someone's head to the middle of the circle. `share` is from 0 to 1. */
+export function callSpark(feet: Point, share: number): Point {
+  const from = feet.y - 30;
+  const far = Math.abs(CIRCLE.x - feet.x);
+  return {
+    x: feet.x + (CIRCLE.x - feet.x) * share,
+    y: from + (CIRCLE.y - from) * share - 4 * share * (1 - share) * (20 + far * 0.1),
+  };
+}

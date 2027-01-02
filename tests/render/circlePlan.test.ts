@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrivalPoint,
+  callArrow,
+  callSpark,
+  CIRCLE,
   circleLook,
   circleStatus,
   circleTitle,
@@ -118,7 +121,7 @@ describe('the cards of the circle', () => {
       expect(option.opens).toMatchObject({ kind: 'summon' });
       expect(option.amounts).toHaveLength(2);
     }
-    expect(dancersTitle(options[1]?.opens ?? null)).toBe('Tap who dances for the Sand Worm');
+    expect(dancersTitle(options[1]?.opens ?? null)).toBe('Tap a gatherer to call the Sand Worm!');
   });
 
   it('say what is missing', () => {
@@ -149,6 +152,23 @@ describe('the cards of the circle', () => {
       for (const line of SUMMON_LINES[summon]) expect(line.length).toBeLessThanOrEqual(14);
       const { health, attack } = DEFAULT_RULES.ritual.summons[summon];
       expect(summonDetails(summon, DEFAULT_RULES)).toContain(`${health} health, ${attack} damage`);
+    }
+  });
+});
+
+describe('the call for dancers', () => {
+  const feet = { x: 200, y: 640 };
+
+  it('sends sparks from whoever could go to the circle', () => {
+    expect(callSpark(feet, 0)).toEqual({ x: 200, y: 610 });
+    expect(callSpark(feet, 1)).toEqual({ x: CIRCLE.x, y: CIRCLE.y });
+  });
+
+  it('points at a head, or above the seed if there is one', () => {
+    for (const seconds of [0, 0.1, 0.3, 1.7]) {
+      const { y } = callArrow(feet, false, seconds);
+      expect(y).toBeLessThan(feet.y - 60);
+      expect(callArrow(feet, true, seconds).y).toBeLessThan(y);
     }
   });
 });

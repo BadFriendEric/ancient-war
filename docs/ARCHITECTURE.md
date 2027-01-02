@@ -207,6 +207,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `powerSymbol.ts`                               | The symbol of each power, drawn in `drawings/powerSymbols.ts`                                                           |
 | `InfoCorner.ts`, `gathererInfo.ts`             | The panel at the lower right, and what it says about a gatherer                                                         |
 | `CircleView.ts`, `circlePlan.ts`               | Both ritual circles, the steps of the dance, and where on the road a creature will arrive                               |
+| `DancerCall.ts`                                | The dark land, light, sparks and arrows that ask you to choose who dances                                               |
 | `summonInfo.ts`                                | Names, colours and texts of the creatures                                                                               |
 | `LearningRing.ts`                              | What a gatherer has learned, with a part for each element                                                               |
 | `Baskets.ts`, `offering.ts`                    | What you have saved for the next gatherer, who comes and waves once it is enough                                        |

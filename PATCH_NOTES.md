@@ -7,7 +7,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 **The ritual circle**
 
 - **A ring of ancient stones now lies across the river. It wakes up at 3:00.** Your gatherers dance in it, and something huge answers.
-- **Tap the circle, choose a creature, then tap who dances.** That pays. They go back to their work by themselves afterwards.
+- **Tap the circle, choose a creature, then tap who dances.** Everyone who can stands in the light and waves at you. Your tap pays. They go back to their work by themselves afterwards.
 - **More dancers are faster:** one needs 20 seconds, two need 13 and three need 10. But nobody gathers while they dance.
 - **Six stones show when you can summon.** Each creature puts some of them to sleep, and every 15 seconds one wakes again.
 - **Frost Spirit** (80 Water and 80 Air, 2 stones): freezes the enemy's front line for 5 seconds, then melts away.

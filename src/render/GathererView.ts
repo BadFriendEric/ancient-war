@@ -44,6 +44,10 @@ const WAIT = { action: 'idle', count: 18, seconds: 2 } as const;
 /** Whoever wants to come to your village, which `Baskets` shows. Dancers raise their arms like that too. */
 const WAVE = { action: 'wave', count: 18 } as const;
 const DANCE_SECONDS = 0.6;
+/** Above the shade and the light of `DancerCall`, and below seeds. */
+const IN_THE_LIGHT = 0.0097;
+/** Whoever wants to be chosen hops this high, in pixels. */
+const hopAt = (phase: number): number => 4 * 11 * phase * (1 - phase);
 /** Nobody works at quite the same speed, or neighbours would dig in step. */
 const PACES = [1, 1.09, 0.94, 1.04, 0.9];
 /** Those who wait change their cloak this often, in seconds. */
@@ -150,8 +154,6 @@ export class GathererView {
   /** What each gatherer was doing in the last frame. */
   readonly #doing = new Map<number, Doing>();
   readonly #selection: SelectionMark;
-  /** On everyone who could dance, while you choose someone. */
-  readonly #lit: SelectionMark[] = [];
   #dancing: ReadonlyMap<number, number> = new Map();
   /** Everyone on screen now, to find out who was tapped. */
   standing: Standing[] = [];
@@ -171,7 +173,8 @@ export class GathererView {
     rules: DeepReadonly<Rules>,
     selected: number | null,
     alpha: number,
-    choosesDancers: boolean,
+    /** Whether everyone who could dance waves at you, and stands in front of the dark land. */
+    callsDancers: boolean,
   ): void {
     const { gatherers } = own;
     this.standing = [];
@@ -190,7 +193,8 @@ export class GathererView {
     ) => {
       const { id } = gatherer;
       const steps = dance?.raises === false;
-      const movement = walk !== null || steps ? WALK : dance ? WAVE : waits ? WAIT : WORK;
+      const called = callsDancers && canDance(gatherer);
+      const movement = walk !== null || steps ? WALK : dance || called ? WAVE : waits ? WAIT : WORK;
       const { action } = movement;
       let doing = this.#doing.get(id);
       if (doing?.action !== action) {
@@ -203,7 +207,7 @@ export class GathererView {
       const phase =
         walk !== null
           ? (walk.gone / walk.gait.stride) % 1
-          : dance !== null
+          : dance !== null || movement === WAVE
             ? (seconds / DANCE_SECONDS) % 1
             : ((age * pace) / (waits ? WAIT : WORK).seconds) % 1;
       const { key, frame, size, pictureOf } = sheetOf(element);
@@ -212,7 +216,11 @@ export class GathererView {
       const { stretch, tilt } = calm
         ? { stretch: 1, tilt: 0 }
         : swayOf(action === 'wave' ? 'idle' : action, phase);
-      const up = calm ? 0 : walk !== null ? leapAt(walk.gait, phase) : (dance?.up ?? 0);
+      const up = calm
+        ? 0
+        : walk !== null
+          ? leapAt(walk.gait, phase)
+          : (dance?.up ?? (called ? hopAt(phase) : 0));
       picture
         .setTexture(key, pictureOf(action, phase))
         .setPosition(x, y - up)
@@ -222,7 +230,7 @@ export class GathererView {
         )
         .setAngle(tilt)
         .setFlipX(facingLeft)
-        .setDepth(y / 100_000)
+        .setDepth(called ? IN_THE_LIGHT + y / 10_000_000 : y / 100_000)
         .setVisible(true);
       standOnFeet(picture, frame);
       const mark = (this.#marks[used] ??= new GathererMark(this.#scene));
@@ -235,7 +243,8 @@ export class GathererView {
         seconds: seconds + id * 0.37,
       });
       this.#last.set(id, { x, y });
-      const site = movement === WORK && gatherer.fortifying === null ? element : null;
+      const works = walk === null && dance === null && !waits;
+      const site = works && gatherer.fortifying === null ? element : null;
       (this.#rings[used] ??= new LearningRing(this.#scene)).update(
         { x, y },
         // Everywhere, to show that nobody loses what they learned by walking away.
@@ -327,13 +336,6 @@ export class GathererView {
       );
     }
     this.#selection.update(this.standing.find(({ id }) => id === selected) ?? null);
-    const free = choosesDancers
-      ? this.standing.filter(({ id }) => gatherers.some((one) => one.id === id && canDance(one)))
-      : [];
-    free.forEach((one, i) => {
-      (this.#lit[i] ??= new SelectionMark(this.#scene)).update(one);
-    });
-    for (const mark of this.#lit.slice(free.length)) mark.update(null);
     for (const picture of this.#pictures.slice(used)) picture.setVisible(false);
     for (const mark of this.#marks.slice(used)) mark.hide();
     for (const ring of this.#rings.slice(used)) ring.hide();

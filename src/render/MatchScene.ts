@@ -13,6 +13,7 @@ import {
   isLodge,
   type PlayerView,
   type Rules,
+  seedOf,
   SimRunner,
   takesDancers,
   viewFor,
@@ -38,6 +39,7 @@ import type { Selection } from './placeOptions';
 import { ChapterNews } from './ChapterNews';
 import { CircleView } from './CircleView';
 import { Countdown } from './Countdown';
+import { type Call, DancerCall } from './DancerCall';
 import { powerCorner } from './powerInfo';
 import { PowerRow } from './PowerRow';
 import { PayoffView } from './PayoffView';
@@ -127,6 +129,7 @@ export class MatchScene extends Scene {
   private introduced!: Set<number>;
   private counting = false;
   private circle!: CircleView;
+  private dancers!: DancerCall;
   private countdown!: Countdown;
   private news!: ChapterNews;
   private hints!: HintView;
@@ -171,6 +174,7 @@ export class MatchScene extends Scene {
     this.road = new RoadView(this, flashes);
     this.pointer = new FightPointer(this);
     this.circle = new CircleView(this);
+    this.dancers = new DancerCall(this);
     this.castles = new Castles(this, this.land.castles, this.road.effects.parts);
     this.rising = new RisingText(this);
     this.powers = new PowerRow(
@@ -271,9 +275,9 @@ export class MatchScene extends Scene {
     const gatherer = this.selected?.kind === 'gatherer' ? this.selected.id : null;
     const calls = this.selected?.kind === 'guest';
     const aimed = this.selected?.kind === 'summon' ? this.selected.summon : null;
-    const choosesDancers = aimed !== null || this.selected?.kind === 'dance';
     const sent = calls ? 'guest' : gatherer;
-    this.land.update(view, rules, place, sent, elapsed, between, choosesDancers);
+    this.land.update(view, rules, place, sent, elapsed, between, aimed !== null);
+    this.dancers.update(this.dancerCall(view, rules));
     const join = { type: 'dance', gatherer: gatherer ?? -1 } as const;
     const canJoin = gatherer !== null && canApply(view, join, rules);
     this.circle.update(view, rules, aimed, canJoin);
@@ -552,6 +556,18 @@ export class MatchScene extends Scene {
     const again =
       selected?.kind === 'place' && selected.place === place && selected.menu === undefined;
     this.selected = place === null || again ? null : { kind: 'place', place };
+  }
+
+  /** Whom you can tap while you choose who dances. */
+  private dancerCall({ own }: PlayerView, rules: DeepReadonly<Rules>): Call | null {
+    const { selected } = this;
+    if (selected?.kind !== 'summon' && selected?.kind !== 'dance') return null;
+    const free = this.land.standing.flatMap(({ id, x, y }) => {
+      const gatherer = own.gatherers.find((one) => one.id === id);
+      if (gatherer === undefined || !canDance(gatherer)) return [];
+      return [{ x, y, hasSeed: seedOf(gatherer, own, rules) !== null }];
+    });
+    return { summon: selected.kind === 'summon' ? selected.summon : null, free };
   }
 
   /** Sends whoever was tapped to the circle. A tap on anything else ends the choice, and costs nothing. */

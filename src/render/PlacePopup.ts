@@ -48,6 +48,8 @@ const SUMMON_CARD = { width: 262, height: 206, picture: { x: 54, y: 156 }, text:
 const SUMMONS_AT = { right: 814, top: 408 };
 const PER_ROW = 5;
 const TITLE_HEIGHT = 32;
+/** Nothing happens until you do what it says, so it must not be missed. */
+const CALL = { text: 34, height: 52 };
 const GAP = 4;
 /** The least that fits its name and four amounts. */
 const BANNER_WIDTH = 700;
@@ -167,18 +169,22 @@ export class PlacePopup {
     const cardHeight = calling ? SUMMON_CARD.height : choosing ? BUILDING_CARD.height : CARD_HEIGHT;
     const columns = Math.min(PER_ROW, usual.length);
     const rows = Math.ceil(usual.length / PER_ROW);
+    const isCall = selection?.kind === 'summon';
+    const titleHeight = isCall ? CALL.height : TITLE_HEIGHT;
     const heading = choosing
       ? this.#wheel()
       : title === null
         ? null
-        : this.#scene.add.text(0, 0, title, textStyle(24, COLORS.highlightText)).setOrigin(0.5);
+        : this.#scene.add
+            .text(0, 0, title, textStyle(isCall ? CALL.text : 24, COLORS.highlightText))
+            .setOrigin(0.5);
     const bannerHeight = offers ? OFFER.height : BANNER_HEIGHT;
-    const bannerTop = PADDING + (heading === null ? 0 : TITLE_HEIGHT);
+    const bannerTop = PADDING + (heading === null ? 0 : titleHeight);
     const top = bannerTop + (banner === undefined ? 0 : bannerHeight + GAP);
     const row = Math.max(0, columns * (cardWidth + GAP) - GAP);
     const cards = Math.max(row, banner === undefined ? 0 : offers ? OFFER.width : BANNER_WIDTH);
     const width = Math.max(cards, heading?.width ?? 0) + 2 * PADDING;
-    heading?.setPosition(width / 2, bannerTop - TITLE_HEIGHT / 2);
+    heading?.setPosition(width / 2, bannerTop - titleHeight / 2);
     const height = top + rows * (cardHeight + GAP) - GAP + PADDING;
     if (place === null) {
       this.#corner = { x: GATHERER_PANEL.x - width / 2, y: GATHERER_PANEL.bottom - height };
