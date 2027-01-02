@@ -412,8 +412,8 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
-- A bar at the top shows how far each side has pushed, even during an Ascension.
-- A pause button below that bar stops the match, also during an Ascension. Its screen also has the switches for sound, drums and calm effects. A tap anywhere continues it. Matches between people will not have it.
+- The line on the edge of the cliff shows how far each side has pushed, even during an Ascension.
+- A pause button in the upper right corner stops the match, also during an Ascension. Its screen also has the switches for sound, drums and calm effects. A tap anywhere continues it. Matches between people will not have it.
 
 ### Before and after a match **(proposed)**
 
