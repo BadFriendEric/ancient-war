@@ -17,6 +17,18 @@ The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockup
 - **Where plots are along the road,** in percent from your castle: 2, 12, 22, 32, 42, 59, 69 and 79. Today they are at 6.5, 9, 19.5, 30, 43, 47, 69.5 and 70.
 - **Neighbours:** one row of eight instead of rows of five and three, so there are seven pairs of neighbours instead of six.
 
+**Balance barely changes.** The balance report with today's places and with the new ones, each with 1,600 matches between all strategies:
+
+|                                 | Today | New places |
+| ------------------------------- | ----- | ---------- |
+| Median length                   | 440 s | 432 s      |
+| Longer than 7 minutes           | 59.9% | 56.8%      |
+| Rusher against economist        | 65.8% | 68.5%      |
+| Rusher against adapter          | 50.5% | 54.0%      |
+| Long Arms, if only one has them | 30.6% | 28.6%      |
+
+Attacking may have become slightly stronger, but the differences are small enough to be partly chance. The opponents weren't taught to use the new places. The largest changes are in which infusion works best in a defensive village with a Healing Pool, so look at those again in the next round of balance.
+
 **Improve while building (proposed):**
 
 - **The first plot wastes half of its reach,** because it is nearly below the castle.
