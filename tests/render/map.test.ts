@@ -17,7 +17,7 @@ import {
 import { popupPosition } from '../../src/render/popupPosition';
 import { DEFAULT_RULES, ELEMENTS, LANE_LENGTH, PLOT_PLACES, PLOT_ROWS } from '../../src/sim';
 
-const places: PlaceId[] = ['champion', 'tree', ...ELEMENTS, ...PLOTS.keys()];
+const places: PlaceId[] = ['champion', 'tree', 'circle', ...ELEMENTS, ...PLOTS.keys()];
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('the road', () => {
@@ -126,7 +126,8 @@ describe('pop-ups', () => {
 describe('the corner for explanations', () => {
   it('hides no place, no road and no power', () => {
     const { x, y, width, height } = INFO_CORNER;
-    for (const id of places) {
+    // The circle may be covered: what the corner says about a gatherer hides while someone can join.
+    for (const id of places.filter((place) => place !== 'circle')) {
       const at = placePosition(id);
       const area = areaOf(id);
       const isFree = at.x + area.width / 2 <= x || at.y + area.height / 2 <= y || at.y > y + height;

@@ -9,6 +9,7 @@ import {
   inBreath,
   isDevoted,
   isGiant,
+  isSummon,
   LANE_LENGTH,
   ORDERS,
   PLOT_PLACES,
@@ -136,7 +137,7 @@ function causesOn(
       const element = isGiant(type) ? null : rules.units[type].element;
       const plain: Cause = { size: 'normal', tone: 'plain', element, weight: attack };
       const own: Cause | null =
-        type === 'beast'
+        type === 'beast' || isSummon(type)
           ? huge(attack, null)
           : type === 'champion'
             ? { ...plain, size: 'double', tone: 'gold' }
@@ -163,6 +164,14 @@ function causesOn(
   const isNew = before[0].clock !== after[0].clock;
   if (!isNew) return causes;
   const now = new Map(after[other].units.map((unit) => [unit.id, unit]));
+  for (const { id: worm, type, progress: place } of after[other].units) {
+    if (type !== 'sandWorm' || fighters.has(worm)) continue;
+    const { burstReach, burstDamage } = rules.ritual;
+    for (const { id, progress } of victim.units) {
+      const at = LANE_LENGTH - progress;
+      if (Math.abs(at - place) <= burstReach) add(id, huge(burstDamage, 'earth'));
+    }
+  }
   for (const beast of attacker.units) {
     const waits = now.get(beast.id)?.beast?.ticksUntilBreath ?? 0;
     if (beast.beast === null || waits <= beast.beast.ticksUntilBreath) continue;

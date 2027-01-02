@@ -19,6 +19,10 @@ const ATTACK_TICKS: Record<CombatantType, number> = {
   ramBearer: 40,
   champion: 18,
   beast: 18,
+  // These three are slow enough to be seen coming.
+  frostSpirit: 26,
+  sandWorm: 28,
+  groveGiant: 36,
 };
 /** A blade leaves the hand this many ticks before its damage lands, so that both arrive together. */
 export const FLIGHT_TICKS = 3;

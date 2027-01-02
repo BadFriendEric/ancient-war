@@ -1,5 +1,6 @@
 import {
   type BuildingType,
+  circleOpensAt,
   type DeepReadonly,
   HUT_TYPES,
   isHutType,
@@ -50,7 +51,10 @@ export function chapterNews(
   });
   const line = (words: string, types: readonly BuildingType[]) =>
     types.length === 0 ? [] : [`${words}: ${types.map(nameOf).join(', ')}`];
+  const opens = circleOpensAt(rules);
+  const isOpen = opens > 0 && clock >= opens && clock < opens + NEWS_TICKS;
   return [
+    ...(isOpen ? ['Your ritual circle is awake, across the river'] : []),
     ...line(
       'New lodges',
       opened.filter((type) => !isHutType(type)),

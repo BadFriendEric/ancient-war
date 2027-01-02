@@ -5,11 +5,14 @@ import {
   type ElementType,
   type PlayerView,
   type Rules,
+  type SummonType,
 } from '../sim';
+import { standOnFeet } from './fileArt';
 import { addIcon } from './landArt';
 import { GATHERER_PANEL, type PlaceId, placePosition, type Point } from './map';
 import {
   type Amount,
+  dancersTitle,
   gathererTitle,
   offeringOptions,
   type PlaceOption,
@@ -24,6 +27,7 @@ import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
 import { TapOrHold } from './TapOrHold';
 import { addPortrait, addUnitArt } from './unitArt';
+import { villageSheet } from './villageSheet';
 import { wrapText } from './wrapText';
 
 /** Fits 17 letters. */
@@ -38,6 +42,10 @@ const BUILDING_CARD = { width: 176, height: 178 };
 const INFUSION_WIDTH = 332;
 /** What it does in plain numbers, above the cards while you hold one. */
 const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
+/** Of a creature that answers a dance, with its picture. */
+const SUMMON_CARD = { width: 262, height: 206, picture: { x: 54, y: 156 }, text: 180 };
+/** Left of the circle, so that the whole fight stays visible while you choose whom to call. */
+const SUMMONS_AT = { right: 814, top: 408 };
 const PER_ROW = 5;
 const TITLE_HEIGHT = 32;
 const GAP = 4;
@@ -48,6 +56,13 @@ const AMOUNT_WIDTH = 84;
 /** For a symbol and two numbers, such as 48/125. */
 const OF_WIDTH = 124;
 const PADDING = 8;
+
+/** How tall their pictures are at their usual size, in pixels. */
+const SUMMON_TALL: Record<SummonType, number> = {
+  frostSpirit: 176,
+  sandWorm: 168,
+  groveGiant: 268,
+};
 
 /** What you can do at the selected place, right next to it, or with the selected gatherer. */
 export class PlacePopup {
@@ -115,7 +130,7 @@ export class PlacePopup {
         ? gathererTitle(gatherer, view, rules)
         : place !== null
           ? popupTitle(place, view, rules, menu)
-          : null;
+          : dancersTitle(selection);
     const shown = JSON.stringify([selection, title, options]);
     if (shown === this.#shown) {
       this.#explain(options);
@@ -141,8 +156,15 @@ export class PlacePopup {
     const usual = options.filter((option) => !option.banner);
     const choosing = options.some(({ building }) => building !== null);
     const infusing = menu === 'infuse' && options.every(({ details }) => details !== null);
-    const cardWidth = choosing ? BUILDING_CARD.width : infusing ? INFUSION_WIDTH : CARD_WIDTH;
-    const cardHeight = choosing ? BUILDING_CARD.height : CARD_HEIGHT;
+    const calling = place === 'circle';
+    const cardWidth = calling
+      ? SUMMON_CARD.width
+      : choosing
+        ? BUILDING_CARD.width
+        : infusing
+          ? INFUSION_WIDTH
+          : CARD_WIDTH;
+    const cardHeight = calling ? SUMMON_CARD.height : choosing ? BUILDING_CARD.height : CARD_HEIGHT;
     const columns = Math.min(PER_ROW, usual.length);
     const rows = Math.ceil(usual.length / PER_ROW);
     const heading = choosing
@@ -165,7 +187,9 @@ export class PlacePopup {
       width !== this.#size.width ||
       height !== this.#size.height
     ) {
-      this.#corner = popupPosition(placePosition(place), { width, height }, units);
+      this.#corner = calling
+        ? { x: Math.max(GAP, SUMMONS_AT.right - width), y: SUMMONS_AT.top }
+        : popupPosition(placePosition(place), { width, height }, units);
       this.#size = { width, height };
     }
     this.#place = place;
@@ -280,6 +304,8 @@ export class PlacePopup {
         ),
         ...this.#sharesInRow(experience, width - 16, 62),
       );
+    } else if (option.summon !== null) {
+      parts.push(...this.#summonOn(option, option.summon, width));
     } else if (building === null) {
       const title = text(24, name);
       parts.push(title);
@@ -316,6 +342,40 @@ export class PlacePopup {
     const isPlanned = building !== null || option.details !== null || option.banner;
     const faded = isPlanned ? 0.8 : 0.5;
     return scene.add.container(0, 0, parts).setAlpha(possible ? 1 : faded);
+  }
+
+  /** A creature on the left, and what it does on the right. Below, what it costs. */
+  #summonOn(
+    { name, lines, amounts }: PlaceOption,
+    { type, stones, missing }: NonNullable<PlaceOption['summon']>,
+    width: number,
+  ): GameObjects.GameObject[] {
+    const scene = this.#scene;
+    const { picture, text } = SUMMON_CARD;
+    const line = (x: number, y: number, content: string, color?: string) =>
+      scene.add.text(x, y, content, textStyle(24, color)).setOrigin(0.5);
+    const art = addUnitArt(scene, type, 1, 0, 1).setPosition(picture.x, picture.y);
+    art.setScale((art.scaleX * 112) / SUMMON_TALL[type]);
+    return [
+      art,
+      line(width / 2, 22, name, COLORS.highlightText),
+      ...lines.map((words, i) => line(text, 60 + i * 28, words, '#b8bfcc')),
+      ...this.#amountsInRow(amounts, 97, 182),
+      ...this.#stonesOn(stones, missing, width - 30),
+    ];
+  }
+
+  /** How many stones fall asleep for it, beside one that is awake. */
+  #stonesOn(stones: number, missing: boolean, x: number): GameObjects.GameObject[] {
+    const { key, frame, size, pictureOf } = villageSheet('ritual-stone');
+    const stone = this.#scene.add.image(x - 20, 196, key, pictureOf('awake', 0));
+    standOnFeet(stone, frame);
+    return [
+      stone.setScale(size * 0.56),
+      this.#scene.add
+        .text(x, 182, String(stones), textStyle(24, missing ? '#ff9c8a' : undefined))
+        .setOrigin(0, 0.5),
+    ];
   }
 
   /** A bar below each amount of a banner, which ends at `right`. */

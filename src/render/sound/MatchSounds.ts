@@ -58,6 +58,8 @@ function nameOf(selected: Selection): string {
   switch (selected.kind) {
     case 'place':
       return `place ${selected.place}`;
+    case 'summon':
+      return `summon ${selected.summon}`;
     case 'tree':
       return `tree ${selected.bud ?? ''}`;
     case 'power':

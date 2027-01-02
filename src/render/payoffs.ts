@@ -4,8 +4,10 @@ import {
   type HutType,
   isGiant,
   isLodge,
+  isSummon,
   type PlayerId,
   type PlayerView,
+  type SummonType,
 } from '../sim';
 
 /** Something that built up goes off, and both players should stop and look. */
@@ -22,6 +24,8 @@ export type Payoff =
   | { kind: 'blow'; player: PlayerId; slot: number }
   /** A cloud leaves its village and begins to cross the valley. */
   | { kind: 'storm'; player: PlayerId; slot: number; infusion: ElementType | null }
+  /** Someone answers a dance, and arrives at this distance from their owner's castle. */
+  | { kind: 'summon'; player: PlayerId; summon: SummonType; at: number }
   /** Its lightning hits a unit of this player, at this distance from their castle. */
   | { kind: 'strike'; player: PlayerId; at: number; isGiant: boolean };
 
@@ -128,5 +132,10 @@ export function payoffs(before: PayoffMemory, view: PlayerView): Payoff[] {
       ? [{ kind: 'land', player, at: unit.progress, heavy: unit.type === 'armored' }]
       : [],
   );
-  return [...giants, ...storms, ...strikes, ...landed, ...beasts];
+  const called = unitsOf(view).flatMap(({ player, key, unit: { type, progress } }): Payoff[] =>
+    isSummon(type) && !before.units.has(key)
+      ? [{ kind: 'summon', player, summon: type, at: progress }]
+      : [],
+  );
+  return [...called, ...giants, ...storms, ...strikes, ...landed, ...beasts];
 }

@@ -7,7 +7,9 @@ import {
   frontOf,
   hasBud,
   isFollower,
+  isSummon,
   isSwooping,
+  type SummonType,
   unitStats,
   type DeepReadonly,
   isGiant,
@@ -64,6 +66,14 @@ const RING = { width: 24, height: 9 };
 const WIDE = 1.5;
 /** A Moss Ram is the largest of all but the beasts. */
 const HUGE = 2;
+/** How high the health bar of a creature from a dance is, at its usual size. */
+const SUMMON_BARS: Record<SummonType, number> = {
+  frostSpirit: 186,
+  sandWorm: 172,
+  groveGiant: 284,
+};
+/** What is frozen: its colour, and the ice at its feet. */
+const FROST = { tint: 0x86ccf6, ice: 0xdff6ff, shade: 0x6db9ea };
 const SPIKES = 9;
 const RING_DEPTH = 0.0003;
 /** A beast is drawn this much larger than its picture, by its size. */
@@ -377,6 +387,7 @@ export class RoadView {
       this.#light.show(player, spot, high, large, arrival.alpha * light, isChosen ? this.#dim : 0);
       this.#drawRing(player, spot, type, size);
       if (isChosen) this.#drawChosen(spot, large);
+      if (unit.frozen > 0) this.#drawIce(feet, large, unit);
       this.#drawTarget(player, unit, alpha);
       if (arrival.touches) this.effects.land(spot);
       const figure = { id: unit.id, x, y: spot.y - high, size: large };
@@ -492,11 +503,13 @@ export class RoadView {
     // Neighbours breathe at different moments.
     const breath = (this.#scene.time.now / 1000 / IDLE_SECONDS + id * 0.37) % 1;
     const [action, phase] =
-      cheer !== null
-        ? (['cheer', cheer.phase] as const)
-        : special !== null
-          ? ([special.movement, special.phase] as const)
-          : ([usually?.action ?? 'idle', usually?.phase ?? breath] as const);
+      unit.frozen > 0
+        ? (['idle', 0] as const)
+        : cheer !== null
+          ? (['cheer', cheer.phase] as const)
+          : special !== null
+            ? ([special.movement, special.phase] as const)
+            : ([usually?.action ?? 'idle', usually?.phase ?? breath] as const);
     const {
       size: usual,
       tint,
@@ -510,7 +523,8 @@ export class RoadView {
     );
     const size = usual * sizeOf(unit);
     const isUsual = action === 'idle' || action === 'walk';
-    const { stretch, tilt } = swayOf(isUsual ? action : 'attack', phase);
+    const { stretch, tilt } =
+      unit.frozen > 0 ? { stretch: 1, tilt: 0 } : swayOf(isUsual ? action : 'attack', phase);
     const thick = hasBud(this.#owners[side.player], 'thickHides') && isFollower(unit);
     const [wide, tall] = thick ? [THICK.wide, THICK.tall] : [1, 1];
     // The flip already says whose picture it is, so a unit turns around by its scale.
@@ -518,15 +532,16 @@ export class RoadView {
     picture.setScale(facing * size * wide, size * tall * (isCalm() ? 1 : stretch));
     const heat = heatOf(unit, this.#owners[side.player], this.#rules);
     const walked = action === 'walk' ? phase : null;
-    return { tilt, tint: heat > 0 ? warm(tint, heat) : tint, worn, walked };
+    const shown = unit.frozen > 0 ? FROST.tint : heat > 0 ? warm(tint, heat) : tint;
+    return { tilt, tint: shown, worn, walked };
   }
 
   /** Shows whose unit it is, by shape as well as colour: smooth for you, jagged for the enemy. */
   #drawRing(player: PlayerId, { x, y }: Point, type: CombatantType, size: number): void {
     const usual =
-      type === 'beast'
+      type === 'beast' || type === 'groveGiant'
         ? WIDE * WIDE
-        : type === 'ramBearer'
+        : type === 'ramBearer' || type === 'sandWorm'
           ? HUGE
           : isGiant(type) || type === 'armored'
             ? WIDE
@@ -547,6 +562,25 @@ export class RoadView {
       );
     });
     ground.fillPoints(points, true).strokePoints(points, true, true);
+  }
+
+  /** Ice that holds the feet of someone frozen. It sinks during their last moments in it. */
+  #drawIce({ x, y }: Point, size: number, { id, frozen }: MovingUnit): void {
+    const tall = Math.min(1, frozen / 10);
+    const g = this.#bars;
+    for (const [i, dx] of [-24, -11, 2, 14, 26].entries()) {
+      const up = (18 + ((id * 7 + i * 13) % 17)) * size * tall;
+      const [left, wide] = [x + dx * size, 9 * size];
+      g.fillStyle(FROST.shade, 0.95).fillTriangle(
+        left - wide,
+        y + 7,
+        left + wide,
+        y + 7,
+        left,
+        y - up,
+      );
+      g.fillStyle(FROST.ice, 0.95).fillTriangle(left - wide, y + 7, left, y + 7, left, y - up);
+    }
   }
 
   /** A golden ring around the feet of everyone in the group you look at. */
@@ -591,7 +625,7 @@ export class RoadView {
       const giant = isGiant(unit.type);
       const { width, height } = giant ? GIANT_BAR : BAR;
       const size = sizeOf(unit);
-      const y = spot.y + (giant ? -GIANT_BAR.above * size : BAR.below) - height / 2;
+      const y = spot.y + (giant ? -barAbove(unit.type) * size : BAR.below) - height / 2;
       const x = spot.x - width / 2;
       g.fillStyle(COLORS.shade).fillRect(x - 2, y - 2, width + 4, height + 4);
       g.fillStyle(COLORS.lost).fillRect(x, y, width * trail.pale, height);
@@ -599,6 +633,9 @@ export class RoadView {
     }
   }
 }
+
+const barAbove = (type: CombatantType): number =>
+  isSummon(type) ? SUMMON_BARS[type] : GIANT_BAR.above;
 
 /** The same colour with less green and blue, as if the unit glowed. */
 function warm(tint: number, heat: number): number {

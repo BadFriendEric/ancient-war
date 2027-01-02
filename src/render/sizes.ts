@@ -14,4 +14,12 @@ const USUAL: readonly CombatantType[] = [
   ...(['champion', 'beast'] as const),
 ];
 
-export const unitSize = (type: CombatantType): number => (USUAL.includes(type) ? 1 : SPECIAL);
+/** Creatures from the ritual circle. The tree of a Grove Giant has to stay below the top of the screen. */
+const SUMMONS: Partial<Record<CombatantType, number>> = {
+  frostSpirit: 0.95,
+  sandWorm: 1.15,
+  groveGiant: 0.74,
+};
+
+export const unitSize = (type: CombatantType): number =>
+  SUMMONS[type] ?? (USUAL.includes(type) ? 1 : SPECIAL);

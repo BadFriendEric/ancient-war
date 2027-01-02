@@ -19,6 +19,7 @@ import { ownersOf } from './budMoments';
 import type { Info } from './InfoCorner';
 import { GIFT_NAMES } from './infusionInfo';
 import { BUILDING_NAMES, ELEMENT_NAMES, UNIT_PLURALS } from './names';
+import { SUMMON_NAMES } from './summonInfo';
 
 type Unit = PlayerView['own']['units'][number];
 
@@ -28,8 +29,15 @@ const ONE: Partial<Record<CombatantType, string>> = {
   hawkRider: 'Hawk Rider',
   champion: 'Champion',
   beast: 'Beast',
+  ...SUMMON_NAMES,
 };
-const MANY: Partial<Record<CombatantType, string>> = { champion: 'Champions', beast: 'Beasts' };
+const MANY: Partial<Record<CombatantType, string>> = {
+  champion: 'Champions',
+  beast: 'Beasts',
+  frostSpirit: 'Frost Spirits',
+  sandWorm: 'Sand Worms',
+  groveGiant: 'Grove Giants',
+};
 
 /** Everything about a group on the road that the picture alone doesn't say, or null without one. */
 export function fightInfo(
@@ -89,6 +97,7 @@ function place(type: CombatantType, range: number, rules: DeepReadonly<Rules>): 
   if (roleOf(type) === 'healer') return `Back line: heals up to ${far} away`;
   if (roleOf(type) === 'breaker') return 'Walks past everyone to the castle';
   if (!isGiant(type) && rules.units[type].swoop !== null) return 'Flies over the front line';
+  if (type === 'sandWorm') return 'Stays where it came out of the ground';
   const line = LINES[type];
   if (line === 'middle') return `Middle line: strikes over ${far}`;
   if (line === 'back') return `Back line: strikes over ${far}`;

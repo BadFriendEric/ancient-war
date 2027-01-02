@@ -6,6 +6,7 @@ import {
   type PlayerId,
   type PlayerView,
   type Rules,
+  type SummonType,
   TICK_MS,
 } from '../sim';
 import { type Payoff, type PayoffMemory, payoffs, rememberPayoffs } from './payoffs';
@@ -17,6 +18,7 @@ import { type Point, roadPosition } from './map';
 import { SHAKE } from './screenShake';
 import { StormView } from './StormView';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
+import { SUMMON_NAMES } from './summonInfo';
 
 /** Above the units, and below the texts that rise. */
 const DEPTH = 0.23;
@@ -28,6 +30,7 @@ const ROAR_MS = 1_300;
 const BREATH_MS = 1_100;
 const BLOW_MS = 900;
 const LAND_MS = 650;
+const SUMMON_MS = 1_300;
 const FLASH_MS = 350;
 /** The picture stands still for this long, and the shaking can still be seen. */
 const FREEZE_MS = 250;
@@ -37,7 +40,21 @@ const STOP_MS = 50;
 const FREEZE_EVERY_MS = 2_500;
 const STOP_EVERY_MS = 1_500;
 /** The jaws of the largest beast: above the road in pixels, and ahead of it in lane units. */
+/** About how far the enemy's front line is ahead of whoever arrives, in lane units. */
+const ICE_BEFORE = 8_000;
 const JAWS = { up: 108, ahead: 3_500 };
+const FLASH = 0xffe2b0;
+const SUMMON_FLASHES: Record<SummonType, number> = {
+  frostSpirit: 0xd6f4ff,
+  sandWorm: 0xffd596,
+  groveGiant: 0xdcf7a4,
+};
+/** How long the screen shakes, and how much. */
+const SUMMON_SHAKES: Record<SummonType, readonly [ms: number, strength: number]> = {
+  frostSpirit: [450, 0.007],
+  sandWorm: [800, 0.016],
+  groveGiant: [900, 0.012],
+};
 /** From white heat at the jaws to smoke at the far end. */
 const FIRE = [0xfff0b0, 0xffc04a, 0xff7a2f, 0xd8431f] as const;
 
@@ -73,10 +90,7 @@ export class PayoffView {
     this.#flashes = flashes;
     this.#storms = new StormView(scene, flashes);
     this.#graphics = scene.add.graphics({ lineJoin: 'round' }).setDepth(DEPTH);
-    this.#flash = scene.add
-      .rectangle(640, 360, 1280, 720, 0xffe2b0)
-      .setDepth(DEPTH)
-      .setVisible(false);
+    this.#flash = scene.add.rectangle(640, 360, 1280, 720, FLASH).setDepth(DEPTH).setVisible(false);
     this.#name = scene.add
       .text(640, NAME_Y, '', {
         ...outlinedTextStyle(84, COLORS.highlightText),
@@ -130,6 +144,8 @@ export class PayoffView {
         drawLanding(g, show, show.moment, rules.huts.skySling.landReach);
       } else if (show.moment.kind === 'blow') {
         drawBlow(g, show, show.moment, rules.huts.sleepingGiant.reach ?? 0);
+      } else if (show.moment.kind === 'summon') {
+        drawSummon(g, show, show.moment, rules);
       }
     }
     this.#storms.update(elapsed);
@@ -188,12 +204,29 @@ export class PayoffView {
       this.#freeze();
       return;
     }
+    if (moment.kind === 'summon') {
+      const { summon, at } = moment;
+      this.#shows.push({ moment, from: roadPosition(player, at), age: 0, ms: SUMMON_MS });
+      const [ms, strength] = SUMMON_SHAKES[summon];
+      this.#shake(ms, strength);
+      this.#freeze();
+      if (this.#flashes.allow(this.#scene.time.now, isCalm())) {
+        this.#flashAge = 0;
+        this.#flash.setFillStyle(SUMMON_FLASHES[summon]);
+      }
+      const name = SUMMON_NAMES[summon];
+      this.#announce(name, player, 'Your dance is answered', 'The enemy’s dance is answered');
+      return;
+    }
     const { slot, size } = moment;
     const from = slot === null ? roadPosition(player, 0) : hutFoot(player, slot);
     this.#shows.push({ moment, from, age: 0, ms: ROAR_MS });
     this.#shake(500 + size * 200, 0.006 + size * 0.003);
     this.#freeze();
-    if (this.#flashes.allow(this.#scene.time.now, isCalm())) this.#flashAge = 0;
+    if (this.#flashes.allow(this.#scene.time.now, isCalm())) {
+      this.#flashAge = 0;
+      this.#flash.setFillStyle(FLASH);
+    }
     const name = BEAST_NAMES[size - 1] ?? '';
     this.#announce(name, player, 'Your egg hatches', 'The enemy’s egg hatches');
   }
@@ -227,6 +260,63 @@ function drawRoar(g: GameObjects.Graphics, { from, age, ms }: Show, player: Play
     const wide = 1_500 * Math.sqrt(t);
     g.lineStyle(26 * (1 - t) + 2, i % 2 === 0 ? 0xffc04a : PLAYER_COLORS[player], 0.9 * (1 - t));
     g.strokeEllipse(from.x, from.y - 30, wide, wide * 0.55);
+  }
+}
+
+/** Ice that runs along the road, earth that flies apart, or leaves and light around a giant. */
+function drawSummon(
+  g: GameObjects.Graphics,
+  { from: { x, y }, age, ms }: Show,
+  { player, summon, at }: Extract<Payoff, { kind: 'summon' }>,
+  { ritual }: DeepReadonly<Rules>,
+): void {
+  const t = age / ms;
+  const calm = isCalm();
+  const color = SUMMON_FLASHES[summon];
+  for (const delay of calm ? [0] : [0, 0.1, 0.22]) {
+    const wave = (t - delay) / (1 - delay);
+    if (wave <= 0) continue;
+    const wide = (summon === 'frostSpirit' ? 900 : 620) * Math.sqrt(wave);
+    g.lineStyle(26 * (1 - wave) + 2, color, 1 - wave).strokeEllipse(x, y + 10, wide, wide * 0.4);
+  }
+  if (summon === 'frostSpirit') {
+    // Ice shoots up, one spike after the other, as far as it freezes.
+    const reach = ritual.behind + ritual.frostReach + ICE_BEFORE;
+    const spikes = 22;
+    for (let i = 0; i < spikes; i++) {
+      const share = i / (spikes - 1);
+      const local = calm ? 1 : Math.min(1, Math.max(0, t * 4.5 - share * 1.6) * 2);
+      if (local === 0) continue;
+      const place = Math.min(LANE_LENGTH, at + reach * share);
+      const foot = roadPosition(player, place, ((i * 47) % 110) - 55);
+      const tall = (36 + ((i * 29) % 40)) * local;
+      const alpha = Math.min(1, (1 - t) * 3);
+      g.fillStyle(0x6db9ea, alpha);
+      g.fillTriangle(foot.x - 13, foot.y + 14, foot.x + 13, foot.y + 14, foot.x + 5, foot.y - tall);
+      g.fillStyle(0xeafaff, alpha);
+      g.fillTriangle(foot.x - 13, foot.y + 14, foot.x, foot.y + 14, foot.x + 5, foot.y - tall);
+    }
+    return;
+  }
+  if (calm) return;
+  const isWorm = summon === 'sandWorm';
+  const pieces = isWorm ? 26 : 20;
+  for (let i = 0; i < pieces; i++) {
+    const side = ((i * 0.618) % 1) * 2 - 1;
+    const far = side * (isWorm ? 300 : 210) * Math.sqrt(t);
+    const high = (isWorm ? 230 : 150) + ((i * 53) % 130);
+    const size = (isWorm ? 9 : 7) + ((i * 13) % 10);
+    const px = x + far;
+    const py = y + 10 + ((i * 31) % 40) - 20 - 4 * high * t * (1 - t);
+    const alpha = Math.min(1, (1 - t) * 3);
+    if (isWorm) {
+      g.fillStyle([0xeab05c, 0x9a6230, 0x6b4a2c][i % 3] ?? color, alpha);
+      g.fillTriangle(px - size, py + size, px + size, py + size * 0.6, px, py - size);
+    } else {
+      const turn = Math.sin(t * 14 + i) * size;
+      g.fillStyle([0xb9e06a, 0x86b548, 0x8fe0ff][i % 3] ?? color, alpha);
+      g.fillTriangle(px - size, py, px + size, py + turn * 0.3, px + turn, py - size);
+    }
   }
 }
 

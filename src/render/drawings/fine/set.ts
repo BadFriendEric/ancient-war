@@ -20,6 +20,7 @@ import { drawFineLodge } from './lodges';
 import * as hut from './newBuildings';
 import { drawFineAltar, drawFineChampionLodge, drawFinePlot, drawFineStronghold } from './places';
 import { drawFineSite } from './sites';
+import { drawCircleGround, drawCircleStone, drawFrostSpirit, drawGroveGiant, drawSandWorm, GIANT_STRIDE, summonMovements } from './summons';
 import { drawBough, drawTreeFace, drawTrunk } from './tree';
 import { drawFineCheer, drawFineUnit } from './units';
 import { CLOUD_STAGES, drawThunderhead } from './thunderhead';
@@ -82,6 +83,8 @@ const special = (type: SpecialType, tribe: Tribe) => (_: Look, gift: Gift | null
 };
 const specialLodge = (type: SpecialType | 'stormcaller') => place(SCALES.lodge, (g, time) => { drawSpecialLodge(g, type, time); });
 const SPECIAL_FOLDERS = { ashHound: 'ash-hound', spiritHealer: 'spirit-healer', hawkRider: 'hawk-rider', ramBearer: 'ram-bearer' } as const;
+/** They look the same for both players, like the basic units. */
+const summon = (draw: Parameters<typeof summonMovements>[0], stride: number) => (): Made => ({ scale: SCALES.unit, stride: stride * SCALES.unit, sharpness: SHARP.unit, movements: summonMovements(draw) });
 const building = (...movements: Movement[]): Made => ({ scale: SCALES.lodge, movements });
 
 /** The enemy's tree uses the same pictures, only smaller. `spiritTree.ts` adds the light when yours wakes up. */
@@ -178,6 +181,11 @@ const MAKERS: Partial<Record<Folder, (look: Look, gift: Gift | null) => Made>> =
   'sleeping-giant-enemy': sleepingGiant(1),
   thunderhead: thunderhead(0),
   'thunderhead-enemy': thunderhead(1),
+  'frost-spirit': summon(drawFrostSpirit, 150),
+  'sand-worm': summon(drawSandWorm, 150),
+  'grove-giant': summon(drawGroveGiant, GIANT_STRIDE),
+  'ritual-ground': () => ({ scale: SCALES.lodge, movements: [move('idle', 1, drawCircleGround)] }),
+  'ritual-stone': () => ({ scale: SCALES.lodge, movements: [move('idle', 1, (g) => { drawCircleStone(g, false, 0); }), move('awake', 12, (g, phase) => { drawCircleStone(g, true, phase); })] }),
   'sky-sling': () => building(loop('idle', (g, time) => { hut.drawSkySling(g, time, null); }), once('throw', hut.drawSkySling)),
 };
 
