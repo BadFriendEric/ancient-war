@@ -19,15 +19,16 @@ import { type Action, type Animal, SCALE, strideOf, TAU } from './motion';
 type Paint = (g: G, action: Action, phase: number, count: number) => void;
 type Made = Omit<DrawnArt, 'extent'>;
 
-const SHARPNESS = 1.5;
-/** When each animal stands tall with its weapon up. It cheers around that moment. */
+/** Texture pixels per game pixel. Whoever has awakened is so large that all their pictures would not fit into one texture of a phone. */
+const SHARPNESS = { usual: 1.5, awake: 1.25 };
+/** Pictures of a cheer. */
 const CHEERS = 8;
 
-/** `counts` are the pictures of each movement, and `tall` is when it has drawn back in its attack. */
-const fighter = (animal: Animal, [idle, walk, attack]: readonly [number, number, number], tall: number, paint: Paint) => (): Made => {
+/** The numbers are the pictures of each movement. `tall` is when it has drawn back in its attack: it cheers around that moment. */
+const fighter = (animal: Animal, [idle, walk, attack]: readonly [number, number, number], tall: number, paint: Paint, sharpness = SHARPNESS.usual) => (): Made => {
   const move = (name: Action, count: number): Movement => ({ name, count, paint: (g, phase) => { paint(g, name, phase, count); } });
   return {
-    scale: SCALE, sharpness: SHARPNESS, stride: strideOf(animal) * SCALE,
+    scale: SCALE, sharpness, stride: strideOf(animal) * SCALE,
     movements: [move('idle', idle), move('walk', walk), move('attack', attack), { name: 'cheer', count: CHEERS, paint: (g, phase) => { paint(g, 'attack', tall + 0.03 * Math.sin(phase * TAU), attack); } }],
   };
 };
@@ -36,8 +37,8 @@ const fox = (level: Level) => fighter('fox', [24, 28, 36], 0.3, (g, ...now) => {
 const bird = (level: Level) => fighter('bird', [24, 44, 38], 0.37, (g, ...now) => { drawBird(g, level, ...now); });
 const bear = (level: Level) => fighter('bear', [24, 32, 44], 0.36, (g, ...now) => { drawBear(g, level, ...now); });
 const jellyfish = (level: Level) => fighter('jellyfish', [24, 32, 56], 0.38, (g, ...now) => { drawJellyfish(g, level, ...now); });
-const lion = (awake: boolean) => fighter('lion', [32, 32, 36], 0.4, (g, ...now) => { drawLion(g, awake, ...now); });
-const crocodile = (awake: boolean) => fighter('crocodile', [32, 32, 36], 0.4, (g, ...now) => { drawCrocodile(g, awake, ...now); });
+const lion = (awake: boolean) => fighter('lion', [32, 32, 36], 0.4, (g, ...now) => { drawLion(g, awake, ...now); }, SHARPNESS[awake ? 'awake' : 'usual']);
+const crocodile = (awake: boolean) => fighter('crocodile', [32, 32, 36], 0.4, (g, ...now) => { drawCrocodile(g, awake, ...now); }, SHARPNESS[awake ? 'awake' : 'usual']);
 
 const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Made>> = {
   'ember-dancer/1': fox(1), 'ember-dancer/2': fox(2), 'ember-dancer/3': fox(3),

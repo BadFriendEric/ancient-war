@@ -12,9 +12,14 @@ import {
   useDrawnStyle,
 } from '../../src/render/fileArt';
 
-/** Gatherers are drawn for each element instead, and marks are the same in every style. */
+/**
+ * Gatherers are drawn for each element instead, and marks are the same in every style. A champion
+ * that has awakened stays as it was in all but the newest style.
+ */
 const NOT_NEEDED: readonly string[] = [
   'gatherer',
+  'champion-awake',
+  'champion-awake-enemy',
   'reach-mark',
   'reach-mark-enemy',
   'reach-end',

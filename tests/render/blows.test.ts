@@ -189,6 +189,17 @@ describe('blades that leave early', () => {
     expect(throwsAhead(scene(4), 3, DEFAULT_RULES)).toEqual([]);
   });
 
+  it('are only thrown by the type that is asked for', () => {
+    const now = battle(
+      [{ type: 'antiArmor', ticksUntilAttack: 6 }],
+      [{ type: 'melee', progress: MIDDLE }],
+    );
+    expect(throwsAhead(now, 6, DEFAULT_RULES)).toEqual([]);
+    expect(throwsAhead(now, 6, DEFAULT_RULES, 'antiArmor')).toMatchObject([
+      { kind: 'attack', player: 0, type: 'antiArmor', targets: [0] },
+    ]);
+  });
+
   it('are not thrown at nobody', () => {
     expect(throwsAhead(scene(3, 0), 3, DEFAULT_RULES)).toEqual([]);
   });
