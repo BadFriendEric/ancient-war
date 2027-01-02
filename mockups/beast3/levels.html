@@ -4,7 +4,10 @@
     // One unit at every level and with every gift: ?unit=ember-dancer&levels=1,2,3&gifts=,wellspring&at=idle:0.2,attack:0.5&s=2&box=230,200&art=ink
     import { INK } from '/src/render/drawings/ink/set.ts';
     import { FINE } from '/src/render/drawings/fine/set.ts';
+    import { boost } from '/src/render/drawings/ink/wearing.ts';
     const q = new URLSearchParams(location.search);
+    // ?boost=surge shows gifts as rising power instead of an outline.
+    if (q.has('boost')) boost.look = q.get('boost');
     const style = q.get('art') === 'fine' ? FINE : INK;
     const size = Number(q.get('s') ?? 2);
     const [wide, high] = (q.get('box') ?? '230,200').split(',').map(Number);

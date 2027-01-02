@@ -6,7 +6,7 @@ import { ink, light, M, part } from './kit';
 import { chestAt, type Leg } from './motion';
 import { at, brushed, css, curve, form, type G, halo, luck, oval, type Point, ribbon, shine, stroke, TAU } from './paint';
 import type { Character, Moment } from './record';
-import { around, onStage } from './stage';
+import { around, climbing, onStage } from './stage';
 import { rock } from './stoneBearer';
 
 type Wears = (g: G, now: Moment, who: Character, size: number) => void;
@@ -87,10 +87,46 @@ const WORN: Record<Gift, { glow: string; behind?: Wears; front?: Wears }> = {
   gust: { glow: '#f4ffff', behind: wings },
   rooted: { glow: '#4fe01e', behind: stone, front: boots },
 };
+/** How a gift shows from afar: an outline in its colour, or power that rises from the ground through whoever has it. */
+export const boost: { look: 'outline' | 'surge' } = { look: 'outline' };
+
+/** Streaks of light that shoot up around the body from a small light on the ground. It stays inside the ring at the feet, whose colour shows the owner. Straight and thin, because tongues would look like fire. */
+function rising(g: G, now: Moment, { build }: Character, color: string, front: boolean): void {
+  const [x] = now.joints.hip; const wide = build.shoulders * 0.75 + 50;
+  const pulse = 1 + 0.12 * now.wave(1);
+  if (!front) {
+    at(g, [x, 2], 0, () => { halo(g, 0, 0, wide * 0.95 * pulse, color, 0.6); halo(g, 0, 0, wide * 0.5, '#ffffff', 0.4); }, 1, 0.24);
+    halo(g, x, -70, wide * 1.25, color, 0.4);
+  }
+  const many = front ? 7 : 20;
+  for (let i = 0; i < many; i++) {
+    const [t] = now.cycle(front ? 1.5 : 1, (i * 0.618) % 1);
+    // Spread evenly, and close to the edge of the body, where they can be seen.
+    const k = ((i + 0.5) / many) * 2 - 1;
+    const px = x + Math.sign(k) * Math.abs(k) ** 0.7 * wide; const side = 1 - 0.35 * Math.abs(k);
+    const [high, long] = [(front ? 120 : 300) * side * t ** 1.3, (front ? 46 : 120) * (0.75 + luck(i) * 0.5) * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8))];
+    const fade = Math.min(1, (1 - t) * 2.2) * Math.min(1, t * 8); if (fade <= 0.02 || long < 6) continue;
+    const y = 6 * Math.sqrt(1 - k * k) * (front ? 1.6 : -0.4) + 2 - high;
+    const line: Point[] = [[px, y], [px + k * 2, y - long * 0.5], [px + k * 5, y - long]];
+    const w = front ? 6 : 10;
+    brushed(g, line, css('#05060f', 0.5 * fade), w * 1.5, 0.85); brushed(g, line, css(color, fade), w, 0.85); brushed(g, line, css('#ffffff', 0.9 * fade), w * 0.36, 0.85);
+  }
+}
+
 /** The same character with a gift. `size` is how large the gift is on it. */
 export function wearing(who: Character, gift: Gift, size = 1): Character {
   const { glow, behind, front } = WORN[gift];
   return { ...who, draw: (g, now) => {
+    if (boost.look === 'surge') {
+      rising(g, now, who, glow, false);
+      behind?.(g, now, who, size);
+      climbing.band = { color: glow, k: now.cycle(1, 0)[0] };
+      who.draw(g, now);
+      climbing.band = null;
+      front?.(g, now, who, size);
+      rising(g, now, who, glow, true);
+      return;
+    }
     around.color = glow;
     behind?.(g, now, who, size); who.draw(g, now);
     around.color = null;
