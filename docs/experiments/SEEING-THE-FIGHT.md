@@ -151,7 +151,7 @@ The owner collected how ten similar games handle crowds. Most of it comes from a
 - **Places** are in `map.ts`: the road, plots, sites, castles and meadow. Paths and furniture in `villagePlan.ts` have to follow.
 - **Rows** are in `rows.ts`, which has no Phaser and has tests.
 - **Outlines need to be part of the pictures.** The mockup draws every unit five times, which is too slow for a phone.
-- **Check** that popups, hints, the reach of buildings and the placing of Commands fit the deeper road.
+- **Popups, hints and the placing of Commands** were checked on the new layout. Units stand a little beside their real place to have room, so a Command can miss someone who seems to be at its edge. The number above it is right.
 - Afterwards, describe the result in `DESIGN.md`, `ART.md` and `PATCH_NOTES.md`.
 
 ## Mockups and tools

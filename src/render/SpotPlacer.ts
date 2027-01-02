@@ -14,8 +14,8 @@ const ZONE_DEPTH = 0.5;
 const ROAD_DEPTH = 0.00006;
 /** Above the finger. */
 const LABEL_ABOVE = 118;
-/** Below the road, until the first tap. */
-const BANNER = { x: 640, y: 444, width: 420, height: 88 };
+/** Below the plots, until the first tap. */
+const BANNER = { x: 640, y: 514, width: 420, height: 88 };
 /** Lights along both sides of the road, in pixels. They run towards the enemy. */
 const DASH = { long: 34, gap: 22, speed: 70, off: ROAD_WIDTH / 2 + 4 };
 const FADE_MS = 300;
