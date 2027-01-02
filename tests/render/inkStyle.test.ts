@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIFTS } from '../../src/sim';
+import { type Gift, GIFTS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
 import { USUAL_CLASH } from '../../src/render/drawings/clash';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
@@ -13,6 +13,12 @@ import type { Look } from '../../src/render/drawings/levels';
 
 /** The widest and tallest texture that phones support. */
 const LARGEST = 4096;
+const OWN_GIFT: Partial<Record<string, Gift>> = {
+  'ash-hound': 'embers',
+  'spirit-healer': 'wellspring',
+  'hawk-rider': 'gust',
+  'ram-bearer': 'rooted',
+};
 const own = INK_OWN.map((id) => {
   const [folder, level] = id.split('/');
   return { id, folder: folder as Folder, level: Number(level) as Look };
@@ -85,6 +91,8 @@ describe('Beast Cloaks 3', () => {
   it('shows every gift on the units that it draws itself', () => {
     for (const { folder, level, id } of own.filter((one) => wearsGifts(one.id)))
       for (const gift of Object.values(GIFTS)) {
+        // Nobody of a great bud gets the gift of their own element.
+        if (OWN_GIFT[folder.replace('-enemy', '')] === gift) continue;
         expect(EXTENTS).toHaveProperty([`${id}/${gift}`]);
         const names = INK.artOf(folder, level, gift)?.movements.map(({ name }) => name);
         expect(names).toEqual(INK.artOf(folder, level)?.movements.map(({ name }) => name));

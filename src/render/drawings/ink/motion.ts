@@ -64,11 +64,11 @@ export interface Leg extends Limb { roll: number }
 export interface Grip { at: Point; turn: number }
 export interface Joints {
   hip: Point; chest: Point; neck: Point; lean: number; hipLean: number; head: number; yaw: number;
-  near: Limb; far: Limb; nearLeg: Leg; farLeg: Leg; nearGrip: Grip; farGrip: Grip;
+  near: Limb; far: Limb; nearLeg: Leg; farLeg: Leg; /** The front legs of an animal. */ others?: readonly Leg[]; nearGrip: Grip; farGrip: Grip;
 }
 
 /** Two bones of the same length from `from` towards `to`. `side` decides which way it bends, and never changes. */
-function limb(from: Point, to: Point, long: number, side: 1 | -1): Limb {
+export function limb(from: Point, to: Point, long: number, side: 1 | -1): Limb {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1]) || 0.001;
   const soft = long * 0.92;
   const d = Math.max(1, far <= soft ? far : soft + long * 0.075 * (1 - Math.exp(-(far - soft) / (long * 0.075))));

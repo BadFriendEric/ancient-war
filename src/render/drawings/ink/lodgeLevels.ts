@@ -18,7 +18,7 @@ const SIDES = [-1, 1] as const;
 const mirrored = (k: number, points: readonly Point[]): Point[] => points.map(([x, y]) => [x * k, y]);
 /** Something that glows: painted without a line around it. */
 type Paint = (g: G, now: Now, flicker: number) => void;
-interface Level { under?: Paint; paint: Paint; over?: Paint; lights: (flicker: number) => Night['lights']; lamp: Lamp; wide: number }
+export interface Level { under?: Paint; paint: Paint; over?: Paint; lights: (flicker: number) => Night['lights']; lamp: Lamp; wide: number }
 
 const CHAR: Material = { hi: '#a86a5c', base: '#4a2428', low: '#2a141e', deep: '#0c050c' };
 const { ABYSS, STORM, CLIFF } = M;
@@ -32,7 +32,7 @@ function shell(g: G, [w, h]: Point, m: Material, lamp: Lamp, lines: readonly (re
   cracks(g, SIDES.flatMap((k) => lines.map((line) => mirrored(k, line))), lamp, 2.8);
 }
 /** Flat water around a lodge, with rings that spread. */
-function pool(g: G, now: Now, w: number): void {
+export function pool(g: G, now: Now, w: number): void {
   const flat = oval(0, 14, w, w * 0.15);
   g.fillStyle = blendOf(g, [0, -14, 0, 42], ['#0f3f8c', '#2f86e0', '#123f8c']); g.fill(flat.path);
   inside(g, flat, () => {
@@ -41,7 +41,7 @@ function pool(g: G, now: Now, w: number): void {
   });
 }
 /** Foam in many small drops, so that it doesn't look like balloons. */
-function foam(g: G, now: Now, list: readonly (readonly [x: number, y: number, r: number])[]): void {
+export function foam(g: G, now: Now, list: readonly (readonly [x: number, y: number, r: number])[]): void {
   const drops = list.flatMap(([x, y, r], i) => Array.from({ length: 7 }, (_, n): readonly [number, number, number] => {
     const k = i * 7 + n; const a = luck(k * 3) * TAU; const far = Math.sqrt(luck(k * 5)) * r * 1.15;
     return [x + Math.cos(a) * far + now.wave(0.5, k) * 1.4, y + Math.sin(a) * far * 0.8 + now.wave(1, k) * 1.2, r * (0.24 + luck(k * 7) * 0.4)];
@@ -49,7 +49,7 @@ function foam(g: G, now: Now, list: readonly (readonly [x: number, y: number, r:
   for (const [color, k, dx, dy] of [['#1d5cae', 1.35, 1, 2.4], ['#8fcfff', 1, 0, 0], ['#f8feff', 0.68, -0.8, -1.4]] as const) { g.fillStyle = color; for (const [x, y, r] of drops) g.fill(oval(x + dx, y + dy, r * k, r * k * 0.86).path); }
 }
 /** Water that falls along a line, and foam where it lands. */
-function fall(g: G, now: Now, line: readonly Point[], wide: number, seed: number): void {
+export function fall(g: G, now: Now, line: readonly Point[], wide: number, seed: number): void {
   const all = curve(line, 10);
   const n = all.length - 1;
   const widths = all.map((_, i) => wide * (0.72 + (i / n) * 0.4));
@@ -289,13 +289,16 @@ const LEVELS: Record<LevelledUnit, Record<Look, Level>> = {
   armored: { 1: first('armored'), 2: stone2, 3: stone3 },
 };
 
-export function lodge(g: G, type: LevelledUnit, level: Look, phase: number): void {
-  const { under, paint, over, lights, lamp, wide } = LEVELS[type][level];
+/** Puts a lodge on its dark bed, and lights it. */
+export function raise(g: G, { under, paint, over, lights, lamp, wide }: Level, phase: number, shine: string, area: readonly [number, number, number, number]): void {
   const now = nowAt(phase);
   const flicker = 1 + now.wave(1.5) * 0.05 + now.wave(4, 2) * 0.03;
-  light.color = FIRST[type].shine;
+  light.color = shine;
   bed(g, wide, lamp, 0.7 * flicker);
   under?.(g, now, flicker);
-  onStage(g, (body) => { paint(body, now, flicker); }, level === 1 ? [175, 300, 175, 40] : [230, 390, 230, 50], { ambient: MOONLIT, lights: lights(flicker) });
+  onStage(g, (body) => { paint(body, now, flicker); }, area, { ambient: MOONLIT, lights: lights(flicker) });
   over?.(g, now, flicker);
+}
+export function lodge(g: G, type: LevelledUnit, level: Look, phase: number): void {
+  raise(g, LEVELS[type][level], phase, FIRST[type].shine, level === 1 ? [175, 300, 175, 40] : [230, 390, 230, 50]);
 }

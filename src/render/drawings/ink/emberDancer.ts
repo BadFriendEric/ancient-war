@@ -1,6 +1,6 @@
 // The Ember Dancer: the hide and skull of a great hound, and two torches that come down one after the other.
 import { clamp } from '../draw';
-import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, flesh, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, flesh, HEADWEAR, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { burning, burst, licks, wheel } from './fire';
 import { glowing, limb } from './higher';
 import { cracks, LAMPS } from './home';
@@ -78,8 +78,8 @@ interface Skin { name: string; pelt: Material; lining: Material; skin: Material;
 const CHAR: Material = { hi: '#a8584a', base: '#4a2028', low: '#2a111c', deep: '#0c050c' };
 const SKINS: Record<Look, Skin> = {
   1: { name: 'dancer', pelt: M.HIDE, lining: M.LINING, skin: M.SKIN, torch: 1 },
-  2: { name: 'dancer2', pelt: M.HIDE, lining: M.LINING, skin: M.SKIN, torch: 1.1 },
-  3: { name: 'dancer3', pelt: CHAR, lining: M.COAL, skin: CHAR, torch: 1.16 },
+  2: { name: 'dancer2', pelt: M.HIDE, lining: M.LINING, skin: M.SKIN, torch: 1.15 },
+  3: { name: 'dancer3', pelt: CHAR, lining: M.COAL, skin: CHAR, torch: 1.28 },
 };
 const RUFF = { ...M.LINING, hi: '#b8452c' };
 
@@ -135,10 +135,10 @@ const dress = (pelt: Material) => (s: G): void => {
 };
 
 /** A mane of coarse hair whose ends have caught fire. */
-function mane(g: G, now: Worn, lag: Point, { pelt, lining, name }: Skin): void {
+function mane(g: G, now: Worn, lag: Point, { pelt, lining, name }: Skin, grow: number): void {
   for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) {
     const a = -2.95 + i * 0.2 + row * 0.08;
-    const r = (38 - row * 9) * (0.85 + luck(i + row * 9) * 0.34) + 8;
+    const r = ((38 - row * 9) * (0.85 + luck(i + row * 9) * 0.34) + 8) * grow;
     const root: Point = [-16 + i * 1.6, -38 - i * 3];
     const tip = plus(root, [Math.cos(a) * r + lag[0], Math.sin(a) * r + lag[1] + now.wave(0.5, i) * 1.6]);
     at(g, root, angle(root, tip), () => { sprite(g, `${name}-lock-${row}-${i}`, [-12, -20, r + 14, 18], (s) => {
@@ -152,12 +152,13 @@ function mane(g: G, now: Worn, lag: Point, { pelt, lining, name }: Skin): void {
 export function dancerHead(g: G, now: Worn, empty = false, level: Look = 1): void {
   const skin = SKINS[level]; const { pelt, lining, name } = skin;
   const lag = lagOf(now, BUILD.head);
+  const grow = HEADWEAR[level];
   const some = (k: number): Point => [lag[0] * k, lag[1] * k];
   at(g, now.joints.neck, now.joints.head, () => {
-    mane(g, now, lag, skin);
-    ear(g, `${name}-ear-far`, [9, -66], [19, -112], 11, -3, turnedAway(pelt, true), turnedAway(level === 3 ? M.TIP : lining, true), some(0.4));
+    mane(g, now, lag, skin, grow);
+    ear(g, `${name}-ear-far`, [9, -66], [9 + 10 * grow, -66 - 46 * grow], 11, -3, turnedAway(pelt, true), turnedAway(level === 3 ? M.TIP : lining, true), some(0.4));
     if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, pelt, RUFF); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.fire, 1.8); });
-    ear(g, `${name}-ear`, [-7, -64], [-13, -118], 13, -4, pelt, level === 3 ? M.TIP : lining, some(0.5));
+    ear(g, `${name}-ear`, [-7, -64], [-7 - 6 * grow, -64 - 54 * grow], 13, -4, pelt, level === 3 ? M.TIP : lining, some(0.5));
     sprite(g, `${name}-skull`, [-40, -100, 110, 20], (s) => {
       skull(s, FACE);
       // At higher levels, fire shines through the bone.

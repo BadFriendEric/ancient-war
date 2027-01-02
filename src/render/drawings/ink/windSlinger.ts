@@ -1,7 +1,7 @@
 // The Wind Slinger: as light as the crane whose long beak it wears. Its arms are wings, and its blade comes flying.
 import { STRIKE } from '../poses';
 import { gust } from './blows';
-import { arm, belt, crestOf, eyes, type Face, fist, flesh, type Glow, hollow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
+import { arm, belt, crestOf, eyes, type Face, fist, flesh, type Glow, HEADWEAR, hollow, hood, lagOf, leg, skirt, skull, strip, torso } from './body';
 import { smear } from './fire';
 import { glowing, hemOf, limb, storm, streams } from './higher';
 import { cracks, LAMPS } from './home';
@@ -82,8 +82,8 @@ export function feather(g: G, place: Point, turn: number, long: number, wide: nu
 interface Skin { name: string; cloud: Material; skin: Material; blade: number }
 const SKINS: Record<Look, Skin> = {
   1: { name: 'slinger', cloud: M.CLOUD, skin: M.SKIN, blade: 1.3 },
-  2: { name: 'slinger2', cloud: M.CLOUD, skin: M.SKIN, blade: 1.5 },
-  3: { name: 'slinger3', cloud: M.STORM, skin: M.STORM, blade: 1.65 },
+  2: { name: 'slinger2', cloud: M.CLOUD, skin: M.SKIN, blade: 1.58 },
+  3: { name: 'slinger3', cloud: M.STORM, skin: M.STORM, blade: 1.8 },
 };
 
 /** Feathers that hang from an arm, like a wing. They open when the arm moves. */
@@ -146,7 +146,7 @@ export function slingerHead(g: G, now: Worn, empty = false, level: Look = 1): vo
     // Long plumes that the wind has combed back.
     const plumes: [Point, Point, number, Material][] = [[[-20, -24], [-72, 4], 11, cloud], [[-22, -34], [-104, -14], 11, M.PLUME], [[-22, -44], [-84, -36], 13, M.TIP], [[-20, -54], [-122, -50], 11, M.PLUME], [[-16, -62], [-90, -68], 13, cloud], [[-10, -68], [-112, -88], 11, M.PLUME]];
     plumes.forEach(([root, tip, wide, m], i) => {
-      const end = plus(tip, [lag[0] * 1.1, lag[1] * 1.1 + now.wave(1, i * 0.8) * 1.8]);
+      const end = plus(between(root, tip, HEADWEAR[level]), [lag[0] * 1.1, lag[1] * 1.1 + now.wave(1, i * 0.8) * 1.8]);
       feather(g, root, angle(root, end), Math.hypot(end[0] - root[0], end[1] - root[1]), wide, m, m === M.PLUME ? M.TIP : null);
     });
     if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, cloud, TIPPED); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.air, 1.8); });

@@ -76,8 +76,8 @@ function boot(s: G, { end, roll }: Leg, size: number, height: number): void {
 }
 const boots: Wears = (g, now, { build }, size) => {
   light.color = '#eaffb0';
-  const { nearLeg, farLeg } = now.joints; const wide = Math.min(1, size) * (build.thick ?? 1) ** 0.5;
-  onStage(g, (s) => { boot(s, farLeg, wide * 0.94, build.ankle); boot(s, nearLeg, wide, build.ankle); });
+  const { nearLeg, farLeg, others = [] } = now.joints; const wide = Math.min(1, size) * (build.thick ?? 1) ** 0.5;
+  onStage(g, (s) => { for (const one of [farLeg, nearLeg, ...others]) boot(s, one, one === nearLeg ? wide : wide * 0.94, build.ankle); });
 };
 
 /** `glow` is the light around the whole body. It is what shows the gift from afar. The red is far from the orange of fire. */
