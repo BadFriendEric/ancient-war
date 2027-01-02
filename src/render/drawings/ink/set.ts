@@ -7,6 +7,7 @@ import type { DrawnArt, DrawnStyle } from '../../fileArt';
 import { FINE } from '../fine/set';
 import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
+import { ashHound } from './ashHound';
 import { basket } from './baskets';
 import { stronghold } from './castle';
 import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
@@ -15,15 +16,20 @@ import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
 import { INK_CLASH } from './clash';
 import { GATHERER_STRIDE, gathererOf } from './gatherer';
+import { hawkRider } from './hawkRider';
 import { lodge } from './lodgeLevels';
 import type { G } from './paint';
 import { type Character, recorded } from './record';
 import type { Tribe } from './home';
 import { paintInkLand } from './land';
+import { mossRam } from './mossRam';
 import { altar, championLodge, plot } from './places';
 import { site } from './sites';
 import { INK_PICTURES } from './sparks';
+import { HEALER_STRIDE, spiritHealer } from './spiritHealer';
+import { SPECIAL_LODGES } from './specialLodges';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
+import { CALLER_STRIDE, stormcaller } from './stormcaller';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
 import { bough, treeFace, trunk } from './tree';
 import { paintInkVillage } from './village';
@@ -54,6 +60,19 @@ const champions = (tribe: Tribe) => (): Omit<DrawnArt, 'extent'> => {
     movements: [recorded(who, 'idle', 24, 2), recorded(who, 'walk', 20, 1), recorded(who, 'attack', 24, ATTACK_SECONDS), recorded(who, 'fall', 12, 0.5, true)],
   };
 };
+
+/** Pictures, seconds, and whether it happens only once. */
+type Moves = Readonly<Record<string, readonly [count: number, seconds: number, isOnce?: true]>>;
+/** Those of the great buds are as large as in version 2. Each tribe has its own pictures, and `giftSize` is how large gifts are on them. */
+const special = (plain: Character, stride: number, moves: Moves, giftSize: number, scale = 0.455) => (gift: Gift | null): Omit<DrawnArt, 'extent'> => {
+  const who = gift === null ? plain : wearing(plain, gift, giftSize);
+  // Nobody wears a gift while they fall.
+  return { scale, sharpness: 1.25, stride: stride * scale, movements: Object.entries(moves).map(([name, [count, seconds, isOnce = false]]): Movement => recorded(name === 'fall' ? plain : who, name, count, seconds, isOnce)) };
+};
+const hounds = (tribe: Tribe) => special(ashHound(tribe), 290, { idle: [20, 2], walk: [16, 0.6], attack: [22, 0.9], cheer: [8, 0.6], fall: [14, 0.8, true] }, 0.72);
+const healers = (tribe: Tribe) => special(spiritHealer(tribe), HEALER_STRIDE, { idle: [20, 2], walk: [16, 1.6], attack: [24, 1.8], cheer: [8, 1], fall: [18, 1.4, true] }, 1, 0.405);
+const hawks = (tribe: Tribe) => special(hawkRider(tribe), 150, { idle: [16, 2], walk: [16, 1], fly: [20, 1, true], land: [8, 0.42, true], attack: [22, 1], cheer: [8, 0.8], fall: [14, 1, true] }, 1);
+const rams = (tribe: Tribe) => special(mossRam(tribe), 107, { idle: [16, 2], walk: [18, 1.4], push: [14, 1.4], attack: [24, 2], cheer: [8, 1], fall: [18, 1.4, true] }, 1);
 
 /** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
 const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
@@ -91,6 +110,15 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
   'wind-slinger/1': fighter(windSlinger(1), SLINGER_STRIDE),
   'wind-slinger/2': fighter(windSlinger(2), SLINGER_STRIDE, undefined, 0.4),
   'wind-slinger/3': fighter(windSlinger(3), SLINGER_STRIDE, undefined, 0.415),
+  'stormcaller/1': fighter(stormcaller, CALLER_STRIDE, 0.9, 0.37),
+  'ash-hound/1': hounds(0),
+  'ash-hound-enemy/1': hounds(1),
+  'ram-bearer/1': rams(0),
+  'ram-bearer-enemy/1': rams(1),
+  'spirit-healer/1': healers(0),
+  'spirit-healer-enemy/1': healers(1),
+  'hawk-rider/1': hawks(0),
+  'hawk-rider-enemy/1': hawks(1),
   'champion/1': champions(0),
   'champion-enemy/1': champions(1),
   'ember-dancer-lodge/1': lodges('melee', 1),
@@ -105,6 +133,11 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
   'wind-slinger-lodge/1': lodges('ranged', 1),
   'wind-slinger-lodge/2': lodges('ranged', 2),
   'wind-slinger-lodge/3': lodges('ranged', 3),
+  'stormcaller-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.stormcaller),
+  'ash-hound-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.ashHound),
+  'spirit-healer-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.spiritHealer),
+  'hawk-rider-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.hawkRider),
+  'ram-bearer-lodge/1': place(SIZE.lodge, SPECIAL_LODGES.ramBearer),
   'champion-lodge/1': place(SIZE.championLodge, championLodge),
   'plot/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: plot }] }),
   'altar/1': () => ({ scale: SIZE.lodge, sharpness: SHARP, stride: 1, movements: [{ name: 'idle', count: 1, paint: (g) => { altar(g, null, 0); } }, ...ELEMENTS.map((element) => ({ name: element, count: 24, paint: (g: G, phase: number) => { altar(g, element, phase); } }))] }),
@@ -141,7 +174,7 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<Dr
 export const INK_OWN = Object.keys(MAKERS);
 
 /** Only units wear gifts. */
-export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer)\//.test(id);
+export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer|(ash-hound|spirit-healer|hawk-rider|ram-bearer)(-enemy)?)\//.test(id);
 
 export function inkArt(folder: Folder, look: Look, gift: Gift | null = null): DrawnArt | null {
   const id = `${folder}/${look}`;

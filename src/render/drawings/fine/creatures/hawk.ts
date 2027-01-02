@@ -2,13 +2,13 @@
 import type { Gift } from '../../../../sim';
 import type { Tribe } from '../../drawFigure';
 import { Brush, LEATHER, type Point, TAU, tube } from '../brush';
-import { type Key, keyed, keys, lerp, smooth, span, STRIKE } from './motion';
+import { type Key, keyed, keys, lerp, type Play, smooth, span, STRIKE } from './motion';
 import { type Places, WEARING } from '../wearing';
 import { hawk, type HawkPose, hunter, lance, pennant, rake } from './parts';
 
 /** `fly` is the whole way over the enemy: the game moves the picture up. `land` comes after it. */
 export type HawkMove = 'idle' | 'walk' | 'fly' | 'land' | 'attack' | 'cheer' | 'fall';
-interface Ridden extends HawkPose { aim: number; hand: Point; lean: number; seat: number }
+export interface Ridden extends HawkPose { aim: number; hand: Point; lean: number; seat: number }
 
 const foot = (p: number, wide: number, lift: number): Point => (p < 0.5 ? [lerp(wide, -wide, p * 2), 0] : [lerp(-wide, wide, smooth(p * 2 - 1)), -lift * Math.sin((p * 2 - 1) * Math.PI)]);
 
@@ -53,9 +53,8 @@ const MOVES = {
   ]),
 } satisfies Partial<Record<HawkMove, Key<Ridden>[]>>;
 
-/** At a moment `t` of its movement, from 0 to 1. */
-export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
-  const brush = new Brush(g);
+/** Where everything is, at a moment `t` of a movement. */
+export function hawkPose(move: HawkMove, t: number, time: number, play: Play = keyed): Ridden {
   let p = STAND;
   if (move === 'idle') p = { ...STAND, at: [-12, -90 + Math.sin(time * Math.PI) * 2], turn: 0.05 + Math.sin(time * Math.PI) * 0.06, shift: [0, Math.sin(time * Math.PI + 1) * 2] };
   if (move === 'walk') {
@@ -64,7 +63,14 @@ export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number,
     const bob = half < 0.68 ? lerp(13, -15, half / 0.68) : lerp(-15, 13, smooth((half - 0.68) / 0.32));
     p = { ...STAND, at: [-12, -86 - Math.sin(half * Math.PI) * 7], pitch: -0.06, open: 0.16 + 0.06 * Math.sin(t * TAU * 2), nearFoot: foot(t, 46, 34), farFoot: foot((t + 0.5) % 1, 46, 34), shift: [bob, 4] };
   }
-  if (move !== 'idle' && move !== 'walk') p = keyed(MOVES[move], t);
+  if (move !== 'idle' && move !== 'walk') p = play(MOVES[move], t);
+  return p;
+}
+
+/** At a moment `t` of its movement, from 0 to 1. */
+export function drawHawk(g: CanvasRenderingContext2D, move: HawkMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
+  const brush = new Brush(g);
+  const p = hawkPose(move, t, time);
   const worn = gift === null || move === 'fall' ? {} : WEARING[gift];
   const places: Places = { time, size: 1.1, lean: p.pitch, tips: [], waist: [p.at[0] + 4, p.at[1] + 2], round: 92, back: [p.at[0] - 34, p.at[1] - 26], feet: [p.farFoot, p.nearFoot] };
   const gone = move === 'fall' ? span(t, 0.66, 0.98) : 0;

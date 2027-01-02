@@ -40,6 +40,8 @@ export interface Character {
   /** What stands around it, behind everything that it wears. */
   aura?: (g: G, moment: Moment) => void;
   poseAt: (action: string, phase: number) => Pose;
+  /** Animals have a skeleton of their own, and only tell where cloth and gifts hang on them. */
+  jointsAt?: (action: string, phase: number) => Joints;
   draw: (g: G, moment: Moment) => void;
 }
 
@@ -47,12 +49,12 @@ const SECONDS_BEFORE = 2.4;
 /** How long a trail is, in seconds. */
 const MEMORY = 0.9;
 
-function record({ build, chains, fires, poseAt }: Character, action: string, seconds: number, count: number, isOnce: boolean): Moment[] {
+function record({ build, chains, fires, poseAt, jointsAt = (action, phase) => solve(poseAt(action, phase), build) }: Character, action: string, seconds: number, count: number, isOnce: boolean): Moment[] {
   const each = Math.ceil((seconds * 120) / count);
   const ticks = each * count;
   const tick = seconds / ticks;
   const times = (perSecond: number) => Math.max(1, Math.round(perSecond * seconds));
-  const joints = (phase: number) => solve(poseAt(action, phase), build);
+  const joints = (phase: number) => jointsAt(action, phase);
   const chainList = Object.entries(chains).map(([name, plan], i) => ({ name, chain: new Chain(plan, i * 1.7, joints(0)) }));
   const ground = action === 'walk' ? (STRIDE * build.leg) / seconds : 0;
   const trails = fires.map((fire) => ({ ...fire, past: [] as { tip: Point; root: Point }[] }));
