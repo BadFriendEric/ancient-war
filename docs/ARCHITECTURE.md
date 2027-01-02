@@ -184,7 +184,10 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `map.ts`, `sizes.ts`                           | Where everything is, and how large it is shown compared with its picture                                                |
 | `Terrain.ts`, `landArt.ts`                     | The land, and pictures of buildings, sites and icons                                                                    |
-| `RoadView.ts`, `rows.ts`, `steps.ts`           | The battle: a row for each unit, the signs above groups, and stepping to a new place                                    |
+| `RoadView.ts`, `rows.ts`, `steps.ts`           | The battle: a row for each unit, the signs above groups, and drifting slowly to a new place                             |
+| `SideLight.ts`                                 | The light on the ground under each unit, in the colour of its side                                                      |
+| `FightPointer.ts`, `fightGroups.ts`            | Which group the mouse rests on or a finger holds                                                                        |
+| `fightInfo.ts`                                 | What the panel at the lower right says about a group in the fight                                                       |
 | `unitArt.ts`, `unitMotion.ts`                  | Pictures of the units, and which movement to show                                                                       |
 | `specialMoves.ts`, `overTheFront.ts`           | Which movement a special unit shows, and the flight of a Hawk Rider                                                     |
 | `artSets.ts`, `fileArt.ts`                     | Art sets and styles, which replace the usual drawings                                                                   |
@@ -210,7 +213,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 | `BudView.ts`, `budMoments.ts`                  | What buds do outside the tree, and how the screen notices it                                                            |
 | `GreatBudView.ts`, `greatBudMoments.ts`        | The same for great buds and fruit, with stand-ins in `greatBudShapes.ts`                                                |
 | `ringParts.ts`                                 | The parts of a learning ring, and which of them are grey                                                                |
-| `budShapes.ts`                                 | Stand-ins for that: flames, wind, stones, roots and the eagle                                                           |
+| `budShapes.ts`                                 | Stand-ins for that: stones, roots and the eagle                                                                         |
 | `VillageLife.ts`, `villagePlan.ts`             | Creatures and flags, and where everything stands that is only there to look at                                          |
 | `villageSheet.ts`                              | Pictures that other styles borrow from Beast Cloaks 2, such as the tree                                                 |
 | `gathererTaps.ts`                              | Which gatherer a tap is meant for, and whether it is meant for the baskets or whoever waves beside them                 |

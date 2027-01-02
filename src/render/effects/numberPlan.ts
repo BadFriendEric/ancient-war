@@ -69,6 +69,8 @@ const SINKS = 16;
 export const DIGIT_WIDTH = 0.6;
 /** Numbers stay on the screen, */
 const AREA = { left: 30, right: 1_250, top: 40, bottom: 640 };
+/** and below the clock in their upper right corner. */
+const CLOCK = { left: 1_175, bottom: 100 };
 
 /** One number on screen. Times are milliseconds of play. */
 export interface DamageNumber {
@@ -166,6 +168,13 @@ function mostImportant(numbers: DamageNumber[]): DamageNumber[] {
 const widthOf = ({ amount, height }: Pick<DamageNumber, 'amount' | 'height'>): number =>
   String(amount).length * height * DIGIT_WIDTH;
 
+/** Moves the middle of something this large to where all of it can be seen. */
+function inside({ x, y }: Point, half: number, height: number): Point {
+  const at = Math.min(AREA.right - half, Math.max(AREA.left + half, x));
+  const top = at + half > CLOCK.left ? CLOCK.bottom + height / 2 : AREA.top;
+  return { x: at, y: Math.min(AREA.bottom, Math.max(top, y)) };
+}
+
 /** The closest place beside or above the wanted one where it covers no other number. */
 function findRoom(
   wanted: Point,
@@ -173,10 +182,6 @@ function findRoom(
   others: readonly DamageNumber[],
 ): Point {
   const half = widthOf(number) / 2;
-  const inside = ({ x, y }: Point): Point => ({
-    x: Math.min(AREA.right - half, Math.max(AREA.left + half, x)),
-    y: Math.min(AREA.bottom, Math.max(AREA.top, y)),
-  });
   /** How much of it other numbers would cover. */
   const covered = ({ x, y }: Point) =>
     others.reduce((sum, other) => {
@@ -184,15 +189,16 @@ function findRoom(
       const high = (number.height + other.height) / 2 - Math.abs(other.to.y - y);
       return wide > 0 && high > 0 ? sum + wide * high : sum;
     }, 0);
-  let best = inside(wanted);
+  let best = inside(wanted, half, number.height);
   let least = covered(best);
   for (let ring = 1; ring <= 5 && least > 0; ring++) {
     for (let i = 0; i <= 6; i++) {
       const angle = (-i * Math.PI) / 6;
-      const place = inside({
+      const moved = {
         x: wanted.x + Math.cos(angle) * ring * half * 1.1,
         y: wanted.y + Math.sin(angle) * ring * number.height * 0.8,
-      });
+      };
+      const place = inside(moved, half, number.height);
       const cover = covered(place);
       if (cover < least) [best, least] = [place, cover];
     }
@@ -243,9 +249,11 @@ export interface NumberPose extends Point {
 
 /** How a number is drawn now. It is largest at the moment of the hit, and never fades in. */
 export function poseOf(number: DamageNumber, calm: boolean): NumberPose {
-  const { size, ms, from, to, side, age, sinceHit, sinceLast, hits } = number;
+  const { size, ms, from, side, age, sinceHit, sinceLast, hits } = number;
   const look = LOOKS[size];
   const grown = grownBy(number);
+  // It may have grown longer and larger since it found its place.
+  const to = inside(number.to, (widthOf(number) * grown) / 2, number.height * grown);
   const isFirst = hits === 1;
   const { impact, settles } = isFirst ? look : FURTHER;
   const harder = Math.min(GROWS.hardest, 1 + GROWS.shake * (hits - 1));

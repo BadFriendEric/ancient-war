@@ -49,8 +49,8 @@ Each step is one release with its own patch notes. The order can change, and so 
 Infusions are on the live page, and the owner is happy with them. The order from here:
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
-2. **[Seeing the fight](#seeing-the-fight)** (land and deep road built, not played yet). Calmer effects and a clear way to tell the sides apart come next.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is built, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
+2. **[Seeing the fight](#seeing-the-fight)** (all built). The owner likes the land and the deep road. Readable fights, details on demand and new ranges wait to be played.
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), right after that playtest, so that there is always something worth buying late. New upgrades for champions and new units come after it; the owner has plans for both.
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 
@@ -66,7 +66,7 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**The new layout and the deep road are built, but not played yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
+**All of it is built, and the last three steps wait to be played.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
 
 What the owner said:
 
@@ -244,7 +244,9 @@ Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experimen
 - **Units that join the road beside their lodge.** Plots further forward would then need a real risk.
 - **Bonuses for groups** of the same unit, first for Ember Dancers.
 
-Ideas for **comebacks and tension**, set aside for later:
+#### Swings in a match
+
+The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. The new ranges only helped a little. Ideas for **comebacks and tension**:
 
 - **Shared events**
   - _The river wakes:_ an announced spirit at the bridge attacks both sides, and the final blow earns a prize.

@@ -6,10 +6,39 @@ Late fights are hard to read. **The new layout and the deep road are built, and 
 
 1. **Land and places** (built): the plateau, the row of plots, and new places and sizes for everything else.
 2. **The deep road** (built): a row for every unit, and one sign with a number above each group.
-3. **Calmer fights:** fewer effects and numbers, and a clear way to tell the two sides apart. Gifts colour the units, and the stones of Thick Hides cover much of them.
-4. **[The ritual circle](RITUAL.md).**
+3. **Readable fights** (built, not played yet): calmer effects, lit ground, damage numbers that add up, and rows by size.
+4. **Details on demand** (built, not played yet): point at a group to learn more.
+5. **Ranges** (built, not played yet): a clear front and back line.
+6. **[The ritual circle](RITUAL.md).**
 
-Play after 1 and 2, before 3 starts.
+Play 3, 4 and 5 before 6 starts. Swings in a match are a [topic of their own](../ROADMAP.md#swings-in-a-match) for later.
+
+## Readable fights
+
+What the owner said about the mockups, and what was built from it:
+
+- **Damage numbers stay large and explosive.** They are an exciting part of the game, so they say more instead of less: the colour is the element, and hits add up. The mockup had made them fewer and smaller.
+- **No banners.** They were a good idea, but not well done. Blue and red light on the ground shows the sides instead.
+- **Units move to better places slowly.** They may overlap for a few seconds, but never seem to hurry. They need about 5 seconds to cross half of the road.
+- **Nobody needs the details to follow the fight.** Whose units they are, their element and how many there are always show.
+
+In the same three moments, effects covered 35, 39 and 52% of the units before, and 25, 27 and 41% in the calmer mockup. The built version has larger numbers again, and wasn't measured.
+
+## Ranges
+
+Three reaches were too alike, and five of nine kinds of units fight up close. Measured in 100 automated matches with each set of ranges:
+
+|                                                      | Before | Now |
+| ---------------------------------------------------- | ------ | --- |
+| How far behind the front a typical unit stands       | 8%     | 14% |
+| Units in the foremost 6% of an army                  | 43%    | 39% |
+| How often the fight moves to the other half, a match | 2.8    | 3.2 |
+| A typical match, in minutes                          | 7.3    | 7.3 |
+
+- These were measured before Wind Slingers lost some of their damage. They had to, because a single Ember Dancer no longer beat one.
+- **The very front is hardly emptier,** because that depends on how many units fight up close. Giving Ember Dancers twice the reach was tried. It didn't help, and made them much more common. More units for the middle and back line would do more. **(proposed)**
+
+## The layout
 
 ## The layout
 
@@ -102,23 +131,20 @@ Mockups 3 and 4 score higher partly because they leave figures out.
 
 ## The deep road
 
-The owner chose this mockup as a whole. All but the last two points are built. Their single numbers are first guesses **(proposed)**.
+The owner chose this mockup as a whole. All of it is built. The single numbers are first guesses **(proposed)**.
 
 - **The road is 126 pixels deep** instead of 76, and straight. The mockup had 150.
-- **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, and takes the row with the most room. Neighbours in different rows stand half a step apart. Units keep their row unless another one brings them at least 30 pixels closer to their real place. In six automated matches, they changed it about every 18 seconds.
+- **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, to the row of its kind: large ones at the back, small ones in front. Neighbours in different rows stand half a step apart. Units keep their row unless another one brings them at least 30 pixels closer to their real place.
 - **Rows are only for the eye.** The rules still know nothing but how far along the road someone is. So balance doesn't change, and nobody should think that rows are lanes to choose from.
 - **Levels usually keep about the same body size,** and show in the headwear and decoration. Exceptions are fine. Special units are 14% smaller than before.
 - **Giants of the Walking Mountain** are 1.3 times as large as others instead of 1.5. Beasts and champions keep their size.
 - **The village makes room:** lodges at 78%, sites at 88%, castles at 90%, and the tree at 86%. Gatherers are 18% larger.
 - **The "Effects" button is now in the pause screen,** because the enemy's tree needs its place.
 - **"Frenzy" stands below each castle** instead of above the fight.
-- **Fewer effects (next step):** no flames, stones or wind lines from buds on every unit, and small drums without fire.
-- **Fewer numbers (next step):** only the largest hits, at most four at once, and about half as tall.
 
 ## Not solved yet
 
-- **How to show whose unit it is.** The mockup draws a pale outline around yours and a dark red one around the enemy's. The pale one works, but the red one is lost on units of fire. Banners or coloured cloth are the alternatives. Cloaks can't change colour, because they show the element.
-- **Effects still cover 42% in the fight of 17 against 17,** down from 49%. A giant strikes at that moment.
+- **Buds hardly show on units now.** Tailwind and Calm Blood have no mark of their own on the road any more, and Frenzy only warms the colour of a unit.
 - **Buds need to show.** A smaller tree hides some of them behind its leaves. That is a mistake of the mockup.
 
 ## Ideas that are left

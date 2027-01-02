@@ -6,6 +6,7 @@ import {
   burstOf,
   colorPart,
   type DamageNumber,
+  DIGIT_WIDTH,
   type Landed,
   MOST_NUMBERS,
   poseOf,
@@ -103,6 +104,21 @@ describe('damage numbers', () => {
     expect(bursts(combo(1, 0), 50)).toBe(false);
     expect(bursts(combo(1, 0, 'huge'), 50)).toBe(true);
     expect(bursts(combo(1, 0, 'huge'), 50, true)).toBe(false);
+  });
+
+  it('stay on the screen and clear of the clock, however long they get', () => {
+    const hit = { ...blow('1-castle', 900, 'double', 1_200), isCastle: true };
+    let numbers = addBlows([], [{ ...hit, at: { x: 1_200, y: 120 } }], middle);
+    for (let i = 0; i < 5; i++) {
+      numbers = addBlows(ageNumbers(numbers, 300), [{ ...hit, at: { x: 1_200, y: 120 } }], middle);
+    }
+    const [number] = ageNumbers(numbers, 450);
+    if (number === undefined) throw new Error('No number');
+    const { x, y, scale } = poseOf(number, false);
+    const size = number.height * scale;
+    expect(number.amount).toBe(5_400);
+    expect(x + (4 * size * DIGIT_WIDTH) / 2).toBeLessThanOrEqual(1_255);
+    expect(y - size / 2).toBeGreaterThan(95);
   });
 
   it('never show too many, and drop the small ones first', () => {
