@@ -84,7 +84,7 @@ What it showed:
 | A gatherer evolves | Its `evolving` in `own.gatherers` is no longer `null`. It walks until `walkTicksLeft` is 0, then stays in the lodge until `ticksLeft` is 0                              |
 | An upgrade arrives | `own.upgrades` gets longer, and `evolved` of the gatherer names the upgrade. The enemy's are hidden                                                                     |
 
-Damage lands the moment a unit attacks. An effect that flies across the road would therefore arrive too late. So whatever is thrown leaves early: `throwsAhead` looks three ticks into the future. Don't delay the rules.
+Damage lands the moment a unit attacks. An effect that flies across the road would therefore arrive too late. So whatever is thrown leaves early: `throwsAhead` looks three ticks into the future, or as many as a style says for its own weapons. Don't delay the rules.
 
 Several ticks can run in one frame, so record moments per tick and play them in `draw`.
 

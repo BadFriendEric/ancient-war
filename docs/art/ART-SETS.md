@@ -54,7 +54,7 @@ art/sets/<name of the set>/
 | Folders                                                                                                                                                   | Levels | Movements                                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
 | `ember-dancer`, `wind-slinger`, `stone-bearer`, `tide-spear`                                                                                              | 1 to 3 | `idle`, `walk`, `attack`                                                                  |
-| `stormcaller`, `ash-hound`, `spirit-healer`, `hawk-rider`, `ram-bearer`, `champion`, `champion-enemy`                                                     | 1      | `idle`, `walk`, `attack`                                                                  |
+| `stormcaller`, `ash-hound`, `spirit-healer`, `hawk-rider`, `ram-bearer`, `champion`, `champion-enemy`, `champion-awake`, `champion-awake-enemy`           | 1      | `idle`, `walk`, `attack`                                                                  |
 | `ember-dancer-lodge`, `wind-slinger-lodge`, `stone-bearer-lodge`, `tide-spear-lodge`                                                                      | 1 to 3 | `idle`                                                                                    |
 | `stormcaller-lodge`, `ash-hound-lodge`, `spirit-healer-lodge`, `hawk-rider-lodge`, `ram-bearer-lodge`, `champion-lodge`, `castle`, `castle-enemy`, `plot` | 1      | `idle`                                                                                    |
 | `fire-site`, `water-site`, `earth-site`, `air-site`                                                                                                       | 1      | `idle`                                                                                    |
@@ -105,6 +105,7 @@ Buildings from [BUILDINGS.md](../experiments/BUILDINGS.md), all with one level. 
 - **Units of a set don't wear their gifts,** because the game can't know where their hands are. This also goes for special units and beasts from files. A small sign beside their element shows the gift instead.
 - Without baskets of its own, a set borrows those of Beast Cloaks 2. Without `full`, a full one shows the last picture of `idle`.
 - **The Spirit Tree is made of layers:** the trunk, four boughs and the face, each with its feet where the whole tree stands. Both players have the same trunk and boughs, and the enemy's are smaller. `height` is the one for your tree.
+- Without `champion-awake` and `champion-awake-enemy`, champions don't change at the last Ascension. Only Inked Beasts has them.
 - Without `champion-enemy`, both champions look the same. The enemy's castle doesn't fall back to yours.
 - **Pictures** are named with numbers. They may start at any number and have leading zeros, as Blender names them.
 - **`land`** is 1280 x 720 game pixels, so render it at 1920 x 1080 or more. The road, river, plots and sites must be where they are today, because `map.ts` decides where units walk. Trees, paths, the square around the Spirit Tree, huts and fences are part of it.
@@ -186,6 +187,16 @@ Beast Cloaks 2 needs no files. A style like this is a `DrawnStyle`: a function t
 **Units wear gifts** from level 2 on, and beasts that of their nest. `drawings/fine/wearing.ts` draws each gift for any body, and `gifts.ts` and the drawings of special units say where it goes. Each gift is a texture of its own, which replaces the one without a gift, and is only drawn when someone has it. [mockups/gifts.html](../../mockups/gifts.html) shows those of basic units, and [mockups/infusions.html](../../mockups/infusions.html) every gift on everyone, with what gifts do in a fight. That second part is drawn around units, so it also works with units from a set.
 
 **Memory:** empty edges are cut off, and sheets that nobody sees are let go when memory is short. A basic unit at level 1 takes about 4 to 5 MB in Beast Cloaks 2. Fewer pictures or a lower `SHARP` in `set.ts` would save more. The build paints this style ahead, so players load it as files. A new style is drawn while the game runs, until it is [added to the build](../ARCHITECTURE.md#pictures).
+
+### Inked Beasts in code
+
+[Inked Beasts](INKED-BEASTS.md) is a third such style, in `src/render/drawings/beasts`. It borrows from Beast Cloaks 2 whatever it lacks.
+
+- **`inkBrush.ts`** paints every animal twice: first a thick dark outline around all of it, then the drawing itself. Use `brush.outer` to leave something out of the outline.
+- **`motion.ts`** has every pose, and what hangs on a body and arrives late. **`kit.ts`** puts a picture together.
+- **One file for each animal:** `fox.ts`, `bird.ts`, `bear.ts`, `jellyfish.ts`, `lion.ts` and `crocodile.ts`. The champions share `heroes.ts`. A level only adds to the list at the top of its file.
+- **`thrown.ts`** has what flies through the air. A style can give any unit such a weapon, with `thrown` in its `DrawnStyle`. `ticks` says how long it flies, and the attack begins that much earlier.
+- **After changing a drawing,** open `/ancient-war/mockups/beasts/measure.html` and copy its numbers into `extents.ts`.
 
 ## The new buildings
 
