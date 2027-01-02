@@ -18,6 +18,7 @@ import {
   type PlayerView,
   type Rules,
 } from '../sim';
+import { drawnStyle, flightTicks } from './fileArt';
 import { emerging, gathering, type Shape, shapeFor } from './championShape';
 import { type Arrival, arrivalOf, arrivalPose, isOver } from './arrivals';
 import { BattleEffects, type Spot } from './effects/BattleEffects';
@@ -48,7 +49,7 @@ import {
   UNIT_SCALE,
   walkLength,
 } from './unitArt';
-import { type Motion, movementOf, recordMotion, slideOf, swayOf } from './unitMotion';
+import { type Motion, attackTicks, movementOf, recordMotion, slideOf, swayOf } from './unitMotion';
 
 /** The front of a picture, not its middle, is where the unit really is. */
 const FRONT = toLane(18);
@@ -376,6 +377,8 @@ export class RoadView {
         frame,
         size: picture.scaleX,
         high,
+        level,
+        attackTicks: motion ? attackTicks(type, motion.interval) : 0,
       };
       if (giant) this.effects.step(player, unit.id, type, walked, standsAt);
       side.spots.set(unit.id, standsAt);
@@ -525,7 +528,7 @@ export class RoadView {
     const { id, type, shape, level, transforming } = unit;
     const motion = side.motions.get(id);
     const stride = toLane(walkLength(shape, level, UNIT_SCALE) * sizeOf(unit));
-    const usually = motion && movementOf(motion, alpha, stride, type);
+    const usually = motion && movementOf(motion, alpha, stride, type, flightTicks(type));
     const special = specialMove(unit, {
       rules: this.#rules,
       alpha,
@@ -689,7 +692,9 @@ export class RoadView {
 function barAbove(shape: Shape): number {
   if (shape in SUMMON_BARS) return SUMMON_BARS[shape as SummonType];
   const isForm = shape === 'smallGolem' || CHAMPION_FORMS.some((form) => form === shape);
-  return isForm ? FORM_BAR : GIANT_BAR.above;
+  if (isForm) return FORM_BAR;
+  const isUsual = shape === 'champion' || shape === 'awakened';
+  return (isUsual ? drawnStyle()?.championBar : undefined) ?? GIANT_BAR.above;
 }
 
 /** To the side, more and more while a champion gathers its power. */

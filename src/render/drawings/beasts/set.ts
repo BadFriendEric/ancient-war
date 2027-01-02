@@ -13,6 +13,7 @@ import { drawFox } from './fox';
 import type { G } from './inkBrush';
 import { drawJellyfish } from './jellyfish';
 import { drawLion } from './lion';
+import { BLADE, WATER_BALL } from './thrown';
 import { type Action, type Animal, SCALE, strideOf, TAU } from './motion';
 
 type Paint = (g: G, action: Action, phase: number, count: number) => void;
@@ -59,6 +60,9 @@ function own(folder: Folder, look: Look): DrawnArt | null {
 
 export const BEASTS: DrawnStyle = {
   ...FINE,
+  thrown: { ranged: BLADE, antiArmor: WATER_BALL },
+  // Above the larger heads.
+  championBar: 150,
   // Its own units wear no gifts yet. Then a small sign shows the gift, instead of a unit in the other style.
   artOf: (folder, look, gift = null) => {
     const art = own(folder, look);

@@ -123,6 +123,7 @@ export function drawBlade(g: G, level: 1 | 2 | 3): void {
   const brush = new InkBrush(g);
   inked(brush, () => { blade(brush, [0, 0], (LEVELS[level - 1] as BirdLook).blade, 0); });
 }
+export const bladeOf = (level: 1 | 2 | 3): number => (LEVELS[level - 1] as BirdLook).blade;
 /** It is out of the hand from the blow until it has flown back. */
 function held({ brush, near, action, phase, look }: BirdScene): void {
   const isAttack = action === 'attack';

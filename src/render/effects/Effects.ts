@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { type CombatantType, type ElementType, isGiant } from '../../sim';
 import { BLOOM_FRAMES, ROCKS } from '../drawings/sparks';
+import type { Thrown } from '../fileArt';
 import type { Point } from '../map';
 import type { AbilityShow } from './abilityShows';
 import { isCalm } from './calm';
@@ -37,11 +38,33 @@ export interface Strike {
   others: readonly Point[];
   /** How long a thrown blade is in the air, in milliseconds. */
   flight: number;
+  /** What it throws, if that has a picture of its own. */
+  weapon?: Weapon | null;
+  /** Whether that arrives without any effect, because others arrive with it. */
+  isQuiet?: boolean;
+}
+
+export interface Weapon {
+  thrown: Thrown;
+  level: number;
+  /** How long the whole attack takes, in milliseconds. */
+  attackMs: number;
 }
 
 /** Where someone fell, and whether they are as large as a champion. */
 export interface Killed extends Point {
   big: boolean;
+}
+
+/** From one point to another in this many milliseconds, and this far above a straight line in the middle. */
+function curve(from: Point, to: Point, high: number, ms: number) {
+  const seconds = ms / 1000;
+  const gravity = (8 * high) / seconds ** 2;
+  return {
+    ...{ x: from.x, y: from.y, gravity },
+    vx: (to.x - from.x) / seconds,
+    vy: (to.y - from.y) / seconds - (gravity * seconds) / 2,
+  };
 }
 
 /**
@@ -99,7 +122,7 @@ export class Effects {
 
   // ---------- What happens in the battle ----------
 
-  strike({ type, mix, from, to, others, flight }: Strike): void {
+  strike({ type, mix, from, to, others, flight, weapon = null, isQuiet = false }: Strike): void {
     const main = mix[0]?.element ?? 'fire';
     const second = mix[1]?.element ?? main;
     const forward = Math.sign(to.x - from.x) || 1;
@@ -110,18 +133,29 @@ export class Effects {
     }
     if (type === 'ranged') {
       const hand = { x: from.x + forward * 26, y: from.y - CHEST - 14 };
-      this.#blades(mix, hand, chest, flight, () => {
+      const arrive = () => {
+        if (isQuiet) return;
         this.burst(chest, mix, 10, 1);
         this.bloom(main, to, 1);
         this.bloom(second, { x: to.x + forward * 16, y: to.y + 4 }, 0.6, 50);
-      });
+      };
+      if (weapon === null) this.#blades(mix, hand, chest, flight, arrive);
+      else this.#throw(weapon, from, chest, forward, flight, arrive);
       return;
     }
     if (type === 'antiArmor') {
+      const arrive = () => {
+        if (isQuiet) return;
+        this.burst(chest, mix, 11, 1.1, forward);
+        this.bloom(main, { x: to.x + forward * 8, y: to.y }, 1.05);
+        this.ring(chest, second, 0.8, 1);
+      };
+      if (weapon !== null) {
+        this.#throw(weapon, from, chest, forward, flight, arrive);
+        return;
+      }
       this.#jet(main, from, chest, forward);
-      this.burst(chest, mix, 11, 1.1, forward);
-      this.bloom(main, { x: to.x + forward * 8, y: to.y }, 1.05);
-      this.ring(chest, second, 0.8, 1);
+      arrive();
       return;
     }
     if (type === 'armored') {
@@ -511,6 +545,45 @@ export class Effects {
       aims: true,
       fadesAfter: 0.5,
     });
+  }
+
+  /** A weapon with a picture of its own flies to its target, and some of them fly back into the hand. */
+  #throw(
+    { thrown, level, attackMs }: Weapon,
+    feet: Point,
+    to: Point,
+    forward: number,
+    flight: number,
+    onArrival: () => void,
+  ): void {
+    const { pictureOf, frames, hand, high, spin, streak, returns } = thrown;
+    const at = ({ x, up }: { x: number; up: number }) => ({
+      x: feet.x + forward * x,
+      y: feet.y - up,
+    });
+    const from = at(hand(level));
+    const flip = forward < 0;
+    const look = {
+      picture: pictureOf(level),
+      ...(frames !== undefined && { frames }),
+      ...{ from: 1, to: 1, fadesAfter: 1, flip, vital: true },
+      ...(spin === undefined ? { aims: true } : { spin: spin * forward }),
+    };
+    if (streak !== undefined && !isCalm()) {
+      const wind = { picture: streak, from: 0.4, to: 1, aims: true, life: flight };
+      this.pieces.add({ ...wind, ...curve(from, to, high, flight) });
+    }
+    const back = returns === undefined ? 0 : returns.after * attackMs - flight;
+    const onEnd = () => {
+      onArrival();
+      if (returns === undefined || back <= 0) return;
+      this.pieces.add({
+        ...look,
+        ...curve(to, at(returns.hand(level)), returns.high, back),
+        life: back,
+      });
+    };
+    this.pieces.add({ ...look, ...curve(from, to, high, flight), life: flight, onEnd });
   }
 
   /** Three blades that spin together, in the colours of the recipe. */

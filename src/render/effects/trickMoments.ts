@@ -1,4 +1,5 @@
 import {
+  type CombatantType,
   type DeepReadonly,
   hasTrick,
   isWalled,
@@ -72,17 +73,18 @@ export function withTricks(
 }
 
 /**
- * What everyone who throws will do in this many ticks, if nothing changes until then. Their blades
- * leave early, so that they arrive together with the damage.
+ * What everyone of this type will do in this many ticks, if nothing changes until then. What they
+ * throw leaves early, so that it arrives together with the damage.
  */
 export function throwsAhead(
   now: readonly [Snapshot, Snapshot],
   ticks: number,
   rules: DeepReadonly<Rules>,
+  type: CombatantType = 'ranged',
 ): (Moment | TrickMoment)[] {
   const ready = ([0, 1] as const).flatMap((player) =>
     now[player].units
-      .filter((unit) => unit.type === 'ranged' && unit.ticksUntilAttack === ticks)
+      .filter((unit) => unit.type === type && unit.ticksUntilAttack === ticks)
       .flatMap((unit) => attackBy(player, unit, now, rules) ?? []),
   );
   if (ready.length === 0) return [];

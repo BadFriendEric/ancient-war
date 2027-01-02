@@ -84,7 +84,7 @@ const LEVELS: readonly [JellyLook, JellyLook, JellyLook] = [
 
 // ---------- Water ----------
 
-/** The ball of water around 0,0, as it flies. */
+/** How large the ball of water of each level is. */
 export const orbOf = (level: 1 | 2 | 3): number => (LEVELS[level - 1] as JellyLook).orb;
 function ball({ brush, orb: [x, y], pose, time, phase, action, look }: JellyScene): void {
   if (brush.outer) return;
