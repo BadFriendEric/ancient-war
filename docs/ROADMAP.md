@@ -56,6 +56,8 @@ Infusions are on the live page, and the owner is happy with them. The order from
 
 Watching new players, and fixing where they get stuck, goes on beside all of it.
 
+**Right after champion forms, and before number 4: [comebacks, the auction and the Elder](experiments/COMEBACKS.md).** The owner agreed to the first two, and the numbers are first guesses. The Elder is **(proposed)**.
+
 **Art waits for now.** Playtesters and the owner preferred the bright look of Beast Cloaks 2 to Beast Cloaks 3, so [anything new is drawn in version 2](art/ART.md#which-style-to-use) until Beast Cloaks 4 is released. Version 3 is archived. A later phase, [Beast Cloaks 4](art/BEAST-CLOAKS-4.md), keeps that look and improves how everyone moves. **(proposed)** Its first step is small and could come earlier: the new layout as a bright island, with larger buildings.
 
 ### After infusions
@@ -248,7 +250,9 @@ Ideas for **plots and new buildings**, next to those in [BUILDINGS.md](experimen
 
 #### Swings in a match
 
-The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. Ideas for **comebacks and tension**:
+The owner would like more back and forth in a match. It is a topic of its own, set aside until after the ritual circle. In automated matches, the front line crosses the middle about three times. With the new ranges it crosses slightly more often, but fewer matches are turned around: 36% are won by whoever was hit first, and it was 41%. **[COMEBACKS.md](experiments/COMEBACKS.md) is the plan that came out of this:** a comeback at 30% health, an auction for a spirit, and later the Elder as a way to win. It grew out of _Last stand_, _The river wakes_ and _The secret offering_ below.
+
+All ideas for **comebacks and tension**:
 
 - **Shared events**
   - _The river wakes:_ an announced spirit at the bridge attacks both sides, and the final blow earns a prize.
