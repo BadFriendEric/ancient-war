@@ -1,9 +1,8 @@
 // Where gatherers work: a sleeping giant of each element, with half closed eyes that glow. The faces are high up, because
 // gatherers stand in front of them. Everything repeats every two seconds.
 import type { ElementType } from '../../../sim';
-import { bone, fang, flame, LAMPS, type Lamp, MOONLIT, type Now, nowAt, turf } from './home';
+import { bone, cracks, crystal, fang, flame, LAMPS, type Lamp, MOONLIT, type Now, nowAt, turf } from './home';
 import { ink, light, M, type Material, part } from './kit';
-import { crystal } from './lodges';
 import { at, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, oval, type Point, shine, sprite, stroke, TAU } from './paint';
 import { type Night, onStage } from './stage';
 import { rock } from './stoneBearer';
@@ -30,7 +29,6 @@ function sleepy(g: G, x: number, y: number, k: number, size: number, lamp: Lamp,
     part(g, form([[-24, 5, true], [-16, -10], [6, -22], [28, -20, true], [24, -7], [4, -4 - open], [-10, 2 - open]]), lid, { drop: 3, size: 0.55 });
   }, k * size, size);
 }
-const cracks = (g: G, lines: readonly (readonly Point[])[], lamp: Lamp, wide = 3): void => { for (const line of lines) { stroke(g, line, css(lamp.deep), wide * 2.4, false); g.save(); g.shadowColor = lamp.glow; g.shadowBlur = 7; stroke(g, line, lamp.glow, wide * 1.3, false); g.restore(); stroke(g, line, lamp.core, wide * 0.5, false); } };
 const ground = (g: G, color: string): void => { at(g, [0, 10], 0, () => { halo(g, 0, 0, 140, '#03040e', 0.9); halo(g, 0, 0, 118, '#03040e', 0.8); halo(g, 0, 0, 128, color, 0.4); }, 1, 0.3); };
 
 // ---------- Fire ----------
@@ -161,10 +159,10 @@ const air: Site = {
 /** A whirlwind that stands on 0,0: bands of a brush that run around it, the ones in front over the ones behind. */
 export function whirl(g: G, now: Now, high: number, low: number, top: number): void {
   halo(g, 0, -high * 0.6, top * 1.9, '#2fb8b0', 0.45);
-  const rows = 22;
+  const rows = Math.round(22 * Math.sqrt(high / 146)); const thick = Math.sqrt(top / 62);
   const ring = (i: number): [number, number, number] => { const k = i / (rows - 1); return [now.wave(0.5, k * 3) * 6 * k, -k * high, low + (top - low) * k ** 1.15]; };
   const edge = Array.from({ length: rows }, (_, i) => ring(i));
-  const body = form([...edge.map(([x, y, r]): Corner => [x - r, y]), ...[...edge].reverse().map(([x, y, r]): Corner => [x + r, y])]);
+  const body = form([...edge.map(([x, y, r]): Corner => [x - r, y, true]), ...[...edge].reverse().map(([x, y, r]): Corner => [x + r, y, true])]);
   g.fillStyle = blendOf(g, [-top, 0, top, 0], [css('#a6f2e6', 0.75), css('#2f8c94', 0.8), css('#0a2c3a', 0.85)]); g.fill(body.path);
   for (const front of [false, true]) for (let i = 0; i < rows; i++) {
     const [x, y, r] = ring(i);
@@ -173,7 +171,7 @@ export function whirl(g: G, now: Now, high: number, low: number, top: number): v
       const line = Array.from({ length: 7 }, (_, q): Point => { const a = from + (q / 6) * 2.1; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.3]; });
       if (Math.sin(from + 1.05) > 0 !== front) continue;
       const color = front ? (['#0f4452', '#3fb0b4', '#a6f2e6', '#f6fffd'][(i + n) % 4] ?? '#ffffff') : (['#0a2c3a', '#1f6a78'][n % 2] ?? '#0a2c3a');
-      brushed(g, line, css(color, front ? 0.92 : 0.85), (front ? 7 : 8) * (0.55 + (r / top) * 0.6) * ((i + n) % 4 === 3 ? 0.45 : 1), 0.8);
+      brushed(g, line, css(color, front ? 0.92 : 0.85), (front ? 7 : 8) * thick * (0.55 + (r / top) * 0.6) * ((i + n) % 4 === 3 ? 0.45 : 1), 0.8);
     }
   }
 }

@@ -1,0 +1,29 @@
+<!doctype html>
+<body style="margin: 0; background: #2c3a4c">
+  <script type="module">
+    // What surrounds those with gifts, old above new. ?s=2 for their size, and ?only=totem for those with that in their name.
+    import { GIFT_EFFECTS } from '/src/render/drawings/fine/giftEffects.ts';
+    import { INK_GIFT_EFFECTS } from '/src/render/drawings/ink/giftEffects.ts';
+    const q = new URLSearchParams(location.search);
+    const size = Number(q.get('s') ?? 2);
+    const only = new RegExp(q.get('only') ?? '');
+    for (const list of [GIFT_EFFECTS, INK_GIFT_EFFECTS]) {
+      const row = document.createElement('div');
+      document.body.append(row);
+      for (const { name, count, reach, paint } of list.filter((one) => only.test(one.name))) {
+        for (const phase of count === 1 ? [0] : [0, 3 / 8]) {
+          const [left, up, right, down] = reach;
+          const canvas = document.createElement('canvas');
+          canvas.title = name;
+          [canvas.width, canvas.height] = [(left + right) * size, (up + down) * size];
+          row.append(canvas);
+          const g = canvas.getContext('2d');
+          g.scale(size, size);
+          g.translate(left, up);
+          paint(g, phase);
+        }
+      }
+    }
+    document.title = 'done';
+  </script>
+</body>

@@ -1,10 +1,13 @@
 // The Ember Dancer: the hide and skull of a great hound, and two torches that come down one after the other.
 import { clamp } from '../draw';
-import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
-import { burning, burst } from './fire';
-import { FIRE, furry, ink, lashing, light, M, part, turnedAway } from './kit';
-import { type Build, gripAt, type Grip, hipAt, type Pose, posed, step, STRIDE, type Tracks } from './motion';
-import { angle, at, between, brushed, css, curve, form, type G, halo, luck, mix, nth, oval, plus, type Point, ribbon, sprite, stroke, TAU } from './paint';
+import { arm, belt, capeLine, crestOf, ear, EMBERS, eyes, type Face, fist, flesh, HEADWEAR, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
+import { burning, burst, licks, wheel } from './fire';
+import { glowing, limb } from './higher';
+import { cracks, LAMPS } from './home';
+import { FIRE, furry, ink, lashing, light, M, type Material, part, turnedAway } from './kit';
+import type { Look } from '../levels';
+import { type Build, chestAt, gripAt, headAt, type Grip, hipAt, type Pose, posed, step, STRIDE, type Tracks } from './motion';
+import { angle, at, between, brushed, css, curve, form, type G, halo, last, luck, mix, nth, oval, plus, type Point, ribbon, sprite, stroke, TAU } from './paint';
 import { type Character, type FirePlan, type Moment, type Worn } from './record';
 import { onStage } from './stage';
 import { STRIKE } from '../poses';
@@ -70,6 +73,14 @@ const FACE: Face = {
   paint: [[[[38, -66], [42, -57], [39, -48], [43, -38]], '#e0361c', 4.4], [[[46, -60], [50, -53], [48, -46], [51, -38]], '#ffa62c', 2.8]],
   nose: [[68, -49], [76, -46], [75, -41], [69, -43]],
 };
+/** What it is made of at each level. At level 3 the pelt is burnt, and so is its skin. */
+interface Skin { name: string; pelt: Material; lining: Material; skin: Material; torch: number }
+const CHAR: Material = { hi: '#a8584a', base: '#4a2028', low: '#2a111c', deep: '#0c050c' };
+const SKINS: Record<Look, Skin> = {
+  1: { name: 'dancer', pelt: M.HIDE, lining: M.LINING, skin: M.SKIN, torch: 1 },
+  2: { name: 'dancer2', pelt: M.HIDE, lining: M.LINING, skin: M.SKIN, torch: 1.15 },
+  3: { name: 'dancer3', pelt: CHAR, lining: M.COAL, skin: CHAR, torch: 1.28 },
+};
 const RUFF = { ...M.LINING, hi: '#b8452c' };
 
 function guard(far: boolean) {
@@ -78,7 +89,7 @@ function guard(far: boolean) {
   };
 }
 
-function torch(g: G, { at: place, turn }: Grip, far: boolean): void {
+function torch(g: G, { at: place, turn }: Grip, far: boolean, size: number): void {
   at(g, place, turn, () => { sprite(g, `dancer-torch-${far}`, [-30, -18, 66, 18], (s) => {
     part(s, ribbon([[-20, 0], [0, -0.6], [34, 0.3], [46, 0]], [5.4, 6.4, 7.4, 9]), turnedAway(M.WOOD, far), { drop: 0, size: 0.35, turn: 0, grain: 1 });
     lashing(s, 14, 16, 4.6, turnedAway(M.LEAF, far));
@@ -86,103 +97,138 @@ function torch(g: G, { at: place, turn }: Grip, far: boolean): void {
     // A nest of fibre, soaked in oil. It glows between the cords.
     part(s, form([[30, -5], [38, -11], [51, -10.6], [59, 0], [51, 10.6], [38, 11], [30, 5]]), turnedAway(M.COAL, far), { drop: 2, size: 0.6, paint: () => { halo(s, 52, 0, 17, '#ff6a14', 0.95); for (let i = 0; i < 9; i++) brushed(s, [[33 + luck(i) * 8, -9 + i * 2.2], [43, -7 + i * 1.8], [56, -4 + i]], css(i % 2 === 1 ? '#ffb43c' : '#ff5a14', 0.9), 1.6); } });
     for (const x of [35, 41, 47]) part(s, ribbon([[x - 1.4, -10.6], [x + 1.6, 0], [x - 1.4, 10.6]], [2.6, 3, 2.6]), turnedAway(M.ROPE, far), { drop: 1.4, size: 0.2, grain: 0 });
-  }); });
+  }); }, size);
 }
 
-function back(g: G, now: Moment): void {
+function back(g: G, now: Moment, pelt: Material): void {
   const tail = now.lines['tail'] ?? [];
-  part(g, ribbon(tail, [7, 11, 17, 22, 23, 18, 10, 0.5]), M.HIDE, { drop: 0, size: 0.9, origin: nth(tail, 0), turn: 2.4, paint: () => {
+  part(g, ribbon(tail, [7, 11, 17, 22, 23, 18, 10, 0.5]), pelt, { drop: 0, size: 0.9, origin: nth(tail, 0), turn: 2.4, paint: () => {
     brushed(g, tail.slice(4), ink('#3a1018'), 26, 0.6);
-    for (let i = 1; i < 7; i++) for (const k of [-9, 0, 9]) { const [a, b] = [nth(tail, i), nth(tail, i + 1)]; brushed(g, [[a[0], a[1] + k * 0.5], between([a[0], a[1] + k], [b[0], b[1] + k], 0.6), [b[0] - 3, b[1] + k * 0.6]], ink(k < 0 ? M.HIDE.hi : M.HIDE.low, 0.85), 3.6); }
+    for (let i = 1; i < 7; i++) for (const k of [-9, 0, 9]) { const [a, b] = [nth(tail, i), nth(tail, i + 1)]; brushed(g, [[a[0], a[1] + k * 0.5], between([a[0], a[1] + k], [b[0], b[1] + k], 0.6), [b[0] - 3, b[1] + k * 0.6]], ink(k < 0 ? pelt.hi : pelt.low, 0.85), 3.6); }
   } });
   const along = angle(nth(tail, 3), nth(tail, 6));
-  furry(g, curve(tail, 5).slice(8, -2), (_, i) => along + (i % 2 === 1 ? 0.75 : -0.75), M.HIDE, { long: 11, wide: 3.4 });
+  furry(g, curve(tail, 5).slice(8, -2), (_, i) => along + (i % 2 === 1 ? 0.75 : -0.75), pelt, { long: 11, wide: 3.4 });
   hide(g, now, ['cloak0', 'cloak1', 'cloak2', 'cloak3'], {
-    m: M.HIDE,
+    m: pelt,
     dip: (k, across, n) => [[...between(across(k + 0.3, n), across(k + 0.3, n - 2), 0.45), true], [...across(k + 0.5, n), true], [...between(across(k + 0.72, n), across(k + 0.72, n - 2), 0.55), true]],
     paint: (across, n) => {
-      for (const q of [0.5, 1.5, 2.5]) { const fold = Array.from({ length: n }, (_, i) => across(q, i + 1)); brushed(g, fold, ink(M.HIDE.deep, 0.6), 12, 0.8); brushed(g, fold.map(([x, y]): Point => [x + 5, y - 1]), ink(M.HIDE.hi, 0.55), 4.4, 0.8); }
+      for (const q of [0.5, 1.5, 2.5]) { const fold = Array.from({ length: n }, (_, i) => across(q, i + 1)); brushed(g, fold, ink(pelt.deep, 0.6), 12, 0.8); brushed(g, fold.map(([x, y]): Point => [x + 5, y - 1]), ink(pelt.hi, 0.55), 4.4, 0.8); }
       // Tufts that lie over each other, from the hem up.
       for (let row = n - 1; row >= 1; row--) for (let i = 0; i < 11; i++) {
         const q = ((i + (row % 2) * 0.5 + luck(5 + row * 9 + i) * 0.5) / 11) * 3;
         if (q > 3) continue;
         const [a, b] = [across(q, row), across(q, row + 1)];
         const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-        brushed(g, [a, [a[0] + dx * 0.6 + 1.5, a[1] + dy * 0.6], [a[0] + dx * 1.15 - 2, a[1] + dy * 1.15]], ink(mix(M.HIDE.low, M.HIDE.hi, clamp(luck(5 + row * 13 + i * 3) * 0.9 + 0.12 - row * 0.03)), 0.85), 4.6, 0.8);
+        brushed(g, [a, [a[0] + dx * 0.6 + 1.5, a[1] + dy * 0.6], [a[0] + dx * 1.15 - 2, a[1] + dy * 1.15]], ink(mix(pelt.low, pelt.hi, clamp(luck(5 + row * 13 + i * 3) * 0.9 + 0.12 - row * 0.03)), 0.85), 4.6, 0.8);
       }
     },
   });
 }
 
 /** The paws of the beast are knotted over the chest. */
-function dress(s: G): void {
+const dress = (pelt: Material) => (s: G): void => {
   const paws: [Point, Point, Point][] = [[[-22, -56], [-12, -46], [0, -37]], [[22, -56], [14, -46], [3, -37]]];
-  for (const p of paws) part(s, ribbon(p, [13, 11.7, 9.7]), M.HIDE, { drop: 4, size: 0.5, paint: () => { for (let i = 0; i < 9; i++) brushed(s, [between(p[0], p[2], i / 9), between(p[0], p[2], i / 9 + 0.18)].map(([x, y]): Point => [x + luck(i) * 8 - 4, y + luck(i * 3) * 8 - 4]), ink(M.HIDE.hi, 0.7), 2.4); } });
-  for (const [x, r] of [[-5, 0.35], [7, -0.3]] as const) at(s, [x, -33], r, () => { part(s, form([[-5, -6], [5, -6], [6, 5], [0, 9], [-6, 5]]), M.HIDE, { drop: 3, size: 0.4 }); for (const c of [-4, 0, 4]) tooth(s, [c, 6], 0, 7, 1.7); });
+  for (const p of paws) part(s, ribbon(p, [13, 11.7, 9.7]), pelt, { drop: 4, size: 0.5, paint: () => { for (let i = 0; i < 9; i++) brushed(s, [between(p[0], p[2], i / 9), between(p[0], p[2], i / 9 + 0.18)].map(([x, y]): Point => [x + luck(i) * 8 - 4, y + luck(i * 3) * 8 - 4]), ink(pelt.hi, 0.7), 2.4); } });
+  for (const [x, r] of [[-5, 0.35], [7, -0.3]] as const) at(s, [x, -33], r, () => { part(s, form([[-5, -6], [5, -6], [6, 5], [0, 9], [-6, 5]]), pelt, { drop: 3, size: 0.4 }); for (const c of [-4, 0, 4]) tooth(s, [c, 6], 0, 7, 1.7); });
   part(s, oval(1, -38, 5.4, 5), M.ROPE, { drop: 3, size: 0.35 });
   belt(s, [[-7, M.ROPE], [-1.4, M.LEAF], [4.2, M.ROPE]]);
-}
+};
 
 /** A mane of coarse hair whose ends have caught fire. */
-function mane(g: G, now: Worn, lag: Point): void {
+function mane(g: G, now: Worn, lag: Point, { pelt, lining, name }: Skin, grow: number): void {
   for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) {
     const a = -2.95 + i * 0.2 + row * 0.08;
-    const r = (38 - row * 9) * (0.85 + luck(i + row * 9) * 0.34) + 8;
+    const r = ((38 - row * 9) * (0.85 + luck(i + row * 9) * 0.34) + 8) * grow;
     const root: Point = [-16 + i * 1.6, -38 - i * 3];
     const tip = plus(root, [Math.cos(a) * r + lag[0], Math.sin(a) * r + lag[1] + now.wave(0.5, i) * 1.6]);
-    at(g, root, angle(root, tip), () => { sprite(g, `dancer-lock-${row}-${i}`, [-12, -20, r + 14, 18], (s) => {
-      part(s, ribbon([[0, 0], [r * 0.5, -4.5], [r, 0]], [17, 12, 0.5]), row === 1 ? M.HIDE : M.LINING, { drop: 0, size: 0.5 });
+    at(g, root, angle(root, tip), () => { sprite(g, `${name}-lock-${row}-${i}`, [-12, -20, r + 14, 18], (s) => {
+      part(s, ribbon([[0, 0], [r * 0.5, -4.5], [r, 0]], [17, 12, 0.5]), row === 1 ? pelt : lining, { drop: 0, size: 0.5 });
       halo(s, r * 0.9, -1, 11, FIRE.glow, 0.6); brushed(s, [[r * 0.67, -3.6], [r * 0.85, -2], [r, 0]], css('#ffb03c', 0.95), 3.2, 0.7);
     }); }, Math.hypot(tip[0] - root[0], tip[1] - root[1]) / r, 1);
   }
 }
 
 /** `empty` is the headwear alone, as it hangs over the door of the lodge. */
-export function dancerHead(g: G, now: Worn, empty = false): void {
+export function dancerHead(g: G, now: Worn, empty = false, level: Look = 1): void {
+  const skin = SKINS[level]; const { pelt, lining, name } = skin;
   const lag = lagOf(now, BUILD.head);
+  const grow = HEADWEAR[level];
   const some = (k: number): Point => [lag[0] * k, lag[1] * k];
   at(g, now.joints.neck, now.joints.head, () => {
-    mane(g, now, lag);
-    ear(g, 'dancer-ear-far', [9, -66], [19, -112], 11, -3, turnedAway(M.HIDE, true), turnedAway(M.LINING, true), some(0.4));
-    if (!empty) sprite(g, 'dancer-hood', [-60, -100, 60, 34], (s) => { hood(s, M.HIDE, RUFF); });
-    ear(g, 'dancer-ear', [-7, -64], [-13, -118], 13, -4, M.HIDE, M.LINING, some(0.5));
-    sprite(g, 'dancer-skull', [-40, -100, 110, 20], (s) => { skull(s, FACE); });
+    mane(g, now, lag, skin, grow);
+    ear(g, `${name}-ear-far`, [9, -66], [9 + 10 * grow, -66 - 46 * grow], 11, -3, turnedAway(pelt, true), turnedAway(level === 3 ? M.TIP : lining, true), some(0.4));
+    if (!empty) sprite(g, `${name}-hood`, [-60, -100, 60, 34], (s) => { hood(s, pelt, RUFF); if (level === 3) cracks(s, [[[-27, -6], [-24, -24], [-30, -38], [-22, -54]], [[-24, -24], [-17, -30]]], LAMPS.fire, 1.8); });
+    ear(g, `${name}-ear`, [-7, -64], [-7 - 6 * grow, -64 - 54 * grow], 13, -4, pelt, level === 3 ? M.TIP : lining, some(0.5));
+    sprite(g, `${name}-skull`, [-40, -100, 110, 20], (s) => {
+      skull(s, FACE);
+      // At higher levels, fire shines through the bone.
+      if (level > 1) cracks(s, [[[4, -72], [9, -65], [5, -60], [12, -55]], [[9, -65], [17, -68]], [[40, -60], [46, -54], [43, -48], [52, -43]], [[46, -54], [56, -53]]], LAMPS.fire, 1.6);
+    });
     eyes(g, now, empty ? hollow(EMBERS) : EMBERS);
   }, BUILD.head);
 }
 
-const fire = (grip: 'nearGrip' | 'farGrip', seed: number): FirePlan => ({ at: (j) => gripAt(j[grip], 47), root: (j) => gripAt(j[grip], 12), size: 1, seed });
+const fire = (grip: 'nearGrip' | 'farGrip', seed: number, size: number): FirePlan => ({ at: (j) => gripAt(j[grip], 47 * size), root: (j) => gripAt(j[grip], 12), size: size ** 2, seed });
+type Lick = readonly [root: Point, turn: number, long: number, wide: number];
 
-export const emberDancer: Character = {
-  build: BUILD, poseAt, fires: [fire('nearGrip', 1), fire('farGrip', 10.7)],
-  chains: {
-    cloak0: capeLine([-2, 4], 0.08, 72, 0), cloak1: capeLine([-12, 0], 0.32, 88, 1), cloak2: capeLine([-20, 3], 0.56, 92, 2), cloak3: capeLine([-22, 12], 0.8, 76, 3),
-    skirt0: skirt(-11, 0.16, 44), skirt1: skirt(1, 0.02, 52), skirt2: skirt(11, -0.14, 42),
-    tail: { count: 8, long: 92, stiff: 42, drag: 5, weight: 380, wind: 1.1, curl: 0.16, bend: 0.35, at: (j) => hipAt(j, -12, -2), turn: (j) => 2.35 + j.hipLean },
-    crest: crestOf(BUILD.head),
-  },
-  draw: (g, now) => {
-    const { joints: j, lines, trails: [near, far] } = now;
-    const wrap = { from: 0.34, turns: 6, materials: [M.LEAF, M.ROPE, M.ROPE] };
-    if (far !== undefined) burning(g, now, far);
-    light.color = '#ffb878';
-    onStage(g, (body) => {
-      back(body, now);
-      torch(body, j.farGrip, true); fist(body, j.farGrip, true);
-      arm(body, j.far, true, 'dancer', guard(true));
-      leg(body, j.farLeg, BUILD, true, 'dancer', wrap); leg(body, j.nearLeg, BUILD, false, 'dancer', wrap);
-      strip(body, lines['skirt0'] ?? [], M.LINING, 14); strip(body, lines['skirt2'] ?? [], M.LINING, 13);
-      strip(body, lines['skirt1'] ?? [], M.LEAF, 16, [[2.2, '#ffd98a'], [2.9, '#6b1420'], [3.6, '#ffd98a']]);
-      torso(body, j, 'dancer', dress);
-      dancerHead(body, now);
-      torch(body, j.nearGrip, false);
-      arm(body, j.near, false, 'dancer', guard(false)); fist(body, j.nearGrip, false);
-      // The fire lights whoever carries it.
-      body.globalCompositeOperation = 'source-atop';
-      for (const { past } of now.trails) halo(body, ...nth(past, 0).tip, 105, '#ff6a24', 0.26 * (1 + 0.12 * now.wave(4.5)));
-    });
-    if (near !== undefined) burning(g, now, near);
-    const p = (now.phase - STRIKE - 0.025) / 0.36;
-    if (now.action === 'attack' && p > 0 && p < 1) burst(g, [BUILD.leg * 1.62, -BUILD.leg * 0.92], p, 0.9);
-  },
+/** Where its pelt burns: along the hem of the cloak, and at the end of its tail. */
+function burningPelt({ lines }: Moment, level: Look): Lick[] {
+  const k = level === 2 ? 0.9 : 1.12;
+  const hung = ['cloak0', 'cloak1', 'cloak2', 'cloak3'].map((name) => lines[name] ?? [[0, 0] as Point]);
+  const hem = Array.from({ length: 7 }, (_, i): Lick => {
+    const q = i / 2; const n = Math.min(2, Math.floor(q)); const [a, b] = [nth(hung, n), nth(hung, n + 1)];
+    const end = between(last(a), last(b), q - n); const before = between(nth(a, a.length - 3), nth(b, b.length - 3), q - n);
+    return [between(end, before, 0.25), angle(before, end), (40 + (i % 2) * 16) * k, 17 * k ** 0.5];
+  });
+  const tail = lines['tail'] ?? [[0, 0] as Point];
+  const along = angle(nth(tail, tail.length - 3), last(tail));
+  return [...hem, ...[[0, 46], [-0.5, 32], [0.5, 30]].map(([turn = 0, long = 0]): Lick => [between(last(tail), nth(tail, tail.length - 2), 0.6), along + turn, long * k, 15 * k])];
+}
+/** Hair that burns, behind the head. */
+function burningMane(now: Moment, level: Look): Lick[] {
+  const lag = lagOf(now, BUILD.head);
+  return Array.from({ length: 5 }, (_, i): Lick => { const a = -3.2 + i * 0.2; return [headAt(now.joints, BUILD.head, -16 + Math.cos(a) * 20 + lag[0] * 0.5 + i * 3, -42 + Math.sin(a) * 18 + lag[1] * 0.5), a + now.joints.head + lag[1] * 0.01, (32 + (i % 2) * 14) * (level === 2 ? 1 : 1.12), level === 2 ? 15 : 17]; });
+}
+export const dancer = (level: Look): Character => {
+  const { name, pelt, lining, skin, torch: size } = SKINS[level];
+  return {
+    build: BUILD, poseAt, fires: [fire('nearGrip', 1, size), fire('farGrip', 10.7, size)],
+    tips: (j) => [gripAt(j.nearGrip, 47 * size), gripAt(j.farGrip, 47 * size)],
+    chains: {
+      cloak0: capeLine([-2, 4], 0.08, 72, 0), cloak1: capeLine([-12, 0], 0.32, 88, 1), cloak2: capeLine([-20, 3], 0.56, 92, 2), cloak3: capeLine([-22, 12], 0.8, 76, 3),
+      skirt0: skirt(-11, 0.16, 44), skirt1: skirt(1, 0.02, 52), skirt2: skirt(11, -0.14, 42),
+      tail: { count: 8, long: 92, stiff: 42, drag: 5, weight: 380, wind: 1.1, curl: 0.16, bend: 0.35, at: (j) => hipAt(j, -12, -2), turn: (j) => 2.35 + j.hipLean },
+      crest: crestOf(BUILD.head),
+    },
+    ...(level === 3 ? { aura: (g: G, now: Moment) => { wheel(g, chestAt(now.joints, -8, 6), 98, now, now.action === 'attack' ? 3 : 1, 0.44); } } : {}),
+    draw: (g, now) => {
+      const { joints: j, lines, trails: [near, far] } = now;
+      const wrap = { from: 0.34, turns: level === 3 ? 0 : 6, materials: [M.LEAF, M.ROPE, M.ROPE] };
+      if (far !== undefined) burning(g, now, far);
+      if (level > 1) licks(g, [...burningPelt(now, level), ...burningMane(now, level)], now);
+      light.color = '#ffb878';
+      flesh.m = skin;
+      onStage(g, (body) => {
+        back(body, now, pelt);
+        torch(body, j.farGrip, true, size); fist(body, j.farGrip, true);
+        arm(body, j.far, true, name, guard(true));
+        leg(body, j.farLeg, BUILD, true, name, wrap); leg(body, j.nearLeg, BUILD, false, name, wrap);
+        strip(body, lines['skirt0'] ?? [], lining, 14); strip(body, lines['skirt2'] ?? [], lining, 13);
+        strip(body, lines['skirt1'] ?? [], level === 3 ? M.TIP : M.LEAF, 16, [[2.2, '#ffd98a'], [2.9, '#6b1420'], [3.6, '#ffd98a']]);
+        torso(body, j, name, dress(pelt));
+        if (level === 3) glowing(body, j, LAMPS.fire);
+        dancerHead(body, now, false, level);
+        torch(body, j.nearGrip, false, size);
+        arm(body, j.near, false, name, guard(false)); fist(body, j.nearGrip, false);
+        if (level === 3) cracks(body, [limb(j.near).slice(0, 3)], LAMPS.fire, 1.7);
+        // The fire lights whoever carries it.
+        body.globalCompositeOperation = 'source-atop';
+        for (const { past } of now.trails) halo(body, ...nth(past, 0).tip, 105 * size, '#ff6a24', 0.26 * (1 + 0.12 * now.wave(4.5)));
+      }, [240, 340, 260, 40]);
+      flesh.m = M.SKIN;
+      if (near !== undefined) burning(g, now, near);
+      const p = (now.phase - STRIKE - 0.025) / 0.36;
+      if (now.action === 'attack' && p > 0 && p < 1) burst(g, [BUILD.leg * 1.62, -BUILD.leg * 0.92], p, 0.9 * size);
+    },
+  };
 };

@@ -28,6 +28,10 @@ export const M = {
   MOSS: { hi: '#cbe86a', base: '#6d9c3c', low: '#3b6133', deep: '#14281c' },
   STONE: { hi: '#dfe3e2', base: '#979ca3', low: '#5b6070', deep: '#232538' },
   SHAG: { hi: '#cf9a62', base: '#85583a', low: '#52332c', deep: '#20111a' },
+  /** Burnt, drowned, blown hard and turned to rock: what is left of cloth and skin at level 3. */
+  ABYSS: { hi: '#5f9fd8', base: '#1f4a86', low: '#122c5c', deep: '#060f2a' },
+  STORM: { hi: '#7fb6c0', base: '#2f5c6c', low: '#1a3848', deep: '#08161f' },
+  CLIFF: { hi: '#b4bcc4', base: '#626a78', low: '#3a4154', deep: '#141828' },
   COAL: { hi: '#6a3a34', base: '#32181f', low: '#1b0c16', deep: '#08030a' },
 } as const satisfies Record<string, Material>;
 export const FIRE = { dark: '#a3131f', main: '#ff5014', light: '#ffc04a', white: '#fffbe6', glow: '#ff7a1c' } as const;

@@ -7,6 +7,23 @@ import type { Extent, Piece } from '../bake';
 import { blob, type Color, disc, LAND_LOOK, lerp, type Limb, mix, Pen, type Point, poly, tube } from './draw';
 import { BONE, FOUR, HIDE, HOLLOW, PALETTES, TRIBES, WOOD } from './drawFigure';
 
+/** Everything that a style draws for the clash. `effects/clash` needs the names of all parts. */
+export interface ClashDrawings {
+  champion: (player: PlayerId) => readonly Piece[];
+  /** The four elements, and soft light. */
+  lights: readonly Piece[];
+  place: readonly Piece[];
+  /** Where the jaw turns, in the space of the head. */
+  jaw: Point;
+  /** Where the four elements circle, along the staff. */
+  orbit: number;
+  /** Where the antlers are on the head, and what burns at their tips, in the space of the antlers. */
+  antlers: { x: number; y: number; scale: number };
+  tips: readonly (readonly [element: (typeof FOUR)[number], x: number, y: number])[];
+  /** Whether its fire, eyes and cape are pictures too. Otherwise they are flat shapes that change every frame. */
+  isPainted: boolean;
+}
+
 type Rgb = readonly [number, number, number];
 export const FUR = { cloth: '#3a2142', deep: '#1c1228', skin: '#241832', fur: '#2a1a38' };
 const lit = { glow: true };
@@ -107,7 +124,7 @@ function mane(pen: Pen): void {
 const throat = (pen: Pen, player: PlayerId) => { pen.fill(blob([[-6, -30], [20, -30], [48, -18], [52, 10], [26, 24], [0, 0]], 7), mix(TRIBES[player][2], HOLLOW, 0.55), lit); };
 
 /** The jaw turns around this point of the head. */
-export const JAW: Point = [-4, -14];
+const JAW: Point = [-4, -14];
 function jaw(pen: Pen, player: PlayerId): void {
   teeth(pen, row(7, [16, 5], [62, 5]), 8, -1);
   pen.fill(blob([[-6, -10], [6, -4], [30, 5], [58, 3], [68, 0], [64, 11], [40, 17], [12, 14], [-6, 6]], 7), BONE, bright);
@@ -216,7 +233,7 @@ function mantle(pen: Pen, player: PlayerId): void {
 }
 
 /** Half the length of the staff. */
-export const STAFF = 88;
+const STAFF = 88;
 function staff(pen: Pen, player: PlayerId): void {
   const [, warm] = TRIBES[player];
   pen.fill(tube([[-STAFF * 0.95, 0], [0, 0], [STAFF, 0]], [8, 9.5, 10]), WOOD);
@@ -261,7 +278,7 @@ function around(points: readonly Point[], pad: number): Extent {
 const box = (left: number, up: number, right: number, down: number): Extent => ({ left, up, right, down });
 
 /** All parts of one champion. Names are used by `effects/clash/ClashChampion.ts`. */
-export function championPieces(player: PlayerId): Piece[] {
+function championPieces(player: PlayerId): Piece[] {
   const look = { ...LAND_LOOK, deepen: 0.2, shade: 0.52, shadow: '#241a4e', shadeShift: [4, -3.4], light: TRIBES[player][1], rim: 0.95, rimShift: [-1.5, 1.1] } as const;
   const piece = (name: string, extent: Extent, paint: (pen: Pen) => void, scale = SHARP): Piece => ({ name, extent, scale, paint: (g) => { paint(new Pen(g, look)); } });
   const limbs = (side: string, arm: Limb, leg: Limb): Piece[] => {
@@ -302,7 +319,7 @@ export function championPieces(player: PlayerId): Piece[] {
 /** How the arms and legs lie in their pictures. */
 export const RESTING = REST;
 
-export const ELEMENT_PIECES: readonly Piece[] = [
+const ELEMENT_PIECES: readonly Piece[] = [
   ...FOUR.map((name): Piece => ({ name, extent: box(14, 24, 14, 14), scale: 2.5, paint: (g) => { element(new Pen(g, LAND_LOOK), name); } })),
   // Soft light, to be tinted.
   {
@@ -374,7 +391,7 @@ function floor(g: CanvasRenderingContext2D): void {
 }
 
 const wide = (up: number, down: number) => box(SPARE, up, WIDTH + SPARE, down);
-export const PLACE_PIECES: readonly Piece[] = [
+const PLACE_PIECES: readonly Piece[] = [
   { name: 'sky', extent: wide(160, 520), scale: 0.75, paint: sky },
   { name: 'hills', extent: wide(-236, 470), scale: 1, paint: hills },
   { name: 'floor', extent: wide(-384, 760), scale: 0.75, paint: floor },
@@ -389,3 +406,16 @@ export const CRACKS: readonly (readonly Point[])[] = Array.from({ length: 9 }, (
     return [Math.cos(turn) * out, Math.sin(turn) * out];
   });
 });
+
+/** The clash in every style that has none of its own. */
+export const USUAL_CLASH: ClashDrawings = {
+  champion: championPieces,
+  lights: ELEMENT_PIECES,
+  place: PLACE_PIECES,
+  jaw: JAW,
+  orbit: STAFF + 40,
+  // A little larger than the rest of the head.
+  antlers: { x: -2, y: 4, scale: 1.1 },
+  tips: [['earth', -76, -128], ['fire', -50, -153], ['air', 58, -154], ['water', 84, -128]],
+  isPainted: false,
+};

@@ -12,11 +12,12 @@ import {
 import { formatClock } from './format';
 import { COLORS, PLAYER_COLORS, textStyle } from './style';
 import { addIcon } from './landArt';
-import { addUnitArt } from './unitArt';
+import { addPortrait, addUnitArt } from './unitArt';
 
 const Y = 35;
 const FRONT = { x: 562, width: 536, height: 16 };
 const CHAMPION_SCALE = 0.4;
+const HEAD_SCALE = 0.95;
 
 /** Your elements, the clock, and the whole battle as one straight bar. */
 export class StatusBar {
@@ -25,7 +26,7 @@ export class StatusBar {
   readonly #incomes: Record<ElementType, GameObjects.Text>;
   readonly #clock: GameObjects.Text;
   readonly #territories: readonly [GameObjects.Rectangle, GameObjects.Rectangle];
-  readonly #champions: readonly [GameObjects.Image, GameObjects.Image];
+  readonly #champions: readonly { picture: GameObjects.Image; y: number }[];
 
   constructor(scene: Scene) {
     // Above the shade of an Ascension, so that the battle can still be read there.
@@ -70,10 +71,12 @@ export class StatusBar {
       add(scene.add.rectangle(x + width, Y, width, height, PLAYER_COLORS[1]).setOrigin(1, 0.5)),
     ];
     add(scene.add.rectangle(x + width / 2, Y, 4, 32, 0xf3eee2));
-    this.#champions = [
-      add(addUnitArt(scene, 'champion', 1, 0, CHAMPION_SCALE)),
-      add(addUnitArt(scene, 'champion', 1, 1, CHAMPION_SCALE)),
-    ];
+    this.#champions = ([0, 1] as const).map((player) => {
+      const head = addPortrait(scene, 'champion', player);
+      // A body is placed by its feet, and a head by its middle.
+      if (head !== null) return { picture: add(head.setScale(head.scale * HEAD_SCALE)), y: Y };
+      return { picture: add(addUnitArt(scene, 'champion', 1, player, CHAMPION_SCALE)), y: Y + 24 };
+    });
 
     pill(1148, 120);
     this.#clock = add(scene.add.text(1208, Y, '', textStyle(32)).setOrigin(0.5));
@@ -92,9 +95,10 @@ export class StatusBar {
       this.#territories[player]?.setScale(front / LANE_LENGTH, 1);
       const champion = units.find(({ type }) => type === 'champion');
       const share = (champion?.progress ?? 0) / LANE_LENGTH;
-      this.#champions[player]
-        ?.setVisible(champion !== undefined)
-        .setPosition(FRONT.x + FRONT.width * (player === 0 ? share : 1 - share), Y + 24);
+      const own = this.#champions[player];
+      own?.picture
+        .setVisible(champion !== undefined)
+        .setPosition(FRONT.x + FRONT.width * (player === 0 ? share : 1 - share), own.y);
     }
   }
 }

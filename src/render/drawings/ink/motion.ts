@@ -12,6 +12,7 @@ export const ease = (t: number): number => { const c = clamp(t); return c * c * 
 export interface Pose {
   hipX: number; hipY: number; lean: number; yaw: number; head: number;
   nearX: number; nearY: number; nearTurn: number; farX: number; farY: number; farTurn: number;
+  /** Above 0, the far hand lets go of the shaft. */ farFree?: number;
   nearFoot: number; nearLift: number; nearRoll: number; farFoot: number; farLift: number; farRoll: number;
 }
 /** What a value is at each time from 0 to 1. */
@@ -63,11 +64,11 @@ export interface Leg extends Limb { roll: number }
 export interface Grip { at: Point; turn: number }
 export interface Joints {
   hip: Point; chest: Point; neck: Point; lean: number; hipLean: number; head: number; yaw: number;
-  near: Limb; far: Limb; nearLeg: Leg; farLeg: Leg; nearGrip: Grip; farGrip: Grip;
+  near: Limb; far: Limb; nearLeg: Leg; farLeg: Leg; /** The front legs of an animal. */ others?: readonly Leg[]; nearGrip: Grip; farGrip: Grip;
 }
 
 /** Two bones of the same length from `from` towards `to`. `side` decides which way it bends, and never changes. */
-function limb(from: Point, to: Point, long: number, side: 1 | -1): Limb {
+export function limb(from: Point, to: Point, long: number, side: 1 | -1): Limb {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1]) || 0.001;
   const soft = long * 0.92;
   const d = Math.max(1, far <= soft ? far : soft + long * 0.075 * (1 - Math.exp(-(far - soft) / (long * 0.075))));
@@ -110,8 +111,9 @@ export function solve(p: Pose, b: Build): Joints {
   const shoulder = (side: number) => plus(chest, turned([side * p.yaw * b.shoulders * 0.46, 3 + side * -1.5], lean));
   const reach = (side: number, x: number, y: number) => limb(shoulder(side), [chest[0] + x * b.arm, chest[1] + y * b.arm], b.arm, 1);
   const nearArm = reach(-1, p.nearX, p.nearY);
-  const farArm = b.shaft === true ? limb(shoulder(1), slide(nearArm.end, p.nearTurn, p.farX * b.arm, shoulder(1), b.arm * 0.95), b.arm, 1) : reach(1, p.farX, p.farY);
-  const farTurn = b.shaft === true ? p.nearTurn : p.farTurn;
+  const onShaft = b.shaft === true && (p.farFree ?? 0) === 0;
+  const farArm = onShaft ? limb(shoulder(1), slide(nearArm.end, p.nearTurn, p.farX * b.arm, shoulder(1), b.arm * 0.95), b.arm, 1) : reach(1, p.farX, p.farY);
+  const farTurn = onShaft ? p.nearTurn : p.farTurn;
   const hipAt = (side: number): Point => [hip[0] + side * b.hips * 0.25 * clamp(0.6 + p.yaw * 0.4, 0.3, 1), hip[1] + 2];
   return {
     hip, chest, lean, hipLean: p.lean * 0.45, yaw: p.yaw, neck: plus(chest, turned([b.shoulders * 0.05, -b.neck], lean)), head: lean * 0.35 + p.head,

@@ -5,7 +5,7 @@ import type { Tribe } from '../../drawFigure';
 import { between, blob, BONE, Brush, CLOTHS, type Color, curve, DARK, disc, mix, OLD_BONE, type Point, poly, TAU, tube } from '../brush';
 import { boulder, monolith } from '../parts';
 import { lily, spiral } from './flora';
-import { bump, keyed, keys, lerp, luck, shaded, smooth, span, STRIKE } from './motion';
+import { bump, keyed, keys, lerp, luck, type Play, shaded, smooth, span, STRIKE } from './motion';
 import { WEARING } from '../wearing';
 import { pennant, TRIBE } from './parts';
 
@@ -15,7 +15,7 @@ export type RamMove = 'idle' | 'walk' | 'push' | 'attack' | 'cheer' | 'fall';
 const LEG = { main: '#6b4a3a', dark: '#3a2630', hoof: '#241a24' };
 const faded = (far: boolean, color: Color) => shaded(far, color, '#180f22', 0.42);
 
-interface Ram { at: Point; pitch: number; head: Point; turn: number; nearFront: Point; farFront: Point; nearHind: Point; farHind: Point; stone: number }
+export interface Ram { at: Point; pitch: number; head: Point; turn: number; nearFront: Point; farFront: Point; nearHind: Point; farHind: Point; stone: number }
 const STAND: Ram = { at: [-14, -104], pitch: 0, head: [150, -126], turn: 0.1, nearFront: [48, 0], farFront: [66, 0], nearHind: [-82, 0], farHind: [-62, 0], stone: 0 };
 const MOVES = {
   // It rises on its hind legs, hangs there for a moment, and comes down with everything it has.
@@ -78,9 +78,8 @@ function ramSkull(brush: Brush, heat: number, stone = 0): void {
   if (stone < 1) brush.faint(1 - stone, () => { for (const a of [-2, -2.9, -3.7]) { const at = (r: number, o: number): Point => [-16 + Math.cos(a + o) * r, 2 + Math.sin(a + o) * r]; brush.crack([at(58, 0), at(50, 0.1), at(46, -0.04), at(37, 0.06)], 4.6, FIRE.glow); } });
 }
 
-/** At a moment `t` of its movement, from 0 to 1. */
-export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
-  const brush = new Brush(g);
+/** Where everything is, at a moment `t` of a movement. */
+export function ramPose(move: RamMove, t: number, time: number, play: Play = keyed): Ram {
   const slow = Math.sin(time * Math.PI);
   let p: Ram = { ...STAND, at: [-14, -104 + slow * 2], head: [150, -126 + slow * 4], turn: 0.1 + slow * 0.05 };
   if (move === 'walk' || move === 'push') {
@@ -91,7 +90,14 @@ export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, t
     // Its heavy head nods with every step. While it pushes, the head is a plough.
     p = { ...STAND, at: [push ? 0 : -14, -102 - Math.abs(beat) * 5], pitch: (push ? 0.1 : 0) + beat * 0.02, head: push ? [156, -78 + beat * 4] : [152 + beat * 4, -122 + beat * 8], turn: push ? 0.62 + beat * 0.05 : 0.2 + beat * 0.07, nearFront: step(52, 0), farFront: step(68, 0.5), nearHind: step(-76, 0.25), farHind: step(-58, 0.75) };
   }
-  if (move === 'attack' || move === 'fall' || move === 'cheer') p = keyed(MOVES[move], t);
+  if (move === 'attack' || move === 'fall' || move === 'cheer') p = play(MOVES[move], t);
+  return p;
+}
+
+/** At a moment `t` of its movement, from 0 to 1. */
+export function drawRam(g: CanvasRenderingContext2D, move: RamMove, t: number, time: number, tribe: Tribe, gift: Gift | null = null): void {
+  const brush = new Brush(g);
+  const p = ramPose(move, t, time);
   const on = (x: number, y: number): Point => [p.at[0] + x * Math.cos(p.pitch) - y * Math.sin(p.pitch), p.at[1] + x * Math.sin(p.pitch) + y * Math.cos(p.pitch)];
   const rocky = (color: Color, dark = 0) => mix(color, mix('#a09f92', '#4c4e55', dark), p.stone);
   const sway = (k: number) => Math.sin(time * TAU + k) * 1.6 * (1 - p.stone);
