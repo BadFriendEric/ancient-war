@@ -18,6 +18,7 @@ const LARGEST = 4096;
 const OWN_GIFT: Partial<Record<string, Gift>> = {
   'ash-hound': 'embers',
   'spirit-healer': 'wellspring',
+  beast: 'embers',
   'hawk-rider': 'gust',
   'ram-bearer': 'rooted',
 };
@@ -93,7 +94,7 @@ describe('Beast Cloaks 3', () => {
   });
 
   it('borrows from version 2 what it lacks', () => {
-    expect(INK.artOf('watchfire', 1)?.extent).toEqual(FINE.artOf('watchfire', 1)?.extent);
+    expect(INK.artOf('wind-market', 1)?.extent).toEqual(FINE.artOf('wind-market', 1)?.extent);
   });
 
   it('shows every gift on the units that it draws itself', () => {
