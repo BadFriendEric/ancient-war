@@ -2,7 +2,14 @@ import { LANE_LENGTH } from './constants';
 import { BEATS, type ElementType } from './data/elements';
 import type { Rules } from './data/rules';
 import { LINES } from './data/lines';
-import { type CombatantType, type CombatStats, isGiant, roleOf, type UnitType } from './data/units';
+import {
+  type CombatantType,
+  type CombatStats,
+  isGiant,
+  isSummon,
+  roleOf,
+  type UnitType,
+} from './data/units';
 import { BUDS } from './data/tree';
 import { isLodge } from './buildings';
 import {
@@ -76,6 +83,11 @@ export function combatStats(
   rules: ReadonlyRules,
 ): CombatStats {
   if (!isGiant(unit.type)) return unitCombatStats(unit.type, unit, strength, rules);
+  if (isSummon(unit.type)) {
+    const { health, attack, attackInterval, range, speed, targets } =
+      rules.ritual.summons[unit.type];
+    return { health, attack, attackInterval, range, speed, targets };
+  }
   // A beast takes the strength the champion had when it hatched, and multiplies that.
   const growth = unit.type === 'beast' ? unit.level - 1 : strength.growth;
   const { stats, ...added } = rules.champion;
@@ -224,7 +236,7 @@ function attack(
 
   for (const unit of attacker.units) {
     // `mendFriends` has their turn.
-    if (roleOf(unit.type) === 'healer') continue;
+    if (roleOf(unit.type) === 'healer' || unit.frozen > 0) continue;
     if (unit.gust > 0) unit.gust -= 1;
     if (unit.ticksUntilAttack > 0) unit.ticksUntilAttack -= 1;
     if (unit.ticksUntilAttack > 0 || isSwooping(unit)) continue;
@@ -478,6 +490,7 @@ function marchUnits(
   const frontLine = player.units.filter(isFront);
   const others = player.units.filter((unit) => !isFront(unit));
   for (const unit of [...frontLine, ...others]) {
+    if (unit.frozen > 0) continue;
     const { range } = unitStats(unit, player, rules);
     if (swoop(unit, range, enemies, rules)) {
       unit.stood = 0;

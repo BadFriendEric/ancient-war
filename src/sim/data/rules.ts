@@ -13,6 +13,7 @@ import { HUTS, type HutRules } from './huts';
 import { GATHERERS, type GathererRules } from './gatherers';
 import { TREE, type TreeRules } from './tree';
 import { LINE_RULES, type LineRules } from './lines';
+import { RITUAL, type RitualRules } from './ritual';
 import { LEVELS, type LevelRules } from './levels';
 import { TRICKS, type TrickRules } from './tricks';
 import { UNITS, type UnitStats, type UnitType } from './units';
@@ -31,6 +32,8 @@ export interface Rules {
   levels: LevelRules;
   lines: LineRules;
   tricks: TrickRules;
+  /** The circle where gatherers dance, and the creatures that answer. */
+  ritual: RitualRules;
   /** Price of a lodge, in its own element. One number, so that no element is a cheaper start. */
   lodgePrice: number;
   /** A new lodge sends out its first unit after this share of its usual time, in percent. */
@@ -83,6 +86,7 @@ export const DEFAULT_RULES: Rules = {
   levels: LEVELS,
   lines: LINE_RULES,
   tricks: TRICKS,
+  ritual: RITUAL,
   lodgePrice: 100,
   firstUnitPercent: 33,
   counterPercent: 200,

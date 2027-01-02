@@ -2,7 +2,8 @@ import { TICK_RATE } from './constants';
 import type { Rules } from './data/rules';
 import { ELEMENTS, type ElementType } from './data/elements';
 import { type Gift, GIFTS, type Trick } from './data/tricks';
-import { isGiant } from './data/units';
+import { SUMMON_ELEMENTS } from './data/ritual';
+import { isGiant, isSummon } from './data/units';
 import { isDevoted } from './powers';
 import type { ChampionStrength, DeepReadonly, Embers, Unit } from './state';
 
@@ -18,7 +19,10 @@ export type GiftHolder = DeepReadonly<
   Pick<Unit, 'type' | 'infusion'> & Partial<Pick<Unit, 'second' | 'lent'>>
 >;
 
-/** The elements whose gifts a unit has for good. Champions never have any, and beasts only a second one. */
+/**
+ * The elements whose gifts a unit has for good. Champions never have any, beasts only a second one,
+ * and summons those of both their elements.
+ */
 export function lastingGifts(
   { type, infusion, second = null }: GiftHolder,
   /** Of its owner. */
@@ -26,6 +30,7 @@ export function lastingGifts(
   rules: ReadonlyRules,
 ): ElementType[] {
   if (type === 'champion') return [];
+  if (isSummon(type)) return ELEMENTS.filter((element) => SUMMON_ELEMENTS[type].includes(element));
   const own = isGiant(type) ? null : rules.units[type].element;
   return ELEMENTS.filter(
     (element) =>
@@ -174,11 +179,12 @@ export function slowDown(unit: Unit, percent: number, ticks: number): void {
   unit.slowed = { percent, ticksLeft: Math.max(before, ticks) };
 }
 
-/** Time passes for what was borrowed, and for whatever slows a unit. */
+/** Time passes for what was borrowed, and for whatever slows or freezes a unit. */
 export function wearOff(unit: Unit): void {
   for (const element of ELEMENTS) {
     if (unit.lent[element] > 0) unit.lent[element] -= 1;
   }
+  if (unit.frozen > 0) unit.frozen -= 1;
   const { slowed } = unit;
   if (slowed === null) return;
   unit.slowed = slowed.ticksLeft > 1 ? { ...slowed, ticksLeft: slowed.ticksLeft - 1 } : null;

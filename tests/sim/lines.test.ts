@@ -3,6 +3,7 @@ import {
   checkStat,
   DEFAULT_RULES,
   EARLIER_NUMBERS,
+  isGiant,
   LANE_LENGTH,
   LINES,
   readStat,
@@ -77,7 +78,7 @@ describe('the lines of an army', () => {
       wall.progress = middle;
     }
     const gaps = own.map(({ type, progress }) => {
-      if (type === 'champion' || type === 'beast') throw new Error('No giants here');
+      if (isGiant(type)) throw new Error('No giants here');
       const gap = middle - progress;
       expect(gap).toBeLessThanOrEqual(units[type].range);
       expect(gap).toBeGreaterThan(units[type].range - 1_000);
