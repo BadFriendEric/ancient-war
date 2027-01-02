@@ -1,7 +1,7 @@
 // The champion's lodge, an empty plot and the altar. Each stands on 0,0 and repeats every two seconds.
 import type { ElementType } from '../../../sim';
 import { drawIcon } from '../icons';
-import { greatSkull, PELT } from './champion';
+import { antlers, greatSkull, PELT, TIPS } from './champion';
 import { crystal, banner, bed, bone, bound, doorway, flame, GOLD, hem, hides, LAMPS, MOONLIT, type Now, nowAt, post, turf } from './home';
 import { furry, ink, light, M, type Material, part } from './kit';
 import { at, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, oval, type Point, shine, sprite, stroke, TAU } from './paint';
@@ -16,15 +16,10 @@ const ELEMENTS_LEFT_TO_RIGHT = ['earth', 'water', 'fire', 'air'] as const;
 
 // ---------- The champion's lodge ----------
 
-/** A skull with antlers that looks out to the right, like the champion itself. Its chin is at 0,0 and it is 110 wide. */
+/** The head of the champion without its jaw. */
 function antlered(s: G): void {
-  for (const [far, dx] of [[true, 12], [false, 0]] as const) {
-    bone(s, [[-8 + dx, -72], [-26 + dx, -104], [-22 + dx, -142], [-44 + dx, -176]], [17, 14, 10, 1], far, far ? 0 : 5);
-    bone(s, [[-24 + dx, -112], [-48 + dx, -122], [-62 + dx, -148]], [11, 8, 1], far);
-    bone(s, [[-22 + dx, -140], [0 + dx, -158], [4 + dx, -184]], [10, 7, 1], far);
-    bone(s, [[-16 + dx, -90], [8 + dx, -106], [18 + dx, -130]], [10, 7, 1], far);
-  }
-  greatSkull(s, '#e8a62c');
+  antlers(s);
+  greatSkull(s, () => { stroke(s, [[-16, -36], [-15, -52], [-9, -61], [2, -67], [17, -68]], ink('#e8a62c'), 6); });
 }
 
 /** The largest lodge, in the pelt of the beast, with a banner for each element. */
@@ -61,11 +56,11 @@ export function championLodge(g: G, phase: number): void {
     });
     doorway(body, 0, 17, 46, 82, GOLD, flicker);
     sprite(body, 'champion-skull', [-120, -290, 130, 20], (s) => { at(s, [-32, -76], 0, () => { antlered(s); }, 1.12); });
-    const eye: Point = [-22, -130];
-    halo(body, ...eye, 30, GOLD.glow, 0.95 + now.wave(0.5) * 0.1); shine(body, form([[-34, -127, true], [-23, -134], [-9, -134, true], [-18, -126]]), GOLD.hot, GOLD.glow, 12); body.fillStyle = GOLD.core; body.fill(form([[-29, -128, true], [-22, -132], [-13, -133, true], [-19, -128]]).path);
-  }, [215, 320, 215, 50], { ambient: MOONLIT, lights: [[0, 4, 170, GOLD.hot, 0.85 * flicker], ...[-182, -146, 146, 182].map((x, i) => [x, i % 3 === 0 ? -84 : -120, 50, '#dfe8ff', 0.55] as const), [0, -130, 110, '#ffe8d0', 0.55], [-22, -130, 46, GOLD.hot, 0.7]] });
-  // A light for each element floats between the antlers.
-  ELEMENTS_LEFT_TO_RIGHT.forEach((element, i) => { const p: Point = [-62 + i * 28 + now.wave(0.5, i) * 3, -296 + Math.abs(i - 1.5) * 18 + now.wave(0.5, i * 2 + 1) * 4]; const { core, glow } = LAMPS[element]; halo(g, ...p, 20, glow, 0.8); shine(g, oval(...p, 5), core, glow, 9); });
+    const eye: Point = [-6, -119];
+    halo(body, ...eye, 30, GOLD.glow, 0.95 + now.wave(0.5) * 0.1); for (const [k, color, far] of [[1.2, GOLD.glow, 12], [0.86, GOLD.hot, 6], [0.46, GOLD.core, 0]] as const) shine(body, form([[-6 - 14 * k, -120 - 7 * k, true], [-6 + 17 * k, -119 + 2 * k, true], [-6 + 7 * k, -119 + 9 * k, true], [-6 - 10 * k, -119 + 7 * k, true]]), color, GOLD.glow, far);
+  }, [215, 320, 215, 50], { ambient: MOONLIT, lights: [[0, 4, 170, GOLD.hot, 0.85 * flicker], ...[-182, -146, 146, 182].map((x, i) => [x, i % 3 === 0 ? -84 : -120, 50, '#dfe8ff', 0.55] as const), [0, -130, 110, '#ffe8d0', 0.55], [-6, -119, 46, GOLD.hot, 0.7]] });
+  // A light for each element burns on the antlers.
+  (['earth', 'water', 'air', 'fire'] as const).forEach((element, i) => { const [x, y] = TIPS[i] ?? [0, 0]; const p: Point = [-32 + x * 1.12, -84 + y * 1.12 + now.wave(0.5, i * 2 + 1) * 2]; const { core, glow } = LAMPS[element]; halo(g, ...p, 22, glow, 0.8); shine(g, oval(...p, 6), core, glow, 9); });
 }
 
 // ---------- An empty plot ----------
