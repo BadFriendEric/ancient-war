@@ -14,7 +14,7 @@ It replaces the part about champion forms in [NEW-UNITS.md](NEW-UNITS.md).
 
 - **Forms are bought at the champion's lodge.** No plot, and no new building. The lodge changes with the form, and the enemy can see that.
 - **Two steps:** a **relic**, then the **transformation**.
-- **They open at 3:00,** and the transformation doesn't wait for a time of its own. Its price sets the pace, because a typical automated match ends after about 7:20.
+- **Relics open at 4:00,** a minute after the special units, more buildings and the ritual circle, so that not everything is new at once. The transformation doesn't wait for a time of its own. Its price sets the pace, because a typical automated match ends after about 7:20.
 - **One form, final for the match.**
 - **Every form is open to everyone.** Your element decides Devotions and Commands, but not this.
 - **It must be very clear when you can buy something there.**
@@ -23,7 +23,7 @@ It replaces the part about champion forms in [NEW-UNITS.md](NEW-UNITS.md).
 
 | Step               | Needs     | Price **(proposed)** | What happens                                                       |
 | ------------------ | --------- | -------------------- | ------------------------------------------------------------------ |
-| **Relic**          | 3:00      | 150 of its element   | Your champion carries a new weapon with a new ability              |
+| **Relic**          | 4:00      | 150 of its element   | Your champion carries a new weapon with a new ability              |
 | **Transformation** | The relic | 250 of its element   | It roars, glows in the colour of its element, and becomes the form |
 
 - **The relic works at once,** also if the champion is on the road.
@@ -67,8 +67,8 @@ Every number here is **(proposed)**.
 
 The lodge has a banner for each element. They become the sign.
 
-- **Before 3:00** they hang dark.
-- **At 3:00,** a line after the cards says "New: your champion can take a form", and the lodge's eyes open.
+- **Before 4:00** they hang dark. Tapping the lodge already shows the four forms and the time, so you can plan and save.
+- **At 4:00,** the lodge's eyes open and a line says "New: your champion can take a form". No Ascension stops the match then, so the line must be seen during a fight, without covering it.
 - **Each banner fills with its colour** as you save up, like the baskets for a gatherer. A full one waves and glows.
 - **As soon as one is full, a plus stands above the lodge,** the same sign as above the gatherer who waves. The first time at each step, the champion's roar is heard too. After that it stays calm, because saving for something else is a fair choice.
 - **After the relic,** only the banner of your form is left, and fills again for the transformation.
@@ -113,4 +113,4 @@ The lodge has a banner for each element. They become the sign.
 - **Snowballing.** Whoever is ahead transforms first. Full health at the transformation may also help whoever is behind: watch which one it is.
 - **A wave, a Trample, a Snatch and a whirlwind all move units.** Together, they could freeze the front line or make the road hard to follow.
 - **The Thunderbird may be unfair** to an army of only Ember Dancers and Stone Bearers. Champions and defences have to be enough of an answer.
-- **3:00 is getting crowded:** special units, more buildings, the ritual circle and forms all open there. If it is too much, move the relic to a later time.
+- **4:00 has no pause of its own.** Everything else opens with an Ascension, so this one is easier to miss.
