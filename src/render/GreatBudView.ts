@@ -29,7 +29,16 @@ import {
   drawThunder,
 } from './greatBudShapes';
 import { type GreatMemory, type GreatMoment, greatMoments, rememberGreat } from './greatBudMoments';
-import { CASTLES, PLOTS, type Point, ROAD_WIDTH, roadPosition, roadSection, TREE } from './map';
+import {
+  CASTLES,
+  CLIFF_TEXT,
+  PLOTS,
+  type Point,
+  ROAD_WIDTH,
+  roadPosition,
+  roadSection,
+  TREE,
+} from './map';
 import type { RisingText } from './RisingText';
 import { outlinedTextStyle } from './style';
 import { TREE_SCALE } from './treePicture';
@@ -54,7 +63,8 @@ const COMETS = { most: 3, apart: 110 };
 const BEATS = 2.6;
 /** From the middle of a plot, and of the enemy's castle. */
 const DRUM = { x: 42, y: 34, size: 0.8 };
-const ENEMY_DRUM = { x: 1120, y: 345, size: 1.15 };
+/** At the foot of the cliff, below their castle. */
+const ENEMY_DRUM = { x: 1150, y: 410, size: 1.15 };
 /**
  * The stones of the wall, from one side of the road to the other. At an angle, so that every face
  * can be seen.
@@ -66,7 +76,7 @@ const STONES = [
 ];
 const STONE_SIZE = 1.25;
 /** What was used, above your tree, or in front of their castle. */
-const NAME = { ms: 2_400, own: { x: TREE.x, y: 318 }, enemy: { x: 1040, y: 384 } };
+const NAME = { ms: 2_400, own: { x: TREE.x, y: CLIFF_TEXT }, enemy: { x: 1040, y: CLIFF_TEXT } };
 const EDGE = { fire: '#8a2408', water: '#0f4a78', earth: '#37541a', air: '#22605a' } as const;
 
 interface Show {

@@ -23,97 +23,67 @@ const piece = (what: Furniture, x: number, y: number, size: number, kind = 0): P
 
 /** By the point where each touches the ground. */
 export const FURNITURE: readonly Piece[] = [
-  piece('hut', 30, 654, 1),
-  piece('hut', 88, 696, 1.06, 1),
-  piece('hut', 716, 672, 1.05, 2),
-  piece('garden', 176, 698, 0.8),
-  piece('rack', 630, 696, 1),
-  piece('logs', 28, 702, 0.9),
-  piece('boat', 768, 612, 0.9),
-  piece('seats', 672, 700, 0.75),
-  piece('pots', 306, 526, 0.9),
-  piece('mat', 480, 532, 1),
-  piece('pots', 752, 694, 0.85),
-  piece('rack', 512, 520, 0.85),
-  piece('logs', 152, 470, 0.8),
-  piece('fence', 20, 560, 0.7),
-  piece('fence', 712, 482, 0.9),
-  piece('stones', 560, 486, 0.9),
-  piece('mat', 134, 652, 0.9),
-  piece('pots', 250, 510, 0.75),
+  piece('hut', 20, 706, 0.9),
+  piece('hut', 748, 706, 0.9, 2),
+  piece('rack', 604, 704, 0.9),
+  piece('logs', 176, 706, 0.8),
+  piece('pots', 300, 560, 0.8),
+  piece('mat', 490, 566, 0.9),
+  piece('fence', 640, 520, 0.8),
+  piece('stones', 190, 540, 0.8),
+  piece('boat', 824, 640, 0.8),
+  piece('garden', 236, 520, 0.7),
 ];
 
-/** Worn by many feet: from the tree to everything else. */
+/** Ways between the tree, the sites and the plots, worn by feet. */
 export const WAYS: readonly (readonly (readonly [x: number, y: number])[])[] = [
   [
-    [330, 628],
-    [300, 560],
-    [214, 556],
-    [146, 590],
+    [330, 676],
+    [260, 668],
+    [110, 664],
   ],
   [
-    [462, 628],
-    [494, 560],
-    [580, 556],
-    [646, 590],
+    [450, 676],
+    [520, 668],
+    [670, 664],
   ],
   [
-    [346, 660],
-    [300, 668],
-    [266, 664],
+    [330, 660],
+    [200, 590],
+    [80, 560],
   ],
   [
-    [446, 660],
-    [494, 668],
-    [526, 664],
-  ],
-  [
-    [240, 556],
-    [150, 506],
-    [86, 470],
-  ],
-  [
-    [272, 552],
-    [222, 490],
-    [198, 424],
-  ],
-  [
-    [520, 552],
-    [580, 500],
-    [614, 442],
-  ],
-  [
-    [284, 552],
-    [292, 440],
-    [286, 300],
+    [440, 660],
+    [560, 580],
+    [560, 462],
   ],
 ];
 
 /** Leaf-ears hop between these places, and stay a while at each. */
 export const HOPPERS: readonly (readonly Point[])[] = [
-  [at(222, 512), at(252, 530), at(212, 536)],
-  [at(614, 642), at(656, 650), at(630, 664)],
-  [at(146, 676), at(118, 668), at(136, 712)],
-  [at(590, 486), at(572, 520), at(560, 500)],
+  [at(150, 556), at(186, 570), at(214, 556)],
+  [at(614, 566), at(656, 560), at(700, 568)],
+  [at(146, 708), at(118, 712), at(136, 704)],
+  [at(690, 540), at(712, 516), at(668, 500)],
 ];
 
 /** Moss goats stand and eat, looking to the right or the left. */
 export const GOATS: readonly (Point & { isLeft: boolean })[] = [
-  { ...at(140, 712), isLeft: false },
-  { ...at(224, 712), isLeft: true },
-  { ...at(690, 470), isLeft: true },
+  { ...at(290, 506), isLeft: false },
+  { ...at(520, 508), isLeft: true },
+  { ...at(706, 486), isLeft: true },
 ];
 
 /** Butterflies flutter around these points. */
-export const FLOWERS: readonly Point[] = [at(478, 500), at(700, 470), at(60, 634), at(300, 480)];
+export const FLOWERS: readonly Point[] = [at(478, 536), at(716, 536), at(160, 500), at(310, 524)];
 
 /** Where a fish jumps out of the river. */
-export const LEAP = at(806, 560);
+export const LEAP = at(796, 596);
 
 /** Lines of small flags, from a pole towards the tree. */
 export const FLAGS: readonly (Point & { isLeft: boolean })[] = [
-  { ...at(236, 536), isLeft: false },
-  { ...at(556, 536), isLeft: true },
+  { ...at(236, 584), isLeft: false },
+  { ...at(556, 584), isLeft: true },
 ];
 
 function at(x: number, y: number): Point {

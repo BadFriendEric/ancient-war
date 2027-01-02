@@ -146,7 +146,7 @@ export function powerNow(
   }
 }
 
-/** Everything about a power, in at most five lines of 28 letters. */
+/** Everything about a power, in at most three lines of 46 letters. */
 export function powerDetails(
   power: DeepReadonly<Power>,
   champion: DeepReadonly<ChampionStrength>,
@@ -202,7 +202,7 @@ export function powerCorner(
     gains: element === null ? [] : [{ element, text: '' }],
     note: isReforge ? left : '',
     ring: null,
-    lines: wrapText(powerDetails(power, champion, withEcho(own, rules)), 28),
+    lines: wrapText(powerDetails(power, champion, withEcho(own, rules)), 46),
   };
 }
 

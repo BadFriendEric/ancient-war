@@ -4,6 +4,18 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 
 ## Next
 
+**Fights are easier to see**
+
+- **The battle is now on a plateau, and your land lies below its cliff.** All eight plots stand in one row at its foot, each below the part of the road that it affects. Three are across the river.
+- **Everyone has a row of their own.** The road is much deeper, and units spread over five rows instead of standing in front of each other.
+- **One sign above each group** shows its element and how many they are, with a blue edge for yours and a red one for the enemy's.
+- **Plots are in new places along the road,** so defences cover other parts of it. All eight are now in one row, so the neighbours of a building have changed too.
+- **What fights and what you move is large,** and the rest makes room: gatherers are larger, while buildings, sites, castles and the tree are a bit smaller.
+- **No menu covers the road any more,** and the panel about a gatherer or a power covers no plot.
+- **The switch for calm effects is now in the pause screen.**
+
+**Gatherers and the Spirit Tree**
+
 - **The next gatherer waves at you.** When your four baskets are full, they come and wave beside them. Tap them, and then the place where they should work. That pays, and they start there at once. A tap anywhere else cancels, and nothing is paid. Nobody stands around waiting any more.
 - **Tap the baskets** before they are full to see how much you have of each element, and which you lack most. Calling is gone from the menu of the Spirit Tree.
 - **The Spirit Tree has a new picture.** It shows everything that can grow, with each great bud above the small one it needs. Lines fill with colour as buds open, so you can see that the small one stays open. "Or" stands between the two great ones of a bough, because you only get one.

@@ -26,7 +26,8 @@ const LIGHTS = 'bud-lights';
 /** Scales of a bud: open in the crown, and while it opens. */
 const SIZE = { blossom: 0.44, opening: 1.3, fruit: 0.86 };
 /** In front of the tree, around ripe fruit, and in front of everyone in the village. */
-const DEPTH = { blossom: 0.006_02, sparks: 0.5, show: 0.0095, ring: 0.0094 };
+/** The blossoms are just in front of the tree. */
+const DEPTH = { blossom: TREE.y / 100_000 + 0.000_02, sparks: 0.5, show: 0.0095, ring: 0.0094 };
 /** A great bud that closes for good. */
 const CLOSED = { bud: 0x77747f, petal: 0x8d8a96 };
 /** The key of the storm blossom among the buds that were planted. */
@@ -35,7 +36,7 @@ const STORM = 'storm';
 const REACH = 44;
 const TAU = Math.PI * 2;
 /** Around the roots while the tree grows, and around a ripe fruit. */
-const RING = { wide: 66, high: 21, down: 22, fruit: 38 };
+const RING = { wide: 54, high: 17, down: 18, fruit: 38 };
 const GROWS = { back: 0x5d5a68, main: 0xc3a8f0, light: 0xf0e4ff };
 
 export interface Fruit {

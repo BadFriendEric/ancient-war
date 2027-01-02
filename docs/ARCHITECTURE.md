@@ -182,9 +182,9 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 | File                                           | Role                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `map.ts`                                       | Where everything is, and the curve of the road                                                                          |
+| `map.ts`, `sizes.ts`                           | Where everything is, and how large it is shown compared with its picture                                                |
 | `Terrain.ts`, `landArt.ts`                     | The land, and pictures of buildings, sites and icons                                                                    |
-| `RoadView.ts`, `stacks.ts`, `steps.ts`         | The battle, with units grouped into crowds                                                                              |
+| `RoadView.ts`, `rows.ts`, `steps.ts`           | The battle: a row for each unit, the signs above groups, and stepping to a new place                                    |
 | `unitArt.ts`, `unitMotion.ts`                  | Pictures of the units, and which movement to show                                                                       |
 | `specialMoves.ts`, `overTheFront.ts`           | Which movement a special unit shows, and the flight of a Hawk Rider                                                     |
 | `artSets.ts`, `fileArt.ts`                     | Art sets and styles, which replace the usual drawings                                                                   |

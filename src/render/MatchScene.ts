@@ -20,7 +20,6 @@ import { AscensionChoice } from './AscensionChoice';
 import { cinematicMoment, isAscensionNear } from './ascensionTiming';
 import { AscensionCinematic } from './effects/AscensionCinematic';
 import { isCalm } from './effects/calm';
-import { addCalmSwitch } from './effects/CalmSwitch';
 import { lastBlowAt } from './effects/castleHarm';
 import { Castles } from './effects/Castles';
 import { prepareClash } from './effects/clash/clashArt';
@@ -211,7 +210,6 @@ export class MatchScene extends Scene {
     this.news = new ChapterNews(this);
     this.hints = new HintView(this, this.manner.hints);
     this.sounds = new MatchSounds(this);
-    addCalmSwitch(this);
     const togglePause = () => {
       this.pausedByPlayer = this.canPause && !this.pausedByPlayer;
     };
@@ -343,7 +341,7 @@ export class MatchScene extends Scene {
   private readonly afterTick = (): void => {
     this.road.recordTick(this.view(), this.runner.rules);
     this.mends.recordTick(this.view(), this.runner.rules);
-    this.huts.recordTick(this.view(), this.runner.rules);
+    this.huts.recordTick(this.view(), this.runner.rules, this.road.spots);
     this.powers.recordTick(this.view(), this.runner.rules);
     this.moments.recordTick(this.view(), this.runner.rules);
     this.buds.recordTick(this.view(), this.runner.rules);

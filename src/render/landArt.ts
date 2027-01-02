@@ -34,6 +34,7 @@ import type { LevelledUnit } from './drawings/levelUnits';
 import { FINE } from './drawings/fine/set';
 import { drawSite } from './drawings/sites';
 import { fileSheet, sheetIn } from './fileArt';
+import { SIZES } from './sizes';
 import { bake, bakeLater, bakeStill, isBaked } from './sheets';
 
 type LodgePicture = `${LevelledUnit}-${Look}` | 'stormcaller' | SpecialType;
@@ -287,6 +288,11 @@ export function lodgeLook(type: UnitType, level: number): LandPicture {
   return lodgePicture(type, look);
 }
 
+function shownSize(picture: LandPicture): number {
+  if (picture === 'castle0' || picture === 'castle1') return SIZES.castle;
+  return ELEMENTS.some((element) => element === picture) ? SIZES.site : SIZES.lodge;
+}
+
 /** Positioned by the middle of its doorstep. Multiply its scale to change its size. */
 export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Sprite {
   prepare(scene, picture);
@@ -295,7 +301,7 @@ export function addLandArt(scene: Scene, picture: LandPicture): GameObjects.Spri
   const sprite = scene.add
     .sprite(0, 0, key, frameKey(LOOP, 0))
     .setOrigin(x / width, y / height)
-    .setScale(size);
+    .setScale(size * shownSize(picture));
   // Not all fires flicker together.
   return sprite.play({ key, startFrame: Math.floor(Math.random() * count) });
 }

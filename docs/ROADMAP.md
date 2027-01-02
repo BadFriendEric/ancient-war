@@ -49,7 +49,7 @@ Each step is one release with its own patch notes. The order can change, and so 
 Infusions are on the live page, and the owner is happy with them. The order from here:
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
-2. **[Seeing the fight](#seeing-the-fight)** (layout chosen, not built). The battle moves onto a plateau, with all plots in one row below it.
+2. **[Seeing the fight](#seeing-the-fight)** (land and deep road built, not played yet). Calmer effects and a clear way to tell the sides apart come next.
 3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is built, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
@@ -66,7 +66,7 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**The layout is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
+**The new layout and the deep road are built, but not played yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Levels of a unit usually keep about the same body size.
 
 What the owner said:
 

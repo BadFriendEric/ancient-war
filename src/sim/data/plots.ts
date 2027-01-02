@@ -3,14 +3,11 @@
  * move one, move its picture in `src/render/map.ts` too. A test checks that they agree.
  */
 export const PLOT_PLACES: readonly number[] = [
-  9_000, 19_500, 30_000, 43_000, 70_000, 6_500, 47_000, 69_500,
+  12_000, 22_000, 32_000, 42_000, 79_000, 2_000, 59_000, 69_000,
 ];
 
-/** Above the road and below it. Slots that stand side by side, in order. Neighbours are next to each other in the same row. */
-export const PLOT_ROWS: readonly (readonly number[])[] = [
-  [0, 1, 2, 3, 4],
-  [5, 6, 7],
-];
+/** Slots that stand side by side, from your castle to the enemy's. Neighbours are next to each other in the same row. */
+export const PLOT_ROWS: readonly (readonly number[])[] = [[5, 0, 1, 2, 3, 6, 7, 4]];
 
 export function neighboursOf(slot: number): number[] {
   return PLOT_ROWS.flatMap((row) => {

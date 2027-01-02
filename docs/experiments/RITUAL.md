@@ -77,7 +77,7 @@ Each pair of elements calls one creature. **It has the gifts of both its element
 
 ## Order of work
 
-**Wait until the new layout is built.** The rules don't depend on it, but the place and the pictures do.
+**Wait until the new layout has been played.** The rules don't depend on it, but the place and the pictures do.
 
 1. **Rules,** with the first three: **Frost Spirit, Sand Worm and Grove Giant.** One prepares an attack, one breaks up a crowd, and one lasts. None of them fills the road with more small units. The opponent uses the circle too.
 2. **The circle and the dance,** with stand-ins for the creatures. Then a playtest.

@@ -9,8 +9,8 @@ const SCREEN = { width: 1280, height: 720 };
 /** Below the resources and the clock. */
 const TOP = 68;
 const MARGIN = 4;
-/** The switch for the effects, in the corner below the clock, stays free and easy to tap. */
-const SWITCH = { left: 1144, bottom: 164 };
+/** The button to pause, in the corner below the clock, stays free and easy to tap. */
+const PAUSE = { left: 1170, bottom: 164 };
 
 /** Where a power can be, counted from the right. */
 const POWERS = Array.from({ length: POWER_ROW.most }, (_, i) => ({
@@ -30,9 +30,11 @@ export function popupPosition(place: Point, size: Size, units: readonly Point[])
   const aboveOrBelow = [0.5, 0.2, 0.8, 0.97].flatMap((share) =>
     [place.y + 70, place.y - 70 - height].map((y) => ({ x: place.x - width * share, y })),
   );
-  const options = [...beside, ...aboveOrBelow].map((corner) => {
+  // Ends just before a power, for a place close to them.
+  const beforePowers = POWERS.map(({ x }) => ({ x: x - MARGIN - width, y: place.y + 70 }));
+  const options = [...beside, ...aboveOrBelow, ...beforePowers].map((corner) => {
     const y = clamp(corner.y, TOP, SCREEN.height - MARGIN - height);
-    const right = y < SWITCH.bottom ? SWITCH.left : SCREEN.width - MARGIN;
+    const right = y < PAUSE.bottom ? PAUSE.left : SCREEN.width - MARGIN;
     return { x: clamp(corner.x, MARGIN, right - width), y };
   });
 

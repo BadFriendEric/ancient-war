@@ -44,6 +44,7 @@ import {
   type Point,
   SITE_AREA,
   SITES,
+  TREE,
 } from './map';
 import { COLORS, outlinedTextStyle, PLAYER_COLORS } from './style';
 import { SpiritTree } from './spiritTree';
@@ -66,12 +67,12 @@ const HUT_MARK: Point = { x: -46, y: -34 };
 /** Above the picture of a hut, which covers the edge of its plot. */
 const BAR_DEPTH = 0.0005;
 /** In front of the tree and the sites, and behind whoever stands before them. */
-const TREE_DEPTH = 0.0061;
+const TREE_DEPTH = TREE.y / 100_000 + 0.000_05;
 /** Like everyone who stands on the land, so that gatherers can walk past behind a site. */
 const siteDepth = (element: ElementType): number => (SITES[element].y + 2) / 100_000;
 
 /** From the middle of the place of your champion to the altar beside its house. */
-const ALTAR = 59;
+const ALTAR = 48;
 
 interface PlotView {
   /** What stood here in the last frame. `undefined` before the first update. */

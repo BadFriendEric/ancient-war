@@ -49,6 +49,7 @@ import { hutFoot } from './HutView';
 import { addLandArt, type LandPicture, lodgeLook, prepareLodge } from './landArt';
 import {
   CASTLES,
+  CLIFF_TEXT,
   ENEMY_TREE,
   type Point,
   ROAD_WIDTH,
@@ -65,8 +66,8 @@ import { PLANTING, seedPlace } from './treePlan';
 
 /** Arms on the land, streams in the village, then behind the units, in front, and in the sky. */
 const DEPTH = { land: 0.0002, village: 0.003, behind: 0.015, front: 0.06, sky: 0.236 };
-/** Above the heads of your units and their number, and below everyone for the enemy. */
-const LABEL = { 0: -138, 1: 112 } as const;
+/** Where the heat of a Frenzy is written: below each castle, where it hides nobody. */
+const LABELS = [CASTLES[0].x + 24, CASTLES[1].x - 24] as const;
 const MS = { spoils: 900, heal: 850, gust: 700, hit: 320, arms: 1_300, wave: 900, reveal: 1_100 };
 /** Several who fall together pay one after the other, so that each can be seen. */
 const APART_MS = 90;
@@ -78,7 +79,7 @@ const TOTEM_DEPTH = 0.00045;
 const CROWD = 0.3;
 const NAME = {
   x: TREE.x,
-  y: 318,
+  y: CLIFF_TEXT,
   ms: 2_200,
   edge: { fire: '#8a2408', water: '#0f4a78', earth: '#37541a', air: '#22605a' },
 };
@@ -312,8 +313,7 @@ export class BudView {
     const percent = Math.round(hottest.heat * rules.tree.frenzyMostPercent);
     label
       .setText(`${hottest.heat >= 1 ? 'FRENZY!' : 'Frenzy'} +${percent}%`)
-      .setPosition(hottest.x, hottest.y + LABEL[player])
-      .setScale(1 + 0.5 * hottest.heat);
+      .setPosition(LABELS[player], CLIFF_TEXT);
   }
 
   /** Splinters fly off the hide of someone who was hit. */
@@ -533,7 +533,7 @@ export class BudView {
     const share = calm ? 1 : Math.min(1, this.#eagle / EAGLE.flies);
     const circle = (seconds: number): Point => {
       const angle = Math.PI + (seconds / EAGLE.round) * 2 * Math.PI;
-      return { x: 950 + Math.cos(angle) * 170, y: 330 + Math.sin(angle) * 55 };
+      return { x: 900 + Math.cos(angle) * 170, y: 220 + Math.sin(angle) * 40 };
     };
     const where = (age: number): Point => {
       const t = Math.min(1, age / EAGLE.flies);

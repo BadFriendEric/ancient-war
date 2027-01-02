@@ -1,10 +1,21 @@
 # Seeing the fight
 
-Late fights are hard to read. **The layout is chosen: a deep road on a plateau, with all eight plots in one row below the cliff.** Nothing is built yet. What is marked **(proposed)** isn't agreed.
+Late fights are hard to read. **The new layout and the deep road are built, but not played yet:** the battle is on a plateau, and all eight plots stand in one row below its cliff. Their rules are in [DESIGN.md](../DESIGN.md#screen). What is marked **(proposed)** isn't agreed.
+
+## Order of work
+
+1. **Land and places** (built): the plateau, the row of plots, and new places and sizes for everything else.
+2. **The deep road** (built): a row for every unit, and one sign with a number above each group.
+3. **Calmer fights:** fewer effects and numbers, and a clear way to tell the two sides apart. Gifts colour the units, and the stones of Thick Hides cover much of them.
+4. **[The ritual circle](RITUAL.md).**
+
+Play after 1 and 2, before 3 starts.
 
 ## The layout
 
-The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockups). A second round put that road on a plateau under the moon, with your village below the cliff. It had two versions, and **the owner chose A** on 1 January 2027. The pictures, numbers and a moving version are in [mockups/plateau](../../mockups/plateau/README.md).
+The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockups). A second round put that road on a plateau under the moon, with your village below the cliff. It had two versions, and **the owner chose A** on 1 January 2027. Its pictures, numbers and a moving version are on the local branch `feature/plateau`, in `mockups/plateau`.
+
+**Play it in Beast Cloaks 3** to see the cliff: add `?art=beast-cloaks-3` to the address, or choose it in testing mode. Older styles show the same places on flat land.
 
 **Agreed:**
 
@@ -12,30 +23,28 @@ The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockup
 - **Three of them are across the river.**
 - **Levels usually keep about the same body size,** and mostly headwear and decoration grow. This is a guideline, not a rule: a unit may be larger where that suits it, such as an extra big earth unit at level 3.
 
-**It changes two rules,** both in `src/sim/data/plots.ts`:
+**It changed two rules,** both in `src/sim/data/plots.ts`:
 
-- **Where plots are along the road,** in percent from your castle: 2, 12, 22, 32, 42, 59, 69 and 79. Today they are at 6.5, 9, 19.5, 30, 43, 47, 69.5 and 70.
+- **Where plots are along the road,** in percent from your castle: 2, 12, 22, 32, 42, 59, 69 and 79. They were at 6.5, 9, 19.5, 30, 43, 47, 69.5 and 70.
 - **Neighbours:** one row of eight instead of rows of five and three, so there are seven pairs of neighbours instead of six.
 
 **Balance barely changes.** The balance report with today's places and with the new ones, each with 1,600 matches between all strategies:
 
-|                                 | Today | New places |
-| ------------------------------- | ----- | ---------- |
-| Median length                   | 440 s | 432 s      |
-| Longer than 7 minutes           | 59.9% | 56.8%      |
-| Rusher against economist        | 65.8% | 68.5%      |
-| Rusher against adapter          | 50.5% | 54.0%      |
-| Long Arms, if only one has them | 30.6% | 28.6%      |
+|                                 | Before | New places |
+| ------------------------------- | ------ | ---------- |
+| Median length                   | 440 s  | 432 s      |
+| Longer than 7 minutes           | 59.9%  | 56.8%      |
+| Rusher against economist        | 65.8%  | 68.5%      |
+| Rusher against adapter          | 50.5%  | 54.0%      |
+| Long Arms, if only one has them | 30.6%  | 28.6%      |
 
 Attacking may have become slightly stronger, but the differences are small enough to be partly chance. The opponents weren't taught to use the new places. The largest changes are in which infusion works best in a defensive village with a Healing Pool, so look at those again in the next round of balance.
 
-**Improve while building (proposed):**
+**Still to improve (proposed):**
 
 - **The first plot wastes half of its reach,** because it is nearly below the castle.
-- **Information about the first plot covers part of the road.** The others stay below it.
-- **The sides are still hard to tell apart,** because gifts colour the units.
-- **Roots of the Long Arms cover the cliff,** and crowds of Wind Slingers are still dense.
-- **Large windows look soft.** The game always draws 1280 by 720 pixels and is then enlarged. Today's game has this too.
+- **Roots of the Long Arms cover the cliff,** and large crowds are still dense.
+- **Large windows look soft.** The game always draws 1280 by 720 pixels and is then enlarged. It did so before, too.
 
 The next few sprints are for the desktop browser, so judge the layout at 1280 by 720 and 1920 by 1080. Text and tap areas keep the sizes in `CLAUDE.md`.
 
@@ -91,25 +100,24 @@ Mockups 3 and 4 score higher partly because they leave figures out.
 
 ## The deep road
 
-The owner chose this mockup as a whole. Its single numbers are first guesses **(proposed)**.
+The owner chose this mockup as a whole. All but the last two points are built. Their single numbers are first guesses **(proposed)**.
 
-- **The road is 150 pixels deep** instead of 76, and bends less.
-- **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, and takes the row with the most room. Neighbours in different rows stand half a step apart.
+- **The road is 126 pixels deep** instead of 76, and straight. The mockup had 150.
+- **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, and takes the row with the most room. Neighbours in different rows stand half a step apart. Units keep their row unless another one brings them at least 30 pixels closer to their real place. In six automated matches, they changed it about every 18 seconds.
 - **Rows are only for the eye.** The rules still know nothing but how far along the road someone is. So balance doesn't change, and nobody should think that rows are lanes to choose from.
-- **Levels usually keep about the same body size,** and show in the headwear and decoration. Exceptions are fine. Level 3 keeps about 60% of its decoration. Special units are 14% smaller than today.
+- **Levels usually keep about the same body size,** and show in the headwear and decoration. Exceptions are fine. Special units are 14% smaller than before.
 - **Giants of the Walking Mountain** are 1.3 times as large as others instead of 1.5. Beasts and champions keep their size.
-- **The village makes room:** lodges, sites and the champion's house at 80%, castles at 90%, and the tree at about 78%. Gatherers are 18% larger. Areas to tap should keep their size.
-- **Fewer effects:** no flames, stones or wind lines from buds on every unit, small drums without fire, and "Frenzy" beside the castle instead of above the fight.
-- **Fewer numbers:** only the largest hits, at most four at once, and about half as tall.
-- **The "Effects" button moves into the pause screen (proposed).** The mockup only leaves it out.
+- **The village makes room:** lodges at 76%, sites at 80%, castles at 90%, and the tree at about 78%. Gatherers are 18% larger.
+- **The "Effects" button is now in the pause screen,** because the enemy's tree needs its place.
+- **"Frenzy" stands below each castle** instead of above the fight.
+- **Fewer effects (next step):** no flames, stones or wind lines from buds on every unit, and small drums without fire.
+- **Fewer numbers (next step):** only the largest hits, at most four at once, and about half as tall.
 
 ## Not solved yet
 
 - **How to show whose unit it is.** The mockup draws a pale outline around yours and a dark red one around the enemy's. The pale one works, but the red one is lost on units of fire. Banners or coloured cloth are the alternatives. Cloaks can't change colour, because they show the element.
-- **Signs above units look like those of lodges,** and both meet near the upper row.
 - **Effects still cover 42% in the fight of 17 against 17,** down from 49%. A giant strikes at that moment.
 - **Buds need to show.** A smaller tree hides some of them behind its leaves. That is a mistake of the mockup.
-- **Movement.** Units must not jump between rows when someone falls or joins. Only still pictures were measured so far.
 
 ## Ideas that are left
 
@@ -141,7 +149,7 @@ The owner collected how ten similar games handle crowds. Most of it comes from a
 ## Notes for building it
 
 - **Places** are in `map.ts`: the road, plots, sites, castles and meadow. Paths and furniture in `villagePlan.ts` have to follow.
-- **Rows** belong in a file without Phaser, with tests, beside `stacks.ts`. Keep each unit in its row for as long as it lives, if there is room.
+- **Rows** are in `rows.ts`, which has no Phaser and has tests.
 - **Outlines need to be part of the pictures.** The mockup draws every unit five times, which is too slow for a phone.
 - **Check** that popups, hints, the reach of buildings and the placing of Commands fit the deeper road.
 - Afterwards, describe the result in `DESIGN.md`, `ART.md` and `PATCH_NOTES.md`.

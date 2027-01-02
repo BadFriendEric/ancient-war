@@ -5,6 +5,7 @@ import { type FileSheet, fileSheet, standOnFeet } from './fileArt';
 import type { HutMove } from './hutMoves';
 import type { Point } from './map';
 import { bakeLater, CARD_PICTURE, cardOf, isBaked } from './sheets';
+import { SIZES } from './sizes';
 
 const BOLT: Folder = 'watchfire-bolt';
 
@@ -97,7 +98,7 @@ export class HutPictures {
     standOnFeet(picture, sheet.frame);
     picture
       .setPosition(x, y)
-      .setScale(sheet.size * size)
+      .setScale(sheet.size * size * SIZES.lodge)
       .setRotation(0)
       .setDepth(depth);
   }

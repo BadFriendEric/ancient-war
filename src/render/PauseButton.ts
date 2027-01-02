@@ -1,10 +1,11 @@
 import { type GameObjects, Input, type Scene } from 'phaser';
+import { isCalm, setCalm } from './effects/calm';
 import { changeSettings, settings } from './settings';
 import { Button, switchLook } from './start/button';
 import { COLORS, textStyle } from './style';
 
-/** Left of the switch for effects, away from the battle. */
-const PLACE = { x: 1092, y: 116, width: 96, height: 88 };
+/** Below the clock, away from the battle. */
+const PLACE = { x: 1222, y: 116, width: 96, height: 88 };
 /** Above what blocks taps during a clash, so that you can also pause then. */
 const BUTTON_DEPTH = 1.3;
 /** Above everything, so that no tap reaches the match. */
@@ -55,12 +56,16 @@ export class PauseButton {
 /** What you may want to change in the middle of a match. */
 function createOptions(scene: Scene, onLeave: () => void): GameObjects.Container[] {
   const place = (x: number, y: number, width: number) => ({ x, y, width, height: 88 });
-  const sound = new Button(scene, place(514, 362, 240), () => {
+  const sound = new Button(scene, place(472, 362, 156), () => {
     changeSettings({ sound: !settings().sound });
     show();
   });
-  const drums = new Button(scene, place(766, 362, 240), () => {
+  const drums = new Button(scene, place(640, 362, 156), () => {
     changeSettings({ drums: !settings().drums });
+    show();
+  });
+  const effects = new Button(scene, place(808, 362, 156), () => {
+    setCalm(!isCalm());
     show();
   });
   const leave = new Button(scene, place(640, 464, 492), onLeave).show({ text: 'Back to start' });
@@ -68,7 +73,8 @@ function createOptions(scene: Scene, onLeave: () => void): GameObjects.Container
     const now = settings();
     sound.show(switchLook('Sound', now.sound));
     drums.show(switchLook('Drums', now.sound && now.drums));
+    effects.show({ text: isCalm() ? 'Effects\ncalm' : 'Effects\nfull' });
   };
   show();
-  return [sound.container, drums.container, leave.container];
+  return [sound.container, drums.container, effects.container, leave.container];
 }

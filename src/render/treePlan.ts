@@ -1,7 +1,7 @@
 import type { ElementType } from '../sim';
 
 // Where everything on the Spirit Tree is, in units of its drawing around its foot. Up is negative.
-// Your tree has 0.4 game pixels for each unit.
+// Your tree has 0.31 game pixels for each unit: see `TREE_SCALE`.
 
 /** One of the 16 buds. Each element has a small and a great one for the army and for the village. */
 export interface Bud {
@@ -26,7 +26,7 @@ type Twigs = Record<Bud['twig'], readonly [small: Place, great: Place]>;
 const LOW: Twigs = {
   army: [
     [-392, -336],
-    [-372, -268],
+    [-372, -256],
   ],
   village: [
     [-186, -424],
@@ -35,12 +35,12 @@ const LOW: Twigs = {
 };
 const HIGH: Twigs = {
   army: [
-    [-262, -528],
-    [-256, -460],
+    [-264, -532],
+    [-260, -452],
   ],
   village: [
     [-44, -604],
-    [-36, -532],
+    [-41, -522],
   ],
 };
 
@@ -53,9 +53,9 @@ export function budPlace({ element, twig, great }: Bud): Place {
   return sideOf(element, (isLow(element) ? LOW : HIGH)[twig][great ? 1 : 0]);
 }
 
-/** Where the middle of a hanging fruit is. */
+/** Where the middle of a hanging fruit is. Far enough apart to tap. */
 export function fruitPlace(element: ElementType): Place {
-  return sideOf(element, isLow(element) ? [-300, -244] : [-148, -404]);
+  return sideOf(element, isLow(element) ? [-330, -222] : [-150, -444]);
 }
 
 /** Where the blossom of the storm seed is, between the boughs of its two elements. */

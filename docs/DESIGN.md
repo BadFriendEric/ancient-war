@@ -375,8 +375,11 @@ A lasting gift to all your units of that element: on the road, still to come, an
 
 ## Screen
 
-- The whole screen is one place: a valley with your castle on the left, the enemy's on the right and one road between them. A river with a bridge marks halfway.
-- It has two areas. The **war grounds** are the eight plots beside the road, around the battle, in two rows: five above it and three below. In each row, the last one is across the river. Your **village** lies below the road, with the Spirit Tree in its middle and a site for each element around it: Earth and Air beside the tree, Water and Fire in front of it.
+- The whole screen is one place: a plateau with your castle on the left, the enemy's on the right and the battle between them, and your land below its cliff. A river falls down the cliff, and the bridge over it marks halfway.
+- It has two areas. The **war grounds** are the eight plots, in one row at the foot of the cliff. Each stands below the part of the road that it affects, and the last three are across the river. Your **village** lies below them, with the Spirit Tree in its middle and two sites on each side: Earth and Water on the left, Fire and Air on the right.
+- **Units fight in five rows,** so that they hide less of each other. Everyone takes the row with the most room and keeps it if they can. Rows are only for the eye: for the rules, only the distance along the road counts.
+- **One sign above each group** shows the element of its units and how many they are. Its edge has the colour of whose they are: blue for you, red for the enemy.
+- The enemy's buildings stand small at the back of the plateau.
 - Each site shows its gatherers, how many there are, and how many are on their way. A ring around the feet of each gatherer fills as it learns, with a part in the colour of each element. It is in front of everything else in the village.
 - A seed floats above a gatherer with a full ring. It shines while the tree can take it.
 - The Spirit Tree stands between the gathering sites. It sleeps, with violet leaves, and each open bud wakes a part of its bough.
@@ -390,24 +393,24 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Huts, creatures and everything else in your village only make it look lived in. They never stand where you tap, never glow and carry no signs. The calm version has no birds or fish, and the other creatures stand still.
 - You direct each gatherer yourself: tap one, then the site where they should work. This also works while they walk. A selected gatherer has a ring and an arrow, and the sites they can go to light up.
 - Selecting a gatherer also shows everything about them: their name, what they bring in each second, a bar with the parts of their ring, and which seed comes next and when. The names are only for show.
-- **Panels about what you selected belong in the lower right corner,** below the enemy's castle. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
+- **Panels about what you selected belong in the lower right corner,** below the plots across the river. It hides nothing there and is close to a thumb. Buttons for decisions can go there too.
 - After selecting a gatherer, you can also tap one of your buildings to send them there. Tap the building to see who helps, or tap the helper directly.
 - Where several stand close together, a tap picks the nearest one. Tapping the same spot again picks the next.
 - Four baskets in front of the Spirit Tree, one for each element, fill up as you save for the next gatherer. Tapping them shows how much you have of each element, and which you lack most. Without room for another, they are gone.
 - **When all are full, the next gatherer comes and waves beside them,** with a plus above their head. Tap them, and the price shows and all four sites light up. Tap a site: that pays, and they start there. A tap anywhere else cancels, and nothing is paid. If you spend the elements on something else, they leave again.
 - Tapping a place on your land opens its options next to it.
 - Tapping a building and then "Swap or sell" opens the same menu, with what is left to pay on each card. Beside the cards stands what you paid, and the button to sell.
-- Tapping an empty plot opens a menu below the road, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
-- Every level of a unit and its building has its own look, for both players. Units of different levels stand in separate groups.
+- Tapping an empty plot opens a menu below the plots, with tabs for units, special units, defence and village. It shows what a building there would reach, before you pay.
+- Every level of a unit and its building has its own look, for both players. Its body usually stays about as large, and its headwear and decoration grow.
 - Tapping a building shows its level, the price of the next one, and what it can do. Some also show what they have done so far, such as "Healed 1,240 health".
 - What these buildings do rises where it happens: a number on each enemy they hurt, healing once a second as one number, and words for extra units and copies.
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
-- The champion's house stands between your castle and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
+- The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.
 - While you place the spots of a Command, the road lights up. Hold and slide to see the reach before letting go. Slide away from the road to cancel.
 - A bar at the top shows how far each side has pushed, even during an Ascension.
-- A pause button below that bar stops the match, also during an Ascension. A tap anywhere continues it. Matches between people will not have it.
+- A pause button below that bar stops the match, also during an Ascension. Its screen also has the switches for sound, drums and calm effects. A tap anywhere continues it. Matches between people will not have it.
 
 ### Before and after a match **(proposed)**
 

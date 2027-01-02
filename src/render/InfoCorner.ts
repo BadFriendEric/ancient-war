@@ -14,11 +14,13 @@ export interface Info {
   note: string;
   /** What a gatherer has learned: the parts of its ring, and all of it. */
   ring: { parts: readonly RingPart[]; text: string } | null;
-  /** At most about 28 letters each. Three of them below a ring, and five without. */
+  /** At most three, of about 46 letters each. */
   lines: string[];
 }
 
 const PADDING = 16;
+/** The middle of the title and of the ring, and how far lines are apart. */
+const ROWS = { title: 24, ring: 58, lines: 27 };
 const MUTED = '#b8bfcc';
 
 /** Explains what is selected, in the empty corner at the lower right, where it hides nothing. */
@@ -61,39 +63,41 @@ export class InfoCorner {
     const { width } = INFO_CORNER;
     const text = (left: number, top: number, content: string, color?: string, size = 24) =>
       this.#text(left, top, content, color, size);
-    const parts: GameObjects.GameObject[] = [text(PADDING, 26, title, COLORS.highlightText, 28)];
+    const parts: GameObjects.GameObject[] = [
+      text(PADDING, ROWS.title, title, COLORS.highlightText, 28),
+    ];
 
     // From the right, because names are of any length.
     let right = width - PADDING;
-    const last = text(0, 26, note, MUTED);
+    const last = text(0, ROWS.title, note, MUTED);
     right -= last.width;
     parts.push(last.setX(right));
     for (const { element, text: gain } of [...gains].reverse()) {
-      const label = text(0, 26, gain);
+      const label = text(0, ROWS.title, gain);
       right -= label.width + 6;
-      parts.push(label.setX(right), addIcon(scene, element).setPosition(right - 16, 26));
+      parts.push(label.setX(right), addIcon(scene, element).setPosition(right - 16, ROWS.title));
       right -= 36;
     }
 
     if (ring !== null) {
-      const amount = text(0, 70, ring.text);
+      const amount = text(0, ROWS.ring, ring.text);
       amount.setX(width - PADDING - amount.width);
       const length = width - 2 * PADDING - amount.width - 12;
       parts.push(
         amount,
-        scene.add.rectangle(PADDING, 70, length, 20, COLORS.button).setOrigin(0, 0.5),
+        scene.add.rectangle(PADDING, ROWS.ring, length, 20, COLORS.button).setOrigin(0, 0.5),
       );
       // The same parts in the same order as the ring at their feet.
       let left = PADDING;
       for (const { element, share } of ring.parts) {
         const part = length * share;
         const color = element === null ? COLORS.grey : COLORS[element];
-        parts.push(scene.add.rectangle(left, 70, part, 20, color).setOrigin(0, 0.5));
+        parts.push(scene.add.rectangle(left, ROWS.ring, part, 20, color).setOrigin(0, 0.5));
         left += part;
       }
     }
-    const first = ring === null ? 64 : 108;
-    lines.forEach((line, i) => parts.push(text(PADDING, first + i * 29, line, MUTED)));
+    const first = ring === null ? 62 : 86;
+    lines.forEach((line, i) => parts.push(text(PADDING, first + i * ROWS.lines, line, MUTED)));
     return parts;
   }
 }

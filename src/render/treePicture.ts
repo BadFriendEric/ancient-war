@@ -5,6 +5,7 @@ import { standOnFeet } from './fileArt';
 import type { Point } from './map';
 import { type Grown, heightOf } from './treePlan';
 import { bakeLater, bakeStill, isBaked } from './sheets';
+import { SIZES } from './sizes';
 import { villageSheet } from './villageSheet';
 
 /** The movement of a bough for each height. */
@@ -89,7 +90,7 @@ export class TreePicture {
     const add = (folder: Parameters<typeof villageSheet>[0], texture?: string) => {
       const { key, frame, size: own, pictureOf } = villageSheet(folder);
       const image = scene.add.image(foot.x, foot.y, texture ?? key, pictureOf('idle', 0));
-      standOnFeet(image.setScale(own * size).setDepth(depth), frame);
+      standOnFeet(image.setScale(own * size * SIZES.tree).setDepth(depth), frame);
       this.#all.push(image);
       return image;
     };
@@ -158,7 +159,8 @@ export class TreePicture {
       return;
     }
     const { share, strength } = filling;
-    const line = this.#foot.y + (RISES.from + (RISES.to - RISES.from) * share) * this.#size;
+    const line =
+      this.#foot.y + (RISES.from + (RISES.to - RISES.from) * share) * this.#size * SIZES.tree;
     this.#all.forEach((image, i) => {
       const copies = (this.#copies[i] ??= {
         dark: this.#copy(image, 0.000_000_4).setTint(REST.dark),
@@ -191,4 +193,4 @@ export class TreePicture {
 }
 
 /** Game pixels per unit of the drawing, for your tree. */
-export const TREE_SCALE = 0.4;
+export const TREE_SCALE = 0.4 * SIZES.tree;
