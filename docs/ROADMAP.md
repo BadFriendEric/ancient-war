@@ -49,8 +49,8 @@ Each step is one release with its own patch notes. The order can change, and so 
 Infusions are on the live page, and the owner is happy with them. The order from here:
 
 1. **[Calling gatherers and the tree menu](experiments/TREE-MENU.md)** (built, not played yet). Clearer screens, without new rules.
-2. **[Seeing the fight](#seeing-the-fight)** (agreed, but not designed). It needs a brainstorm of its own.
-3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is settled, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
+2. **[Seeing the fight](#seeing-the-fight)** (layout chosen, not built). The battle moves onto a plateau, with all plots in one row below it.
+3. **[The ritual circle](experiments/RITUAL.md)** (agreed), once the new layout is built, so that there is always something worth buying late. Champion forms come after it. **(proposed)**
 4. **More buildings that build up to something,** from the [second round of buildings](experiments/BUILDINGS.md#second-round). **(proposed)**
 5. **A round of balance,** once these have settled. **(proposed)**
 
@@ -66,12 +66,12 @@ The owner played two matches, won one and lost one, and found them fun. What the
 
 ### Seeing the fight
 
-**The direction is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) has the measurements, four mockups and the choice of the owner: a deeper road where everyone has a row of their own. **Hold another brainstorm before building it,** because there may be more ways to make fights readable, and new art may change how this feels.
+**The layout is chosen, but nothing is built yet.** [SEEING-THE-FIGHT.md](experiments/SEEING-THE-FIGHT.md) describes it: a deeper road on a plateau, where everyone has a row of their own, and all eight plots in one row below the cliff. Every level of a unit has the same body size.
 
 What the owner said:
 
 - **Size and overlap** are probably a large part of the problem.
-- **The screen may need a rework of sizes and places.** Some things can shrink a lot. Many games are readable at smaller scales, but ours must stay playable on a phone.
+- **The screen may need a rework of sizes and places.** Some things can shrink a lot. Many games are readable at smaller scales, but ours must stay playable on a phone. The next few sprints are for the desktop browser.
 - **Sizes should follow what players should look at.** The sites look great, but could take up less space. Gatherers could be slightly larger, because moving them is one of the most important actions, and they sometimes feel insignificant.
 - **Pictures keep their level of detail.** The owner doesn't expect sizes to change dramatically.
 

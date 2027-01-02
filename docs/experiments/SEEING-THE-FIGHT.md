@@ -1,16 +1,31 @@
 # Seeing the fight
 
-Late fights are hard to read. **The direction is chosen: a deep road,** mockup 2 of four. **Nothing is built yet, and it waits for a future sprint.** What is marked **(proposed)** isn't agreed.
+Late fights are hard to read. **The layout is chosen: a deep road on a plateau, with all eight plots in one row below the cliff.** Nothing is built yet. What is marked **(proposed)** isn't agreed.
 
-## Before building: brainstorm again
+## The layout
 
-**Don't start building from this document alone.** When this is picked up, first hold a brainstorm with the owner about what else could make the fight easier to read. The owner wants to explore more options, and new art may change how all of this feels.
+The owner first chose a deep road, mockup 2 of the four [below](#the-four-mockups). A second round put that road on a plateau under the moon, with your village below the cliff. It had two versions, and **the owner chose A** on 1 January 2027. The pictures, numbers and a moving version are in [mockups/plateau](../../mockups/plateau/README.md).
 
-1. **Take new pictures** of late fights, with the art and the rules of that day. [How to](#mockups-and-tools) is at the end.
-2. **Check whether the problems below are still the problems,** and still in this order.
-3. **Look for other changes,** starting with [the ideas that are left](#ideas-for-the-brainstorm).
-4. **Mock up what looks promising** next to the deep road, also moving and at phone size.
-5. **Then the owner decides** what gets built.
+**Agreed:**
+
+- **All eight plots stand in one row at the foot of the cliff,** each below the part of the road that it affects.
+- **Three of them are across the river.**
+- **Every level of a unit has the same body size.** Only headwear and decoration grow. This replaces the large shapes of level 3.
+
+**It changes two rules,** both in `src/sim/data/plots.ts`:
+
+- **Where plots are along the road,** in percent from your castle: 2, 12, 22, 32, 42, 59, 69 and 79. Today they are at 6.5, 9, 19.5, 30, 43, 47, 69.5 and 70.
+- **Neighbours:** one row of eight instead of rows of five and three, so there are seven pairs of neighbours instead of six.
+
+**Improve while building (proposed):**
+
+- **The first plot wastes half of its reach,** because it is nearly below the castle.
+- **Information about the first plot covers part of the road.** The others stay below it.
+- **The sides are still hard to tell apart,** because gifts colour the units.
+- **Roots of the Long Arms cover the cliff,** and crowds of Wind Slingers are still dense.
+- **Large windows look soft.** The game always draws 1280 by 720 pixels and is then enlarged. Today's game has this too.
+
+The next few sprints are for the desktop browser, so judge the layout at 1280 by 720 and 1920 by 1080. Text and tap areas keep the sizes in `CLAUDE.md`.
 
 ## The problem
 
@@ -69,7 +84,7 @@ The owner chose this mockup as a whole. Its single numbers are first guesses **(
 - **The road is 150 pixels deep** instead of 76, and bends less.
 - **Everyone has a row of their own.** There are five rows. Each unit stays as close as possible to where it really fights, and takes the row with the most room. Neighbours in different rows stand half a step apart.
 - **Rows are only for the eye.** The rules still know nothing but how far along the road someone is. So balance doesn't change, and nobody should think that rows are lanes to choose from.
-- **Level 3 keeps about 60% of its decoration.** Ordinary units at level 2 are 12% smaller, and at level 3 18%. Special units are 14% smaller. Level still shows in the headwear and the outline.
+- **Every level has the same body size (agreed),** and shows in the headwear and decoration. Level 3 keeps about 60% of its decoration. Special units are 14% smaller than today.
 - **Giants of the Walking Mountain** are 1.3 times as large as others instead of 1.5. Beasts and champions keep their size.
 - **The village makes room:** lodges, sites and the champion's house at 80%, castles at 90%, and the tree at about 78%. Gatherers are 18% larger. Areas to tap should keep their size.
 - **Fewer effects:** no flames, stones or wind lines from buds on every unit, small drums without fire, and "Frenzy" beside the castle instead of above the fight.
@@ -79,13 +94,12 @@ The owner chose this mockup as a whole. Its single numbers are first guesses **(
 ## Not solved yet
 
 - **How to show whose unit it is.** The mockup draws a pale outline around yours and a dark red one around the enemy's. The pale one works, but the red one is lost on units of fire. Banners or coloured cloth are the alternatives. Cloaks can't change colour, because they show the element.
-- **Level 3 used to show its large shapes everywhere on the road, by the owner's choice,** as [ART.md](../art/ART.md) says. Smaller decoration changes that. Confirm it, and then change `ART.md` too.
 - **Signs above units look like those of lodges,** and both meet near the upper row.
 - **Effects still cover 42% in the fight of 17 against 17,** down from 49%. A giant strikes at that moment.
 - **Buds need to show.** A smaller tree hides some of them behind its leaves. That is a mistake of the mockup.
 - **Movement.** Units must not jump between rows when someone falls or joins. Only still pictures were measured so far.
 
-## Ideas for the brainstorm
+## Ideas that are left
 
 All **(proposed)**:
 
@@ -108,7 +122,7 @@ The owner collected how ten similar games handle crowds. Most of it comes from a
 
 ## Art and other work
 
-- **Beast Cloaks 3 needs to know this early.** The size of level 3 decides how its units are painted, so settle it before the whole set is done. If it is finished first, take its real sizes as the starting point.
+- **Beast Cloaks 3 needs the same body size on every level.** The mockup gets there by drawing ordinary units at level 2 about 6% smaller, and at level 3 about 10%. Painting them that way is better than shrinking them.
 - **Seeing the fight must work in every art set.** The mockups only used Beast Cloaks 2.
 - **The [new picture of the tree](TREE-MENU.md)** covers everything from 376 pixels down. In the mockup, the deep road ends at about the same height, so it can't get any deeper without moving one of them.
 

@@ -1,6 +1,6 @@
 # The battle on a plateau: two mockups
 
-**Waiting for the owner's review. Nothing in the game has changed.** The battle is on a plateau under the moon, and your village lies below the cliff.
+**The owner chose A on 1 January 2027. Nothing in the game has changed.** The battle is on a plateau under the moon, and your village lies below the cliff.
 
 - **A:** all eight plots in one row at the foot of the cliff, each below the part of the road it affects.
 - **B:** four plots at each side, with a sign on the cliff where each defence works.

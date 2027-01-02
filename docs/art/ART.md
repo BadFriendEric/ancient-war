@@ -44,7 +44,7 @@ The game shows **Beast Cloaks 2**, the same style as the first version with more
 
 The higher the level, the more **the element takes over**. Level 1 is plain, level 2 has caught its element, and level 3 is a dark, cracked shell with the element around it. Each level 3 has its own outline: a wheel of fire, a whirlwind, a wave or a mountain. Lodges follow their units. The champion, the Stormcaller and its lodge look the same at every level.
 
-Level 3 units show their large shapes everywhere on the road, by the owner's choice.
+**Every level has the same body size. Only headwear and decoration grow.** The owner agreed to this on 1 January 2027, so that fights are easier to see. It replaces the large shapes of level 3, which today's drawings still have. See [SEEING-THE-FIGHT.md](../experiments/SEEING-THE-FIGHT.md).
 
 **Gifts** change the outline of a unit, each in its own place, so that they can be told apart on a phone: with Embers a dark coal glows on the weapon, Wellspring runs around the hips, Gust is a wing of wind on the back, and Rooted is a stone with roots on the back and stone around the feet. Large flames only mean that someone burns. They must stay in front of flames, waves and cloaks.
 
