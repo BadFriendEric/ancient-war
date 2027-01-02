@@ -19,9 +19,9 @@ export const CHAMPION_STRIDE = STRIDE * BUILD.leg;
 export const PELT: Material = { hi: '#c89af0', base: '#6c3f98', low: '#3f2466', deep: '#150a2c' };
 /** Its own fur is darker, so that bone and light stand out. */
 const FUR: Material = { hi: '#8a5aa8', base: '#4a2a68', low: '#2c1846', deep: '#10061f' };
-const HIDE: Material = { hi: '#6f4a90', base: '#38205a', low: '#21123a', deep: '#0b0418' };
+export const HIDE: Material = { hi: '#6f4a90', base: '#38205a', low: '#21123a', deep: '#0b0418' };
 const FOUR = ['earth', 'water', 'air', 'fire'] as const;
-const CLOTHS: readonly Material[] = [M.MOSS, M.TIDE, M.CLOUD, M.HIDE];
+export const CLOTHS: readonly Material[] = [M.MOSS, M.TIDE, M.CLOUD, M.HIDE];
 
 // ---------- Movement ----------
 
@@ -109,21 +109,25 @@ export function greatSkull(s: G, paint: () => void): void {
     for (let i = 0; i < 13; i++) brushed(s, [[-10 + i * 7, -10 - Math.min(i, 3) * 3], [-8 + i * 7, -17 - Math.min(i, 3) * 3], [-5 + i * 7, -22 - Math.min(i, 3) * 3 - luck(i) * 5]], css('#2a1a2c', 0.5), 1.6);
     paint();
   } });
-  // A hole that ends in a point, below a brow like a blade.
+  // A hole that ends in a point, below the brow.
   s.fillStyle = '#05010a'; s.fill(form([[-1, -46, true], [20, -55], [45, -40, true], [34, -27], [12, -28]]).path);
   s.fillStyle = '#12040c'; s.fill(form([[65, -32], [75, -28], [72, -20], [63, -24]]).path);
-  part(s, form([[-8, -55, true], [6, -62], [24, -64], [54, -43, true], [42, -36, true], [21, -49], [1, -44, true]]), M.BONE, { drop: 4, size: 0.55, paint: () => { brushed(s, [[0, -48], [21, -52], [44, -39]], ink('#6a4040', 0.8), 5, 0.4); } });
+  browBlade(s);
+}
+/** A brow like a blade, which cuts off the eye below it. */
+export function browBlade(s: G, shaded = true): void {
+  part(s, form([[-8, -55, true], [6, -62], [24, -64], [54, -43, true], [42, -36, true], [21, -49], [1, -44, true]]), M.BONE, { drop: 4, size: 0.55, paint: () => { if (shaded) brushed(s, [[0, -48], [21, -52], [44, -39]], ink('#6a4040', 0.8), 5, 0.4); else for (let i = 0; i < 9; i++) { const x = -5 + i * 6 + luck(i) * 4; const y = -46 + Math.max(0, x - 18) * 0.42 - Math.max(0, Math.min(x, 18)) * 0.24; brushed(s, [[x, y], [x + 1, y - 3], [x + 3.5, y - 5 - luck(i * 3) * 5]], ink('#4a2c34', 0.45), 1.3); } } });
 }
 
 /** Paint on the skull: round for you, jagged for the enemy. */
-function marks(s: G, tribe: Tribe): void {
+export function marks(s: G, tribe: Tribe): void {
   const { glow, hot } = TRIBE[tribe].lamp;
   const line: Point[] = tribe === 0 ? [[-16, -36], [-15, -52], [-9, -61], [2, -67], [17, -68]] : [[-20, -38], [-9, -45], [-18, -53], [-4, -57], [-8, -69], [6, -63], [17, -72]];
   for (const [color, w] of [[glow, 7.5], [hot, 3]] as const) { stroke(s, line, color, w, tribe === 0); for (const x of [54, 63]) stroke(s, [[x, -47 + (x - 54) * 0.8], [x + 3, -37 + (x - 54) * 0.6]], color, w * 0.66, false); }
 }
 
 /** A heavy lower jaw, with fangs that stand between those above. */
-function jaw(s: G): void {
+export function jaw(s: G): void {
   for (const [x, l, w] of [[17, 11, 4], [29, 15, 5], [43, 13, 4.6], [58, 25, 6]] as const) part(s, form([[x - w, 7, true], [x - w * 0.6, 2 - l * 0.5], [x + 2, 2 - l, true], [x + w * 0.8, 2 - l * 0.4], [x + w, 7, true]]), M.BONE, { drop: 2, size: 0.32, grain: 0.3 });
   part(s, form([[-9, -14], [6, -6], [30, 2], [57, 0], [71, -6], [70, 9], [58, 19], [38, 23], [12, 18], [-8, 6]]), M.BONE, { drop: 4, size: 0.9, grain: 1, paint: () => {
     brushed(s, [[-4, 4], [20, 17], [44, 20], [66, 10]], ink('#6a4040', 0.75), 9, 0.6); stroke(s, [[4, 5], [28, 12], [56, 9]], ink('#5e3326', 0.8), 1.8);
@@ -131,13 +135,12 @@ function jaw(s: G): void {
 }
 
 /** A wild mane in three layers, the darkest behind. It starts below the chin and ends behind the antlers. */
-function mane(g: G, now: Worn): void {
-  const lag = lagOf(now, BUILD.head);
-  for (const [layer, [count, from, size, m]] of ([[9, 1.5, 1.14, HIDE], [8, 1.72, 0.9, FUR], [6, 1.98, 0.64, FUR]] as const).entries()) for (let i = 0; i < count; i++) {
+export function mane(g: G, lag: Point, sway: (offset: number) => number, shown: readonly number[] = [0, 1, 2]): void {
+  for (const [layer, [count, from, size, m]] of ([[9, 1.5, 1.14, HIDE], [8, 1.72, 0.9, FUR], [6, 1.98, 0.64, FUR]] as const).entries()) for (let i = 0; i < count && shown.includes(layer); i++) {
     const a = from + i * (2.55 / count);
     const r = Math.round((68 + (i % 2) * 17 + luck(i * 7 + layer) * 8) * size);
     const root: Point = [-4 + Math.cos(a) * 8, -28 + Math.sin(a) * 8];
-    const tip: Point = [root[0] + Math.cos(a) * r + lag[0] * size, root[1] + Math.sin(a) * r + lag[1] * size + now.wave(0.5, i * 0.8 + layer) * 2.4];
+    const tip: Point = [root[0] + Math.cos(a) * r + lag[0] * size, root[1] + Math.sin(a) * r + lag[1] * size + sway(i * 0.8 + layer) * 2.4];
     at(g, root, angle(root, tip), () => { sprite(g, `champion-mane-${layer}-${i}`, [-14, -24, r + 6, 24], (s) => {
       part(s, ribbon([[-8, 0], [r * 0.3, -4], [r * 0.68, -5], [r, 4]], [34 * size, 32 * size, 20 * size, 0.5]), m, { drop: 3, size: 0.7, turn: 0, grain: 1, paint: () => {
         for (let n = 0; n < 8; n++) brushed(s, [[0, (-13 + n * 3.7) * size], [r * 0.5, (-13 + n * 3) * size], [r * 0.97, 2]], ink(n % 3 === 0 ? m.hi : n % 3 === 1 ? m.low : m.deep, n % 3 === 0 ? 0.5 : 0.8), 2, 0.7);
@@ -152,7 +155,7 @@ export function championHead(g: G, now: Worn, tribe: Tribe): void {
   const gone = now.action === 'fall' ? ease((now.phase - 0.45) / 0.4) : 0;
   at(g, now.joints.neck, now.joints.head, () => {
     sprite(g, 'champion-antlers', [-90, -155, 98, -40], antlers);
-    mane(g, now);
+    mane(g, lagOf(now, BUILD.head), (offset) => now.wave(0.5, offset));
     // The throat is never quite dark, and full of light when it roars.
     const wide = 0.12 + 0.88 * open;
     g.fillStyle = css(mix(lamp.deep, '#0a0414', 0.7 - open * 0.6)); g.fill(form([[-4, -28], [22, -28], [56, -18], [56, -4 + wide * 20], [30, 6 + wide * 22], [2, 0]]).path);
@@ -189,18 +192,19 @@ function crown(g: G, now: Moment): void {
 
 // ---------- The staff ----------
 
-const TOP = 128;
+/** Between the horns of the staff, where the four lights are. */
+export const TOP = 128;
+export function staffArt(s: G): void {
+  part(s, ribbon([[-106, 2], [-50, -2], [0, 0], [60, 3], [112, 0]], [8, 10, 11, 11, 14]), M.WOOD, { drop: 0, size: 0.5, turn: 0, grain: 1 });
+  tooth(s, [-104, 2], Math.PI / 2, 18, 6);
+  lashing(s, -66, 16, 6.6, M.RED); lashing(s, 24, 20, 7, M.ROPE); lashing(s, 74, 12, 7.4, M.MOSS);
+  for (const k of [-1, 1]) bone(s, [[104, k * 4], [112, k * 30], [138, k * 46], [168, k * 40], [184, k * 22]], [15, 18, 15, 10, 1], k < 0, 3);
+  lashing(s, 96, 20, 10, M.ROPE);
+}
 function staff(g: G, now: Moment, { at: hold, turn }: Grip): void {
   const gone = now.action === 'fall' ? 1 - ease((now.phase - 0.3) / 0.5) : 1;
   at(g, hold, turn, () => {
-    sprite(g, 'champion-staff', [-120, -62, 190, 62], (s) => {
-      part(s, ribbon([[-106, 2], [-50, -2], [0, 0], [60, 3], [112, 0]], [8, 10, 11, 11, 14]), M.WOOD, { drop: 0, size: 0.5, turn: 0, grain: 1 });
-      tooth(s, [-104, 2], Math.PI / 2, 18, 6);
-      lashing(s, -66, 16, 6.6, M.RED); lashing(s, 24, 20, 7, M.ROPE); lashing(s, 74, 12, 7.4, M.MOSS);
-      // Two horns that close around the lights.
-      for (const k of [-1, 1]) bone(s, [[104, k * 4], [112, k * 30], [138, k * 46], [168, k * 40], [184, k * 22]], [15, 18, 15, 10, 1], k < 0, 3);
-      lashing(s, 96, 20, 10, M.ROPE);
-    });
+    sprite(g, 'champion-staff', [-120, -62, 190, 62], staffArt);
     if (gone > 0.03) {
       const power = now.action === 'attack' ? ease((now.phase - 0.1) / 0.3) * (1 - ease((now.phase - 0.55) / 0.3)) : 0;
       halo(g, TOP + 16, 0, (62 + power * 34) * gone, '#dfe8ff', 0.7);
@@ -220,7 +224,7 @@ function staff(g: G, now: Moment, { at: hold, turn }: Grip): void {
 // ---------- Body ----------
 
 /** One long leaf of cloth, pointed at its end, with woven arrows. */
-function plume(g: G, line: readonly Point[], m: Material, wide: number): void {
+export function plume(g: G, line: readonly Point[], m: Material, wide: number): void {
   const n = line.length - 1;
   part(g, ribbon(line, line.map((_, i) => wide * Math.sin(Math.PI * (0.2 + 0.8 * (i / n)) ** 1.15) + 1)), m, { drop: 4, size: 0.7, origin: nth(line, 0), turn: 1.5, grain: 1, paint: () => {
     brushed(g, line, ink(m.hi, 0.6), 3, 0.4);
@@ -229,8 +233,7 @@ function plume(g: G, line: readonly Point[], m: Material, wide: number): void {
 }
 
 /** A deep chest in short fur, with cords and the tribe's sign on the belt. */
-function trunk(g: G, j: Joints, tribe: Tribe): void {
-  at(g, j.hip, j.hipLean + j.lean * 0.3, () => { sprite(g, `champion-trunk-${tribe}`, [-70, -112, 72, 40], (s) => {
+export function trunkArt(s: G, tribe: Tribe): void {
     part(s, form([[-40, -86], [0, -98], [42, -84], [50, -58], [38, -24], [30, 8], [0, 16], [-30, 8], [-32, -24], [-45, -56]]), HIDE, { drop: 0, size: 1.8, turn: 1.5, grain: 1, paint: () => {
       for (let row = 0; row < 8; row++) for (let i = 0; i < 12; i++) { const [x, y] = [-46 + i * 9 + (row % 2) * 4, -94 + row * 12]; brushed(s, [[x, y], [x + 1, y + 8], [x - 2 + luck(i + row) * 4, y + 17]], ink(mix(HIDE.low, HIDE.hi, luck(row * 12 + i) * 0.9), 0.85), 4.6, 0.8); }
       // Light between its ribs.
@@ -243,27 +246,29 @@ function trunk(g: G, j: Joints, tribe: Tribe): void {
     for (let i = 3; i < cord.length - 2; i += 2) tooth(s, nth(cord, i), (i / cord.length - 0.5) * -0.5, 15 + luck(i) * 7, 4);
     at(s, [0, 0], 0, () => { belt(s, [[-7, M.LEATHER], [-1, M.ROPE], [5, M.LEATHER]]); }, 1.95, 1.6);
     sign(s, [20, 3], 10, tribe);
-  }); });
+}
+function trunk(g: G, j: Joints, tribe: Tribe): void {
+  at(g, j.hip, j.hipLean + j.lean * 0.3, () => { sprite(g, `champion-trunk-${tribe}`, [-70, -112, 72, 40], (s) => { trunkArt(s, tribe); }); });
 }
 /** A collar of fur around the neck. The head stands on it. */
-function collar(g: G, j: Joints): void {
-  at(g, chestAt(j, 2, -6), j.lean, () => { sprite(g, 'champion-collar', [-70, -50, 72, 66], (s) => {
+export function collarArt(s: G): void {
     const edge: Point[] = [[-54, 14], [-42, 26], [-24, 30], [-4, 37], [16, 34], [36, 26], [50, 12]];
     furry(s, curve(edge, 4), ([x]) => Math.PI / 2 - x * 0.006, HIDE, { long: 24, wide: 7, rows: 3 });
     part(s, form([[-54, 14], [-50, -10], [-28, -32], [0, -38], [30, -30], [48, -8], [50, 12], [36, 26], [16, 34], [-4, 37], [-24, 30], [-42, 26]]), FUR, { drop: 2, size: 1.3, turn: 1.5, grain: 1, paint: () => { for (let row = 0; row < 5; row++) for (let i = 0; i < 13; i++) { const [x, y] = [-56 + i * 9 + (row % 2) * 4, -34 + row * 14]; brushed(s, [[x, y], [x * 1.04, y + 10], [x * 1.1, y + 22]], ink(mix(FUR.low, FUR.hi, luck(row * 13 + i) * 0.8), 0.9), 5.5, 0.8); } } });
-  }); });
 }
+const collar = (g: G, j: Joints): void => { at(g, chestAt(j, 2, -6), j.lean, () => { sprite(g, 'champion-collar', [-70, -50, 72, 66], collarArt); }); };
 /** A small plate of bone on the near shoulder, well below the jaw. */
-function plate(g: G, { near, lean }: Joints, tribe: Tribe): void {
-  const turn = clamp((angle(near.from, near.joint) - Math.PI / 2) * 0.4, -0.45, 0.5) + lean * 0.3;
-  at(g, plus(near.from, [-4, 7]), turn, () => { sprite(g, `champion-plate-${tribe}`, [-34, -28, 34, 36], (s) => {
-    furry(s, curve([[-21, 8], [-8, 14], [6, 14], [18, 8]], 3), () => Math.PI / 2, FUR, { long: 14, wide: 5, rows: 3 });
+export function plateArt(s: G, tribe: Tribe, hairy = true): void {
+    if (hairy) furry(s, curve([[-21, 8], [-8, 14], [6, 14], [18, 8]], 3), () => Math.PI / 2, FUR, { long: 14, wide: 5, rows: 3 });
     part(s, form([[-25, 9, true], [-23, -8], [-8, -20], [10, -19], [22, -6], [21, 8, true], [10, 5], [-2, 9], [-13, 5]]), M.BONE, { drop: 4, size: 0.7, grain: 1 });
     sign(s, [-1, -6], 7.6, tribe);
-  }); });
+}
+function plate(g: G, { near, lean }: Joints, tribe: Tribe): void {
+  const turn = clamp((angle(near.from, near.joint) - Math.PI / 2) * 0.4, -0.45, 0.5) + lean * 0.3;
+  at(g, plus(near.from, [-4, 7]), turn, () => { sprite(g, `champion-plate-${tribe}`, [-34, -28, 34, 36], (s) => { plateArt(s, tribe); }); });
 }
 
-function claws(g: G, { at: place, turn }: Grip, far: boolean, spread: number): void {
+export function claws(g: G, { at: place, turn }: Grip, far: boolean, spread: number): void {
   const m = turnedAway(HIDE, far);
   at(g, place, turn, () => {
     part(g, form([[-13, -10], [4, -14], [17, -10], [20, 2], [14, 12], [-4, 13], [-14, 8]]), m, { drop: far ? 0 : 3, size: 0.7 });
@@ -274,18 +279,18 @@ function claws(g: G, { at: place, turn }: Grip, far: boolean, spread: number): v
   });
 }
 /** Three claws on a foot, which roll with it. */
-function toes(g: G, { end, roll }: Leg, far: boolean): void {
+export function toes(g: G, { end, roll }: Leg, far: boolean): void {
   for (const [x, y] of [[BUILD.foot * 0.8, 9], [BUILD.foot * 1.02, 7], [BUILD.foot * 1.2, 4]] as const) at(g, plus(end, turned([x, y], Math.min(roll, 0.12))), Math.min(roll, 0.12), () => { part(g, ribbon([[-5, -2], [5, -1], [13, 5]], [7, 6, 0.6]), turnedAway(M.BONE, far), { drop: 1.5, size: 0.3, grain: 0.3 }); });
 }
 /** Long hair below the knee and at the elbow. */
-function tufts(g: G, a: Point, b: Point, far: boolean, side: number): void {
+export function tufts(g: G, a: Point, b: Point, far: boolean, side: number): void {
   const along = angle(a, b);
   const points = Array.from({ length: 7 }, (_, i): Point => { const k = -0.05 + i * 0.1; return plus([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], turned([0, side * (11 - i * 0.6)], along)); });
   furry(g, points, () => along + side * 0.55, turnedAway(HIDE, far), { long: 12, wide: 4.2, rows: 2 });
 }
 
 /** A cuff of bone with a line of light. */
-const guard = (far: boolean, tribe: Tribe) => (s: G): void => {
+export const guard = (far: boolean, tribe: Tribe) => (s: G): void => {
   for (const x of [6, 36]) part(s, ribbon([[x - 1.4, -9], [x + 1.4, 0], [x - 1.4, 9]], [6, 6.4, 6]), turnedAway(M.LEATHER, far), { drop: 1, size: 0.24 });
   part(s, form([[9, -11, true], [33, -9, true], [35, 0], [33, 8.6, true], [9, 10.6, true], [11, 0]]), turnedAway(M.BONE, far), { drop: 2, size: 0.5, grain: 0.6 });
   cracks(s, [[[14, 3], [19, -3], [24, 3], [29, -2]]], TRIBE[tribe].lamp, 1.3);

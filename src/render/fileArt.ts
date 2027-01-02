@@ -2,6 +2,7 @@ import type { GameObjects } from 'phaser';
 import type { Gift } from '../sim';
 import { type Art, type ArtSet, findArt, type Folder, pictureAt } from './artSets';
 import { type Extent, type Frame, frameAround, frameKey, type Movement } from './bake';
+import { type ClashDrawings, USUAL_CLASH } from './drawings/clash';
 import type { Land } from './drawings/land';
 import type { Picture } from './drawings/sparks';
 import type { Look } from './drawings/levels';
@@ -32,6 +33,7 @@ export interface DrawnStyle {
   paintVillage?: (g: CanvasRenderingContext2D) => void;
   /** Pieces of battle effects that replace the usual ones with the same names. */
   effects?: readonly Picture[];
+  clash?: ClashDrawings;
 }
 
 /** Something from a set or another style, ready to be put into a texture like a drawing. */
@@ -68,6 +70,8 @@ export function useDrawnStyle(chosen: DrawnStyle | null): void {
 }
 
 export const drawnStyle = (): DrawnStyle | null => style;
+
+export const clashDrawings = (): ClashDrawings => style?.clash ?? USUAL_CLASH;
 
 /** The background of the set, or null if the land has to be drawn. */
 export const landFile = (): HTMLImageElement | null => current.land;

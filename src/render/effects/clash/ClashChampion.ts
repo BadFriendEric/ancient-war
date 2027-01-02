@@ -1,32 +1,29 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { PlayerId } from '../../../sim';
-import { type Limb, mix, type Point } from '../../drawings/draw';
-import { FOUR, PALETTES, TRIBES } from '../../drawings/drawFigure';
-import { FUR, JAW, RESTING, STAFF } from '../../drawings/clash';
+import type { Limb } from '../../drawings/draw';
+import { FOUR, TRIBES } from '../../drawings/drawFigure';
+import { RESTING } from '../../drawings/clash';
+import { clashDrawings } from '../../fileArt';
 import { angleOf, type Pose, solve } from './champion';
-import { Brush, colorOf } from './Brush';
+import { colorOf } from './Brush';
 import { addLight, addPart } from './clashArt';
-import { drawBlaze, drawBreath, drawCrown, drawEye } from './spirit';
+import { FlatCape, FlatSpirit } from './FlatSpirit';
+import { PaintedCape, PaintedSpirit } from './PaintedSpirit';
 
-const TORSO = 78;
 const HEAD = 1.26;
-/** Antlers are a little larger than the rest of the head. */
-const ANTLERS = { x: -2, y: 4, scale: 1.1 };
-/** Elements at the tips of the antlers, on the left and right. */
-const TIPS = [
-  ['earth', -76, -128],
-  ['fire', -50, -153],
-  ['air', 58, -154],
-  ['water', 84, -128],
-] as const;
 
-const hex = (color: readonly number[]) =>
-  `#${color.map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
-/** One long strip of the cape for each element. */
-const CAPE = FOUR.map((name) => {
-  const color = mix(PALETTES[name].glow[2], FUR.deep, 0.25);
-  return { color: hex(color), dark: hex(mix(color, '#241a4e', 0.52)) };
-});
+/** What moves all the time, in flat shapes or in pictures. */
+export interface Spirit {
+  /** Behind the antlers, in the mouth and in the socket. */
+  readonly behind: GameObjects.GameObject;
+  readonly breath: GameObjects.GameObject;
+  readonly eyes: GameObjects.GameObject;
+  update: (pose: Pose, time: number, wind: number) => void;
+}
+export interface Cape {
+  readonly object: GameObjects.Graphics | GameObjects.Container;
+  update: (time: number, wind: number) => void;
+}
 
 interface LimbParts {
   upper: GameObjects.Image;
@@ -39,21 +36,21 @@ interface LimbParts {
 /** A champion up close, put together from prepared parts so that it can move in any way. */
 export class ClashChampion {
   readonly container: GameObjects.Container;
-  readonly #player: PlayerId;
-  readonly #cape: Brush;
+  readonly #cape: Cape;
   readonly #body: GameObjects.Container;
   readonly #strips: GameObjects.Image[];
   readonly #head: GameObjects.Container;
-  readonly #behind: Brush;
+  readonly #spirit: Spirit;
   readonly #aura: GameObjects.Image;
   readonly #antlerLight: GameObjects.Image;
+  readonly #tipNames: readonly (typeof FOUR)[number][];
   readonly #tips: GameObjects.Image[];
-  readonly #mane: GameObjects.Image;
+  /** The one behind first. */
+  readonly #manes: readonly GameObjects.Image[];
   readonly #throat: GameObjects.Image;
   readonly #jaw: GameObjects.Image;
-  readonly #breath: Brush;
-  readonly #eyes: Brush;
   readonly #staff: GameObjects.Container;
+  readonly #orbit = clashDrawings().orbit;
   readonly #orbs: GameObjects.Image[];
   /** The far arm holds the staff from above, or is behind the body. */
   readonly #farArms: readonly { holds: boolean; group: GameObjects.Container; arm: LimbParts }[];
@@ -63,16 +60,15 @@ export class ClashChampion {
   readonly #legs: readonly { side: 'near' | 'far'; leg: LimbParts }[];
 
   constructor(scene: Scene, player: PlayerId) {
-    this.#player = player;
+    const { jaw, antlers: crown, tips, isPainted } = clashDrawings();
     const part = (name: string) => addPart(scene, player, name);
     const group = (children: GameObjects.GameObject[]) =>
       scene.make.container({}, false).add(children);
-    const brush = () => new Brush(scene.make.graphics({}, false));
-    const arm = (side: 'near' | 'far'): LimbParts => ({
+    const arm = (side: 'near' | 'far', hand = `${side}-hand`): LimbParts => ({
       upper: part(`${side}-upper`),
       light: part(`${side}-upper-light`),
       lower: part(`${side}-fore`),
-      end: part(`${side}-hand`),
+      end: part(hand),
       resting: RESTING[`${side}Arm`],
     });
     const leg = (side: 'near' | 'far'): LimbParts => ({
@@ -83,35 +79,34 @@ export class ClashChampion {
       resting: RESTING[`${side}Leg`],
     });
 
-    this.#cape = brush();
+    this.#cape = isPainted ? new PaintedCape(scene, player) : new FlatCape(scene);
+    this.#spirit = isPainted ? new PaintedSpirit(scene, player) : new FlatSpirit(scene, player);
     this.#strips = FOUR.map((_, i) => part(`strip${i}`).setX(-19 + i * 12.5));
     this.#body = group([part('body'), ...this.#strips, part('mantle')]);
 
-    this.#behind = brush();
     this.#aura = addLight(scene, 'glow')
       .setPosition(-20, -34)
       .setScale(150 / 64)
       .setTint(colorOf(TRIBES[player][1]));
-    this.#tips = TIPS.map(([name, x, y]) => addLight(scene, name).setPosition(x, y));
+    this.#tips = tips.map(([name, x, y]) => addLight(scene, name).setPosition(x, y));
+    this.#tipNames = tips.map(([name]) => name);
     this.#antlerLight = part('antlers-light');
-    this.#mane = part('mane');
+    this.#manes = (isPainted ? ['mane0', 'mane1', 'mane2'] : ['mane']).map(part);
     this.#throat = part('throat');
-    this.#jaw = part('jaw').setPosition(...JAW);
-    this.#breath = brush();
-    this.#eyes = brush();
+    this.#jaw = part('jaw').setPosition(...jaw);
     const antlers = group([part('antlers'), this.#antlerLight, ...this.#tips])
-      .setPosition(ANTLERS.x, ANTLERS.y)
-      .setScale(ANTLERS.scale);
+      .setPosition(crown.x, crown.y)
+      .setScale(crown.scale);
     this.#head = group([
       this.#aura,
-      this.#behind.graphics,
+      this.#spirit.behind,
       antlers,
-      this.#mane,
+      ...this.#manes,
       this.#throat,
-      this.#breath.graphics,
+      this.#spirit.breath,
       this.#jaw,
       part('skull'),
-      this.#eyes.graphics,
+      this.#spirit.eyes,
       part('brow'),
     ]).setScale(HEAD);
 
@@ -120,7 +115,7 @@ export class ClashChampion {
 
     const list = ({ upper, light, lower, end }: LimbParts) => [upper, light, lower, end];
     this.#farArms = [false, true].map((holds) => {
-      const parts = arm('far');
+      const parts = arm('far', isPainted && !holds ? 'far-claw' : undefined);
       return { holds, arm: parts, group: group(list(parts)) };
     });
     this.#farShoulder = part('far-shoulder');
@@ -132,7 +127,7 @@ export class ClashChampion {
     ];
     const { upper, light, lower, end } = this.#nearArm;
     this.container = group([
-      this.#cape.graphics,
+      this.#cape.object,
       this.#farShoulder,
       ...this.#farArms.filter(({ holds }) => !holds).map(({ group: behind }) => behind),
       ...this.#legs.flatMap(({ leg: parts }) => list(parts)),
@@ -153,8 +148,8 @@ export class ClashChampion {
     const rig = solve(pose);
     const { power, roar, flare, lean, staff } = pose;
 
-    this.#drawCape(time, wind);
-    this.#cape.graphics.setRotation(lean);
+    this.#cape.update(time, wind);
+    this.#cape.object.setRotation(lean);
     this.#body.setRotation(lean);
     this.#strips.forEach((strip, i) => {
       strip.setRotation(-Math.sin(time * 2.4 + i) * 0.08);
@@ -176,29 +171,25 @@ export class ClashChampion {
     this.#staff.setPosition(hx + c * pose.grip, hy + s * pose.grip).setRotation(staff);
     this.#orbs.forEach((orb, i) => {
       const a = time * 3 + (i / 4) * Math.PI * 2;
-      orb.setPosition(STAFF + 40 + Math.cos(a) * 15, Math.sin(a) * 17).setScale(0.7 / 2.5);
+      orb.setPosition(this.#orbit + Math.cos(a) * 15, Math.sin(a) * 17).setScale(0.7 / 2.5);
       this.#stir(orb, i, time);
     });
 
     this.#head.setPosition(...rig.head).setRotation(lean * 0.4 + pose.head);
-    this.#behind.clear();
-    drawCrown(this.#behind, this.#player, power, time);
-    drawBlaze(this.#behind, this.#player, power, time, wind);
+    this.#spirit.update(pose, time, wind);
     this.#aura.setAlpha(0.45 * power);
     this.#antlerLight.setAlpha(power);
     this.#tips.forEach((tip, i) => {
       tip.setScale((0.8 + (0.4 + flare * 0.6) * 0.3) / 2.5);
-      this.#stir(tip, FOUR.indexOf(TIPS[i]?.[0] ?? 'fire'), time);
+      this.#stir(tip, FOUR.indexOf(this.#tipNames[i] ?? 'fire'), time);
     });
-    this.#mane.setRotation(Math.sin(time * 3) * 0.03);
+    this.#manes.forEach((mane, i) => {
+      mane.setRotation(Math.sin(time * 3 - i * 0.7) * 0.03 - wind * 0.05 * i);
+    });
     // The mouth is drawn wide open, from 30 above its middle.
     this.#throat.setScale(this.#throat.scaleX, this.#throat.scaleX * (0.63 + roar * 0.37));
     this.#throat.setY(-30 + 30 * (0.63 + roar * 0.37));
-    this.#breath.clear();
-    drawBreath(this.#breath, this.#player, roar, time);
     this.#jaw.setRotation(roar * 0.5);
-    this.#eyes.clear();
-    drawEye(this.#eyes, this.#player, pose, time);
   }
 
   /** Elements never hold still: wind turns and fire flickers. */
@@ -206,27 +197,6 @@ export class ClashChampion {
     const name = FOUR[element];
     if (name === 'air') image.setRotation(-time * 6);
     else if (name === 'fire') image.scaleY *= 1 + Math.sin(time * 13) * 0.12;
-  }
-
-  #drawCape(time: number, wind: number): void {
-    this.#cape.clear();
-    CAPE.forEach(({ color, dark }, i) => {
-      const s = (k: number) => Math.sin(time * 3 + i + k) * 5;
-      const x = -34 + i * 15;
-      const path: Point[] = [
-        [x, -TORSO + 4],
-        [x - 26 - wind * 26 + s(0), -34 - wind * 14],
-        [x - 36 - wind * 70 + s(1), 24 - wind * 34],
-        [x - 48 - wind * 112 + s(2) * 2, 78 - wind * 56 + (i % 2) * 12],
-      ];
-      this.#cape.ribbon(path, [22, 28, 28, 2], dark);
-      // The lit part leaves a dark edge on the left.
-      this.#cape.ribbon(
-        path.map(([px, py]): Point => [px + 2.4, py - 1.5]),
-        [17, 22, 22, 1],
-        color,
-      );
-    });
   }
 }
 

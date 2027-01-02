@@ -13,6 +13,7 @@ import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
 import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
 import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
+import { INK_CLASH } from './clash';
 import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { lodge } from './lodgeLevels';
 import type { G } from './paint';
@@ -156,4 +157,5 @@ export const INK: DrawnStyle = {
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
   effects: INK_PICTURES,
+  clash: INK_CLASH,
 };

@@ -40,12 +40,19 @@
     </nav>
     <script type="module">
       // Throwaway. Runs the real scene of the game on its own, at any moment. The address can hold
-      // the same settings: ?t=2.4&own=sacredSprings&enemy=unbowed-water&calm=1
+      // the same settings: ?t=2.4&own=sacredSprings&enemy=unbowed-water&calm=1, and
+      // ?art=beast-cloaks-3 for another style.
       import { Game } from 'phaser';
       import { AscensionCinematic } from '/src/render/effects/AscensionCinematic';
+      import { prepareClash } from '/src/render/effects/clash/clashArt';
       import { FlashLimiter } from '/src/render/effects/FlashLimiter';
       import { createGameConfig } from '/src/render/config';
       import { MatchScene } from '/src/render/MatchScene';
+
+      import { bakeWaiting } from '/src/render/sheets';
+      import { useDrawnStyle } from '/src/render/fileArt';
+      import { FINE } from '/src/render/drawings/fine/set';
+      import { INK } from '/src/render/drawings/ink/set';
 
       import { ELEMENTS, FORMS, ORDERS, WILD_CARDS } from '/src/sim';
 
@@ -63,6 +70,7 @@
 
       const $ = (id) => document.querySelector(`#${id}`);
       const asked = new URLSearchParams(location.search);
+      useDrawnStyle(asked.get('art') === 'beast-cloaks-3' ? INK : FINE);
       for (const id of ['own', 'enemy']) {
         for (const power of CHOICES) $(id).append(new Option(power));
         $(id).value = asked.get(id) ?? (id === 'own' ? 'eruption' : 'earlyWisdom');
@@ -72,7 +80,7 @@
       let playing = !asked.has('t');
 
       const match = new MatchScene();
-      window.game = new Game(createGameConfig('game', match));
+      window.game = new Game(createGameConfig('game', match, 'Match'));
       let cinematic;
       const PHASES = [
         ['clash', 0, 3],
@@ -82,13 +90,15 @@
       const create = match.create.bind(match);
       match.create = () => {
         create();
-        for (const child of [...match.children.list]) if (child.depth === 2) child.destroy();
+        for (const child of match.children.list) child.setVisible?.(false);
+        prepareClash(match);
         match.input.removeAllListeners();
         cinematic = new AscensionCinematic(match, new FlashLimiter());
       };
       const times = [];
       match.update = (_, delta) => {
         times.push(delta);
+        bakeWaiting(match, 200);
         if (playing) now = (now + Math.min(delta, 100) / 1000) % 12.5;
         const [phase, from, to] = PHASES.findLast(([, from]) => now >= from);
         const moment = {

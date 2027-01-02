@@ -46,7 +46,7 @@ function fall(body: G, copy: G, map: G, { ambient, lights }: Night, [left, up]: 
 }
 
 /** Paints a character or a building with its feet at 0,0 of `g`. */
-export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Night): void {
+export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Night, rim: string = RIM): void {
   const sharp = g.getTransform().a;
   // Whole pixels, so that nothing blurs when the layers are put together.
   const [left, up] = [Math.ceil(area[0] * sharp), Math.ceil(area[1] * sharp)];
@@ -81,6 +81,6 @@ export function onStage(g: G, paint: (body: G) => void, area = AREA, night?: Nig
   tinted.drawImage(solid.canvas, 0, 0);
   tinted.globalCompositeOperation = 'destination-out';
   tinted.drawImage(solid.canvas, 1.8 * sharp, 1.6 * sharp);
-  fill(RIM);
+  fill(rim);
   put(tinted);
 }

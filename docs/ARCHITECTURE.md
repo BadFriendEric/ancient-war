@@ -240,7 +240,7 @@ The world is 1280x720 game pixels, scaled to fit the screen. The layout is lands
 
 The simulation only knows distances along a straight lane. **`map.ts` is the only place that turns a distance into a point on the screen**, so the road can change shape without touching the rules.
 
-The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. If the drawings are missing or fail, the picture stays dark and the choices still work.
+The full-screen scene of an Ascension is `effects/AscensionCinematic.ts`. `ascensionTiming.ts` turns the ticks left and `SimRunner.alpha` into its progress, so the scene has no clock of its own. What it shows is in `effects/clash`: `story.ts` turns that progress into poses and camera, and everything else only draws them. A style can bring its own parts as `clash` in its `DrawnStyle` (`ClashDrawings` in `drawings/clash.ts`). If these are painted (`isPainted`), `PaintedSpirit.ts` and `paintedPowers.ts` turn and stretch pictures for fire, eyes, capes and powers. Otherwise `FlatSpirit.ts` and `powers.ts` draw flat shapes every frame. If the drawings are missing or fail, the picture stays dark and the choices still work.
 
 The cards are drawn by `drawings/relics.ts` into one canvas each, again and again while they move, at most one card per frame. They hold still in the calm version, and on devices that need too long to draw them.
 
