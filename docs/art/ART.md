@@ -6,7 +6,7 @@
 
 The game shows **Beast Cloaks 2**, the same style as the first version with more care and detail. The owner chose it from three directions and made it the default for now, both on 31 December 2026. Testing mode can [switch to version 1](ART-SETS.md#a-second-style-drawn-by-code).
 
-**The next style is [Beast Cloaks 3](BEAST-CLOAKS-3.md),** darker and painted with ink. It is being made, and this page will change with it.
+**[Beast Cloaks 3](BEAST-CLOAKS-3.md)** is darker and painted with ink. It was finished, but the owner and playtesters preferred version 2, so only testing mode shows it. **[Beast Cloaks 4](BEAST-CLOAKS-4.md)** is the plan for later: the look of version 2 with better movement.
 
 **What version 2 adds:** a soft turn from light to shadow on every shape, stitches, fur, feathers and worn bone, light in the air around whatever glows, and more pictures in each movement. Outlines, colours, sizes and every rule below stay the same.
 
