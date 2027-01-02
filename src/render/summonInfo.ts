@@ -30,8 +30,8 @@ const ofRoad = (distance: number): string => `${Math.round(distance / 1_000)}% o
 /** Everything about it in plain numbers, for whoever holds its card. */
 export function summonDetails(summon: SummonType, rules: DeepReadonly<Rules>): string {
   const { ritual } = rules;
-  const { health, attack } = ritual.summons[summon];
-  const strength = `${health} health, ${attack} damage.`;
+  const { health, attack, stones } = ritual.summons[summon];
+  const strength = `${health} health, ${attack} damage. Uses up ${stones} lit stones. They light up again one by one, every ${seconds(ritual.stoneTicks)} seconds.`;
   if (summon === 'frostSpirit') {
     return `Freezes their foremost units and everyone within ${ofRoad(ritual.frostReach)} behind them for ${seconds(ritual.frostTicks)} seconds. Nobody frozen moves or strikes. It attacks until the ice melts. ${strength}`;
   }

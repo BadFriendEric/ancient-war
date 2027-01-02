@@ -7,7 +7,6 @@ import {
   canBeFortified,
   CLOUD,
   championStats,
-  circleOpensAt,
   type Command,
   type DeepReadonly,
   ELEMENTS,
@@ -125,7 +124,7 @@ export interface PlaceOption {
   /** One low card above all others, as wide as they are together. */
   banner: boolean;
   /** Who answers the dance, with a picture, and how many stones that takes. */
-  summon: { type: SummonType; stones: number; missing: boolean } | null;
+  summon: { type: SummonType; stones: number; lit: number } | null;
 }
 
 /** What fits into one line of a usual card, and of one with an infusion to choose. */
@@ -259,9 +258,8 @@ function option(
 
 /** Whom you can call now. While a dance goes on, nobody else can come. */
 function circleOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOption[] {
-  const { own, clock } = view;
+  const { own } = view;
   if (own.ritual.rite !== null) return [];
-  const isOpen = clock >= circleOpensAt(rules);
   return SUMMON_TYPES.map((type): PlaceOption => {
     const { stones } = rules.ritual.summons[type];
     const cost = summonCost(type, rules);
@@ -279,7 +277,7 @@ function circleOptions(view: PlayerView, rules: DeepReadonly<Rules>): PlaceOptio
       ),
       opens: { kind: 'summon', summon: type },
       details: summonDetails(type, rules),
-      summon: { type, stones, missing: isOpen && own.ritual.stones < stones },
+      summon: { type, stones, lit: own.ritual.stones },
     };
   });
 }

@@ -75,6 +75,27 @@ export function dancePlaces(
   return kept;
 }
 
+/** The stone that lights up next, in the order they wake. */
+export interface Charge {
+  stone: number;
+  /** How much of its light it has, from 0 to 1. */
+  share: number;
+  /** Until it is awake. */
+  ticks: number;
+}
+
+/** `null` while all of your stones are awake. */
+export function nextStone({ own, clock }: PlayerView, rules: DeepReadonly<Rules>): Charge | null {
+  const { stones, nextStoneIn } = own.ritual;
+  if (stones >= STONES || isSandbox(rules)) return null;
+  const opens = circleOpensAt(rules);
+  // Until the circle opens, they wake by the clock of the match.
+  const isOpen = clock >= opens;
+  const whole = isOpen ? rules.ritual.stoneTicks : opens / STONES;
+  const ticks = isOpen ? nextStoneIn : (stones + 1) * whole - clock;
+  return { stone: stones, share: Math.min(1, Math.max(0, 1 - ticks / whole)), ticks };
+}
+
 /** What a circle shows now, for either player. */
 export interface CircleLook {
   stones: number;
@@ -134,7 +155,8 @@ export function circleStatus(view: PlayerView): string {
 }
 
 /** Above the cards of the circle. */
-export function circleTitle({ own, clock }: PlayerView, rules: DeepReadonly<Rules>): string {
+export function circleTitle(view: PlayerView, rules: DeepReadonly<Rules>): string {
+  const { own, clock } = view;
   const { rite, stones } = own.ritual;
   if (rite !== null) {
     return rite.comesIn === null
@@ -143,8 +165,12 @@ export function circleTitle({ own, clock }: PlayerView, rules: DeepReadonly<Rule
   }
   const left = circleOpensAt(rules) - clock;
   if (left > 0) return `The ritual circle wakes up in ${formatClock(left)}`;
-  const todo = 'Choose a creature, then who dances';
-  return isSandbox(rules) ? todo : `${todo}. ${stones} of ${STONES} stones are awake`;
+  const todo = 'Choose a creature';
+  if (isSandbox(rules)) return todo;
+  const next = nextStone(view, rules);
+  if (next === null) return `${todo}. All ${STONES} stones are lit`;
+  const seconds = Math.ceil(next.ticks / TICK_RATE);
+  return `${todo}. ${stones} of ${STONES} stones are lit, the next in ${seconds} s`;
 }
 
 /** The middle of your circle. */

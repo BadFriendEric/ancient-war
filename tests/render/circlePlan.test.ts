@@ -10,6 +10,7 @@ import {
   comingText,
   dancePlaces,
   danceStep,
+  nextStone,
   STONE_SPOTS,
 } from '../../src/render/circlePlan';
 import { blowsOf } from '../../src/render/effects/blows';
@@ -129,11 +130,24 @@ describe('the cards of the circle', () => {
     state.players[0].ritual.stones = 2;
     state.players[0].resources.water = 0;
     const [frost, worm, giant] = cards(state);
-    expect(frost).toMatchObject({ possible: false, summon: { missing: false } });
+    expect(frost).toMatchObject({ possible: false, summon: { stones: 2, lit: 2 } });
     expect(frost?.amounts.map(({ missing }) => missing)).toEqual([true, false]);
-    expect(worm).toMatchObject({ possible: false, summon: { missing: true } });
+    expect(worm).toMatchObject({ possible: false, summon: { stones: 3, lit: 2 } });
     expect(giant).toMatchObject({ possible: false });
-    expect(circleTitle(viewFor(state, 0), DEFAULT_RULES)).toContain('2 of 6 stones');
+    expect(circleTitle(viewFor(state, 0), DEFAULT_RULES)).toContain('2 of 6 stones are lit');
+  });
+
+  it('say how soon the next stone lights up, before and after the circle opens', () => {
+    const { stoneTicks } = DEFAULT_RULES.ritual;
+    const state = open();
+    expect(nextStone(viewFor(state, 0), DEFAULT_RULES)).toBeNull();
+    state.players[0].ritual.stones = 4;
+    state.players[0].ritual.nextStoneIn = stoneTicks / 2;
+    const look = () => nextStone(viewFor(state, 0), DEFAULT_RULES);
+    expect(look()).toEqual({ stone: 4, share: 0.5, ticks: stoneTicks / 2 });
+    state.clock = OPEN / 4;
+    state.players[0].ritual.stones = 1;
+    expect(look()).toEqual({ stone: 1, share: 0.5, ticks: OPEN / 12 });
   });
 
   it('wait for the circle to open, and for a dance to end', () => {

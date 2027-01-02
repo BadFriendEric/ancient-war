@@ -9,7 +9,7 @@ What changed for players, newest first. Version 1.0 will be the public beta, and
 - **A ring of ancient stones now lies across the river. It wakes up at 3:00.** Your gatherers dance in it, and something huge answers.
 - **Tap the circle, choose a creature, then tap who dances.** Everyone who can stands in the light and waves at you. Your tap pays. They go back to their work by themselves afterwards.
 - **More dancers are faster:** one needs 20 seconds, two need 13 and three need 10. But nobody gathers while they dance.
-- **Six stones show when you can summon.** Each creature puts some of them to sleep, and every 15 seconds one wakes again.
+- **Six stones are your charges.** Each creature uses up some of the lit ones, as its card shows. Then they light up again one by one, every 15 seconds. You can watch the light rise in the next one.
 - **Frost Spirit** (80 Water and 80 Air, 2 stones): freezes the enemy's front line for 5 seconds, then melts away.
 - **Sand Worm** (120 Earth and 120 Air, 3 stones): bursts out of the ground where most enemies are together, and throws them back.
 - **Grove Giant** (200 Earth and 200 Water, 6 stones): very tough, and heals every friend near it.

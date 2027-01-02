@@ -1,6 +1,6 @@
 # The ritual circle
 
-Gatherers dance in a ring of ancient stones, and something huge answers. **Steps 1 and 2 are built and wait for a playtest:** the rules, the circle, and the Frost Spirit, the Sand Worm and the Grove Giant with simple pictures. [DESIGN.md](../DESIGN.md#the-ritual-circle) has the rules as they are in the game, and [What was added](#what-was-added) lists what this plan had left open. All numbers are first guesses, and what is marked **(proposed)** isn't agreed.
+Gatherers dance in a ring of ancient stones, and something huge answers. **Steps 1 and 2 are built, and the owner keeps them:** the rules, the circle, and the Frost Spirit, the Sand Worm and the Grove Giant with simple pictures. [DESIGN.md](../DESIGN.md#the-ritual-circle) has the rules as they are in the game, and [What was added](#what-was-added) lists what this plan had left open. All numbers are first guesses, and what is marked **(proposed)** isn't agreed.
 
 It replaces the part about the ritual circle in [NEW-UNITS.md](NEW-UNITS.md), which has the thoughts behind it.
 
@@ -78,9 +78,9 @@ Each pair of elements calls one creature. **It has the gifts of both its element
 ## Order of work
 
 1. **Rules** (built), with the first three: **Frost Spirit, Sand Worm and Grove Giant.** One prepares an attack, one breaks up a crowd, and one lasts. None of them fills the road with more small units. The opponent uses the circle too.
-2. **The circle and the dance** (built), with simple pictures of the creatures in Beast Cloaks 2. **Now a playtest.**
+2. **The circle and the dance** (built), with simple pictures of the creatures in Beast Cloaks 2.
 3. **Better art** for what stays, in the later art phase.
-4. **The other three.** Mist Walkers come last, because they add four bodies to a crowded road and do nearly the same as Hawk Riders. The Storm Serpent must feel different from a Thunderhead.
+4. **The other three,** and later even more. The owner wants to lean into the circle, but three creatures are enough for now. Mist Walkers come last, because they add four bodies to a crowded road and do nearly the same as Hawk Riders. The Storm Serpent must feel different from a Thunderhead.
 
 ## Notes for building it
 
@@ -105,6 +105,13 @@ Decided while building, and not agreed yet. **(proposed)**
 - **You hear the enemy's circle glow as loudly as your own,** because it is a warning.
 - **In the sandbox of testing mode,** summons are free and all stones stay awake.
 
+## What the owner said
+
+After the first playtest: "an extremely fun addition to the game. 10/10." Two things were unclear, and have changed since:
+
+- **That you have to tap a gatherer.** Now the land turns dark, and light falls on everyone who could dance.
+- **What the stones are for.** Now the cards show how many a creature uses up, and the stones show how they fill again.
+
 ## What the automated matches say
 
 100 matches for each pairing, as far as scripted opponents can tell:
@@ -114,7 +121,7 @@ Decided while building, and not agreed yet. **(proposed)**
 - **Matches are slightly longer:** 431 seconds instead of 420. More are turned around: 39% instead of 36%.
 - Each player summons about 1.3 times per match. The Frost Spirit is called most, and the Grove Giant least.
 
-Nothing was tuned yet. That comes after the playtest.
+Nothing was tuned yet.
 
 ## Questions while playing
 

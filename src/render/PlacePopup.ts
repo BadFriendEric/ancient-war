@@ -43,7 +43,14 @@ const INFUSION_WIDTH = 332;
 /** What it does in plain numbers, above the cards while you hold one. */
 const DETAILS = { width: 700, letters: 60, line: 28, top: 68 };
 /** Of a creature that answers a dance, with its picture. */
-const SUMMON_CARD = { width: 262, height: 206, picture: { x: 54, y: 156 }, text: 180 };
+const SUMMON_CARD = {
+  width: 262,
+  height: 252,
+  picture: { x: 54, y: 156 },
+  text: 180,
+  /** The stones it uses up, and how far they are apart. */
+  stones: { y: 246, apart: 29 },
+};
 /** Left of the circle, so that the whole fight stays visible while you choose whom to call. */
 const SUMMONS_AT = { right: 814, top: 408 };
 const PER_ROW = 5;
@@ -353,7 +360,7 @@ export class PlacePopup {
   /** A creature on the left, and what it does on the right. Below, what it costs. */
   #summonOn(
     { name, lines, amounts }: PlaceOption,
-    { type, stones, missing }: NonNullable<PlaceOption['summon']>,
+    { type, stones, lit }: NonNullable<PlaceOption['summon']>,
     width: number,
   ): GameObjects.GameObject[] {
     const scene = this.#scene;
@@ -366,22 +373,25 @@ export class PlacePopup {
       art,
       line(width / 2, 22, name, COLORS.highlightText),
       ...lines.map((words, i) => line(text, 60 + i * 28, words, '#b8bfcc')),
-      ...this.#amountsInRow(amounts, 97, 182),
-      ...this.#stonesOn(stones, missing, width - 30),
+      ...this.#amountsInRow(amounts, width / 2, 182),
+      ...this.#stonesOn(stones, lit, width),
     ];
   }
 
-  /** How many stones fall asleep for it, beside one that is awake. */
-  #stonesOn(stones: number, missing: boolean, x: number): GameObjects.GameObject[] {
+  /** Every stone it uses up. Those that you don't have yet are dark. */
+  #stonesOn(stones: number, lit: number, width: number): GameObjects.GameObject[] {
     const { key, frame, size, pictureOf } = villageSheet('ritual-stone');
-    const stone = this.#scene.add.image(x - 20, 196, key, pictureOf('awake', 0));
-    standOnFeet(stone, frame);
-    return [
-      stone.setScale(size * 0.56),
-      this.#scene.add
-        .text(x, 182, String(stones), textStyle(24, missing ? '#ff9c8a' : undefined))
-        .setOrigin(0, 0.5),
-    ];
+    const { y, apart } = SUMMON_CARD.stones;
+    const color = lit < stones ? '#ff9c8a' : '#b8bfcc';
+    const words = this.#scene.add.text(0, y - 20, 'Uses', textStyle(24, color)).setOrigin(0, 0.5);
+    const left = (width - words.width - 10 - stones * apart) / 2;
+    const row = Array.from({ length: stones }, (_, i) => {
+      const x = left + words.width + 10 + (i + 0.5) * apart;
+      const stone = this.#scene.add.image(x, y, key, pictureOf(i < lit ? 'awake' : 'idle', 0));
+      standOnFeet(stone, frame);
+      return stone.setScale(size * 0.62);
+    });
+    return [words.setX(left), ...row];
   }
 
   /** A bar below each amount of a banner, which ends at `right`. */

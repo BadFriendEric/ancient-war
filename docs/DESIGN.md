@@ -310,7 +310,7 @@ Numbers in this section are first guesses. **(proposed)**
 
 ### The ritual circle
 
-Built for a playtest. Numbers in this section are first guesses. **(proposed)**
+Numbers in this section are first guesses. **(proposed)**
 
 Gatherers dance in a ring of ancient stones, and something huge answers. The circle opens at 3:00 and needs no plot.
 
@@ -455,7 +455,7 @@ A lasting gift to all your units of that element: on the road, still to come, an
 - Buildings the enemy has passed are only scenery for now. Nothing happens to them.
 - The champion's house stands between the first plot and the gathering grounds, and shows its health. Tapping it shows how strong your champion is and which powers it has.
 - During an Ascension, the clash fills the screen and the three cards stand in front of it. Each shows its kind, its element, a picture, its symbol and two short lines: what it does, and what that means for you now, such as "You have 3 Fire lodges". Holding a card shows the details without choosing it.
-- **Your ritual circle lies across the river,** to the right of the Fire and Air sites. Stones that are awake shine. The cards of its creatures open beside it, below the road, with the price and the number of stones. The enemy's is small, on a ledge of the cliff below their castle.
+- **Your ritual circle lies across the river,** to the right of the Fire and Air sites. Stones that are awake shine. Light rises in the one that wakes next, with its seconds at its foot, and it flashes when it is ready. When you call a creature, light flies out of the stones it uses up. The cards of its creatures open beside it, below the road, with the price and a row of the stones it uses. Those that you still lack are dark. The enemy's is small, on a ledge of the cliff below their castle.
 - **While nobody dances yet, the call to choose someone can't be missed.** The land turns dark, and everyone who could go stands in a beam of light, hops and waves below a large arrow. Sparks fly from them to the circle, and a large line says "Tap a gatherer to call the Sand Worm!". Once the first has gone, more dancers are only an offer, so rings and small arrows are enough.
 - You can also tap a gatherer first, and then the circle, to send them into a dance that is under way.
 - Your powers stay in a row at the lower right for the rest of the match, each with its name and the symbol from its card. A symbol flashes when its power does something, such as on the second unit of a Twin Birth, and glows softly for what works all the time in a fight. The name of a Devotion also appears where it works, such as "Twin Birth!" above the lodge, at most every 20 seconds. Tapping one explains it in the corner above. Commands are buttons, so hold them for that.

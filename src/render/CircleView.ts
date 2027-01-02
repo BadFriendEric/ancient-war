@@ -1,5 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { DeepReadonly, PlayerId, PlayerView, Rules, SummonType } from '../sim';
+import {
+  circleOpensAt,
+  type DeepReadonly,
+  type PlayerId,
+  type PlayerView,
+  type Rules,
+  type SummonType,
+  TICK_RATE,
+} from '../sim';
 import { RANKS } from './bake';
 import {
   arrivalPoint,
@@ -9,6 +17,7 @@ import {
   circleStatus,
   comingText,
   danceStep,
+  nextStone,
   STONE_SPOTS,
 } from './circlePlan';
 import { isCalm } from './effects/calm';
@@ -16,7 +25,7 @@ import { standOnFeet } from './fileArt';
 import { sheetOf as gathererSheet } from './GathererView';
 import { areaOf, ENEMY_CIRCLE, type Point } from './map';
 import { SHAKE } from './screenShake';
-import { bakeStill } from './sheets';
+import { bake, bakeStill } from './sheets';
 import { SIZES } from './sizes';
 import { COLORS, outlinedTextStyle } from './style';
 import { summonElements, SUMMON_NAMES } from './summonInfo';
@@ -35,6 +44,12 @@ const NAME_DEPTH = 0.21;
 /** While you can't know who comes, and for the stones. */
 const GOLD = 0xffe08a;
 const ROUND_SECONDS = 1.2;
+/** How long a stone shows that it just woke up, or that its light was used up. */
+const STONE_SHOW = 0.9;
+/** From the foot of a stone up to the middle of its light, and down to its seconds. */
+const STONE_LIGHT = 32;
+const STONE_TALL = 62;
+const STONE_TEXT = 16;
 /** The ground trembles for this long before someone arrives, in ticks. */
 const TREMBLES = 22;
 /** From the middle of the road down to the name of whoever comes, and to another one beside it. */
@@ -43,7 +58,9 @@ const THEIRS = '#ff9c8a';
 const YOURS = '#a8d8ef';
 
 export function createCircleArt(scene: Scene): void {
-  for (const folder of CIRCLE_FOLDERS) bakeStill(scene, villageSheet(folder), RANKS.later);
+  bakeStill(scene, villageSheet('ritual-ground'), RANKS.later);
+  // All of it at once: whether a stone is lit decides whom you can call.
+  bake(scene, villageSheet('ritual-stone'));
 }
 
 interface Circle {
@@ -51,6 +68,10 @@ interface Circle {
   at: Point;
   size: number;
   stones: GameObjects.Image[];
+  /** How many were awake in the last frame. */
+  awake: number | null;
+  /** When each stone last changed, in seconds, and whether it woke up. */
+  changes: Map<number, { at: number; woke: boolean }>;
   /** What was still to wait in the last frame, in ticks. */
   comesIn: number | null;
 }
@@ -64,6 +85,9 @@ export class CircleView {
   readonly #marks: GameObjects.Graphics;
   readonly #names: readonly [GameObjects.Text, GameObjects.Text];
   readonly #status: GameObjects.Text;
+  /** The light that rises in the stone that wakes up next, and its seconds. */
+  readonly #charge: GameObjects.Image;
+  readonly #chargeText: GameObjects.Text;
   /** Around your circle, while a selected gatherer can join the dance. */
   readonly #destination: GameObjects.Rectangle;
   /** Somebody dances at the enemy's. Who and how many, you can't see. */
@@ -89,7 +113,7 @@ export class CircleView {
         standOnFeet(picture, stone.frame);
         return picture;
       });
-      return { player, at, size, stones, comesIn: null };
+      return { player, at, size, stones, awake: null, changes: new Map(), comesIn: null };
     };
     this.#circles = [create(0, CIRCLE, 1), create(1, ENEMY_CIRCLE, ENEMY_CIRCLE.size)];
     this.#light = scene.add.graphics().setDepth(LIGHT_DEPTH);
@@ -104,6 +128,14 @@ export class CircleView {
     this.#names = [name(YOURS), name(THEIRS)];
     this.#status = scene.add
       .text(CIRCLE.x, CIRCLE.y + 70, '', outlinedTextStyle(24, COLORS.highlightText))
+      .setOrigin(0.5)
+      .setDepth(BEAMS_DEPTH);
+    const stone = villageSheet('ritual-stone');
+    this.#charge = scene.add.image(0, 0, stone.key, stone.pictureOf('awake', 0));
+    this.#charge.setScale(stone.size);
+    standOnFeet(this.#charge, stone.frame);
+    this.#chargeText = scene.add
+      .text(0, 0, '', outlinedTextStyle(24, COLORS.highlightText))
       .setOrigin(0.5)
       .setDepth(BEAMS_DEPTH);
     const { width, height } = areaOf('circle');
@@ -150,17 +182,79 @@ export class CircleView {
         )
         .setVisible(true);
     }
+    this.#showCharge(view, rules);
     this.#status.setText(circleStatus(view));
     this.#showDancer(view.enemy.ritual.dancing, seconds);
   }
 
-  #showStones({ stones }: Circle, look: CircleLook, seconds: number): void {
+  #showStones(circle: Circle, look: CircleLook, seconds: number): void {
+    const { stones } = circle;
     const { pictureOf } = villageSheet('ritual-stone');
     stones.forEach((picture, i) => {
       const awake = i < look.stones;
       const phase = (seconds / ROUND_SECONDS / 2 + i / stones.length) % 1;
       picture.setFrame(pictureOf(awake ? 'awake' : 'idle', awake ? phase : 0), false, false);
     });
+    this.#showChanges(circle, look);
+  }
+
+  /** A flash on each stone that wakes up. What a summon uses up flies into the middle of the circle. */
+  #showChanges(circle: Circle, { stones, summon }: CircleLook): void {
+    const { at, size, awake, changes } = circle;
+    const now = this.#scene.time.now / 1000;
+    const before = awake ?? stones;
+    for (let i = Math.min(before, stones); i < Math.max(before, stones); i++) {
+      changes.set(i, { at: now, woke: stones > before });
+    }
+    circle.awake = stones;
+    const g = this.#beams;
+    for (const [i, { at: since, woke }] of changes) {
+      const share = (now - since) / STONE_SHOW;
+      const spot = STONE_SPOTS[i];
+      if (share >= 1 || share < 0 || spot === undefined) {
+        changes.delete(i);
+        continue;
+      }
+      const [x, y] = [at.x + spot.x * size, at.y + (spot.y - STONE_LIGHT) * size];
+      const [one] = colorsFor(summon);
+      if (woke) {
+        const wide = (30 + 80 * share) * size;
+        g.fillStyle(0xffffff, 0.7 * (1 - share)).fillEllipse(x, y, 44 * size, 84 * size);
+        g.lineStyle(7 * (1 - share) * size + 1, GOLD, 1 - share).strokeEllipse(x, y, wide, wide);
+      } else if (isCalm()) {
+        g.fillStyle(one, 0.6 * (1 - share)).fillEllipse(x, y, 44 * size, 84 * size);
+      } else {
+        // A short tail behind it, so that you can see where it came from.
+        for (const late of [0.24, 0.16, 0.08, 0]) {
+          const way = Math.max(0, share - late) ** 2;
+          const px = x + (at.x - x) * way;
+          const py = y + (at.y - y) * way - 90 * size * way * (1 - way);
+          g.fillStyle(one, 0.5 - late).fillCircle(px, py, 17 * size * (1 - 2 * late));
+          g.fillStyle(0xffffff, 0.95 - 2 * late).fillCircle(px, py, 8 * size * (1 - 2 * late));
+        }
+      }
+    }
+  }
+
+  /** Light rises in the next stone. Once the circle is open, you also see how many seconds it takes. */
+  #showCharge(view: PlayerView, rules: DeepReadonly<Rules>): void {
+    const next = nextStone(view, rules);
+    const spot = next && STONE_SPOTS[next.stone];
+    const isShown = next !== null && spot !== null && spot !== undefined;
+    this.#charge.setVisible(isShown);
+    this.#chargeText.setVisible(isShown && view.clock >= circleOpensAt(rules));
+    if (!isShown) return;
+    const [x, y] = [CIRCLE.x + spot.x, CIRCLE.y + spot.y];
+    // From its foot upwards.
+    const { realWidth: width, realHeight: height } = this.#charge.frame;
+    const top = height * this.#charge.originY - (STONE_TALL * next.share) / this.#charge.scaleY;
+    this.#charge
+      .setPosition(x, y)
+      .setDepth((y + 0.5) / 100_000)
+      .setCrop(0, top, width, height - top);
+    this.#chargeText
+      .setText(String(Math.ceil(next.ticks / TICK_RATE)))
+      .setPosition(x, y + STONE_TEXT);
   }
 
   /** Grows while they dance, without a bar. Once someone is on the way, light stands on every stone. */
