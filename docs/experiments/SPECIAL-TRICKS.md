@@ -36,7 +36,7 @@ The same as for basic lodges: level 3 needs level 2, costs 100 of both the lodge
 - With nobody to grab, it fights as today.
 - **What it changes:** a Spirit Healer or Wind Slinger at the back is no longer safe. Armies without a back line have little to fear.
 
-### Moss Rams: Stampede
+### Moss Rams: Trample
 
 **Whoever stands in their way is hurt and thrown aside.**
 
@@ -64,7 +64,7 @@ The same as for basic lodges: level 3 needs level 2, costs 100 of both the lodge
 ## Notes for building it
 
 - `greatTrick` in `data/units.ts` is `null` for these units. `topLevel` lets a lodge reach level 3 once it has one.
-- **Snatch, Stampede and Spirit Guide affect the enemy or the order of events.** Resolve them for both players together. Decide what happens when two hawks grab each other, and when someone who is grabbed falls in the air.
+- **Snatch, Trample and Spirit Guide affect the enemy or the order of events.** Resolve them for both players together. Decide what happens when two hawks grab each other, and when someone who is grabbed falls in the air.
 - **A pack needs to know its members,** also those from War Drums, which are a pack of their own.
 - The opponent should buy level 3 for these lodges too.
 - New numbers go into `src/sim/data/tunables.ts`. Repeat the test with two extra lodges late, and compare it with the numbers above.
@@ -80,5 +80,5 @@ The same as for basic lodges: level 3 needs level 2, costs 100 of both the lodge
 ## Known risks
 
 - **Snatch may be frustrating** for whoever loses their only healer to it. Watch this one most.
-- **Stampede may freeze a front line** if several rams come at once. Someone who has just tumbled may need a moment in which it can't happen again.
+- **Trample may freeze a front line** if several rams come at once. Someone who has just tumbled may need a moment in which it can't happen again.
 - **Spirits add bodies** to a crowded road, though only for 5 seconds.
