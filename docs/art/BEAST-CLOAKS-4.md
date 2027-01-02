@@ -16,7 +16,8 @@ What bothered the owner about version 2 was never its look, but that **some move
 
 ## What was decided
 
-- **Beast Cloaks 2 stays the style of the game,** and anything new is drawn in it, such as the creatures of the ritual circle.
+- **Beast Cloaks 2 stays the style of the game until Beast Cloaks 4 is released,** and [anything new is drawn in it](ART.md#which-style-to-use), such as the creatures of the ritual circle.
+- **Beast Cloaks 3 is archived.**
 - **Bright daylight, on an island with beaches, with an invented tribe.**
 - **The clash takes place in the same setting as the match.** By day, it is day there too.
 - **Buildings become a bit larger again.**
@@ -170,7 +171,7 @@ Whoever draws says back in one sentence **what will change and what will stay,**
 
 ## What happens to version 3
 
-- **It stays in testing mode** as it is, and gets no new drawings. Things it lacks are taken from version 2.
+- **It is archived:** it stays in testing mode as it is, and gets no new drawings. Things it lacks are taken from version 2.
 - **Don't paint it ahead** in the build.
 - **Once its useful parts have moved,** ask the owner whether it can go. It makes changes to shared code slower.
 

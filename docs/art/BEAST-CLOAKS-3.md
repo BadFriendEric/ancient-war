@@ -1,8 +1,8 @@
 # Beast Cloaks 3
 
-**Finished, but not chosen.** On 1 January 2027, the owner and two playtesters preferred Beast Cloaks 2. This style stays in testing mode and gets no new drawings. [BEAST-CLOAKS-4.md](BEAST-CLOAKS-4.md) says what we learned and what to keep from it.
+**Archived.** On 1 January 2027, the owner and two playtesters preferred Beast Cloaks 2. This style stays in testing mode, but gets no new drawings. Everything new is drawn in [Beast Cloaks 2](ART.md#which-style-to-use). The rest of this page describes the style as it was made. [BEAST-CLOAKS-4.md](BEAST-CLOAKS-4.md) says what we learned and what to keep from it.
 
-The next art style: **Moonlit ink with more colour**. The owner chose it on 1 January 2027 from four styles and then three designs for the Ember Dancer. It is unfinished, and only testing mode shows it. Everything it doesn't have yet comes from Beast Cloaks 2.
+The style: **Moonlit ink with more colour**. The owner chose it on 1 January 2027 from four styles and then three designs for the Ember Dancer. Only testing mode shows it. Everything it doesn't have comes from Beast Cloaks 2.
 
 - **Try it:** choose "Beast Cloaks 3 (unfinished)" in testing mode, or open `?art=beast-cloaks-3`.
 - **See what is done:** `/ancient-war/mockups/beast3/overview.html` on the dev server.
