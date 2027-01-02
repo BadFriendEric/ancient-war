@@ -12,7 +12,7 @@ export const flesh: { m: Material } = { m: M.SKIN };
 // ---------- Limbs ----------
 
 /** The toes stay flat on the ground while the heel lifts. */
-function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h, thick = 1 }: Build, far: boolean): void {
+export function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h, thick = 1 }: Build, far: boolean): void {
   const put = ([x, y]: Point): Point => plus(end, turned([x, y], roll));
   const ball: Point = [f * 0.62, h];
   const tip = ([x, y]: Point): Point => put(plus(ball, turned([x - ball[0], y - ball[1]], roll > 0 ? -roll * 0.85 : 0)));
@@ -22,8 +22,8 @@ function foot(g: G, { end, roll }: Leg, { foot: f, ankle: h, thick = 1 }: Build,
   ]), turnedAway(flesh.m, far), { drop: 2, size: 0.6 * thick });
 }
 
-type Rows = readonly (readonly [number, number, number])[];
-const thicker = (rows: Rows, k: number): Rows => rows.map(([at, a, b]) => [at, a * k, b * k]);
+export type Rows = readonly (readonly [number, number, number])[];
+export const thicker = (rows: Rows, k: number): Rows => rows.map(([at, a, b]) => [at, a * k, b * k]);
 
 export interface Wrap { from: number; turns: number; materials: readonly Material[] }
 export function leg(g: G, l: Leg, b: Build, far: boolean, name: string, wrap: Wrap): void {

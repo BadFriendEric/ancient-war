@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GIFTS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
+import { USUAL_CLASH } from '../../src/render/drawings/clash';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
 import { INK, INK_OWN, wearsGifts } from '../../src/render/drawings/ink/set';
 import { FINE } from '../../src/render/drawings/fine/set';
@@ -61,6 +62,20 @@ describe('Beast Cloaks 3', () => {
       );
       expect(Math.max(width, height)).toBeLessThanOrEqual(LARGEST);
     }
+  });
+
+  it('has every part of the clash that version 2 has', () => {
+    const names = (pieces: readonly { name: string }[]) => pieces.map(({ name }) => name);
+    const own = INK.clash;
+    for (const player of [0, 1] as const) {
+      // Its mane is in three layers.
+      const usual = names(USUAL_CLASH.champion(player)).filter((name) => name !== 'mane');
+      const made = names(own?.champion(player) ?? []);
+      expect(made).toEqual(expect.arrayContaining(usual));
+      expect(new Set(made).size).toBe(made.length);
+    }
+    expect(names(own?.lights ?? [])).toEqual(expect.arrayContaining(names(USUAL_CLASH.lights)));
+    expect(names(own?.place ?? [])).toEqual(names(USUAL_CLASH.place));
   });
 
   it('borrows from version 2 what it lacks', () => {

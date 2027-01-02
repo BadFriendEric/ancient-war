@@ -42,6 +42,11 @@ function poseAt(action: string, phase: number): Pose {
     const s = Math.cos(a - 0.5);
     return { ...REST, ...walking(phase, 0.86, 0.05), lean: 0.16 + 0.03 * Math.cos(a * 2), yaw: 0.66 + 0.2 * s, head: 0.03 * Math.cos(a * 2 - 1.2), nearX: 0.18 + 0.06 * s, nearY: 0.52 + 0.05 * Math.cos(a * 2), nearTurn: -0.5 + 0.05 * s, farX: 0.5 };
   }
+  if (action === 'wave') {
+    // Leans on its shovel and waves with the other hand, with a small bounce for each time.
+    const s = Math.sin(a);
+    return { ...REST, hipX: 0.03 * s, hipY: 0.9 + 0.035 * Math.cos(a * 2), lean: -0.08 + 0.05 * s, head: -0.08 + 0.07 * Math.sin(a - 0.5), farFree: 1, farX: 0.96 + 0.2 * s, farY: -0.62 + 0.14 * s, farTurn: -1.5 + 0.5 * Math.sin(a - 0.4) };
+  }
   // Leans on its shovel, looks around and breathes.
   return { ...REST, hipX: 0.03 * Math.sin(a), hipY: 0.9 - 0.02 * Math.sin(a * 2), head: 0.07 * Math.sin(a - 0.8), lean: 0.06 + 0.015 * Math.sin(a * 2 - 0.6) };
 }
