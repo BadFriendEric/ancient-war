@@ -1,12 +1,12 @@
-// The gatherers: small folk in hoods with round ears and a ringed tail. They don't fight, so they wear no bone. What they
-// dig up glows in the basket on their back.
+// The gatherers: small folk of a warm island, with bare arms and feet, a wrapped cloth, and a light hood with round ears.
+// They don't fight, so they wear no bone. What they dig up glows in the basket on their back.
 import type { ElementType } from '../../../sim';
 import { GATHERING } from '../poses';
-import { arm, crestOf, fist, hood, lagOf, leg, skirt, strip } from './body';
+import { arm, crestOf, fist, flesh, lagOf, leg, skirt } from './body';
 import { crystal, flame, LAMPS, type Lamp } from './home';
-import { furry, ink, light, M, type Material, part, turnedAway } from './kit';
-import { type Build, chestAt, gripAt, hipAt, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
-import { angle, at, brushed, type Corner, css, curve, form, type G, halo, inside, luck, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, TAU } from './paint';
+import { ink, light, M, type Material, part, turnedAway } from './kit';
+import { type Build, chestAt, gripAt, hipAt, type Limb, type Pose, posed, STRIDE, type Tracks, walking } from './motion';
+import { angle, at, between, blendOf, brushed, type Corner, css, curve, form, type G, halo, inside, luck, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, TAU } from './paint';
 import type { Character, Moment } from './record';
 import { onStage } from './stage';
 import { feather } from './windSlinger';
@@ -47,27 +47,17 @@ function poseAt(action: string, phase: number): Pose {
 }
 
 interface Cloth { cloak: Material; dark: Material; trim: Material; lamp: Lamp; shine: string }
-/** Pale fur at the face, the ears and the tail. All of them have it, so that they belong together. */
-const FUR: Material = { hi: '#fff6e0', base: '#e6cfa8', low: '#a78767', deep: '#4b3236' };
+/** Warm and bright, so that bare arms and legs can be seen at night. */
+const SUNNY: Material = { hi: '#ffc797', base: '#d99463', low: '#a05c46', deep: '#5a2c28' };
+const SHELL: Material = { hi: '#fffaf0', base: '#ead8c0', low: '#b08e80', deep: '#4b3236' };
 const CLOTHS: Record<ElementType, Cloth> = {
   fire: { cloak: M.HIDE, dark: M.LINING, trim: M.ROPE, lamp: LAMPS.fire, shine: '#ffb878' },
-  water: { cloak: M.TIDE, dark: M.DEEP, trim: FUR, lamp: LAMPS.water, shine: '#a8e6ff' },
+  water: { cloak: M.TIDE, dark: M.DEEP, trim: SHELL, lamp: LAMPS.water, shine: '#a8e6ff' },
   earth: { cloak: M.MOSS, dark: M.LEAF, trim: M.ROPE, lamp: LAMPS.earth, shine: '#eaffb0' },
   air: { cloak: M.PLUME, dark: M.CLOUD, trim: M.TIP, lamp: LAMPS.air, shine: '#d0fff0' },
 };
 
 // ---------- Parts ----------
-
-function tail(g: G, line: readonly Point[], { cloak }: Cloth): void {
-  const all = curve(line, 5);
-  const widths = all.map((_, i) => 5 + 13 * Math.sin(Math.PI * (i / (all.length - 1)) ** 1.15) ** 0.7);
-  part(g, ribbon(all, widths, 1), cloak, { drop: 0, size: 0.7, origin: nth(line, 0), turn: 2.4, paint: () => {
-    // Rings, darker and paler in turns.
-    for (const [k, m] of [[0.34, FUR], [0.56, FUR], [0.78, FUR]] as const) { const i = Math.round(k * (all.length - 1)); const a = angle(nth(all, i), nth(all, i + 1)); at(g, nth(all, i), a, () => { brushed(g, [[-2, -17], [1.5, 0], [-2, 17]], ink(m.base), 6.5, 0.1); brushed(g, [[3, -17], [6, 0], [3, 17]], ink(cloak.deep, 0.7), 3.5, 0.2); }); }
-  } });
-  const along = angle(nth(line, 2), nth(line, line.length - 1));
-  furry(g, all.slice(5), (_, i) => along + (i % 2 === 0 ? 0.8 : -0.8), cloak, { long: 7, wide: 2.8 });
-}
 
 /** What it has found so far, over the rim of the basket. */
 function cargo(g: G, element: ElementType, now: Moment): void {
@@ -107,51 +97,76 @@ function shovel(g: G, { at: place, turn }: { at: Point; turn: number }, trim: Ma
   }); });
 }
 
-const sleeve = (m: Material, trim: Material, far: boolean) => (s: G): void => {
-  part(s, form([[1, -7], [12, -8.6], [19, -9], [19, 9], [12, 8.6], [1, 7]]), turnedAway(m, far), { drop: 2, size: 0.45 });
-  part(s, ribbon([[18.5, -9.6], [20, 0], [18.5, 9.6]], [5, 5.6, 5]), turnedAway(trim, far), { drop: 1.5, size: 0.22 });
-};
+/** A cord with shells around the wrist. */
+const bracelet = (trim: Material, far: boolean) => (s: G): void => { for (const x of [15, 19]) part(s, ribbon([[x - 1, -7.6], [x + 1, 0], [x - 1, 7.6]], [3.6, 4, 3.6]), turnedAway(trim, far), { drop: 1.2, size: 0.2, grain: 0 }); };
 
-/** A tunic, a belt with a pouch, and over them a round cape with a hem like leaves. */
-function dress(s: G, { cloak, dark, trim }: Cloth): void {
-  part(s, form([[-15, -30], [0, -38], [15, -30], [16, -8], [18, 10], [0, 14], [-18, 10], [-16, -8]]), dark, { drop: 0, size: 0.9, turn: 1.4 });
-  part(s, ribbon([[-17, 0], [0, 4], [17, 0]], [7, 8, 7]), M.LEATHER, { drop: 2, size: 0.3 });
-  part(s, form([[3, 2], [14, 1], [15, 11], [9, 15], [3, 11]]), M.LEATHER, { drop: 2, size: 0.35, paint: () => { stroke(s, [[2, 6], [9, 8], [16, 5]], ink(M.ROPE.hi), 1.6); } });
-  const hem = Array.from({ length: 7 }, (_, i): Corner[] => { const a = (i / 6) * 2 - 1; const [x, y] = [a * 25, -7 - a * a * 9]; return i === 6 ? [[x, y - 4]] : [[x, y - 4], [x + 4.2, y + 7 - Math.abs(a + 0.17) * 3, true]]; }).flat();
-  part(s, form([[-12, -41], [0, -44], [12, -41], [25, -26], ...[...hem].reverse(), [-25, -26]]), cloak, { drop: 5, size: 0.9, turn: 1.4, paint: () => {
-    for (let i = 0; i < 24; i++) { const [x, y] = [-24 + luck(i * 3) * 48, -38 + luck(i * 7) * 26]; brushed(s, [[x, y], [x + x * 0.05, y + 5], [x + x * 0.1, y + 11]], ink(i % 2 === 0 ? cloak.hi : cloak.low, 0.65), 3.6, 0.8); }
-    brushed(s, [[-26, -17], [0, -10], [26, -17]], ink(trim.hi, 0.95), 2.4, 0.1);
-  } });
-  // The straps of the basket.
-  for (const k of [-1, 1]) brushed(s, [[k * 13, -40], [k * 15, -26], [k * 12, -10]], ink(M.LEATHER.deep), 5, 0.1);
-  for (const k of [-1, 1]) brushed(s, [[k * 13, -40], [k * 15, -26], [k * 12, -10]], ink(M.LEATHER.hi), 3, 0.1);
+/** Two thin cords, and nothing on its feet. */
+function anklet(g: G, { joint, end }: Limb, trim: Material): void {
+  for (const k of [0.72, 0.84]) at(g, between(joint, end, k), angle(joint, end), () => { brushed(g, [[-0.6, -5.6], [1, 0], [-0.6, 5.6]], ink(trim.low), 3, 0.1); brushed(g, [[-0.6, -5.4], [1, 0], [-0.6, 5.4]], ink(trim.hi), 1.7, 0.1); });
 }
 
-function shoulder(s: G, { cloak, trim }: Cloth): void {
-  part(s, form([[-13, -9], [2, -13], [15, -7], [16, 8], [12, 18, true], [7, 11], [1, 20, true], [-4, 12], [-11, 17, true], [-15, 4]]), cloak, { drop: 4, size: 0.7, turn: 1.4, paint: () => {
-    for (let i = 0; i < 12; i++) { const [x, y] = [-12 + luck(i * 3) * 25, -10 + luck(i * 7) * 16]; brushed(s, [[x, y], [x, y + 5], [x - 1, y + 10]], ink(i % 2 === 0 ? cloak.hi : cloak.low, 0.7), 3.4, 0.8); }
-    brushed(s, [[-15, 5], [0, 9], [17, 5]], ink(trim.hi, 0.95), 2.2, 0.1);
+/** Bare to the waist, with the straps of the basket and a cord of shells. */
+function chest(s: G, { trim }: Cloth): void {
+  part(s, form([[-14, -33], [0, -40], [14, -33], [14.5, -20], [11, -6], [13, 8], [0, 12], [-13, 8], [-11, -6], [-14.5, -20]]), SUNNY, { drop: 0, size: 0.9, turn: 1.5, paint: () => {
+    brushed(s, [[-10, -19], [-1, -16], [3, -17], [12, -20]], ink(SUNNY.low, 0.7), 2.4); brushed(s, [[2, -30], [1.6, -14], [2, 2]], ink(SUNNY.low, 0.6), 2);
   } });
+  for (const k of [-1, 1]) { brushed(s, [[k * 10, -38], [k * 12, -24], [k * 9, -6]], ink(M.LEATHER.deep), 5, 0.1); brushed(s, [[k * 10, -38], [k * 12, -24], [k * 9, -6]], ink(M.LEATHER.hi), 2.8, 0.1); }
+  const cord = curve([[-11, -36], [-6, -27], [2, -23], [9, -28], [12, -36]], 4);
+  stroke(s, cord, ink(trim.low), 1.8, false);
+  for (let i = 2; i < cord.length - 1; i += 3) part(s, oval(...nth(cord, i), 2.9, 3.5), SHELL, { drop: 1.2, size: 0.2, grain: 0 });
+}
+
+/** A cloth wrapped around the hips. Its hem swings with every step. */
+function wrapped(g: G, { lines, joints: j }: Moment, { cloak, dark, trim }: Cloth): void {
+  const hung = ['skirt0', 'skirt1', 'skirt2'].map((name) => lines[name] ?? []);
+  const [a = [], b = [], c = []] = hung;
+  const down = (line: readonly Point[], k: number): Point => nth(line, Math.round(k * (line.length - 1)));
+  const left = plus(down(a, 1), [-6, 0]); const right = plus(down(c, 1), [6, 0]); const middle = down(b, 1);
+  part(g, form([hipAt(j, -13, -7), hipAt(j, 0, -4), hipAt(j, 13, -7), plus(down(c, 0.5), [6, 0]), [...right, true], [...middle], [...left, true], plus(down(a, 0.5), [-6, 0])]), cloak, { drop: 3, size: 0.8, turn: 1.5, origin: j.hip, paint: () => {
+    for (const k of [0.1, 0.36, 0.64, 0.88]) { const top = hipAt(j, -12 + k * 24, -5); const low: Point = [left[0] + (right[0] - left[0]) * k, (left[1] + right[1]) / 2 + 4]; brushed(g, [top, [(top[0] + low[0]) / 2 + 1, (top[1] + low[1]) / 2], low], ink(cloak.deep, 0.5), 4, 0.7); }
+    // A woven border, with a row of leaves over it.
+    const hem = curve([plus(left, [-2, -4]), plus(middle, [0, -4]), plus(right, [2, -4])], 8);
+    brushed(g, hem, ink(dark.low), 9, 0.05); brushed(g, hem.map(([x, y]): Point => [x, y - 4.5]), ink(trim.hi), 1.8, 0.05);
+    for (let i = 1; i < hem.length - 1; i += 2) { const [x, y] = nth(hem, i); g.fillStyle = ink(trim.hi); g.fill(form([[x - 2.6, y + 2.4, true], [x, y - 2.6, true], [x + 2.6, y + 2.4, true]]).path); }
+    for (let i = 2; i < hem.length - 1; i += 4) { const [x, y] = nth(hem, i); brushed(g, [[x - 4, y - 10], [x, y - 13], [x + 4, y - 16]], ink(trim.hi, 0.85), 4, 0.9); }
+  } });
+  // Its end is folded over and tied at the side.
+  const knot = hipAt(j, 9, -5); const end = plus(down(c, 0.86), [-1, 0]);
+  part(g, form([plus(knot, [-4, 0]), plus(knot, [4, 0]), plus(end, [6, -3]), [...plus(end, [1, 5]), true], plus(end, [-4, -4])]), dark, { drop: 2, size: 0.4 });
+  at(g, j.hip, j.hipLean, () => { part(g, ribbon([[-14, -8], [0, -4.5], [14, -8]], [6, 6.6, 6]), trim, { drop: 1.5, size: 0.3 }); });
+  part(g, oval(...knot, 4.6, 4), dark, { drop: 2, size: 0.3 });
+}
+
+/** A flower of five petals, tucked behind an ear. */
+function flower(s: G, place: Point, size: number): void {
+  at(s, place, 0.3, () => {
+    for (let i = 0; i < 5; i++) at(s, [0, 0], (i / 5) * TAU, () => { part(s, form([[0, 0, true], [-4.6, -6], [-2.4, -12], [3.4, -11.6], [4.4, -5]]), SHELL, { drop: 1, size: 0.25, grain: 0, paint: () => { brushed(s, [[0, 0], [0, -5]], '#ffbe4c', 4, 0.7); } }); });
+    s.fillStyle = '#ff9a3c'; s.fill(oval(0, 0, 2.3).path);
+  }, size);
+}
+
+/** Thin cloth around the head, held by a woven band. The face stays in the dark. */
+function headcloth(s: G, { cloak, dark, trim }: Cloth): void {
+  part(s, form([[-19, 4], [-30, -10], [-33, -36], [-23, -59], [-3, -67], [19, -61], [31, -42], [31, -22], [24, -7], [11, 0], [-3, 0], [-9, 5], [-20, 9, true]]), cloak, { drop: 0, size: 1.3, turn: 2, paint: () => {
+    for (const [line, w] of [[[[-2, -68], [-17, -46], [-19, -18], [-12, 8]], 7], [[[-18, -62], [-28, -38], [-27, -10]], 5]] as [Point[], number][]) { brushed(s, line, ink(cloak.deep, 0.45), w, 0.8); brushed(s, line.map(([x, y]): Point => [x + 5, y]), ink(cloak.hi, 0.5), w * 0.4, 0.8); }
+    for (const [x, y] of [[-26, -26], [-22, -42], [-13, -55], [-24, -11]] as const) brushed(s, [[x - 3, y + 2], [x, y], [x + 3, y - 3]], ink(trim.hi, 0.8), 3.4, 0.9);
+  } });
+  const face = form([[-10, -41], [6, -46], [25, -42], [30, -26], [24, -9], [9, -1], [-6, -7], [-14, -24]]);
+  s.fillStyle = blendOf(s, [10, -46, 10, 0], ['#040108', '#0d0410', '#1c0a18']); s.fill(face.path);
+  // The band runs around the forehead and hangs loosely below the chin.
+  part(s, ribbon([[-15, -20], [-11, -40], [6, -48], [25, -44], [32, -28]], [3, 6.5, 7.5, 6.5, 3]), dark, { drop: 2, size: 0.3, paint: () => { for (let i = 0; i < 8; i++) { const [x, y] = nth(curve([[-15, -20], [-11, -40], [6, -48], [25, -44], [32, -28]], 2), i); stroke(s, [[x - 1.6, y + 2], [x, y - 2], [x + 1.6, y + 2]], ink(trim.hi), 1.4, false); } } });
 }
 
 function head(g: G, now: Moment, element: ElementType): void {
-  const { cloak, dark, trim, lamp } = CLOTHS[element];
+  const cloth = CLOTHS[element];
+  const { cloak, dark, lamp } = cloth;
   const lag = lagOf(now, BUILD.head);
   at(g, now.joints.neck, now.joints.head, () => {
-    for (const [name, x, y, far, k] of [['far', 19, -61, true, 0.16], ['near', -18, -58, false, 0.22]] as const) at(g, plus([x, y], [lag[0] * k, lag[1] * k]), (x / 60) + lag[0] * 0.012, () => { sprite(g, `gatherer-ear-${element}-${name}`, [-22, -26, 22, 18], (s) => {
-      furry(s, curve([[-13, 4], [-14, -9], [-5, -18], [6, -17], [14, -8], [12, 5]], 6), ([px, py]) => Math.atan2(py + 4, px), turnedAway(FUR, far), { long: 5, wide: 2.6, rows: 2 });
-      part(s, oval(0, -4, 14, 14.5), turnedAway(cloak, far), { drop: 0, size: 0.6 });
-      part(s, oval(1.5, -2, 8.4, 9.4), turnedAway(dark, far), { drop: 2, size: 0.4, paint: () => { s.fillStyle = css('#08040c', 0.5); s.fill(oval(1.5, 2, 6, 7).path); for (let i = 0; i < 5; i++) brushed(s, [[-4 + i * 2.6, 9], [-3 + i * 2.2, 1], [-1 + i * 1.2, -6]], ink(FUR.base, 0.8), 1.7, 0.7); } });
+    for (const [name, x, y, far, k] of [['far', 19, -59, true, 0.16], ['near', -18, -56, false, 0.22]] as const) at(g, plus([x, y], [lag[0] * k, lag[1] * k]), (x / 60) + lag[0] * 0.012, () => { sprite(g, `gatherer-ear-${element}-${name}`, [-22, -26, 22, 18], (s) => {
+      part(s, oval(0, -4, 13.4, 14.4), turnedAway(cloak, far), { drop: 0, size: 0.6 });
+      part(s, oval(1.5, -2.4, 7.8, 9), turnedAway(dark, far), { drop: 2, size: 0.4, paint: () => { s.fillStyle = css('#08040c', 0.45); s.fill(oval(1.5, 2, 6, 7).path); } });
     }); });
-    sprite(g, `gatherer-hood-${element}`, [-60, -100, 60, 34], (s) => {
-      hood(s, cloak, FUR);
-      // A darker stripe over the middle, and stitches along it.
-      brushed(s, [[2, -73], [10, -66], [14, -52]], ink(dark.base, 0.9), 11, 0.5);
-      for (const [x, y] of [[4, -69], [9, -63], [13, -56]] as const) stroke(s, [[x - 4, y + 1.6], [x + 4, y - 1.6]], ink(trim.hi), 1.7, false);
-      // A patch, sewn on by hand.
-      part(s, form([[-28, -46, true], [-17, -50, true], [-15, -38, true], [-26, -35, true]]), dark, { drop: 1, size: 0.3 });
-      for (const [x, y] of [[-27, -40], [-22, -49], [-15, -44], [-20, -36]] as const) stroke(s, [[x - 2.6, y - 1.4], [x + 2.6, y + 1.4]], ink(trim.hi), 1.7, false);
-    });
+    sprite(g, `gatherer-hood-${element}`, [-60, -100, 60, 34], (s) => { headcloth(s, cloth); flower(s, [-15, -51], 0.95); });
     const blinks = now.action === 'idle' && now.phase > 0.9 && now.phase < 0.96;
     const wide = now.action === 'work' && now.phase > FLING && now.phase < CAUGHT + 0.08 ? 1.14 : 1;
     for (const [x, k] of [[0, 1], [19, 0.92]] as const) {
@@ -198,34 +213,33 @@ function harvest(g: G, now: Moment, element: ElementType, into: Point): void {
 
 export const gathererOf = (element: ElementType): Character => {
   const cloth = CLOTHS[element];
-  const { cloak, dark, trim, lamp } = cloth;
+  const { trim, lamp } = cloth;
   return {
     build: BUILD, poseAt, fires: [],
     chains: {
-      skirt0: skirt(-11, 0.14, 24), skirt1: skirt(0, 0, 27), skirt2: skirt(10, -0.12, 23), crest: crestOf(BUILD.head),
-      tail: { count: 7, long: 66, stiff: 60, drag: 5, weight: 260, wind: 0.8, curl: 0.3, bend: 0.5, at: (j) => hipAt(j, -12, 0), turn: (j) => 2.3 + j.hipLean },
+      skirt0: skirt(-11, 0.16, 27), skirt1: skirt(0, 0, 30), skirt2: skirt(10, -0.14, 26), crest: crestOf(BUILD.head),
     },
     draw: (g, now) => {
-      const { joints: j, lines } = now;
+      const { joints: j } = now;
       const back = chestAt(j, -25, 20);
       const into = plus(back, [0, -24]);
       if (element === 'fire') { halo(g, ...into, 40, lamp.glow, 0.5); const calm = { ...now, ground: now.ground * 0.25 }; flame(g, plus(into, [-7, 4]), 0.62, calm, 3); flame(g, plus(into, [6, 5]), 0.55, calm, 8); }
       light.color = cloth.shine;
-      const wrap = { from: 0.3, turns: 4, materials: [trim, M.LEATHER, M.LEATHER] };
+      flesh.m = SUNNY;
+      const bare = { from: 1, turns: 0, materials: [] };
       onStage(g, (body) => {
-        tail(body, lines['tail'] ?? [], cloth);
         at(body, back, j.lean * 0.8 - 0.08, () => { if (element !== 'fire') cargo(body, element, now); basket(body); });
-        arm(body, j.far, true, `gatherer-${element}`, sleeve(cloak, trim, true), BUILD.thick);
-        leg(body, j.farLeg, BUILD, true, `gatherer-${element}`, wrap); leg(body, j.nearLeg, BUILD, false, `gatherer-${element}`, wrap);
-        strip(body, lines['skirt0'] ?? [], dark, 13); strip(body, lines['skirt2'] ?? [], dark, 12); strip(body, lines['skirt1'] ?? [], cloak, 14, [[3.2, css(trim.hi)]]);
-        at(body, j.hip, j.hipLean + j.lean * 0.4, () => { sprite(body, `gatherer-dress-${element}`, [-34, -50, 34, 22], (s) => { dress(s, cloth); }); });
+        arm(body, j.far, true, `gatherer-${element}`, bracelet(trim, true), BUILD.thick);
+        leg(body, j.farLeg, BUILD, true, `gatherer-${element}`, bare); leg(body, j.nearLeg, BUILD, false, `gatherer-${element}`, bare);
+        anklet(body, j.nearLeg, trim);
+        at(body, j.hip, j.hipLean + j.lean * 0.4, () => { sprite(body, `gatherer-chest-${element}`, [-34, -50, 34, 22], (s) => { chest(s, cloth); }); });
+        wrapped(body, now, cloth);
         shovel(body, j.nearGrip, trim, element);
         fist(body, j.farGrip, true, BUILD.thick);
-        arm(body, j.near, false, `gatherer-${element}`, sleeve(cloak, trim, false), BUILD.thick); fist(body, j.nearGrip, false, BUILD.thick);
-        // The cape falls over its shoulder.
-        at(body, j.near.from, j.lean + 0.12, () => { sprite(body, `gatherer-shoulder-${element}`, [-22, -18, 22, 26], (s) => { shoulder(s, cloth); }); });
+        arm(body, j.near, false, `gatherer-${element}`, bracelet(trim, false), BUILD.thick); fist(body, j.nearGrip, false, BUILD.thick);
         head(body, now, element);
       });
+      flesh.m = M.SKIN;
       if (now.action === 'work') harvest(g, now, element, into);
     },
   };

@@ -21,6 +21,7 @@ The rules in [ART.md](ART.md) still count, except "No outlines". What is new:
 - **A lodge wears the real headwear of its unit,** painted by the same code. It has no hood: the door is the face.
 - **Huts are low domes over ribs.** The earlier ones looked like tipis, and we don't borrow from real peoples.
 - **Only its own element.** Nothing on a building or unit may look like another element, because players would take it for an infusion. The owner had a waterfall on the mountain lodge replaced with gems for this reason.
+- **Dressed for a warm island.** It is night, but never cold: bare skin, wrapped cloth, shells and leaves. The owner turned down gatherers with fur, long sleeves and a tail, because they looked dressed for winter.
 - **Hidden faces.** Only eyes show. The owner didn't like visible faces.
 - **A fantasy, but a somewhat realistic world.** Real animals, real materials, and weight in every step. Nothing alien.
 - **Cloth, hair and fire follow the movement.** They swing and arrive late, because each movement is played for a while before its pictures are taken.
@@ -54,7 +55,7 @@ The owner approved this list and its order on 1 January 2027.
 | Champion's lodge, plot, altar                               | Done     | The pelt of the beast, its antlers, and a banner for each element                                                                    |
 | Castles                                                     | Done     | A hall behind the skull of something huge. You walk in between its jaws                                                              |
 | Gathering sites                                             | Done     | The same four sleeping giants, with real stone, water and wind                                                                       |
-| Gatherers                                                   | Done     | Small folk like red pandas, with round ears and a ringed tail. What they dig up glows in the basket on their back                    |
+| Gatherers                                                   | Done     | Small folk with round ears, bare arms and feet, a patterned hip cloth, shells and a flower. Their finds glow in a basket             |
 | Spirit Tree, boughs and faces                               | Done     | Painted leaves, and a long skull like an elk. The tufts are where they were                                                          |
 | Watchfire, pool, drums, nest, giant and the other buildings | Repaint  | The newest designs, and the best of version 2                                                                                        |
 | The land: road, river, trees, huts                          | Done     | An island at night. It was painted as an evening first, but the owner missed the mood of the mockup                                  |
