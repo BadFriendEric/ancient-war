@@ -14,6 +14,8 @@ import { ATTACK_SECONDS, champion, CHAMPION_STRIDE } from './champion';
 import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
 import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
+import { eagle } from './eagle';
+import { inkIcon, inkTabIcon } from './icons';
 import { INK_CLASH } from './clash';
 import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { hawkRider } from './hawkRider';
@@ -34,6 +36,8 @@ import { SPECIAL_LODGES } from './specialLodges';
 import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { CALLER_STRIDE, stormcaller } from './stormcaller';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
+import { portrait } from './portraits';
+import { inkRelic, RELIC_PICTURE, RELIC_SECONDS, relicMovement } from './relics';
 import { bough, treeFace, trunk } from './tree';
 import { beastNest, CLOUD_STAGES, mirrorPool, sleepingGiant, thunderhead } from './strangeHuts';
 import { paintInkVillage } from './village';
@@ -222,4 +226,10 @@ export const INK: DrawnStyle = {
   effects: INK_PICTURES,
   giftEffects: INK_GIFT_EFFECTS,
   clash: INK_CLASH,
+  paintIcon: inkIcon,
+  paintTabIcon: inkTabIcon,
+  paintPortrait: (g, folder) => { portrait(g, folder, inkArt(folder, 1)?.movements[0]); },
+  paintEagle: eagle,
+  relics: { extent: RELIC_PICTURE, seconds: RELIC_SECONDS, picture: relicMovement, paintFrame: inkRelic },
+  night: { ruin: 0x66719c },
 };

@@ -23,7 +23,7 @@ import { ELEMENT_NAMES } from './names';
 import { NOT_POSSIBLE } from './sound/MatchSounds';
 import { COLORS, textStyle } from './style';
 import { TapOrHold } from './TapOrHold';
-import { addUnitArt } from './unitArt';
+import { addPortrait, addUnitArt } from './unitArt';
 import { wrapText } from './wrapText';
 
 /** Fits 17 letters. */
@@ -304,7 +304,8 @@ export class PlacePopup {
       };
       parts.push(
         symbol.setPosition(48, 34).setScale(symbol.scale * 1.6),
-        addUnitArt(scene, type, 1, 0, 0.75).setPosition(width - 58, 58),
+        addPortrait(scene, type)?.setPosition(width - 58, 33) ??
+          addUnitArt(scene, type, 1, 0, 0.75).setPosition(width - 58, 58),
         text(74, name),
         ...versus(102, 'beats', beats),
         ...versus(130, 'weak to', weakTo),

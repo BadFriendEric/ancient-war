@@ -104,6 +104,21 @@ Gatherers are in `gatherer.ts`, creatures and flags in `creatures.ts`, and the o
 
 The pieces of battle effects are in `sparks.ts`. Each replaces the one of the same name in `drawings/sparks.ts`, so how effects move stays the same in every style. `/ancient-war/mockups/beast3/effects.html` shows old and new side by side, and `?only=beast` only those with that in their name. The herd, the great spirits, souls and the storm cloud are in `spirits.ts`, the units' tricks in `tricks.ts`, and the colours and strokes that all of them share in `tones.ts`. What surrounds those with gifts is in `giftEffects.ts`, with `giftEffects.html` to compare. Try the powers with the buttons of `battle.html`.
 
+## Signs, cards and heads
+
+Some things are not pictures of a folder, so `DrawnStyle` has an optional field for each. Styles without it look as before.
+
+- `icons.ts`: the signs of the elements and of the building menu's tabs. They keep the outlines that everyone has learnt.
+- `relics.ts`: the cards of an Ascension. The moving picture is painted ahead, and the card around it is drawn once. `relics.html` shows all cards, and `relics.html?signs` the signs beside the old ones.
+- `portraits.ts`: heads for cards and for the champions on the bar at the top, where a whole body is too small. `portraits.html` shows them, and `eagle.ts`.
+- `night`: the ruin of a castle goes dark, and the light under waiting gatherers is soft.
+
+`screens.html` runs the real game in this style, to look at every screen. Add `?start` for the start screen.
+
+## Later: level 3 of the special units
+
+Ash Hounds, Hawk Riders, Moss Rams and Spirit Healers will get a level 3, each with a great trick. The plan is `docs/experiments/SPECIAL-TRICKS.md`. **Don't draw it yet,** but keep their drawings easy to extend: each of them is one function that takes its `Tribe`, so a level can become its second argument, as `dancer(level)` has it. The Hawk Rider will also need to carry an enemy in its claws, over `fly`: the place is where `hawkRider.ts` draws the near foot.
+
 ## The view from the side
 
 The buildings without units are in `huts.ts` and `strangeHuts.ts`, what they share in `hutKit.ts`, and the beast in `nestBeast.ts`. The plot is always drawn below a building, so one that stands on open legs needs something between them. `moments.html` shows chosen moments of any movement in rows, such as `?list=beast/1:attack:0.1,0.4,0.6;watchfire/1:throw:0.3`. To see them in a match, add `&huts` or `&beasts` to `battle.html`, and wait about ten seconds until everything is painted.

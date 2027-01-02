@@ -1,5 +1,6 @@
 import { type GameObjects, Math as PhaserMath, type Scene } from 'phaser';
 import type { DeepReadonly, PlayerView, Rules } from '../../sim';
+import { drawnStyle } from '../fileArt';
 import type { Point } from '../map';
 import { SHAKE } from '../screenShake';
 import { isCalm } from './calm';
@@ -131,6 +132,12 @@ const WOUNDS: readonly Wound[] = [
     at: { x: 30, y: -80 },
   },
 ];
+
+/** From white, which changes nothing, to this colour. */
+function tinted(color: number, share: number): number {
+  const part = (shift: number) => Math.round(255 + (((color >> shift) & 255) - 255) * share);
+  return (part(16) << 16) | (part(8) << 8) | part(0);
+}
 
 interface Castle {
   player: number;
@@ -331,7 +338,13 @@ export class Castles {
       const box = { ...BOX, left: foot.x + BOX.left };
       castle.stones = cutUp(this.#scene, picture, foot, box, PIECES);
     }
-    for (const stone of castle.stones) dropStone(stone, fallen, 0);
+    const { ruin } = drawnStyle()?.night ?? { ruin: 0xffffff };
+    // At night, its fires go out while it falls.
+    const dark = PhaserMath.Clamp(fallen * 1.4 - 0.2, 0, 1);
+    for (const stone of castle.stones) {
+      dropStone(stone, fallen, 0);
+      stone.image.setTint(tinted(ruin, dark));
+    }
     // Dust bursts out along its foot, again and again, from the middle outwards.
     const most = isCalm() ? 3 : 7;
     while (castle.clouds < fallen * most) {

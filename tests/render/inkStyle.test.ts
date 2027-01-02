@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type Gift, GIFTS } from '../../src/sim';
+import { ELEMENTS, FORMS, type Gift, GIFTS, type Power, powerId, WILD_CARDS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
 import { USUAL_CLASH } from '../../src/render/drawings/clash';
+import { frameAround } from '../../src/render/bake';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
 import { INK_GIFT_EFFECTS } from '../../src/render/drawings/ink/giftEffects';
 import { INK, INK_OWN, wearsGifts } from '../../src/render/drawings/ink/set';
@@ -28,6 +29,22 @@ const own = INK_OWN.map((id) => {
 });
 
 describe('Beast Cloaks 3', () => {
+  it('has a moving picture on the card of every power, which fits into a texture', () => {
+    const relics = INK.relics;
+    if (relics === undefined) throw new Error('There are no cards.');
+    const { width, height } = frameAround(relics.extent, 1.5);
+    const powers: Power[] = [
+      ...FORMS.map((form) => ({ kind: 'devotion', form, element: 'fire' }) as const),
+      ...ELEMENTS.map((element) => ({ kind: 'order', element }) as const),
+      ...WILD_CARDS.map((card) => ({ kind: 'wildCard', card }) as const),
+    ];
+    for (const power of powers) {
+      const { count } = relics.picture(powerId(power), power.kind, null);
+      expect(count).toBeGreaterThan(1);
+      expect(Math.ceil(count / Math.floor(LARGEST / width)) * height).toBeLessThan(LARGEST);
+    }
+  });
+
   it('has a measured size for everything it draws', () => {
     for (const { id } of own) expect(EXTENTS).toHaveProperty([id]);
   });

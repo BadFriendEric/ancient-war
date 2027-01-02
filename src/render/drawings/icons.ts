@@ -6,7 +6,17 @@ import { PALETTES } from './drawFigure';
 
 const EDGE = '#14161c';
 
+/** The signs of the chosen style, if it has its own. They are on banners, baskets and cards too. */
+let own: ((g: CanvasRenderingContext2D, element: ElementType) => void) | null = null;
+export function useIcons(icons: typeof own): void {
+  own = icons;
+}
+
 export function drawIcon(g: CanvasRenderingContext2D, icon: ElementType | 'favor'): void {
+  if (own !== null && icon !== 'favor') {
+    own(g, icon);
+    return;
+  }
   const pen = new Pen(g);
   /** A dark edge, then the shape with a lighter middle. */
   const shape = (path: Path2D, color: string) => {
