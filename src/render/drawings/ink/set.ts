@@ -1,6 +1,6 @@
 // Everything of Beast Cloaks 3, "Moonlit ink", by the folders that art sets use. Whatever it doesn't have yet comes from
 // Beast Cloaks 2, so that it can be tried in a real match from the first drawing on.
-import { ELEMENTS, type ElementType } from '../../../sim';
+import { ELEMENTS, type ElementType, type Gift } from '../../../sim';
 import type { Folder } from '../../artSets';
 import type { Movement } from '../../bake';
 import type { DrawnArt, DrawnStyle } from '../../fileArt';
@@ -10,7 +10,7 @@ import type { LevelledUnit } from '../levelUnits';
 import { basket } from './baskets';
 import { stronghold } from './castle';
 import { CREATURE_SCALE, fish, flags, heron, leafEar, mossGoat, moth } from './creatures';
-import { DANCER_STRIDE, emberDancer } from './emberDancer';
+import { dancer, DANCER_STRIDE } from './emberDancer';
 import { EXTENTS } from './extents';
 import { GATHERER_STRIDE, gathererOf } from './gatherer';
 import { lodge } from './lodgeLevels';
@@ -24,6 +24,7 @@ import { BEARER_STRIDE, stoneBearer } from './stoneBearer';
 import { SPEAR_STRIDE, tideSpear } from './tideSpear';
 import { bough, treeFace, trunk } from './tree';
 import { paintInkVillage } from './village';
+import { wearing } from './wearing';
 import { SLINGER_STRIDE, windSlinger } from './windSlinger';
 
 /** Game pixels per unit of a drawing. They are drawn taller than those of version 2, and shown about as large. */
@@ -33,11 +34,14 @@ const SHARP = 1.5;
 /** Pictures and seconds of each movement. The seconds are those that cloth and fire need in the game. */
 const MOVES = { idle: [24, 2], walk: [20, 0.84], attack: [30, 1.1], cheer: [8, 0.6] } as const;
 
-/** `seconds` is how long its attack takes in the game. Those with tall horns are drawn a little smaller. */
-const fighter = (who: Character, stride: number, seconds: number = MOVES.attack[1], scale = SCALE) => (): Omit<DrawnArt, 'extent'> => ({
+/** `seconds` is how long its attack takes in the game, and `giftSize` how large gifts are on a body. Those with tall horns are drawn a little smaller. */
+const fighter = (plain: Character, stride: number, seconds: number = MOVES.attack[1], scale = SCALE, giftSize = 1) => (gift: Gift | null): Omit<DrawnArt, 'extent'> => {
+  const who = gift === null ? plain : wearing(plain, gift, giftSize);
+  return {
   scale, sharpness: SHARP, stride: stride * scale,
   movements: Object.entries(MOVES).map(([name, [count, usual]]): Movement => recorded(who, name, count, name === 'attack' ? seconds : usual)),
-});
+  };
+};
 
 /** As large as in version 2, because taps, seeds and rings depend on it. `work` takes as long as in the game. */
 const gatherer = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
@@ -62,9 +66,11 @@ const boughs = (element: ElementType) => (): Omit<DrawnArt, 'extent'> => ({
   movements: ['idle', 'one', 'two', 'three', 'four'].map((name, height) => ({ name, count: height === 0 ? 10 : 16, paint: (g, phase) => { bough(g, element, height, phase); } })),
 });
 
-const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>>> = {
-  'ember-dancer/1': fighter(emberDancer, DANCER_STRIDE),
-  'stone-bearer/1': fighter(stoneBearer, BEARER_STRIDE, 1.5, 0.36),
+const MAKERS: Partial<Record<`${Folder}/${Look}`, (gift: Gift | null) => Omit<DrawnArt, 'extent'>>> = {
+  'ember-dancer/1': fighter(dancer(1), DANCER_STRIDE),
+  'ember-dancer/2': fighter(dancer(2), DANCER_STRIDE, undefined, 0.41),
+  'ember-dancer/3': fighter(dancer(3), DANCER_STRIDE, undefined, 0.43),
+  'stone-bearer/1': fighter(stoneBearer, BEARER_STRIDE, 1.5, 0.36, 1.35),
   'tide-spear/1': fighter(tideSpear, SPEAR_STRIDE, 2.2, 0.35),
   'wind-slinger/1': fighter(windSlinger, SLINGER_STRIDE),
   'ember-dancer-lodge/1': lodges('melee', 1),
@@ -114,15 +120,20 @@ const MAKERS: Partial<Record<`${Folder}/${Look}`, () => Omit<DrawnArt, 'extent'>
 /** What this style has drawn itself so far. */
 export const INK_OWN = Object.keys(MAKERS);
 
-export function inkArt(folder: Folder, look: Look): DrawnArt | null {
-  const made = MAKERS[`${folder}/${look}`]?.();
+/** Only units wear gifts. */
+export const wearsGifts = (id: string): boolean => /^(ember-dancer|tide-spear|wind-slinger|stone-bearer)\//.test(id);
+
+export function inkArt(folder: Folder, look: Look, gift: Gift | null = null): DrawnArt | null {
+  const id = `${folder}/${look}`;
+  if (gift !== null && !wearsGifts(id)) return null;
+  const made = MAKERS[id as keyof typeof MAKERS]?.(gift);
   if (made === undefined) return null;
-  const [left, up, right, down] = EXTENTS[`${folder}/${look}`] ?? [300, 340, 320, 60];
+  const [left, up, right, down] = EXTENTS[gift === null ? id : `${id}/${gift}`] ?? EXTENTS[id] ?? [300, 340, 320, 60];
   return { ...made, extent: { left, up, right, down } };
 }
 
 export const INK: DrawnStyle = {
-  artOf: (folder, look, gift = null) => (gift === null ? inkArt(folder, look) : null) ?? FINE.artOf(folder, look, gift),
+  artOf: (folder, look, gift = null) => inkArt(folder, look, gift) ?? FINE.artOf(folder, look, gift),
   paintLand: paintInkLand,
   paintVillage: paintInkVillage,
   effects: INK_PICTURES,

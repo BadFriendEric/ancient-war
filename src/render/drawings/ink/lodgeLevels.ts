@@ -3,6 +3,7 @@
 import type { Look } from '../levels';
 import type { LevelledUnit } from '../levelUnits';
 import { dancerHead } from './emberDancer';
+import { wheel } from './fire';
 import { bed, bone, bound, cracks, crystal, doorway, flame, GOLD, LAMPS, type Lamp, MOONLIT, type Now, nowAt, turf, worn } from './home';
 import { ink, light, M, type Material, part } from './kit';
 import { ember, type Lodge, stones, tide, wind } from './lodges';
@@ -75,25 +76,6 @@ function gust(g: G, now: Now, line: readonly Point[], wide: number, seed: number
 
 // ---------- Fire ----------
 
-/** A ring of fire that turns. Every third tongue is long, so a sixth of a turn looks the same again. */
-function wheel(g: G, [x, y]: Point, r: number, now: Now): void {
-  halo(g, x, y, r * 1.9, '#ff5a14', 0.55);
-  const turn = (now.phase * TAU) / 6;
-  const many = 24;
-  for (const [n, [color, wide, long]] of ([['#4a0a16', 1.25, 1.06], ['#b3161c', 1, 1], ['#ff5a14', 0.76, 0.84], ['#ffb43c', 0.44, 0.62], ['#fff3c4', 0.18, 0.4]] as const).entries()) {
-    g.strokeStyle = color; g.lineWidth = 25 * wide; g.stroke(oval(x, y, r).path);
-    g.fillStyle = color;
-    for (let i = 0; i < many; i++) {
-      const kind = i % 4;
-      const a = (i / many) * TAU + turn;
-      const far = ([58, 30, 42, 24][kind] ?? 30) * long * (1 + 0.14 * now.wave(1, kind * 2));
-      const line = Array.from({ length: 7 }, (_, s): Point => { const q = s / 6; const at = a - q * q * 0.42; const d = r + 5 + q * far; return [x + Math.cos(at) * d, y + Math.sin(at) * d]; });
-      g.fill(ribbon(line, line.map((_, s) => 19 * wide * (1 - s / 6) ** 0.8 + 0.1), 3).path);
-    }
-    if (n === 2) for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + turn; brushed(g, Array.from({ length: 6 }, (_, s): Point => [x + Math.cos(a + s * 0.07) * (r + (i % 3) * 5 - 5), y + Math.sin(a + s * 0.07) * (r + (i % 3) * 5 - 5)]), i % 2 === 0 ? '#ffd070' : '#8c1220', 4, 0.9); }
-  }
-}
-
 const ember2: Level = {
   lamp: LAMPS.fire, wide: 185,
   under: (g, now) => { halo(g, 0, -190, 130, '#ff5a14', 0.35); for (const [x, y, s, seed] of [[2, -184, 2.5, 7], [-36, -176, 1.9, 9], [42, -176, 2, 3], [-78, -140, 1.6, 1], [82, -140, 1.6, 5]] as const) flame(g, [x, y], s, now, seed); },
@@ -106,7 +88,7 @@ const ember2: Level = {
 
 const ember3: Level = {
   lamp: LAMPS.fire, wide: 210,
-  under: (g, now) => { wheel(g, [0, -206], 92, now); },
+  under: (g, now) => { wheel(g, [0, -206], 92, now, 1); },
   paint: (g, now, flicker) => {
     for (const k of SIDES) part(g, ribbon(mirrored(k, [[70, 0], [112, -96], [98, -176], [40, -236]]), [24, 23, 16, 1], 10), CHAR, { drop: 3, size: 0.9 });
     shell(g, [138, 132], CHAR, LAMPS.fire, [[[112, 8], [98, -26], [112, -52], [92, -84]], [[98, -26], [76, -36]], [[62, 10], [72, -18], [60, -44]], [[92, -84], [66, -102], [50, -94]]]);

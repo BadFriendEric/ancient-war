@@ -172,6 +172,7 @@ const AIR = [['#123f52', 1], ['#2f9aa0', 0.72], ['#8ff5e2', 0.44], ['#ffffff', 0
 
 export const windSlinger: Character = {
   build: BUILD, poseAt,
+  tips: (j) => [gripAt(j.nearGrip, ...HELD)],
   fires: [{ at: (j) => gripAt(j.nearGrip, 46), root: (j) => gripAt(j.nearGrip, 4), size: 1, seed: 2 }],
   chains: {
     cloak0: plumeLine([-2, 2], 0.14, 66, 0), cloak1: plumeLine([-14, -2], 0.44, 74, 1), cloak2: plumeLine([-20, 8], 0.8, 62, 2),

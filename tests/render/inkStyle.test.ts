@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { GIFTS } from '../../src/sim';
 import type { Folder } from '../../src/render/artSets';
 import { EXTENTS } from '../../src/render/drawings/ink/extents';
-import { INK, INK_OWN } from '../../src/render/drawings/ink/set';
+import { INK, INK_OWN, wearsGifts } from '../../src/render/drawings/ink/set';
 import { FINE } from '../../src/render/drawings/fine/set';
 import { INK_PICTURES } from '../../src/render/drawings/ink/sparks';
 import { PICTURES } from '../../src/render/drawings/sparks';
@@ -53,10 +54,16 @@ describe('Beast Cloaks 3', () => {
     expect(arrange(pictures).height).toBeLessThanOrEqual(LARGEST);
   });
 
-  it('borrows from version 2 what it lacks, and everything that wears a gift', () => {
+  it('borrows from version 2 what it lacks', () => {
     expect(INK.artOf('watchfire', 1)?.extent).toEqual(FINE.artOf('watchfire', 1)?.extent);
-    expect(INK.artOf('ember-dancer', 2, 'embers')?.extent).toEqual(
-      FINE.artOf('ember-dancer', 2, 'embers')?.extent,
-    );
+  });
+
+  it('shows every gift on the units that it draws itself', () => {
+    for (const { folder, level, id } of own.filter((one) => wearsGifts(one.id)))
+      for (const gift of Object.values(GIFTS)) {
+        expect(EXTENTS).toHaveProperty([`${id}/${gift}`]);
+        const names = INK.artOf(folder, level, gift)?.movements.map(({ name }) => name);
+        expect(names).toEqual(INK.artOf(folder, level)?.movements.map(({ name }) => name));
+      }
   });
 });

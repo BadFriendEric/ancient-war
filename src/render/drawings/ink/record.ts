@@ -35,6 +35,10 @@ export interface Character {
   build: Build;
   chains: Readonly<Record<string, ChainPlan>>;
   fires: readonly FirePlan[];
+  /** Where it hits, for a gift that sits there. */
+  tips: (j: Joints) => readonly Point[];
+  /** What stands around it, behind everything that it wears. */
+  aura?: (g: G, moment: Moment) => void;
   poseAt: (action: string, phase: number) => Pose;
   draw: (g: G, moment: Moment) => void;
 }
@@ -80,7 +84,9 @@ export function recorded(who: Character, name: string, count: number, seconds: n
     name, count, paint: (g, phase) => {
       moments ??= record(who, name, seconds, count);
       const moment = moments[Math.min(count - 1, Math.round(phase * count))];
-      if (moment !== undefined) who.draw(g, moment);
+      if (moment === undefined) return;
+      who.aura?.(g, moment);
+      who.draw(g, moment);
     },
   };
 }

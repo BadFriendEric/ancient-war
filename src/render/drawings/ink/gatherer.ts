@@ -215,7 +215,7 @@ export const gathererOf = (element: ElementType): Character => {
   const cloth = CLOTHS[element];
   const { trim, lamp } = cloth;
   return {
-    build: BUILD, poseAt, fires: [],
+    build: BUILD, poseAt, fires: [], tips: () => [],
     chains: {
       skirt0: skirt(-11, 0.16, 27), skirt1: skirt(0, 0, 30), skirt2: skirt(10, -0.14, 26), crest: crestOf(BUILD.head),
     },

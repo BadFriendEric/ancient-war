@@ -4,7 +4,7 @@ import { STRIKE } from '../poses';
 import { surge } from './blows';
 import { arm, belt, capeLine, crestOf, eyes, type Face, fist, type Glow, hide, hollow, hood, lagOf, leg, skirt, skull, strip, tooth, torso } from './body';
 import { ink, lashing, light, M, part, turnedAway } from './kit';
-import { type Build, type ChainPlan, chestAt, type Grip, type Pose, posed, type Tracks, STRIDE, walking } from './motion';
+import { type Build, type ChainPlan, chestAt, type Grip, type Pose, posed, type Tracks, STRIDE, walking, gripAt } from './motion';
 import { angle, at, between, blendOf, brushed, crescent, css, curve, form, type G, halo, inside, nth, oval, plus, type Point, ribbon, shine, sprite, stroke, TAU, turned } from './paint';
 import type { Character, Moment, Worn } from './record';
 import { onStage } from './stage';
@@ -188,7 +188,7 @@ function scarf(g: G, line: readonly Point[], wide: number, dark: boolean): void 
 const tie = (long: number, turn: number, wind: number): ChainPlan => ({ count: 10, long, stiff: 26, drag: 3.6, weight: 320, wind, bend: 0.42, at: (j) => chestAt(j, -12, -9), turn: () => turn });
 
 export const tideSpear: Character = {
-  build: BUILD, poseAt, fires: [],
+  build: BUILD, poseAt, fires: [], tips: (j) => [gripAt(j.nearGrip, 124)],
   chains: {
     cloak0: capeLine([0, 3], 0.1, 92, 0), cloak1: capeLine([-10, -2], 0.34, 104, 1), cloak2: capeLine([-18, 0], 0.58, 106, 2), cloak3: capeLine([-22, 10], 0.84, 90, 3),
     skirt0: skirt(-10, 0.2, 58), skirt1: skirt(2, 0, 70), skirt2: skirt(11, -0.16, 54),

@@ -176,7 +176,7 @@ const swing = (grip: 'nearGrip' | 'farGrip'): FirePlan => ({ at: (j) => gripAt(j
 const DUST = [['#1d2a1c', 0.9], ['#5f8f35', 0.66], ['#b9ef58', 0.34], ['#fbffe0', 0.14]] as const;
 
 export const stoneBearer: Character = {
-  build: BUILD, poseAt, fires: [swing('nearGrip'), swing('farGrip')],
+  build: BUILD, poseAt, tips: (j) => [gripAt(j.nearGrip, 20), gripAt(j.farGrip, 20)], fires: [swing('nearGrip'), swing('farGrip')],
   chains: {
     cloak0: heavy([-14, 6], 0.1, 86, 0), cloak1: heavy([-30, 4], 0.26, 96, 1), cloak2: heavy([-48, 10], 0.42, 92, 2),
     skirt0: flap(-20, 0.16, 54), skirt1: flap(2, 0, 62), skirt2: flap(21, -0.14, 52), crest: crestOf(BUILD.head),
